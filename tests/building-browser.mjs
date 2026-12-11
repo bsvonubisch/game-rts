@@ -32,7 +32,7 @@ try {
     );
     await page.waitForFunction(
       () =>
-        window.__rts?.ready && window.__rts.selectableBuildings.length === 2,
+        window.__rts?.ready && window.__rts.selectableBuildings.length === 3,
     );
     if (await page.locator("#begin").isVisible())
       await page.locator("#begin").click();

@@ -28,7 +28,7 @@ try {
   await page.mouse.click(p.x, p.y);
   const label = page.locator('.construction-label[data-building="2"]');
   await label.waitFor({ state: "visible" });
-  await page.waitForFunction(() => window.__rts.buildings[2]?.progress > 0.1);
+  await page.waitForFunction(() => window.__rts.buildings[3]?.progress > 0.1);
   await page.locator("#pause").click();
   await page.waitForTimeout(150);
   assert.match(await label.innerText(), /Construction paused/);
@@ -69,13 +69,13 @@ try {
   await page.keyboard.press("F1");
   await page.locator("#task-build").click();
   await page.waitForFunction(
-    () => window.__rts.buildings[2].progress === 1,
+    () => window.__rts.buildings[3].progress === 1,
     null,
     { timeout: 30000 },
   );
   assert.equal(await page.locator(".construction-label").count(), 0);
   await page.locator("#reset").click();
-  await page.waitForFunction(() => window.__rts.buildings.length === 2);
+  await page.waitForFunction(() => window.__rts.buildings.length === 3);
   await page.locator("#dev-wood").click();
   await page.locator("#dev-stone").click();
   await page.keyboard.press("F1");
@@ -83,20 +83,20 @@ try {
   const q = await page.evaluate(() => window.__rts.project(5, 27));
   await page.mouse.move(q.x, q.y);
   await page.mouse.click(q.x, q.y);
-  await page.waitForFunction(() => window.__rts.buildings.length === 3);
+  await page.waitForFunction(() => window.__rts.buildings.length === 4);
   await page.locator("#worker-stop").click();
   await page.waitForTimeout(750);
   const b = (await state()).selectableBuildings.find(
-    (b) => b.key === "built:2",
+    (b) => b.key === "built:3",
   );
   await page.mouse.click(b.screenX, b.screenY);
-  if ((await state()).selectedBuilding !== "built:2") {
+  if ((await state()).selectedBuilding !== "built:3") {
     const ground = await page.evaluate(() => window.__rts.project(5, 27));
     await page.mouse.click(ground.x, ground.y);
   }
-  assert.equal((await state()).selectedBuilding, "built:2");
+  assert.equal((await state()).selectedBuilding, "built:3");
   await page.locator("#demolish-building").click();
-  await page.waitForFunction(() => window.__rts.buildings.length === 2);
+  await page.waitForFunction(() => window.__rts.buildings.length === 3);
   assert.equal(await page.locator(".construction-label").count(), 0);
   assert.deepEqual(errors, []);
   await fs.writeFile(

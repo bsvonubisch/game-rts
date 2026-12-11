@@ -1,44 +1,73 @@
 # First Dawn
 
-[Play in your browser](https://bsvonubisch.github.io/game-rts/) · [Player guide](docs/gameplay.md) · [Code map](docs/architecture.md) · [Development and tests](docs/development.md)
+### [▶ Play First Dawn in your browser](https://bsvonubisch.github.io/game-rts/)
 
-A desktop-browser 3D RTS with a clay diorama world, playable Stone, Bronze and Iron Ages, gathering, construction, recruitment and raider combat. Start with three workers, two melee units, two ranged units, one rider, one hut and one storehouse. Build a government hall to advance the whole settlement.
+Grow a small Stone Age settlement into an Iron Age town in a handcrafted clay diorama world. Gather resources, build homes, train an army and defend your people against raids. No download or account needed.
 
-![First Dawn battlefield](docs/preview.png)
+![First Dawn — a clay diorama settlement](docs/preview.png)
 
-## Play
+**Free browser prototype · Single player · Mouse and keyboard · Stone, Bronze and Iron Ages**
 
-Left-click to select; drag to select a group; right-click to move, gather or work. Double-click selects the same unit type. F1 selects workers; F2 selects the army. Hold and drag a movement order to aim a formation. WASD pans, Q/E rotates, the mouse wheel zooms, and Space focuses the selection. Help lists all controls.
+## Your first settlement
 
-Workers build and repair, resume gathering after temporary construction jobs, and deliver resources to storehouse entrances. Housing is required for recruitment. Click an occupied queue portrait to cancel that specific recruit for its original resource cost. Towers start empty and accept up to four existing archers.
+You start with **3 workers, 2 melee warriors, 2 archers, 1 horse rider, a hut and a storehouse**. Your starting hut is full, and your resource stock is empty.
 
-Roads form between buildings and along traveled paths. Unused traffic trails fade; units modestly prefer useful roads. Bridges progress from earth to timber to stone, with open-end access and smooth approaches. The bottom developer bar grants resources, advances ages and spawns units or raids for testing.
+1. **Gather wood and stone.** Select workers and right-click trees or stone deposits. They bring resources to the storehouse automatically.
+2. **Make room to grow.** Select workers and build another hut. Each completed home houses eight people; recruits need a free housing place.
+3. **Build your army.** Train workers at the storehouse, melee and ranged units at the training grounds, and mounted units at the stable. Set a rally point with a right-click while a recruitment building is selected.
+4. **Advance your settlement.** Build a government hall, collect its research cost and advance to the next age. Existing people and buildings upgrade together.
+5. **Defend your people.** Raids approach from across the river and become harder, up to six enemies at once. Your combat units defend nearby allies automatically. Click the **Under attack** notice to jump to the fight.
 
-Use a desktop browser with hardware acceleration. WebGPU is preferred; WebGL is the fallback. No saves, strategic enemy AI, fog of war or multiplayer yet. Later ages are [planned](docs/age-progression.md), with [concept artwork](docs/age-art/README.md). [Art direction 2](docs/art-directions/README.md) guides the procedural models.
+## Three ages to explore
 
-## Develop
+| Age            | What changes                                                                                                                                                       |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Stone Age**  | Thatched homes, stone tools, bow archers, horse riders, dirt roads and earthen bridges. Foundations are packed dirt.                                               |
+| **Bronze Age** | Distinct adobe buildings, bronze tools, crossbows and armored riders. Bronze mining unlocks; bridges become timber, with clay-and-brick foundations for buildings. |
+| **Iron Age**   | Tiled roofs, iron tools and horse-drawn chariots. Iron mining unlocks, roads and bridges gain stonework, and foundations use fitted stone.                         |
 
-Node.js 22+ is required.
+The government hall costs **120 wood + 80 stone**. Advancing to Bronze costs **300 wood + 200 stone**; advancing to Iron costs **500 wood + 400 stone + 200 bronze**. Later-age recruits also cost that age’s metal.
 
-```sh
-npm ci
-npm run check
-npm run dev
-```
+## Controls
 
-Open `http://127.0.0.1:4173/`. Rebuild after edits; the preview serves the generated `dist/` folder. Rust changes require `rustc` and the `wasm32-unknown-unknown` target. Frontend-only builds can use the committed WASM binary. CI always rebuilds it.
+| Action                                | Control                                                                             |
+| ------------------------------------- | ----------------------------------------------------------------------------------- |
+| Select a unit or building             | Left-click                                                                          |
+| Select a group                        | Drag with the left mouse button; Shift adds to the selection                        |
+| Select the same unit type             | Double-click a friendly unit                                                        |
+| Select workers / army                 | F1 / F2                                                                             |
+| Move, gather, build, repair or attack | Select units, then right-click the destination or target                            |
+| Aim a formation                       | Hold right-click at the destination, drag toward the facing direction, then release |
+| Move the camera                       | WASD or arrow keys; click the minimap to jump                                       |
+| Rotate / zoom                         | Q and E / mouse wheel                                                               |
+| Focus your selection                  | Space                                                                               |
+| Pause / cancel                        | P / Escape                                                                          |
+| Full controls                         | H or the question-mark button                                                       |
 
-| Location                               | Contents                                            |
-| -------------------------------------- | --------------------------------------------------- |
-| `src/art/`                             | Clay models and age-specific animation              |
-| `src/world/`                           | Terrain, foundations, roads and scenario            |
-| `src/render/`, `src/ui/`               | Scene views and interface                           |
-| `src/game/`                            | Shared definitions and formation layout             |
-| `src/simulation/`, `src/sim.worker.ts` | WASM interface, snapshots and worker commands       |
-| `simulation/`                          | Authoritative Rust gameplay                         |
-| `tests/`, `scripts/`                   | Regression/browser tests and build tools            |
-| `public/`                              | Static interface, portraits and compiled simulation |
+Choose **Grid** or **Free** placement while building. Rotate the preview with Q/E or the wheel; hold Shift for finer rotation.
 
-See [AGENTS.md](AGENTS.md) for contributor/agent guidance. `npm test` discovers all fast regression suites automatically. Browser checks and release instructions are in the [development guide](docs/development.md). Generated reports and screenshots stay in ignored `test-results/`; the root contains only project files and configuration.
+## A settlement that responds to you
 
-Pushes to `main` build, test and deploy through GitHub Pages. Performance figures are specific to the machine and scenario measured; use `npm run test:performance` for the normal-clock benchmark.
+- **Workers keep things moving.** They deliver resources, continue similar nearby jobs and return to gathering after temporary construction work. Nearby idle workers help repair damaged buildings.
+- **Build around your plans.** Place and rotate buildings, demolish unwanted structures, and construct bridges. Units clear building sites and then resume their orders. Keep at least one functioning storehouse.
+- **Manage your army.** Use line, wedge or grid formations. Selected units show their routes and health. Units gradually heal out of combat. Defense towers hold up to four archers that you move into them.
+- **Control recruitment.** Building panels show portraits, costs, health and a five-slot training queue. Click a queued portrait to cancel that specific recruit for a full refund.
+- **Watch the landscape change.** Trees leave stumps and regrow; stone and ore stay depleted. Roads develop between buildings and along traveled routes, and unused trails fade. Building foundations cover roads within their footprint and upgrade with each age.
+
+The bottom **developer bar** is available in this prototype: add resources, advance ages, spawn units or raids, and try the 200-unit scenario. Use Reset to start a fresh settlement.
+
+The initial river bridge works like bridges you build: click it for stats and demolition. Move everyone off the deck before demolishing it. Removing a bridge closes that crossing until you rebuild it.
+
+## Before you play
+
+Use a desktop browser with hardware acceleration enabled. The game prefers WebGPU and falls back to WebGL. Performance depends on your device.
+
+**Progress is not saved yet:** refreshing or closing the page starts a new match. Multiplayer, strategic enemy AI, fog of war and later ages are planned. For a quiet building session, [play with automatic raids disabled](https://bsvonubisch.github.io/game-rts/?raids=off).
+
+[Full player guide](docs/gameplay.md) · [Planned ages](docs/age-progression.md) · [Age concept artwork](docs/age-art/README.md)
+
+## Follow development
+
+Found a bug or have an idea? [Open an issue](https://github.com/bsvonubisch/game-rts/issues).
+
+For source contributions, see the [development guide](docs/development.md), [code map](docs/architecture.md) and [agent guidance](AGENTS.md).

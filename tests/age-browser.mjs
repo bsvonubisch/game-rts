@@ -111,7 +111,7 @@ try {
     });
     assert.equal((await state()).units.length, 8);
     assert.equal((await state()).selectedBuilding, "built:" + id);
-    assert.equal((await state()).buildings.length, 3);
+    assert.equal((await state()).buildings.length, 4);
     assert.equal(await page.locator("#age-name").innerText(), "Bronze Age");
     const models = await page.evaluate(() =>
       window.__rts
@@ -153,7 +153,7 @@ try {
     );
     await page.locator("#reset").click();
     await page.waitForFunction(
-      () => window.__rts.age === 0 && window.__rts.buildings.length === 2,
+      () => window.__rts.age === 0 && window.__rts.buildings.length === 3,
     );
     await page.locator("#dev-advance").click();
     await page.waitForFunction(() => window.__rts.age === 1);

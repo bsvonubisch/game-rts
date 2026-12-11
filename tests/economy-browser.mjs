@@ -92,7 +92,7 @@ try {
   const blocked = await page.evaluate(() => window.__rts.project(-9, 0));
   await page.mouse.move(blocked.x, blocked.y);
   await page.mouse.click(blocked.x, blocked.y);
-  assert.equal(await page.evaluate(() => window.__rts.buildings.length), 2);
+  assert.equal(await page.evaluate(() => window.__rts.buildings.length), 3);
   assert.deepEqual(await page.evaluate(() => window.__rts.stock), before);
   results.push("invalid placement spends no resources");
   const target = await page.evaluate(() => window.__rts.project(-12, 26));
@@ -101,7 +101,7 @@ try {
     path: "test-results/screenshots/building-preview.png",
   });
   await page.mouse.click(target.x, target.y);
-  await page.waitForFunction(() => window.__rts.buildings.length === 3, null, {
+  await page.waitForFunction(() => window.__rts.buildings.length === 4, null, {
     timeout: 5000,
   });
   await page.waitForTimeout(700);
@@ -110,7 +110,7 @@ try {
   assert.ok(Math.abs(after[1] - (before[1] - 30)) < 0.05);
   results.push("storehouse spends 60 wood and 30 stone exactly once");
   await page.waitForFunction(
-    () => window.__rts.buildings[2].progress > 0,
+    () => window.__rts.buildings[3].progress > 0,
     null,
     { timeout: 15000 },
   );
@@ -121,7 +121,7 @@ try {
   await page.mouse.click(foundation.x, foundation.y);
   assert.equal(
     await page.evaluate(() => window.__rts.selectedBuilding),
-    "built:2",
+    "built:3",
   );
   assert.equal(await page.locator("#building-name").innerText(), "Storehouse");
   assert.equal(await page.locator("#building-status").innerText(), "Paused");
@@ -134,16 +134,16 @@ try {
     /building/,
   );
   const progress = await page.evaluate(
-    () => window.__rts.buildings[2].progress,
+    () => window.__rts.buildings[3].progress,
   );
   await page.waitForTimeout(800);
   assert.equal(
-    await page.evaluate(() => window.__rts.buildings[2].progress),
+    await page.evaluate(() => window.__rts.buildings[3].progress),
     progress,
   );
   await page.locator("#pause").click();
   await page.waitForFunction(
-    () => window.__rts.buildings[2].progress === 1,
+    () => window.__rts.buildings[3].progress === 1,
     null,
     { timeout: 30000 },
   );
@@ -156,7 +156,7 @@ try {
   );
   assert.equal(
     await page.evaluate(() => window.__rts.selectedBuilding),
-    "built:2",
+    "built:3",
   );
   assert.equal(
     await page.locator("#building-stored-wood").innerText(),
@@ -175,28 +175,28 @@ try {
   await page.locator("#build-hut").click();
   await page.keyboard.press("Escape");
   assert.equal(await page.locator("#placement-banner").isVisible(), false);
-  assert.equal(await page.evaluate(() => window.__rts.buildings.length), 3);
+  assert.equal(await page.evaluate(() => window.__rts.buildings.length), 4);
   results.push("cancel placement keeps resources");
   await page.locator("#build-hut").click();
   const hut = await page.evaluate(() => window.__rts.project(14, 3));
   await page.mouse.move(hut.x, hut.y);
   await page.mouse.click(hut.x, hut.y);
-  await page.waitForFunction(() => window.__rts.buildings.length === 4, null, {
+  await page.waitForFunction(() => window.__rts.buildings.length === 5, null, {
     timeout: 5000,
   });
   await page.waitForFunction(
-    () => window.__rts.buildings[3].progress === 1,
+    () => window.__rts.buildings[4].progress === 1,
     null,
     { timeout: 30000 },
   );
   results.push("hut constructed with gathered resources");
   const builtHut = await page.evaluate(() =>
-    window.__rts.selectableBuildings.find((b) => b.key === "built:3"),
+    window.__rts.selectableBuildings.find((b) => b.key === "built:4"),
   );
   await page.mouse.click(builtHut.screenX, builtHut.screenY);
   assert.equal(
     await page.evaluate(() => window.__rts.selectedBuilding),
-    "built:3",
+    "built:4",
   );
   assert.equal(await page.locator("#building-name").innerText(), "Hut");
   assert.equal(

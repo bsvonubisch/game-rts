@@ -50,6 +50,10 @@ Additional focused checks are listed in `package.json`. Run the suites affected 
 
 ## Generated files
 
+Use `npm run test:foundation-materials` for all three foundation styles, rotated construction, demolition, and pixel-level checks that foundations cover roads and restore them after removal, in both renderers. The fast raider-navigation tests use the real river/resource layout and check that blocked shots cause ranged enemies to continue toward a clear firing position.
+
+Use `npm run test:bridge-lifecycle` for initial-bridge selection, stats, age upgrades, demolition/reset and a ranged raider crossing to workers on the near bank. Fast tests also verify occupancy protection, closed navigation after demolition and rebuilding the crossing.
+
 - `test-results/*-validation.json`: local machine-readable reports, ignored by Git.
 - `test-results/screenshots/`: generated screenshots, also ignored.
 - `dist/`, `node_modules/`: build output and dependencies, ignored.

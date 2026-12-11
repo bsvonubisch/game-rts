@@ -11,7 +11,6 @@ import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial";
 import { DynamicTexture } from "@babylonjs/core/Materials/Textures/dynamicTexture";
 import { ShadowGenerator } from "@babylonjs/core/Lights/Shadows/shadowGenerator";
 import { C, Sculpt, clayMaterial } from "../art/clay";
-import { createClayBridge, fitBridge } from "../art/clay-bridge";
 import { height, riverX, resources } from "./world";
 import {
   buildingSites,
@@ -124,11 +123,6 @@ export function createClayWorld(scene: Scene, shadows: ShadowGenerator) {
     }
   }
   bankS.finish("rounded exposed clay riverbanks");
-  let crossing = createClayBridge(scene);
-  crossing.position.set(riverX(13), 0, 13);
-  crossing.scaling.z = 1.25;
-  fitBridge(crossing, riverX(13), 13, 0, 0, 1.25);
-  shadows.addShadowCaster(crossing);
   // Reuse a trunk and three independent crown clusters across every tree. Harvesting removes crowns.
   const trunk = new Sculpt(scene);
   trunk.log(C.wood, [0, 0, 0], [0.12, 2.7, 0.05], 0.29);
@@ -312,16 +306,6 @@ export function createClayWorld(scene: Scene, shadows: ShadowGenerator) {
     setAge: (age: number) => {
       const next = roadStyle(age);
       if (next === style) return;
-      const position = crossing.position.clone();
-      const scale = crossing.scaling.clone();
-      shadows.removeShadowCaster(crossing);
-      crossing.dispose();
-      crossing = createClayBridge(scene, age);
-      crossing.position.copyFrom(position);
-      crossing.scaling.copyFrom(scale);
-      fitBridge(crossing, position.x, position.z, 0, age, scale.z);
-      crossing.freezeWorldMatrix();
-      shadows.addShadowCaster(crossing);
       style = next;
       terrainSurface.setAge(age);
       repaintRoads = true;
@@ -351,6 +335,8 @@ export function createClayWorld(scene: Scene, shadows: ShadowGenerator) {
       if (key === siteKey) return;
       siteKey = key;
       sites = buildingSites(data, rotations);
+      terrainSurface.setSites(sites);
+      repaintRoads = true;
       for (let i = 0; i < p.length; i += 3)
         p[i + 1] = settledGround(p[i], p[i + 2], sites);
       ground.updateVerticesData(VertexBuffer.PositionKind, p, true);

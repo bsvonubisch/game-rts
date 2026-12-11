@@ -157,7 +157,8 @@ fn move_raider(e: &mut Raider, grid: &Navigation, dt: f32) {
         let dx = p.0 - e.x;
         let dz = p.1 - e.z;
         let d = dx.hypot(dz);
-        if d < 0.08 {
+        // Do not stop just outside attack range by skipping the final few cm.
+        if d < 0.001 {
             e.cursor += 1;
             continue;
         }
@@ -465,10 +466,16 @@ pub fn advance_combat(s: &mut Simulation, dt: f32) {
             if e.repath <= 0.0 {
                 e.repath = 0.7;
                 let d = distance.max(0.01);
-                let goal = (
-                    x + (ex - x) / d * (range - 0.05),
-                    z + (ez - z) / d * (range - 0.05),
-                );
+                // A river, bridge rail or other obstacle can block a shot even
+                // inside nominal range. Approach the target through navigation
+                // until a clear attack is possible, rather than repeatedly
+                // choosing the same unreachable firing position on this bank.
+                let back = if unit.is_some() && !clear_segment(&s.blocked, (ex, ez), (x, z)) {
+                    0.0
+                } else {
+                    range - 0.05
+                };
+                let goal = (x + (ex - x) / d * back, z + (ez - z) / d * back);
                 if let Some(path) = route(&s.blocked, (ex, ez), goal) {
                     e.path = path;
                     e.cursor = 0;

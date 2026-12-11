@@ -169,18 +169,18 @@ try {
   const rotation = p.rotation,
     exit = p.exit;
   await page.mouse.click(point.x, point.y);
-  await page.waitForFunction(() => window.__rts.buildings.length === 3);
+  await page.waitForFunction(() => window.__rts.buildings.length === 4);
   assert.ok(
-    Math.abs((await state()).buildings[2].rotation - rotation) < 0.00001,
+    Math.abs((await state()).buildings[3].rotation - rotation) < 0.00001,
   );
   assert.equal((await state()).placement, null);
   await page.waitForFunction(
-    () => window.__rts.buildings[2].progress === 1,
+    () => window.__rts.buildings[3].progress === 1,
     null,
     { timeout: 15000 },
   );
   const built = (await state()).selectableBuildings.find(
-    (b) => b.key === "built:2",
+    (b) => b.key === "built:3",
   );
   await page.mouse.click(built.screenX, built.screenY);
   await page.waitForFunction(() => window.__rts.exitVisible);
@@ -195,11 +195,11 @@ try {
   await page.waitForTimeout(150);
   assert.ok((await state()).placement.valid);
   await page.mouse.click(housePoint.x, housePoint.y);
-  await page.waitForFunction(() => window.__rts.buildings.length === 4);
+  await page.waitForFunction(() => window.__rts.buildings.length === 5);
   await page.locator("#pause").click();
   await page.waitForTimeout(700);
   const foundation = (await state()).selectableBuildings.find(
-    (b) => b.key === "built:3",
+    (b) => b.key === "built:4",
   );
   await page.mouse.click(foundation.screenX, foundation.screenY);
   assert.equal(
@@ -213,12 +213,12 @@ try {
   );
   await page.locator("#pause").click();
   await page.waitForFunction(
-    () => window.__rts.buildings[3].progress === 1,
+    () => window.__rts.buildings[4].progress === 1,
     null,
     { timeout: 15000 },
   );
   const trainer = (await state()).selectableBuildings.find(
-    (b) => b.key === "built:2",
+    (b) => b.key === "built:3",
   );
   await page.mouse.click(trainer.screenX, trainer.screenY);
   await page.locator("#train-rider").click();
@@ -228,7 +228,7 @@ try {
   const rider = (await state()).units[8];
   assert.ok(Math.hypot(rider.x - exit.x, rider.z - exit.z) <= 2.7);
   const completed = (await state()).selectableBuildings.find(
-    (b) => b.key === "built:3",
+    (b) => b.key === "built:4",
   );
   await page.mouse.click(completed.screenX, completed.screenY);
   await page.waitForFunction(

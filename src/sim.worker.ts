@@ -2,7 +2,6 @@ import type { API } from "./simulation/api";
 import { sendSnapshot } from "./simulation/snapshot";
 import {
   terrainBlocked,
-  riverX,
   STARTING_WARRIORS,
   startingBuildings,
   spawnPositions,
@@ -22,7 +21,6 @@ function reset(count: number) {
   for (let z = 0; z < 56; z++)
     for (let x = 0; x < 56; x++)
       if (terrainBlocked[z * 56 + x]) api.set_blocked(x, z, 1);
-  api.add_terrain_bridge(riverX(13), 13, 0, 2.57 * 1.25);
   for (const r of resources)
     api.add_resource(
       resourceKind(r.kind),

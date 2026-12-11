@@ -66,6 +66,7 @@ export const STARTING_WARRIORS = 5;
 export const startingBuildings = [
   { kind: 0, x: -19, z: -1, rotation: 0 },
   { kind: 1, x: -10, z: -2, rotation: 0 },
+  { kind: 3, x: riverX(13), z: 13, rotation: 0 },
 ];
 // Extra groves and quarry clusters keep the central settlement and crossing open.
 for (const [cx, cz] of [

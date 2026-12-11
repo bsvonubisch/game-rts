@@ -127,14 +127,14 @@ try {
   await page.mouse.click(p.x, p.y);
   await page.waitForFunction(
     () =>
-      window.__rts.buildings.length === 4 &&
-      window.__rts.buildings[3].progress === 1,
+      window.__rts.buildings.length === 5 &&
+      window.__rts.buildings[4].progress === 1,
   );
-  await select(3);
+  await select(4);
   await page.locator("#set-rally").click();
   p = await point(-5, 12);
   await page.mouse.click(p.x, p.y);
-  await page.waitForFunction(() => window.__rts.rallies[9] === 1);
+  await page.waitForFunction(() => window.__rts.rallies[12] === 1);
   await page.locator("#train-ranged").click();
   await page.waitForFunction(() => window.__rts.units.length === 10);
   await page.waitForFunction(
@@ -146,7 +146,7 @@ try {
   assert.ok(roadsBefore.wornCells > 0);
   await page.locator("#dev-advance").click();
   await page.waitForFunction(() => window.__rts.age === 1);
-  assert.equal((await state()).rallies[9], 1);
+  assert.equal((await state()).rallies[12], 1);
   const roadsAfter = await page.evaluate(() => window.__rts.inspectRoads());
   assert.equal(roadsAfter.style, "Packed clay");
   assert.ok(roadsAfter.spread > roadsBefore.spread);

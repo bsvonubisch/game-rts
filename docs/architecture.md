@@ -28,6 +28,8 @@ Player commands travel in the opposite direction: controls â†’ worker message â†
 
 `main.ts` remains the composition point and is the largest frontend file. Avoid adding standalone algorithms or model construction there. Extract cohesive functions with explicit inputs rather than passing a giant mutable game context to every module.
 
+The initial river bridge is an entry in `world.ts`'s `startingBuildings`, alongside the hut and storehouse. Its model, picking, age upgrades, demolition and walkability use the same building lifecycle as constructed bridges. There is no separate permanent crossing mesh or minimap marker.
+
 ## Simulation ownership
 
 | Module                        | Responsibility                                                                          |
@@ -69,6 +71,8 @@ For exact field order, read each Rust `*_ptr` producer alongside `snapshot.ts` a
 Road strengths originate from visible building connections/traffic and are sent back as bytes for route preference. Static grid walkability and exact bridge rail checks still decide whether a route is legal. The preference only discounts cost by up to 15%; it does not increase unit speed.
 
 ## Assets and performance
+
+Foundations are composed by `world/foundation-surface.ts` as the final opaque layer in the terrain atlas, after both generated roads and traffic trails. Their sites come from the same rotated footprints used for terrain leveling, including unfinished buildings. Age changes repaint the material; demolition removes the site and repaints underlying roads. This adds no mesh or draw call per building.
 
 Models are code-generated; no external model pipeline is required. Shared meshes, instances, materials and baked geometry reduce draw calls. The terrain uses one 2048px opaque atlas and repaints on relevant changes rather than every frame. Portraits are generated offline from the same unit models.
 

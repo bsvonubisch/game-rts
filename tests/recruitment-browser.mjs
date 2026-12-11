@@ -104,22 +104,22 @@ try {
   await page.locator("#build-stable").click();
   const pos = await page.evaluate(() => window.__rts.project(-12, 26));
   await page.mouse.click(pos.x, pos.y);
-  await page.waitForFunction(() => window.__rts.buildings.length === 3);
+  await page.waitForFunction(() => window.__rts.buildings.length === 4);
   assert.equal(
     await page.locator("#selected-building-label").isVisible(),
     false,
   );
   await page.waitForFunction(
-    () => window.__rts.buildings[2].progress === 1,
+    () => window.__rts.buildings[3].progress === 1,
     null,
     { timeout: 15000 },
   );
   await testHouse(page);
   const b = (await debug()).selectableBuildings.find(
-    (b) => b.key === "built:2",
+    (b) => b.key === "built:3",
   );
   await page.mouse.click(b.screenX, b.screenY);
-  assert.equal((await debug()).selectedBuilding, "built:2");
+  assert.equal((await debug()).selectedBuilding, "built:3");
   assert.equal(await page.locator("#building-name").innerText(), "Stable");
   assert.equal(
     await page.locator("#building-cost").innerText(),
@@ -133,17 +133,17 @@ try {
   );
   const before = (await debug()).stock;
   await page.locator("#train-rider").click();
-  await page.waitForFunction(() => window.__rts.training[14] === 1);
+  await page.waitForFunction(() => window.__rts.training[21] === 1);
   await page.locator("#cancel-training").click();
-  await page.waitForFunction(() => window.__rts.training[14] === 0);
+  await page.waitForFunction(() => window.__rts.training[21] === 0);
   assert.deepEqual((await debug()).stock, before);
   await page.locator("#train-rider").click();
-  await page.waitForFunction(() => window.__rts.training[14] === 1);
+  await page.waitForFunction(() => window.__rts.training[21] === 1);
   await page.locator("#pause").click();
   await page.waitForTimeout(700);
-  const progress = (await debug()).training[15];
+  const progress = (await debug()).training[22];
   await page.waitForTimeout(800);
-  assert.equal((await debug()).training[15], progress);
+  assert.equal((await debug()).training[22], progress);
   assert.ok(await page.locator("#train-rider").isDisabled());
   await page.locator("#pause").click();
   await page.locator("#train-rider").click();
@@ -153,7 +153,7 @@ try {
   await page.waitForFunction(() => window.__rts.units.length === 10, null, {
     timeout: 15000,
   });
-  assert.equal((await debug()).selectedBuilding, "built:2");
+  assert.equal((await debug()).selectedBuilding, "built:3");
   assert.equal(await page.locator("#population").innerText(), "10");
   assert.equal((await debug()).units[8].kind, 2);
   assert.equal((await debug()).units[9].kind, 2);
@@ -192,7 +192,7 @@ try {
   await page.locator("#reset").click();
   await page.waitForFunction(
     () =>
-      window.__rts.units.length === 8 && window.__rts.buildings.length === 2,
+      window.__rts.units.length === 8 && window.__rts.buildings.length === 3,
   );
   assert.equal((await debug()).training.length, 14);
   const tree = await resource("tree");

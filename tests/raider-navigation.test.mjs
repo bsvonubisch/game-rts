@@ -1,0 +1,128 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { build } from "esbuild";
+const bundle = await build({
+  entryPoints: ["src/world/world.ts"],
+  bundle: true,
+  format: "esm",
+  write: false,
+  platform: "node",
+});
+const world = await import(
+  "data:text/javascript;base64," +
+    Buffer.from(bundle.outputFiles[0].text).toString("base64")
+);
+async function setup(age = 0) {
+  const { instance } = await WebAssembly.instantiate(
+    await readFile(new URL("../public/simulation.wasm", import.meta.url)),
+  );
+  const s = instance.exports;
+  s.init();
+  for (let z = 0; z < 56; z++)
+    for (let x = 0; x < 56; x++)
+      if (world.terrainBlocked[z * 56 + x]) s.set_blocked(x, z, 1);
+  for (const r of world.resources)
+    s.add_resource(
+      world.resourceKind(r.kind),
+      r.x,
+      r.z,
+      r.radius,
+      world.RESOURCE_CAPACITY[r.kind],
+    );
+  for (const b of world.startingBuildings)
+    s.add_starting_building(b.kind, b.x, b.z, b.rotation);
+  for (let a = 0; a < age; a++) s.dev_advance();
+  return s;
+}
+const enemies = (s) =>
+  Array.from(
+    new Float32Array(s.memory.buffer, s.enemies_ptr(), s.enemy_count() * 8),
+  );
+const run = (s, seconds) => {
+  for (let i = 0; i < seconds * 30; i++) s.step(1 / 30);
+};
+
+test("starting bridge shares demolition, occupancy protection and navigation with constructed bridges", async () => {
+  const s = await setup(),
+    bridge = world.startingBuildings.findIndex((b) => b.kind === 3),
+    x = world.riverX(13);
+  const unit = s.spawn(x, 13);
+  s.step(0);
+  assert.equal(s.demolish(bridge), 3, "occupied crossing is protected");
+  assert.equal(s.move_unit(unit, x - 10, 13, 0), 1);
+  run(s, 5);
+  assert.equal(s.demolish(bridge), 1);
+  assert.equal(
+    s.move_unit(unit, x + 10, 13, 0),
+    0,
+    "demolition closes the crossing, without an invisible terrain bridge",
+  );
+  const worker = s.spawn_worker(x - 9, 13);
+  s.dev_grant(0, 100);
+  s.dev_grant(1, 100);
+  assert.equal(
+    s.build_rotated(worker, 3, x, 13, 0),
+    bridge,
+    "the same site can be rebuilt in the vacated slot",
+  );
+  run(s, 30);
+  assert.equal(
+    new Float32Array(
+      s.memory.buffer,
+      s.buildings_ptr(),
+      s.building_count() * 4,
+    )[bridge * 4 + 3],
+    1,
+  );
+  assert.equal(
+    s.move_unit(unit, x + 10, 13, 0),
+    1,
+    "rebuilt crossing restores navigation",
+  );
+  const other = await setup();
+  other.spawn_enemy(x, 13);
+  other.step(0);
+  assert.equal(
+    other.demolish(bridge),
+    3,
+    "living raiders on the deck are protected too",
+  );
+});
+
+test("ranged raiders cross the actual river when a worker is in range but the shot is blocked", async () => {
+  for (const age of [0, 1, 2])
+    for (const z of [-24, 0, 24]) {
+      const s = await setup(age),
+        worker = s.spawn_worker(24, z);
+      s.spawn_enemy_kind(3, 43, z);
+      run(s, 55);
+      const hp = new Float32Array(
+        s.memory.buffer,
+        s.unit_combat_ptr(),
+        s.unit_count() * 4,
+      )[worker * 4];
+      assert.ok(
+        hp < 60,
+        `age ${age}, z ${z}: raider stalled without reaching worker: ${enemies(s)}`,
+      );
+      assert.ok(enemies(s)[6] > 0, "raider found a clear firing position");
+    }
+});
+test("melee and ranged raiders from both ends of the far bank reach the settlement", async () => {
+  for (const kind of [0, 3])
+    for (const z of [-24, 13, 32]) {
+      const s = await setup();
+      s.spawn_enemy_kind(kind, 43, z);
+      run(s, 35);
+      const enemy = enemies(s);
+      assert.ok(
+        enemy[0] < 10,
+        `kind ${kind}, z ${z}: failed to cross ${enemy}`,
+      );
+      assert.ok(
+        enemy[6] > 0,
+        `kind ${kind}, z ${z}: stopped just outside attack range ${enemy}`,
+      );
+    }
+});

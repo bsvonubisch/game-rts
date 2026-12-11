@@ -33,7 +33,6 @@ import "@babylonjs/core/Culling/ray";
 import {
   height,
   terrainBlocked,
-  riverX,
   blocked,
   isBlocked,
   STARTING_WARRIORS,
@@ -2426,16 +2425,6 @@ function setupControls() {
 }
 let miniTime = 0;
 function unitSurface(x: number, z: number) {
-  if (Math.abs(x - riverX(13)) < 6.2 && Math.abs(z - 13) < 3.15)
-    return bridgeSurface(
-      x - riverX(13),
-      z - 13,
-      riverX(13),
-      13,
-      0,
-      settlementAge,
-      clayWorld.groundAt,
-    );
   for (let i = 0; i < buildingState.length; i += 4) {
     if (buildingState[i] !== 3 || buildingState[i + 3] < 1) continue;
     const a = buildingRotations[i / 4] ?? 0,

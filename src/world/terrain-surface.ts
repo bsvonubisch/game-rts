@@ -3,6 +3,8 @@ import { DynamicTexture } from "@babylonjs/core/Materials/Textures/dynamicTextur
 import { Texture } from "@babylonjs/core/Materials/Textures/texture";
 import { Roads } from "./roads";
 import { riverX, resources } from "./world";
+import { FoundationSurface, FOUNDATION_STYLES } from "./foundation-surface";
+import type { BuildingSite } from "./building-ground";
 
 const SIZE = 2048,
   SCALE = SIZE / 112,
@@ -29,6 +31,8 @@ export class TerrainSurface {
   private age = 0;
   private lastPaintMs = 0;
   private roadNodes = 0;
+  private foundations = new FoundationSurface();
+  private sites: readonly BuildingSite[] = [];
   constructor(scene: Scene) {
     this.texture = new DynamicTexture(
       "detailed clay meadow and roads",
@@ -44,6 +48,9 @@ export class TerrainSurface {
   }
   setAge(age: number) {
     this.age = Math.min(2, age);
+  }
+  setSites(sites: readonly BuildingSite[]) {
+    this.sites = sites;
   }
   private paintMeadow() {
     const c = this.base.getContext("2d")!,
@@ -337,6 +344,7 @@ export class TerrainSurface {
     drawNetwork(roads.wear, false);
     drawNetwork(roads.links, true);
     c.globalAlpha = 1;
+    this.foundations.paint(c, this.sites, this.age, SCALE);
     this.texture.update(false);
     this.roadNodes = roadNodes;
     this.lastPaintMs = performance.now() - start;
@@ -344,6 +352,8 @@ export class TerrainSurface {
   inspect() {
     return {
       textureResolution: SIZE,
+      foundationStyle: FOUNDATION_STYLES[this.age],
+      foundationSites: this.sites.length,
       roadSurface: [
         "Foot-worn earth",
         "Compacted clay with wheel ruts",

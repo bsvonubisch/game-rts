@@ -49,12 +49,15 @@ try {
   );
   await page.mouse.click(p.x, p.y);
   await page.waitForFunction(
-    () => window.__rts.buildings.some((b) => b.kind === 3 && b.progress === 1),
+    () =>
+      window.__rts.buildings.some(
+        (b) => b.kind === 3 && !b.starting && b.progress === 1,
+      ),
     null,
     { timeout: 20000 },
   );
   const bridge = await page.evaluate(() =>
-    window.__rts.buildings.find((b) => b.kind === 3),
+    window.__rts.buildings.find((b) => b.kind === 3 && !b.starting),
   );
   const b = await page.evaluate(
     (id) =>

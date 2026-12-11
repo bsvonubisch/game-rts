@@ -1085,7 +1085,17 @@ pub extern "C" fn demolish(building: u32) -> u32 {
                 && b.progress >= 1.0
                 && s.units
                     .iter()
-                    .any(|u| bridge_inside(u.x, u.z, b.x, b.z, b.rotation, 0.8))
+                    .any(|u| u.hp > 0.0 && bridge_inside(u.x, u.z, b.x, b.z, b.rotation, 0.8))
+            {
+                return 3;
+            }
+            if b.active
+                && b.kind == 3
+                && b.progress >= 1.0
+                && s.battle
+                    .enemies
+                    .iter()
+                    .any(|e| e.hp > 0.0 && bridge_inside(e.x, e.z, b.x, b.z, b.rotation, 0.8))
             {
                 return 3;
             }

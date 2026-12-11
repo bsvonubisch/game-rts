@@ -101,15 +101,15 @@ try {
   await page.mouse.click(chosen.x, chosen.y);
   await page.waitForFunction(
     () =>
-      window.__rts.buildings.length === 3 &&
-      window.__rts.buildings[2].progress === 1,
+      window.__rts.buildings.length === 4 &&
+      window.__rts.buildings[3].progress === 1,
     null,
     { timeout: 30000 },
   );
   assert.equal((await towers()).models[0].crew, 0);
   assert.equal((await state()).units.length, 8);
   assert.deepEqual((await state()).stock.slice(0, 2), [340, 400]);
-  await towerClick(2);
+  await towerClick(3);
   assert.equal(await page.locator("#building-size").innerText(), "6 × 6");
   assert.equal(await page.locator("#tower-count").innerText(), "0 / 4");
   assert.equal(await page.locator("#tower-release-all").isDisabled(), true);
@@ -121,7 +121,7 @@ try {
   const population = (await state()).housing.population;
   await selectUnit(8, true);
   assert.equal((await state()).selected.length, 4);
-  await towerClick(2, true);
+  await towerClick(3, true);
   await page.waitForFunction(
     () => window.__rts.inspectTowers().models[0].crew === 4,
     null,
@@ -150,7 +150,7 @@ try {
     null,
     { timeout: 25000 },
   );
-  await towerClick(2);
+  await towerClick(3);
   await page.locator("#dev-enemy").click();
   await page.waitForFunction(
     () => window.__rts.inspectCombat().battle[4] > 0,
@@ -176,7 +176,7 @@ try {
     null,
     { timeout: 30000 },
   );
-  await towerClick(2);
+  await towerClick(3);
   const remainingCrew = (await towers()).models[0].crew;
   assert.ok(remainingCrew > 0);
   const released = (await state()).units.findIndex((u) => u.inTower);
@@ -186,7 +186,7 @@ try {
   await page.waitForFunction((id) => !window.__rts.units[id].inTower, released);
   assert.equal((await towers()).models[0].crew, remainingCrew - 1);
   await selectUnit(released);
-  await towerClick(2, true);
+  await towerClick(3, true);
   await page.waitForFunction(
     (count) => window.__rts.inspectTowers().models[0].crew === count,
     remainingCrew,
@@ -199,7 +199,7 @@ try {
       (u) => u.kind === 3 && u.alive && !u.inTower,
     );
     await selectUnit(recruit, true);
-    await towerClick(2, true);
+    await towerClick(3, true);
     await page.waitForFunction(
       () => window.__rts.inspectTowers().models[0].crew === 4,
     );
@@ -210,7 +210,7 @@ try {
   await page.locator("#dev-advance").click();
   await page.waitForFunction(() => window.__rts.age === 1);
   await page.waitForTimeout(750);
-  await towerClick(2);
+  await towerClick(3);
   assert.match(
     await page.locator("#building-purpose").innerText(),
     /crossbow guards.*Range 18/,

@@ -69,14 +69,16 @@ try {
   assert.equal(s.units.filter((u) => u.kind === 0).length, 2);
   assert.deepEqual(
     s.buildings.map((b) => b.kind),
-    [0, 1],
+    [0, 1, 3],
   );
   assert.ok(
-    s.buildings.every(
-      (b) =>
-        (b.x - (b.kind === 0 ? 3 : 4)) % 2 === 0 &&
-        (b.z - (b.kind === 0 ? 3 : 4)) % 2 === 0,
-    ),
+    s.buildings
+      .filter((b) => b.kind !== 3)
+      .every(
+        (b) =>
+          (b.x - (b.kind === 0 ? 3 : 4)) % 2 === 0 &&
+          (b.z - (b.kind === 0 ? 3 : 4)) % 2 === 0,
+      ),
   );
   assert.equal(s.buildings[0].z + 3, s.buildings[1].z + 4);
   assert.deepEqual(s.housing, {
@@ -217,8 +219,8 @@ try {
   await page.mouse.click(occupiedPoint.x, occupiedPoint.y);
   await page.waitForFunction(
     () =>
-      window.__rts.buildings.length === 3 &&
-      window.__rts.buildings[2].progress === 1,
+      window.__rts.buildings.length === 4 &&
+      window.__rts.buildings[3].progress === 1,
     null,
     { timeout: 15000 },
   );
@@ -228,9 +230,9 @@ try {
     ),
     "occupants have walked out of the completed building",
   );
-  await selectBuilding(2);
+  await selectBuilding(3);
   await page.locator("#demolish-building").click();
-  await page.waitForFunction(() => window.__rts.buildings.length === 2);
+  await page.waitForFunction(() => window.__rts.buildings.length === 3);
   checks.push(
     "occupied previews remain valid and workers move clear before building",
   );
@@ -257,20 +259,20 @@ try {
   await page.mouse.click(p.x, p.y);
   await page.waitForFunction(
     () =>
-      window.__rts.buildings.length === 3 &&
-      window.__rts.buildings[2].progress === 1,
+      window.__rts.buildings.length === 4 &&
+      window.__rts.buildings[3].progress === 1,
     null,
     { timeout: 15000 },
   );
   s = await state();
-  assert.ok(Math.abs(s.buildings[2].x - expected.x) < 0.001);
-  assert.ok(Math.abs(s.buildings[2].z - expected.z) < 0.001);
+  assert.ok(Math.abs(s.buildings[3].x - expected.x) < 0.001);
+  assert.ok(Math.abs(s.buildings[3].z - expected.z) < 0.001);
   assert.equal(s.housing.capacity, 16);
-  await selectBuilding(2);
+  await selectBuilding(3);
   await page.locator("#demolish-building").click();
   await page.waitForFunction(
     () =>
-      window.__rts.buildings.length === 2 &&
+      window.__rts.buildings.length === 3 &&
       window.__rts.housing.capacity === 8,
   );
   assert.equal(await page.locator("#selection-panel").isVisible(), false);
@@ -306,14 +308,14 @@ try {
   assert.ok((await state()).placement.valid);
   await page.mouse.click(p.x, p.y);
   await page.waitForFunction(() =>
-    window.__rts.buildings.some((b) => b.id === 2),
+    window.__rts.buildings.some((b) => b.id === 3),
   );
   await page.locator("#pause").click();
   await selectBuilding(1);
   assert.ok(await page.locator("#demolish-building").isDisabled());
   await page.locator("#pause").click();
   await page.waitForFunction(
-    () => window.__rts.buildings.find((b) => b.id === 2)?.progress === 1,
+    () => window.__rts.buildings.find((b) => b.id === 3)?.progress === 1,
     null,
     { timeout: 15000 },
   );
@@ -324,7 +326,7 @@ try {
   await page.waitForFunction(
     () => !window.__rts.buildings.some((b) => b.id === 1),
   );
-  await selectBuilding(2);
+  await selectBuilding(3);
   assert.ok(await page.locator("#demolish-building").isDisabled());
   checks.push(
     "original storehouse protected until replacement works; remaining storehouse stays protected",
@@ -334,7 +336,7 @@ try {
   await page.waitForFunction(
     () =>
       window.__rts.stock[0] === 0 &&
-      window.__rts.buildings.length === 2 &&
+      window.__rts.buildings.length === 3 &&
       window.__rts.buildings.every((b) => b.starting),
   );
   await page.locator("#dev-wood").click();
@@ -403,7 +405,7 @@ try {
   await page.locator("#reset").click();
   await page.waitForFunction(
     () =>
-      window.__rts.units.length === 8 && window.__rts.buildings.length === 2,
+      window.__rts.units.length === 8 && window.__rts.buildings.length === 3,
   );
   await page.keyboard.press("Escape");
   await page.screenshot({

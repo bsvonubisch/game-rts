@@ -53,8 +53,6 @@ export function drawMinimap(mini: HTMLCanvasElement, state: MinimapState) {
     else ctx.lineTo(px(riverX(z)), pz(z));
   }
   ctx.stroke();
-  ctx.fillStyle = "#c1b087";
-  ctx.fillRect(px(riverX(13)) - 9, pz(13) - 4, 18, 8);
   for (const o of obstacles) {
     const resourceId = resources.findIndex(
       (r) => r.obstacleIndex === obstacles.indexOf(o),
@@ -117,10 +115,11 @@ export function drawMinimap(mini: HTMLCanvasElement, state: MinimapState) {
     if (buildingState[i + 3] < 0) continue;
     ctx.fillStyle = buildingState[i + 3] >= 1 ? "#dfc894" : "#b69159";
     const size = ((BUILDINGS[buildingState[i]].half * 2) / 112) * w;
+    const depth = buildingState[i] === 3 ? (5 / 112) * h : size;
     ctx.save();
     ctx.translate(px(buildingState[i + 1]), pz(buildingState[i + 2]));
-    ctx.rotate(-(buildingRotations[i / 4] ?? 0));
-    ctx.fillRect(-size / 2, -size / 2, size, size);
+    ctx.rotate(buildingRotations[i / 4] ?? 0);
+    ctx.fillRect(-size / 2, -depth / 2, size, depth);
     ctx.restore();
   }
 

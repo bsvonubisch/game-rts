@@ -137,7 +137,7 @@ try {
   await ground();
   await page.screenshot({ path: "docs/bronze-age-buildings.png" });
   // The courtyard floor stays clear on the same rotated, sloping site after advancement.
-  await select(3);
+  await select(4);
   await page.locator("#battlefield").focus();
   await page.keyboard.press("Space");
   await page.mouse.move(600, 400);
@@ -147,10 +147,10 @@ try {
   await page.screenshot({
     path: "test-results/screenshots/level-bronze-courtyard.png",
   });
-  await select(3);
+  await select(4);
   await page.locator("#demolish-building").click();
   await page.waitForFunction(
-    () => !window.__rts.buildings.some((b) => b.id === 3),
+    () => !window.__rts.buildings.some((b) => b.id === 4),
   );
   assert.equal((await ground()).sites, 4);
   await page.locator("#benchmark").click();
