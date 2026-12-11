@@ -132,7 +132,7 @@ pub struct Building {
     pub clearing: bool,
 }
 // Inverse of the renderer's rotation around Y, for the actual rotated footprint.
-fn inside(x: f32, z: f32, cx: f32, cz: f32, rotation: f32, h: f32) -> bool {
+pub(crate) fn inside(x: f32, z: f32, cx: f32, cz: f32, rotation: f32, h: f32) -> bool {
     let (sin, cos) = rotation.sin_cos();
     let dx = x - cx;
     let dz = z - cz;
@@ -280,7 +280,7 @@ fn travel_to_resource(s: &mut Simulation, id: usize, node: usize) -> bool {
     u.phase = 2;
     true
 }
-fn return_load(s: &mut Simulation, id: usize) -> bool {
+pub(crate) fn return_load(s: &mut Simulation, id: usize) -> bool {
     let u = &s.units[id];
     let mut depots: Vec<_> = s
         .buildings
@@ -652,7 +652,7 @@ pub extern "C" fn gather(id: u32, node: u32) -> u32 {
         accepted as u32
     })
 }
-fn placement(s: &Simulation, kind: u32, x: f32, z: f32, rotation: f32) -> bool {
+pub(crate) fn placement(s: &Simulation, kind: u32, x: f32, z: f32, rotation: f32) -> bool {
     if kind == 4 && s.buildings.iter().any(|b| b.active && b.kind == 4) {
         return false;
     }
@@ -721,7 +721,7 @@ fn footprints_overlap(x: f32, z: f32, a: f32, ha: f32, bx: f32, bz: f32, b: f32,
     }
     true
 }
-fn block_site(grid: &mut Navigation, x: f32, z: f32, rotation: f32, h: f32) {
+pub(crate) fn block_site(grid: &mut Navigation, x: f32, z: f32, rotation: f32, h: f32) {
     for i in 0..CELLS {
         let p = center(i);
         if inside(p.0, p.1, x, z, rotation, h) {
@@ -729,11 +729,14 @@ fn block_site(grid: &mut Navigation, x: f32, z: f32, rotation: f32, h: f32) {
         }
     }
 }
-fn site_contains(u: &Unit, x: f32, z: f32, rotation: f32, h: f32) -> bool {
+pub(crate) fn site_contains(u: &Unit, x: f32, z: f32, rotation: f32, h: f32) -> bool {
+    if u.hp <= 0.0 || u.garrisoned {
+        return false;
+    }
     let p = center(cell(u.x, u.z));
     inside(u.x, u.z, x, z, rotation, h + 0.5) || inside(p.0, p.1, x, z, rotation, h)
 }
-fn clearing_path(
+pub(crate) fn clearing_path(
     s: &Simulation,
     future: &Navigation,
     id: usize,
@@ -1240,7 +1243,7 @@ pub extern "C" fn dev_spawn(kind: u32, x: f32, z: f32) -> i32 {
 }
 
 // Bridges are walkable terrain overlays, never solid building obstacles.
-fn bridge_inside(px: f32, pz: f32, x: f32, z: f32, a: f32, pad: f32) -> bool {
+pub(crate) fn bridge_inside(px: f32, pz: f32, x: f32, z: f32, a: f32, pad: f32) -> bool {
     let dx = px - x;
     let dz = pz - z;
     let (sn, cs) = a.sin_cos();

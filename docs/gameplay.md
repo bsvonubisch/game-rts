@@ -136,3 +136,12 @@ Foundations appear when construction starts and follow the rotated footprint. St
 Building connections and moving units generate roads. Traffic trails wait 30 seconds without use, then fade over up to 90 more seconds. Building connection roads persist while the buildings remain. Navigation gives strong roads up to a 15% route-cost reduction, allowing small detours without changing walking speed.
 
 A dedicated attack notice appears as enemies engage nearby defenders or approach attack range. Click it to focus the fight; it disappears when the danger ends.
+
+
+### Relocation and activity
+
+Select a building and choose Move building to preview a new location, using the same Grid / Free and rotation controls as construction. Moving costs no resources and keeps the building ID, health, construction progress, training queue, research, garrison and chosen rally destination. Workers reroute to the new site; units in the way leave and resume their previous tasks. Escape cancels. Clear all living units from an occupied bridge before moving it. Building hover/selection shows only the footprint; the grid appears during placement and movement. Defense towers also show a circular firing radius (16 in Stone, 18 in later ages).
+
+Activity (≡) in the top bar opens the latest 100 settlement events with simulation timestamps. It records unit creation/loss and building completion/destruction/demolition without popups. Its small badge counts unread entries. Initial entities and age upgrades are not creation events. A new match resets the log.
+
+Combat units engage nearby enemies during travel, including on the way to a rally point, then resume their queued destination when combat ends.

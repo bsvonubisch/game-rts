@@ -19,6 +19,18 @@ export type API = {
   set_blocked: (x: number, z: number, v: number) => void;
   spawn: (x: number, z: number) => number;
   can_place: (kind: number, x: number, z: number) => number;
+  can_relocate: (
+    building: number,
+    x: number,
+    z: number,
+    rotation: number,
+  ) => number;
+  relocate_building: (
+    building: number,
+    x: number,
+    z: number,
+    rotation: number,
+  ) => number;
   work_nearest: (id: number, task: number) => number;
   assign_repair: (id: number, building: number) => number;
   set_rally: (building: number, x: number, z: number) => number;

@@ -95,7 +95,7 @@ pub fn advance_training(s: &mut Simulation, dt: f32) {
             if let Some(path) = path {
                 recruit.path = path;
                 recruit.phase = 1;
-                recruit.grace = 3.0;
+                recruit.grace = if kind == 1 { 3.0 } else { 0.0 };
             }
             insert_unit(s, recruit);
             s.buildings[index].queue.remove(0);

@@ -235,7 +235,7 @@ export class EconomyView {
     }
     const p = b.root.position;
     this.showFootprint(b.kind, p.x, p.z, b.root.rotation.y, true);
-    this.showGrid(true, p.x, p.z);
+    this.showGrid(false, p.x, p.z);
   }
   inspectFootprint() {
     return {
@@ -299,7 +299,20 @@ export class EconomyView {
         };
         this.buildings[i] = b;
       }
-      b.root.rotation.y = rotations[i] ?? 0;
+      const angle = rotations[i] ?? 0;
+      if (
+        b.root.position.x !== x ||
+        b.root.position.z !== z ||
+        b.root.rotation.y !== angle
+      ) {
+        b.root.position.set(
+          x,
+          kind === 3 ? 0 : foundationLevel(kind, x, z, angle),
+          z,
+        );
+        this.gridKey = "";
+      }
+      b.root.rotation.y = angle;
       if (kind === 3) fitBridge(b.shell, x, z, b.root.rotation.y, this.age);
       b.progress = progress;
       b.shell.scaling.y = 0.12 + progress * 0.88;

@@ -1,0 +1,59 @@
+export type ActivityEvent = { seconds: number; text: string; loss: boolean };
+export class ActivityHistory {
+  private units: boolean[] = [];
+  private buildings: { active: boolean; complete: boolean; kind: number }[] =
+    [];
+  private tick = -1;
+  events: ActivityEvent[] = [];
+  update(
+    tick: number,
+    combat: Float32Array,
+    details: Float32Array,
+    buildings: Float32Array,
+    health: Float32Array,
+    unitName: (kind: number) => string,
+    buildingName: (kind: number) => string,
+  ) {
+    const reset = this.tick < 0 || tick < this.tick,
+      added: ActivityEvent[] = [];
+    if (reset) {
+      this.units = [];
+      this.buildings = [];
+      this.events = [];
+    }
+    const add = (text: string, loss = false) =>
+      added.push({ seconds: Math.floor(tick / 30), text, loss });
+    for (let id = 0; id < combat.length / 4; id++) {
+      const alive = combat[id * 4] > 0,
+        previous = this.units[id];
+      if (!reset) {
+        if (alive && !previous) add(unitName(details[id * 5]) + " created");
+        if (!alive && previous) add(unitName(details[id * 5]) + " lost", true);
+      }
+      this.units[id] = alive;
+    }
+    for (let id = 0; id < buildings.length / 4; id++) {
+      const kind = buildings[id * 4],
+        progress = buildings[id * 4 + 3],
+        active = progress >= 0,
+        complete = progress >= 1,
+        previous = this.buildings[id];
+      if (!reset) {
+        if (complete && !previous?.complete)
+          add(buildingName(kind) + " constructed");
+        if (!active && previous?.active)
+          add(
+            buildingName(previous.kind) +
+              (health[id * 2] <= 0 ? " destroyed" : " demolished"),
+            health[id * 2] <= 0,
+          );
+      }
+      this.buildings[id] = { active, complete, kind };
+    }
+    this.tick = tick;
+    this.events.push(...added);
+    if (this.events.length > 100)
+      this.events.splice(0, this.events.length - 100);
+    return { added, reset };
+  }
+}

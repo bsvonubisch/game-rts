@@ -234,6 +234,21 @@ onmessage = (e: MessageEvent) => {
     snapshot();
     postMessage({ type: "demolished", result });
   }
+  if (m.type === "checkRelocation") {
+    postMessage({
+      type: "relocationCheck",
+      key: m.key,
+      result: api.can_relocate(m.building, m.x, m.z, m.rotation),
+    });
+  }
+  if (m.type === "relocate") {
+    const result = paused
+      ? -6
+      : api.relocate_building(m.building, m.x, m.z, m.rotation);
+    api.step(0);
+    snapshot();
+    postMessage({ type: "relocated", result });
+  }
   if (m.type === "move") {
     let accepted = 0;
     for (const order of m.orders)

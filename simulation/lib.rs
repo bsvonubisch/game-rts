@@ -9,6 +9,7 @@ mod training;
 use training::*;
 mod combat;
 mod rally;
+mod relocation;
 mod repairs;
 mod towers;
 mod traffic;
@@ -207,7 +208,7 @@ pub extern "C" fn move_unit(id: u32, x: f32, z: f32, append: u32) -> u32 {
             u.after_construction = None;
             u.fighting = false;
             u.target = -1;
-            u.grace = 3.0;
+            u.grace = if u.kind == 1 { 3.0 } else { 0.0 };
             u.job = Job::None;
             u.phase = 1;
             u.move_order = Some(unit_orders::MoveOrder { facing: None });

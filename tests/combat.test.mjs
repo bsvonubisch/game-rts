@@ -247,3 +247,35 @@ test("wood, stone and bronze gatherers finish delivery then continue the same re
     assert.equal(detail(s, w)[1], 0);
   }
 });
+
+test("move orders engage immediately and retain queued destinations", async () => {
+  const s = await setup();
+  s.spawn_kind(3, 0, 0);
+  s.spawn_enemy(10, 0);
+  assert.equal(s.move_unit(0, -20, 0, 0), 1);
+  assert.equal(s.move_unit(0, -20, 12, 1), 1);
+  s.step(1 / 30);
+  assert.equal(fight(s)[3], 1);
+  assert.ok(enemies(s)[3] < 110);
+  run(s, 35);
+  assert.equal(enemies(s)[3], 0);
+  const p = unit(s, 0);
+  assert.ok(Math.hypot(p[0] + 20, p[1] - 12) < 0.2);
+});
+test("new recruits defend on the way to their rally point", async () => {
+  const s = await setup();
+  s.add_starting_building(0, -20, -20, 0);
+  s.add_starting_building(2, 0, 0, 0);
+  s.dev_grant(0, 200);
+  s.dev_grant(1, 100);
+  s.set_rally(1, 0, 35);
+  s.train(1, 3);
+  while (s.unit_count() === 0) s.step(1 / 30);
+  const p = unit(s, 0);
+  s.spawn_enemy(p[0] + 10, p[1]);
+  s.step(1 / 30);
+  assert.equal(fight(s)[3], 1);
+  run(s, 35);
+  assert.equal(enemies(s)[3], 0);
+  assert.ok(Math.hypot(unit(s, 0)[0], unit(s, 0)[1] - 35) < 0.2);
+});

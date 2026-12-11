@@ -126,7 +126,7 @@
           aria-label="Show controls"
         >
           ?</button
-        ><button
+        ><button id="activity-toggle" class="icon-button" title="Activity log" aria-label="Activity log" aria-expanded="false" aria-controls="activity-log">≡<small id="activity-unread" hidden></small></button><button
           id="pause"
           class="icon-button"
           title="Pause simulation (P)"
@@ -201,6 +201,10 @@
       </div>
     </section>
     <footer class="hud">
+      <section id="activity-log" class="glass hidden" aria-label="Settlement activity">
+        <div class="panel-title"><span>ACTIVITY</span><button id="activity-close" aria-label="Close activity log">×</button></div>
+        <ol id="activity-entries" aria-live="off"></ol>
+      </section>
       <section id="economy-info" class="glass hidden">
         <div class="panel-title">
           <span id="economy-info-title"></span
@@ -344,12 +348,15 @@
           <button id="building-focus" class="building-focus">
             Focus building <kbd>Space</kbd>
           </button>
+          <div class="building-actions">
+          <button id="move-building" type="button">Move building</button>
           <button
             id="demolish-building"
             title="Remove this building. Building costs are not refunded; queued recruits are refunded."
           >
             Demolish building
           </button>
+          </div>
         </div>
         <div class="army-footer">
           <button id="select-workers">Workers <kbd>F1</kbd></button>
@@ -579,7 +586,7 @@
       ><button id="dev-raid">Spawn raid</button>
       <button id="benchmark" title="Reset the battlefield with 200 warriors">
         Test 200 units</button
-      ><span class="prototype">PROTOTYPE 0.14.1</span>
+      ><span class="prototype">PROTOTYPE 0.15</span>
     </div>
     <script type="module" src="./main.js"></script>
   </body>

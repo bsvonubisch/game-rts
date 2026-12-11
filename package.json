@@ -1,6 +1,6 @@
 {
   "name": "first-dawn-rts",
-  "version": "0.14.1",
+  "version": "0.15.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -34,7 +34,9 @@
     "test:performance": "node tests/iron-performance.mjs",
     "check": "npm run typecheck && npm run build && npm test",
     "format": "prettier --write src scripts tests package.json tsconfig.json README.md AGENTS.md docs/architecture.md docs/development.md",
-    "format:check": "prettier --check src scripts tests package.json tsconfig.json README.md AGENTS.md docs/architecture.md docs/development.md"
+    "format:check": "prettier --check src scripts tests package.json tsconfig.json README.md AGENTS.md docs/architecture.md docs/development.md",
+    "test:relocation-browser": "node tests/relocation-browser.mjs",
+    "test:activity-browser": "node tests/activity-browser.mjs"
   },
   "dependencies": {
     "@babylonjs/core": "^8.0.0"

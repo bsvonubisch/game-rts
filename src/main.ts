@@ -1,5 +1,6 @@
 import { drawMinimap } from "./ui/minimap";
 import { OverlayLayout } from "./ui/overlay-layout";
+import { ActivityLog } from "./ui/activity-log";
 import { formationSlots } from "./game/formations";
 import { updateRecruitButton, updateRecruitQueue } from "./ui/recruitment";
 import { DefenseRange } from "./render/defense-range";
@@ -51,6 +52,12 @@ const $ = <T extends HTMLElement = HTMLElement>(id: string) =>
 const canvas = $<HTMLCanvasElement>("battlefield");
 const mini = $<HTMLCanvasElement>("minimap");
 const overlayLayout = new OverlayLayout();
+const activityLog = new ActivityLog();
+const countFormat = new Intl.NumberFormat("en-US", {
+  maximumFractionDigits: 0,
+});
+const formatCount = (value: number) =>
+  countFormat.format(Math.floor(value + 0.001));
 
 decorateHUD();
 let engine: Engine | WebGPUEngine;
@@ -61,6 +68,10 @@ let worker: Worker;
 let selected = new Set<number>();
 let selectedBuilding: string | null = null;
 let hoveredBuilding: number | null = null;
+let movingBuilding: number | null = null;
+let relocationKey = "",
+  relocationValid = false,
+  relocationCheckedAt = 0;
 let defenseRange: DefenseRange;
 const worldBadges = new WorldBadges();
 let unitNodes: TransformNode[] = [];
@@ -597,6 +608,15 @@ async function setup() {
       buildingState = m.buildings;
       buildingRotations = m.rotations;
       buildingFlags = m.buildingFlags;
+      activityLog.update(
+        m.tick,
+        combatState,
+        details,
+        buildingState,
+        buildingHealth,
+        unitName,
+        buildingName,
+      );
       buildingDamage.update(buildingState, buildingHealth, details, paused);
       constructionView.update(
         buildingState,
@@ -702,6 +722,30 @@ async function setup() {
               ? "Building demolished. Queued recruits refunded."
               : "Unable to demolish. Resume the game and select an existing building.",
       );
+    }
+    if (
+      m.type === "relocationCheck" &&
+      movingBuilding !== null &&
+      m.key === relocationKey
+    ) {
+      relocationValid = m.result === 1;
+      refreshPlacement();
+    }
+    if (m.type === "relocated") {
+      if (m.result === 1) {
+        cancelPlacement();
+        toast("Building moved. Activities and queue preserved.");
+      } else
+        toast(
+          (
+            {
+              "-3": "Move units off the bridge first.",
+              "-4": "Enemies are blocking this site.",
+              "-5": "Units need room to leave the site.",
+              "-6": "Resume the game to move a building.",
+            } as Record<string, string>
+          )[String(m.result)] || "Choose a clear site with an open entrance.",
+        );
     }
     if (m.type === "built") {
       if (m.id >= 0) {
@@ -1048,8 +1092,8 @@ function updateBuildingStats() {
       ? `${Math.max(0, HOUSE_CAPACITY - housed - Math.min(HOUSE_CAPACITY - housed, Math.max(0, queuedPopulation() - Math.max(0, houseIndex * HOUSE_CAPACITY - population()))))} places available · ${queuedPopulation()} recruits reserved settlement-wide`
       : "8 places become available when construction is complete.";
   }
-  $("building-stored-wood").textContent = String(Math.floor(stock[0] + 0.001));
-  $("building-stored-stone").textContent = String(Math.floor(stock[1] + 0.001));
+  $("building-stored-wood").textContent = formatCount(stock[0]);
+  $("building-stored-stone").textContent = formatCount(stock[1]);
   $("building-stored-iron").textContent = String(Math.floor(stock[3] || 0));
   $("building-stored-bronze").textContent = String(
     Math.floor(stock[2] + 0.001),
@@ -1060,6 +1104,7 @@ function updateBuildingStats() {
   const protectedDepot =
     b.kind === 1 && b.progress >= 1 && completedDepots() <= 1;
   $<HTMLButtonElement>("demolish-building").disabled = paused || protectedDepot;
+  $<HTMLButtonElement>("move-building").disabled = paused || b.clearing;
   $("demolish-building").textContent = protectedDepot
     ? "Keep one working storehouse"
     : "Demolish building";
@@ -1213,9 +1258,9 @@ function updateEconomyHUD() {
   updateEconomyInfo();
   const housing = housingTotals();
   debug.housing = housing;
-  $("population").textContent = String(housing.population);
-  $("housed-count").textContent = String(housing.population);
-  $("housing-capacity").textContent = String(housing.capacity);
+  $("population").textContent = formatCount(housing.population);
+  $("housed-count").textContent = formatCount(housing.population);
+  $("housing-capacity").textContent = formatCount(housing.capacity);
   $("housing-summary").title =
     `${housing.housed} of ${housing.population} people housed · ${housing.available} places available · 8 places per completed hut`;
   $("housing-summary").classList.toggle("shortage", housing.needed > 0);
@@ -1232,13 +1277,13 @@ function updateEconomyHUD() {
     ["iron", "iron-worker-count"],
   ]) {
     const count = workersByActivity(activity).length;
-    $(counter).textContent = String(count);
+    $(counter).textContent = formatCount(count);
     $<HTMLButtonElement>(`cycle-${activity}`).disabled = count === 0;
     debug.workerCounts[
       activity as "idle" | "wood" | "stone" | "bronze" | "iron"
     ] = count;
   }
-  $("wood-count").textContent = String(Math.floor(stock[0] + 0.001));
+  $("wood-count").textContent = formatCount(stock[0]);
   for (const [task, phases] of [
     ["build", [5, 6]],
     ["repair", [8, 9]],
@@ -1263,9 +1308,9 @@ function updateEconomyHUD() {
       `${count} workers assigned`,
     );
   }
-  $("stone-count").textContent = String(Math.floor(stock[1] + 0.001));
-  $("bronze-count").textContent = String(Math.floor(stock[2] + 0.001));
-  $("iron-count").textContent = String(Math.floor(stock[3] + 0.001));
+  $("stone-count").textContent = formatCount(stock[1]);
+  $("bronze-count").textContent = formatCount(stock[2]);
+  $("iron-count").textContent = formatCount(stock[3]);
   const workers = workerIds().length;
   $("construction-controls").classList.toggle("hidden", workers === 0);
   for (const [kind, id] of [
@@ -1474,6 +1519,9 @@ function workerDescription(ids: number[]) {
           : "Workers ready · Right-click a gatherable resource";
 }
 function cancelPlacement() {
+  movingBuilding = null;
+  relocationKey = "";
+  relocationValid = false;
   placementKind = null;
   placementPoint = null;
   rawPlacementPoint = null;
@@ -1490,6 +1538,8 @@ function hasGovernment() {
   );
 }
 function beginPlacement(kind: number) {
+  canvas.classList.remove("attack-cursor");
+  movingBuilding = null;
   if (kind === 4 && hasGovernment()) {
     toast("Your settlement already has a government building.");
     return;
@@ -1536,6 +1586,26 @@ function validPlacement(
   z: number,
   rotation = placementRotation,
 ) {
+  if (movingBuilding !== null) {
+    const key = [movingBuilding, x, z, rotation].join(":");
+    if (
+      key !== relocationKey ||
+      performance.now() - relocationCheckedAt > 500
+    ) {
+      if (key !== relocationKey) relocationValid = false;
+      relocationKey = key;
+      relocationCheckedAt = performance.now();
+      worker.postMessage({
+        type: "checkRelocation",
+        key,
+        building: movingBuilding,
+        x,
+        z,
+        rotation,
+      });
+    }
+    return !paused && relocationValid;
+  }
   if (kind === 4 && hasGovernment()) return false;
   const b = BUILDINGS[kind],
     h = b.half + 0.6,
@@ -1646,7 +1716,7 @@ function refreshPlacement() {
   );
   const degrees = Math.round((placementRotation * 180) / Math.PI) % 360;
   $("placement-banner").textContent =
-    `Place ${b.name} · ${gridPlacement ? "Grid" : "Free"} (G) · ${degrees}° · Q/E or wheel: rotate · Shift: fine · Click to build · Units move clear · Esc: cancel${valid ? "" : " · Blocked site or exit"}`;
+    `${movingBuilding === null ? "Place" : "Move"} ${b.name} · ${gridPlacement ? "Grid" : "Free"} (G) · ${degrees}° · Q/E or wheel: rotate · Shift: fine · Click to ${movingBuilding === null ? "build" : "move"} · Units move clear · Esc: cancel${valid ? "" : " · Checking site / blocked"}`;
   debug.placement = {
     kind: placementKind,
     mode: gridPlacement ? "grid" : "free",
@@ -1671,6 +1741,7 @@ function rotatePlacement(delta: number) {
   refreshPlacement();
 }
 function showResourceHint(x: number, y: number) {
+  canvas.classList.remove("attack-cursor");
   hoveredBuilding = null;
   const hint = $("resource-hint");
   if (moveMode || placementKind !== null) {
@@ -1698,6 +1769,7 @@ function showResourceHint(x: number, y: number) {
       damaged = buildingHealth[id * 2] < buildingHealth[id * 2 + 1];
     hint.textContent = `${buildingName(buildingState[id * 4])}${damaged ? ` · ${Math.ceil(buildingHealth[id * 2])}/${buildingHealth[id * 2 + 1]} HP · Needs repair` : ""}`;
   } else if (data.enemyId !== undefined) {
+    canvas.classList.add("attack-cursor");
     const id = data.enemyId;
     hint.textContent = `${enemyInfo[id * 3] === 3 ? "Enemy archer" : "Enemy raider"} · ${Math.ceil(enemies[id * 8 + 3])}/110 HP`;
   } else if (data.resourceId !== undefined) {
@@ -1862,6 +1934,7 @@ function setupControls() {
   canvas.addEventListener("pointerleave", () => {
     placementCursor.active = false;
     $("resource-hint").hidden = true;
+    canvas.classList.remove("attack-cursor");
   });
   canvas.addEventListener("pointerdown", (e) => {
     if (!ready) return;
@@ -1976,7 +2049,8 @@ function setupControls() {
         const { x, z } = placementPoint!;
         if (validPlacement(placementKind, x, z))
           worker.postMessage({
-            type: "build",
+            type: movingBuilding === null ? "build" : "relocate",
+            building: movingBuilding,
             ids: workerIds(),
             kind: placementKind,
             rotation: placementRotation,
@@ -2321,6 +2395,23 @@ function setupControls() {
   $("demolish-building").onclick = () => {
     const b = selectedBuilding ? getBuildingInfo(selectedBuilding) : null;
     if (b && !paused) worker.postMessage({ type: "demolish", building: b.id });
+  };
+  $("move-building").onclick = () => {
+    canvas.classList.remove("attack-cursor");
+    const b = selectedBuilding ? getBuildingInfo(selectedBuilding) : null;
+    if (!b || paused || b.clearing) return;
+    setMoveMode(false);
+    cancelRally();
+    movingBuilding = b.id;
+    relocationKey = "";
+    relocationValid = false;
+    placementKind = b.kind;
+    placementRotation = b.rotation;
+    setPlacementPoint({ x: b.x, z: b.z });
+    placementCursor.active = false;
+    refreshPlacement();
+    $("placement-banner").classList.remove("hidden");
+    canvas.classList.add("moving-cursor");
   };
   $("placement-grid").onclick = () => setGridPlacement(true);
   $("placement-free").onclick = () => setGridPlacement(false);

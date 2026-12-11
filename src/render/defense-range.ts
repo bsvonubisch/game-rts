@@ -28,13 +28,13 @@ export class DefenseRange {
         z = site.z + Math.cos(a) * radius;
       return new Vector3(x, Math.max(0.1, ground(x, z)) + 0.13, z);
     });
-    this.line = MeshBuilder.CreateDashedLines(
+    this.line = MeshBuilder.CreateLines(
       "tower firing range",
-      { points, dashSize: 2, gapSize: 1, dashNb: 100 },
+      { points },
       this.scene,
     );
     this.line.color = Color3.FromHexString("#d8bd75");
-    this.line.alpha = 0.65;
+    this.line.alpha = 0.85;
     this.line.isPickable = false;
   }
   inspect() {

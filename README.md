@@ -52,6 +52,8 @@ Choose **Grid** or **Free** placement while building. Rotate the preview with Q/
 - **Build around your plans.** Place and rotate buildings, demolish unwanted structures, and construct bridges. Units clear building sites and then resume their orders. Keep at least one functioning storehouse.
 - **Manage your army.** Use line, wedge or grid formations. Selected units show their routes and health. Units gradually heal out of combat. Defense towers hold up to four archers that you move into them.
 - **Control recruitment.** Building panels show portraits, costs, health and a five-slot training queue. Click a queued portrait to cancel that specific recruit for a full refund.
+- **Rearrange your settlement.** Select a building and choose Move building. Its queue, health, research and workers stay with it; use Grid or Free placement and Q/E to rotate. Occupied bridges must be cleared first.
+- **Check recent events.** Open Activity (≡) in the top bar for completed buildings, new units and losses. It stays closed until you open it.
 - **Watch the landscape change.** Trees leave stumps and regrow; stone and ore stay depleted. Roads develop between buildings and along traveled routes, and unused trails fade. Building foundations cover roads within their footprint and upgrade with each age.
 
 The bottom **developer bar** is available in this prototype: add resources, advance ages, spawn units or raids, and try the 200-unit scenario. Use Reset to start a fresh settlement.

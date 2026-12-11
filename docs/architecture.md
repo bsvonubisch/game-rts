@@ -38,6 +38,7 @@ The initial river bridge is an entry in `world.ts`'s `startingBuildings`, alongs
 | `navigation.rs`               | Grid search, road cost weighting, exact bridge rails and walkable segments              |
 | `economy.rs`                  | Resources, building placement/lifecycle, navigation rebuilds and worker job transitions |
 | `work_sites.rs`, `workers.rs` | Close work positions and similar-job continuation                                       |
+| `relocation.rs`               | Validated building transforms, preserved activities, worker rerouting and garrisons     |
 | `training.rs`                 | Prices, stable recruit IDs, queues, refunds, housing and safe exits                     |
 | `ages.rs`                     | Government research, unlocks and settlement advancement                                 |
 | `traffic.rs`                  | Crowding, displacement and interrupted orders                                           |

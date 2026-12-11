@@ -1916,3 +1916,5 @@ kbd {
     width: min(330px, calc(100vw - 32px));
   }
 }
+
+#battlefield.attack-cursor { cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Cpath d='M6 3L22 19M26 3L10 19M5 18L13 26M19 26L27 18M9 22L5 27M23 22L27 27' stroke='%23172520' stroke-width='5' stroke-linecap='round'/%3E%3Cpath d='M6 3L22 19M26 3L10 19' stroke='%23e4b18b' stroke-width='3'/%3E%3Cpath d='M5 18L13 26M19 26L27 18M9 22L5 27M23 22L27 27' stroke='%23d87f62' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E") 16 15, crosshair; }
