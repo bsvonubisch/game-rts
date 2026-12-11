@@ -17,27 +17,36 @@ pub fn advance_training(s: &mut Simulation, dt: f32) {
         if b.training < duration || s.units.len() >= MAX_UNITS {
             continue;
         }
-        // Wait at 100% if the exit is crowded. Never spawn inside an obstacle or unit.
-        let spawn = (0..CELLS)
-            .filter(|&i| {
-                let p = center(i);
-                free(&s.blocked, p.0, p.1)
-            })
-            .map(center)
+        // Only use the marked area in front of this building. A blocked exit waits.
+        let exit = building_exit(b.x, b.z, b.rotation);
+        let spawn = std::iter::once(exit)
+            .chain(
+                (0..CELLS)
+                    .filter(|&i| {
+                        let p = center(i);
+                        free(&s.blocked, p.0, p.1)
+                    })
+                    .map(center),
+            )
             .filter(|p| {
-                let d = (p.0 - b.x).hypot(p.1 - b.z);
-                d >= 6.5 && d <= 10.0 && !s.units.iter().any(|u| (u.x - p.0).hypot(u.z - p.1) < 1.8)
+                let forward = (p.0 - b.x) * b.rotation.sin() + (p.1 - b.z) * b.rotation.cos();
+                free(&s.blocked, p.0, p.1)
+                    && forward >= 6.0
+                    && (p.0 - exit.0).hypot(p.1 - exit.1) <= 2.5
+                    && clear_segment(&s.blocked, exit, *p)
+                    && free(&s.blocked, exit.0, exit.1)
+                    && !s.units.iter().any(|u| (u.x - p.0).hypot(u.z - p.1) < 1.8)
             })
             .min_by(|a, bp| {
-                (a.0 - b.x)
-                    .hypot(a.1 - b.z - 7.0)
-                    .total_cmp(&(bp.0 - b.x).hypot(bp.1 - b.z - 7.0))
+                (a.0 - exit.0)
+                    .hypot(a.1 - exit.1)
+                    .total_cmp(&(bp.0 - exit.0).hypot(bp.1 - exit.1))
             });
         if let Some((x, z)) = spawn {
             s.units.push(Unit {
                 x,
                 z,
-                angle: 0.0,
+                angle: b.rotation,
                 path: Vec::new(),
                 cursor: 0,
                 kind,

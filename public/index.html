@@ -55,6 +55,15 @@
         </button>
       </div>
       <div class="top-actions">
+        <div id="housing-summary" aria-label="Settlement housing">
+          <div>
+            <strong id="housed-count">24</strong><span> / </span
+            ><span id="housing-capacity">24</span><small>HOUSED</small>
+          </div>
+          <div id="housing-shortage">
+            <strong id="housing-needed">6</strong><small>NEED HOUSING</small>
+          </div>
+        </div>
         <div class="resource-counter wood">
           <span class="resource-symbol">▥</span
           ><strong id="wood-count">0</strong><small>WOOD</small>
@@ -130,6 +139,7 @@
     <div id="toast" role="status" aria-live="polite"></div>
     <div id="resource-hint" hidden></div>
     <div id="selected-building-label" class="building-label" hidden></div>
+    <div id="building-exit-label" class="building-label" hidden>Unit exit</div>
     <div id="placement-banner" class="hidden"></div>
     <div id="paused-banner" hidden>
       SIMULATION PAUSED <span>Press P to resume</span>
@@ -213,6 +223,10 @@
               <dd id="building-size"></dd>
             </div>
           </dl>
+          <div id="building-housing" class="hidden">
+            <span>HOUSING</span><strong id="house-occupancy"></strong>
+            <p id="house-availability"></p>
+          </div>
           <div id="building-storage">
             <span>SHARED SETTLEMENT STOCK</span>
             <div>
@@ -301,7 +315,7 @@
             <button
               id="build-hut"
               disabled
-              title="Hut: 40 wood and 20 stone. A new home for your settlement."
+              title="Hut: 40 wood and 20 stone. Housing for 8 people."
             >
               <span class="building-icon">⌂</span><strong>Hut</strong
               ><small>40 wood · 20 stone</small>
@@ -330,7 +344,7 @@
       <div>
         <button id="benchmark" title="Reset the battlefield with 200 warriors">
           Test 200 units</button
-        ><span class="prototype">PROTOTYPE 0.3</span>
+        ><span class="prototype">PROTOTYPE 0.4</span>
       </div>
     </div>
     <script type="module" src="./main.js"></script>

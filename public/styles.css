@@ -1480,3 +1480,107 @@ kbd {
 .hud #worker-panel .worker-actions {
   padding: 9px 12px;
 }
+
+#housing-summary {
+  min-width: 110px;
+  flex-shrink: 0;
+  line-height: 1.55;
+  border-right: 1px solid var(--line);
+  padding-right: 12px;
+  font-variant-numeric: tabular-nums;
+}
+#housing-summary strong {
+  font-size: 17px;
+  font-weight: 500;
+}
+#housing-summary span {
+  font-size: 13px;
+  color: var(--muted);
+}
+#housing-summary small {
+  font-size: 8px;
+  margin-left: 6px;
+  letter-spacing: 0.5px;
+}
+#housing-shortage {
+  color: var(--muted);
+}
+#housing-shortage.shortage,
+#housing-shortage.shortage small {
+  color: #e4ba70;
+}
+#building-housing {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 6px 12px;
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+  margin-top: 12px;
+  font-size: 12px;
+}
+#building-housing > span {
+  font-size: 10px;
+  letter-spacing: 1px;
+  color: var(--muted);
+}
+#building-housing strong {
+  color: var(--gold);
+  font-weight: 500;
+}
+#building-housing p {
+  grid-column: 1/-1;
+  margin: 0;
+  color: var(--muted);
+  font-size: 11px;
+}
+#building-exit-label {
+  border: 1px solid #e4ba7055;
+  color: #f1d49a;
+  font-size: 11px;
+}
+#placement-banner {
+  max-width: calc(100vw - 420px);
+  text-align: center;
+  line-height: 1.6;
+}
+@media (max-width: 1300px) {
+  .topbar {
+    gap: 9px;
+  }
+  .top-actions {
+    gap: 9px;
+  }
+  #worker-summary button {
+    min-width: 59px;
+  }
+  #housing-summary {
+    min-width: 103px;
+    padding-right: 8px;
+  }
+  .brand h1 {
+    letter-spacing: 3px;
+  }
+}
+@media (max-width: 1100px) {
+  .age {
+    display: none;
+  }
+  .top-actions small {
+    font-size: 8px;
+  }
+  #worker-summary button {
+    min-width: 54px;
+  }
+  .brand h1 {
+    font-size: 20px;
+  }
+  .brand > svg {
+    display: none;
+  }
+}
+@media (max-height: 760px) {
+  .hud .building-details #building-order-hint,
+  .hud .building-selected .army-footer {
+    display: none;
+  }
+}

@@ -259,8 +259,85 @@ test("training rejects full queues, insufficient stock and reserved unit capacit
   while (poor.stock(0) >= 20 && poor.stock(1) >= 10) {
     assert.equal(poor.train(0, 0), 1);
     run(poor, 9);
+    // Keep the new fixed exit clear while testing stock exhaustion.
+    for (let id = 6; id < poor.unit_count(); id++)
+      poor.move_unit(id, 40, 25, 0);
+    run(poor, 5);
   }
   const remaining = [poor.stock(0), poor.stock(1)];
   assert.equal(poor.train(0, 0), -5);
   assert.deepEqual([poor.stock(0), poor.stock(1)], remaining);
+});
+
+test("rotation changes the blocked footprint, rejects invalid angles and survives navigation rebuilds", async () => {
+  const s = await funded(),
+    angle = Math.PI / 4;
+  assert.equal(s.can_place_rotated(1, 20, 0, NaN), 0);
+  const before = s.stock(0);
+  assert.equal(s.build_rotated(0, 1, 20, 0, Infinity), -4);
+  assert.equal(s.stock(0), before);
+  assert.equal(s.build_rotated(0, 1, 20, 0, angle), 0);
+  s.step(0);
+  assert.ok(
+    Math.abs(
+      new Float32Array(s.memory.buffer, s.rotations_ptr(), 1)[0] - angle,
+    ) < 0.00001,
+  );
+  const blocked = (x, z) =>
+    new Uint8Array(s.memory.buffer, s.navigation_ptr(), 3136)[
+      Math.floor((z + 56) / 2) * 56 + Math.floor((x + 56) / 2)
+    ];
+  assert.equal(
+    blocked(25, 1),
+    1,
+    "rotated corner extends beyond the unrotated width",
+  );
+  assert.equal(blocked(23, 3), 1);
+  assert.equal(blocked(25, 5), 0);
+  s.add_resource(1, -30, 0, 1, 1);
+  const worker = s.spawn_worker(-26, 0);
+  s.gather(worker, 2);
+  run(s, 10);
+  assert.equal(
+    blocked(25, 1),
+    1,
+    "resource depletion retains rotated building navigation",
+  );
+  s.init();
+  s.set_blocked(40, 28, 1);
+  assert.equal(s.can_place_rotated(1, 20, 0, 0), 1);
+  assert.equal(
+    s.can_place_rotated(1, 20, 0, angle),
+    0,
+    "rotation into a blocked corner is rejected",
+  );
+});
+
+test("recruits use the rotated marked exit and wait if it becomes blocked", async () => {
+  const s = await setup();
+  for (let i = 0; i < 6; i++) {
+    s.spawn_worker(-4 + i * 2, -2);
+    s.gather(i, i < 3 ? 0 : 1);
+  }
+  run(s, 140);
+  for (let i = 0; i < 6; i++) s.stop_unit(i);
+  assert.equal(s.build_rotated(0, 2, 20, 0, Math.PI / 2), 0);
+  for (let i = 1; i < 6; i++) s.assign_build(i, 0);
+  run(s, 30);
+  for (let i = 0; i < 6; i++) s.move_unit(i, -20, -20, 0);
+  run(s, 15);
+  assert.equal(s.train(0, 2), 1);
+  s.set_blocked(41, 28, 1);
+  run(s, 16);
+  assert.equal(
+    s.unit_count(),
+    6,
+    "blocked exit must not spawn on the opposite side",
+  );
+  s.set_blocked(41, 28, 0);
+  run(s, 0.1);
+  assert.equal(s.unit_count(), 7);
+  const state = new Float32Array(s.memory.buffer, s.state_ptr(), 28);
+  assert.ok(Math.hypot(state[24] - 27, state[25]) <= 2.5);
+  assert.ok(Math.abs(state[26] - Math.PI / 2) < 0.00001);
 });

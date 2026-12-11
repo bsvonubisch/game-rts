@@ -22,6 +22,17 @@ pub struct Building {
     pub progress: f32,
     pub queue: Vec<u32>,
     pub training: f32,
+    pub rotation: f32,
+}
+// Inverse of the renderer's rotation around Y, for the actual rotated footprint.
+fn inside(x: f32, z: f32, cx: f32, cz: f32, rotation: f32, h: f32) -> bool {
+    let (sin, cos) = rotation.sin_cos();
+    let dx = x - cx;
+    let dz = z - cz;
+    (dx * cos - dz * sin).abs() < h && (dx * sin + dz * cos).abs() < h
+}
+pub fn building_exit(x: f32, z: f32, rotation: f32) -> (f32, f32) {
+    (x + rotation.sin() * 7.0, z + rotation.cos() * 7.0)
 }
 fn half(kind: u32) -> f32 {
     if kind == 0 {
@@ -61,7 +72,7 @@ fn rebuild_navigation(s: &mut Simulation) {
         let h = half(b.kind) + 0.6;
         for i in 0..CELLS {
             let p = center(i);
-            if (p.0 - b.x).abs() < h && (p.1 - b.z).abs() < h {
+            if inside(p.0, p.1, b.x, b.z, b.rotation, h) {
                 s.blocked[i] = true;
             }
         }
@@ -316,8 +327,10 @@ pub fn snapshot_economy(s: &mut Simulation) {
         }
     }));
     s.building_output.clear();
+    s.rotation_output.clear();
     s.training_output.clear();
     for b in &s.buildings {
+        s.rotation_output.push(b.rotation);
         s.building_output
             .extend_from_slice(&[b.kind as f32, b.x, b.z, b.progress]);
         s.training_output
@@ -390,24 +403,33 @@ pub extern "C" fn gather(id: u32, node: u32) -> u32 {
         travel_to_resource(s, id, node) as u32
     })
 }
-fn placement(s: &Simulation, kind: u32, x: f32, z: f32) -> bool {
-    if kind > 2 || !x.is_finite() || !z.is_finite() {
+fn placement(s: &Simulation, kind: u32, x: f32, z: f32, rotation: f32) -> bool {
+    if kind > 2 || !x.is_finite() || !z.is_finite() || !rotation.is_finite() {
         return false;
     }
     let h = half(kind) + 0.6;
-    if x.abs() + h >= 54.0 || z.abs() + h >= 54.0 || (x + 9.0).abs() < h + 2.5 && z.abs() < h + 2.5
+    let extent = h * (rotation.sin().abs() + rotation.cos().abs());
+    if x.abs() + extent >= 54.0
+        || z.abs() + extent >= 54.0
+        || inside(-9.0, 0.0, x, z, rotation, h + 2.5)
     {
         return false;
     }
     if s.units
         .iter()
-        .any(|u| (u.x - x).abs() < h + 0.5 && (u.z - z).abs() < h + 0.5)
+        .any(|u| inside(u.x, u.z, x, z, rotation, h + 0.5))
     {
         return false;
     }
     for i in 0..CELLS {
         let p = center(i);
-        if (p.0 - x).abs() < h && (p.1 - z).abs() < h && s.blocked[i] {
+        if inside(p.0, p.1, x, z, rotation, h) && s.blocked[i] {
+            return false;
+        }
+    }
+    if kind == 2 {
+        let p = building_exit(x, z, rotation);
+        if !free(&s.blocked, p.0, p.1) {
             return false;
         }
     }
@@ -415,15 +437,23 @@ fn placement(s: &Simulation, kind: u32, x: f32, z: f32) -> bool {
 }
 #[no_mangle]
 pub extern "C" fn can_place(kind: u32, x: f32, z: f32) -> u32 {
+    can_place_rotated(kind, x, z, 0.0)
+}
+#[no_mangle]
+pub extern "C" fn can_place_rotated(kind: u32, x: f32, z: f32, rotation: f32) -> u32 {
     SIM.with(|store| {
         store
             .borrow()
             .as_ref()
-            .is_some_and(|s| placement(s, kind, x, z)) as u32
+            .is_some_and(|s| placement(s, kind, x, z, rotation)) as u32
     })
 }
 #[no_mangle]
 pub extern "C" fn build(id: u32, kind: u32, x: f32, z: f32) -> i32 {
+    build_rotated(id, kind, x, z, 0.0)
+}
+#[no_mangle]
+pub extern "C" fn build_rotated(id: u32, kind: u32, x: f32, z: f32, rotation: f32) -> i32 {
     SIM.with(|store| {
         let mut b = store.borrow_mut();
         let Some(s) = b.as_mut() else {
@@ -440,7 +470,7 @@ pub extern "C" fn build(id: u32, kind: u32, x: f32, z: f32) -> i32 {
         if s.stock[0] + 0.001 < c[0] || s.stock[1] + 0.001 < c[1] {
             return -3;
         }
-        if !placement(s, kind, x, z) {
+        if !placement(s, kind, x, z, rotation) {
             return -4;
         }
         if s.buildings.len() >= 64 {
@@ -450,7 +480,7 @@ pub extern "C" fn build(id: u32, kind: u32, x: f32, z: f32) -> i32 {
         let h = half(kind) + 0.6;
         for i in 0..CELLS {
             let p = center(i);
-            if (p.0 - x).abs() < h && (p.1 - z).abs() < h {
+            if inside(p.0, p.1, x, z, rotation, h) {
                 s.blocked[i] = true;
             }
         }
@@ -468,12 +498,10 @@ pub extern "C" fn build(id: u32, kind: u32, x: f32, z: f32) -> i32 {
             progress: 0.0,
             queue: Vec::new(),
             training: 0.0,
+            rotation: rotation.rem_euclid(std::f32::consts::TAU),
         });
         for r in &mut s.resources {
-            if r.remaining <= 0.001
-                && (r.x - x).abs() < h + r.radius
-                && (r.z - z).abs() < h + r.radius
-            {
+            if r.remaining <= 0.001 && inside(r.x, r.z, x, z, rotation, h + r.radius) {
                 r.cleared = true;
             }
         }
@@ -557,6 +585,14 @@ pub extern "C" fn buildings_ptr() -> *const f32 {
         s.borrow()
             .as_ref()
             .map_or(std::ptr::null(), |s| s.building_output.as_ptr())
+    })
+}
+#[no_mangle]
+pub extern "C" fn rotations_ptr() -> *const f32 {
+    SIM.with(|s| {
+        s.borrow()
+            .as_ref()
+            .map_or(std::ptr::null(), |s| s.rotation_output.as_ptr())
     })
 }
 #[no_mangle]

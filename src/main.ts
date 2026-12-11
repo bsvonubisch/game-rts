@@ -73,10 +73,29 @@ let details = new Float32Array(0),
   buildingState = new Float32Array(0);
 let stock = [0, 0];
 let placementKind: number | null = null;
+let placementRotation = 0;
+let buildingRotations = new Float32Array(0);
+const placementCursor = { x: 0, y: 0, active: false };
 let placementPoint: { x: number; z: number } | null = null;
 const baseBlocked = blocked.slice();
 let cargoNodes: Mesh[] = [];
 const workerIds = () => [...selected].filter((id) => details[id * 5] === 1);
+const HOUSE_CAPACITY = 8;
+const startingHuts = obstacles.flatMap((o, i) => (o.kind === "hut" ? [i] : []));
+function housingTotals() {
+  let homes = startingHuts.length;
+  for (let i = 0; i < buildingState.length; i += 4)
+    if (buildingState[i] === 0 && buildingState[i + 3] >= 1) homes++;
+  const population = current.length / 4,
+    capacity = homes * HOUSE_CAPACITY;
+  return {
+    population,
+    capacity,
+    housed: Math.min(population, capacity),
+    needed: Math.max(0, population - capacity),
+    available: Math.max(0, capacity - population),
+  };
+}
 const lastCycledWorker: Record<string, number> = {
   idle: -1,
   wood: -1,
@@ -119,6 +138,24 @@ const debug = {
   simMs: 0,
   selected: [] as number[],
   selectedBuilding: null as string | null,
+  placement: null as null | {
+    kind: number;
+    x: number;
+    z: number;
+    rotation: number;
+    valid: boolean;
+    meshes: number;
+    visible: boolean;
+    exit: { x: number; z: number } | null;
+  },
+  exitVisible: false,
+  housing: {
+    population: 30,
+    capacity: 24,
+    housed: 24,
+    needed: 6,
+    available: 0,
+  },
   training: [] as number[],
   workerCounts: { idle: 6, wood: 0, stone: 0 },
   selectableBuildings: [] as {
@@ -158,6 +195,8 @@ const debug = {
     x: number;
     z: number;
     progress: number;
+    rotation: number;
+    exit: { x: number; z: number } | null;
   }[],
   camera: { x: 0, z: 0, radius: 0, alpha: 0 },
   project: (x: number, z: number) => ({ x: 0, y: 0 }),
@@ -312,24 +351,9 @@ async function setup() {
       blocked.set(m.navigation);
       resourceView.update(remaining, growth);
       stock = m.stock;
-      if (!m.navigation && buildingState.length !== m.buildings.length) {
-        blocked.set(baseBlocked);
-        for (let i = 0; i < m.buildings.length; i += 4) {
-          const kind = m.buildings[i],
-            x = m.buildings[i + 1],
-            z = m.buildings[i + 2],
-            h = BUILDINGS[kind].half + 0.6;
-          for (let gz = 0; gz < 56; gz++)
-            for (let gx = 0; gx < 56; gx++)
-              if (
-                Math.abs(gx * 2 - 55 - x) < h &&
-                Math.abs(gz * 2 - 55 - z) < h
-              )
-                blocked[gz * 56 + gx] = 1;
-        }
-      }
       buildingState = m.buildings;
-      economy.update(buildingState);
+      buildingRotations = m.rotations;
+      economy.update(buildingState, buildingRotations);
       updateEconomyHUD();
       lastSnapshot = performance.now();
       if (unitNodes.length !== current.length / 4)
@@ -1061,6 +1085,7 @@ function getBuildingInfo(key: string) {
       z: 0,
       half: 2,
       progress: 1,
+      rotation: 0,
       starting: true,
       id: -1,
     };
@@ -1075,6 +1100,7 @@ function getBuildingInfo(key: string) {
       z: o.z,
       half: 3,
       progress: 1,
+      rotation: 0,
       starting: true,
       id: -1,
     };
@@ -1094,6 +1120,7 @@ function getBuildingInfo(key: string) {
       z: buildingState[at + 2],
       half: BUILDINGS[kind].half,
       progress: buildingState[at + 3],
+      rotation: buildingRotations[id] ?? 0,
       starting: false,
       id,
     };
@@ -1144,7 +1171,7 @@ function updateBuildingStats() {
     b.kind === 2
       ? "Train warriors and faster horse riders."
       : b.kind === 0
-        ? "Shelter for your settlement."
+        ? "Houses up to 8 people when complete."
         : complete
           ? "Workers deliver wood and stone here."
           : "Resource drop-off becomes available when construction is complete.";
@@ -1179,6 +1206,29 @@ function updateBuildingStats() {
     "hidden",
     b.kind !== -1 && b.kind !== 1,
   );
+  $("building-housing").classList.toggle("hidden", b.kind !== 0);
+  if (b.kind === 0) {
+    let houseIndex = b.starting
+      ? startingHuts.indexOf(Number(selectedBuilding.split(":")[1]))
+      : startingHuts.length;
+    if (!b.starting)
+      for (let i = 0; i < b.id; i++)
+        if (buildingState[i * 4] === 0 && buildingState[i * 4 + 3] >= 1)
+          houseIndex++;
+    const housed = complete
+      ? Math.max(
+          0,
+          Math.min(
+            HOUSE_CAPACITY,
+            current.length / 4 - houseIndex * HOUSE_CAPACITY,
+          ),
+        )
+      : 0;
+    $("house-occupancy").textContent = `${housed} / ${HOUSE_CAPACITY} housed`;
+    $("house-availability").textContent = complete
+      ? `${HOUSE_CAPACITY - housed} ${HOUSE_CAPACITY - housed === 1 ? "place" : "places"} available`
+      : "8 places become available when construction is complete.";
+  }
   $("building-stored-wood").textContent = String(Math.floor(stock[0] + 0.001));
   $("building-stored-stone").textContent = String(Math.floor(stock[1] + 0.001));
   $("building-order-hint").textContent = complete
@@ -1205,6 +1255,14 @@ function selectWorkers() {
   toast(`Selected ${selected.size} workers`);
 }
 function updateEconomyHUD() {
+  const housing = housingTotals();
+  debug.housing = housing;
+  $("housed-count").textContent = String(housing.housed);
+  $("housing-capacity").textContent = String(housing.capacity);
+  $("housing-needed").textContent = String(housing.needed);
+  $("housing-summary").title =
+    `${housing.housed} of ${housing.population} people housed · ${housing.available} places available · 8 places per completed hut`;
+  $("housing-shortage").classList.toggle("shortage", housing.needed > 0);
   for (const [activity, counter] of [
     ["idle", "idle-count"],
     ["wood", "wood-worker-count"],
@@ -1307,7 +1365,11 @@ function workerDescription(ids: number[]) {
 function cancelPlacement() {
   placementKind = null;
   placementPoint = null;
-  economy?.ghost.setEnabled(false);
+  placementRotation = 0;
+  placementCursor.active = false;
+  debug.placement = null;
+  economy?.hideGhost();
+  $("building-exit-label").hidden = true;
   $("placement-banner").classList.add("hidden");
   canvas.classList.remove("moving-cursor");
 }
@@ -1323,40 +1385,94 @@ function beginPlacement(kind: number) {
   }
   setMoveMode(false);
   placementKind = kind;
+  placementRotation = 0;
+  placementPoint = {
+    x: Math.round(camera.target.x / 2) * 2,
+    z: Math.round(camera.target.z / 2) * 2,
+  };
+  placementCursor.active = false;
   $("guide").classList.add("hidden");
-  $("placement-banner").textContent =
-    `Place ${b.name} · ${b.wood} wood + ${b.stone} stone · Click clear land · Esc to cancel`;
+  refreshPlacement();
   $("placement-banner").classList.remove("hidden");
   canvas.classList.add("moving-cursor");
 }
-function validPlacement(kind: number, x: number, z: number) {
+function rotatedInside(
+  px: number,
+  pz: number,
+  x: number,
+  z: number,
+  rotation: number,
+  h: number,
+) {
+  const dx = px - x,
+    dz = pz - z,
+    c = Math.cos(rotation),
+    s = Math.sin(rotation);
+  return Math.abs(dx * c - dz * s) < h && Math.abs(dx * s + dz * c) < h;
+}
+function exitPoint(x: number, z: number, rotation: number) {
+  return { x: x + Math.sin(rotation) * 7, z: z + Math.cos(rotation) * 7 };
+}
+function validPlacement(
+  kind: number,
+  x: number,
+  z: number,
+  rotation = placementRotation,
+) {
   const b = BUILDINGS[kind],
-    h = b.half + 0.6;
+    h = b.half + 0.6,
+    extent = h * (Math.abs(Math.sin(rotation)) + Math.abs(Math.cos(rotation)));
   if (
     paused ||
     !workerIds().length ||
     stock[0] + 0.001 < b.wood ||
     stock[1] + 0.001 < b.stone ||
-    Math.abs(x) + h >= 54 ||
-    Math.abs(z) + h >= 54 ||
-    (Math.abs(x + 9) < h + 2.5 && Math.abs(z) < h + 2.5)
+    Math.abs(x) + extent >= 54 ||
+    Math.abs(z) + extent >= 54 ||
+    rotatedInside(-9, 0, x, z, rotation, h + 2.5)
   )
     return false;
   for (let i = 0; i < current.length; i += 4)
-    if (
-      Math.abs(current[i] - x) < h + 0.5 &&
-      Math.abs(current[i + 1] - z) < h + 0.5
-    )
+    if (rotatedInside(current[i], current[i + 1], x, z, rotation, h + 0.5))
       return false;
   for (let gz = 0; gz < 56; gz++)
     for (let gx = 0; gx < 56; gx++)
       if (
-        Math.abs(gx * 2 - 55 - x) < h &&
-        Math.abs(gz * 2 - 55 - z) < h &&
-        blocked[gz * 56 + gx]
+        blocked[gz * 56 + gx] &&
+        rotatedInside(gx * 2 - 55, gz * 2 - 55, x, z, rotation, h)
       )
         return false;
+  if (kind === 2) {
+    const p = exitPoint(x, z, rotation);
+    if (isBlocked(p.x, p.z)) return false;
+  }
   return true;
+}
+function refreshPlacement() {
+  if (placementKind === null || !placementPoint) return;
+  const { x, z } = placementPoint,
+    b = BUILDINGS[placementKind],
+    valid = validPlacement(placementKind, x, z);
+  economy.showGhost(placementKind, x, z, valid, placementRotation);
+  const degrees = Math.round((placementRotation * 180) / Math.PI) % 360;
+  $("placement-banner").textContent =
+    `Place ${b.name} · ${degrees}° · Q/E or wheel: rotate · Shift: fine · Click to build · Esc: cancel${valid ? "" : " · Blocked site or exit"}`;
+  debug.placement = {
+    kind: placementKind,
+    x,
+    z,
+    rotation: placementRotation,
+    valid,
+    meshes: economy.preview.meshes,
+    visible: economy.preview.visible,
+    exit: placementKind === 2 ? exitPoint(x, z, placementRotation) : null,
+  };
+}
+function rotatePlacement(delta: number) {
+  placementRotation =
+    (((placementRotation + delta) % (Math.PI * 2)) + Math.PI * 2) %
+    (Math.PI * 2);
+  refreshPlacement();
 }
 function showResourceHint(x: number, y: number) {
   const hint = $("resource-hint");
@@ -1563,11 +1679,13 @@ function setupControls() {
     button: number;
     alpha: number;
     beta: number;
+    rotation: number;
   } | null = null;
   let dragged = false;
   const box = $("selection-box");
   canvas.addEventListener("contextmenu", (e) => e.preventDefault());
   canvas.addEventListener("pointerleave", () => {
+    placementCursor.active = false;
     $("resource-hint").hidden = true;
   });
   canvas.addEventListener("pointerdown", (e) => {
@@ -1580,24 +1698,32 @@ function setupControls() {
       button: e.button,
       alpha: camera.alpha,
       beta: camera.beta,
+      rotation: placementRotation,
     };
     dragged = false;
     if (e.button === 1) e.preventDefault();
   });
   canvas.addEventListener("pointermove", (e) => {
+    placementCursor.x = e.clientX;
+    placementCursor.y = e.clientY;
+    placementCursor.active = true;
     if (placementKind !== null) {
+      if (down?.button === 1) {
+        placementCursor.active = false;
+        placementRotation =
+          (((down.rotation + (e.clientX - down.x) * 0.008) % (Math.PI * 2)) +
+            Math.PI * 2) %
+          (Math.PI * 2);
+        refreshPlacement();
+        return;
+      }
       const p = cursorGround(e.clientX, e.clientY);
       if (p) {
         placementPoint = {
           x: Math.round(p.x / 2) * 2,
           z: Math.round(p.z / 2) * 2,
         };
-        economy.showGhost(
-          placementKind,
-          placementPoint.x,
-          placementPoint.z,
-          validPlacement(placementKind, placementPoint.x, placementPoint.z),
-        );
+        refreshPlacement();
       }
       return;
     }
@@ -1640,11 +1766,12 @@ function setupControls() {
             type: "build",
             ids: workerIds(),
             kind: placementKind,
+            rotation: placementRotation,
             x,
             z,
           });
         else
-          toast("Choose clear land away from units, resources, and the camp.");
+          toast("Choose clear land and leave room for the marked unit exit.");
       }
       return;
     }
@@ -1765,6 +1892,10 @@ function setupControls() {
     "wheel",
     (e) => {
       e.preventDefault();
+      if (placementKind !== null) {
+        rotatePlacement(e.deltaY * (e.shiftKey ? 0.0005 : 0.003));
+        return;
+      }
       camera.radius = Math.max(
         18,
         Math.min(116, camera.radius * Math.exp(e.deltaY * 0.001)),
@@ -1814,6 +1945,7 @@ function setupControls() {
     if (k === "x" && selected.size) stopSelection();
     if (k === " ") focusSelection();
     if (k === "p") pause();
+    if (placementKind !== null && (k === "q" || k === "e")) e.preventDefault();
     if (k === "h") $("guide").classList.toggle("hidden");
     if (/^[1-9]$/.test(k)) {
       if (e.ctrlKey || e.metaKey) {
@@ -1943,12 +2075,11 @@ function drawMinimap() {
   for (let i = 0; i < buildingState.length; i += 4) {
     ctx.fillStyle = buildingState[i + 3] >= 1 ? "#dfc894" : "#b69159";
     const size = ((BUILDINGS[buildingState[i]].half * 2) / 112) * w;
-    ctx.fillRect(
-      px(buildingState[i + 1]) - size / 2,
-      pz(buildingState[i + 2]) - size / 2,
-      size,
-      size,
-    );
+    ctx.save();
+    ctx.translate(px(buildingState[i + 1]), pz(buildingState[i + 2]));
+    ctx.rotate(-(buildingRotations[i / 4] ?? 0));
+    ctx.fillRect(-size / 2, -size / 2, size, size);
+    ctx.restore();
   }
   ctx.fillStyle = "#e7c479";
   ctx.fillRect(px(-9) - 2, pz(0) - 2, 4, 4);
@@ -2013,8 +2144,25 @@ function render() {
     -48,
     Math.min(48, camera.target.z + (dz / length) * speed),
   );
-  if (keys.has("q")) camera.alpha -= dt * 0.9;
-  if (keys.has("e")) camera.alpha += dt * 0.9;
+  if (placementKind !== null) {
+    const change =
+      (Number(keys.has("e")) - Number(keys.has("q"))) *
+      dt *
+      (keys.has("shift") ? 0.3 : 1.5);
+    if (change) rotatePlacement(change);
+    if (placementCursor.active) {
+      const p = cursorGround(placementCursor.x, placementCursor.y);
+      if (p)
+        placementPoint = {
+          x: Math.round(p.x / 2) * 2,
+          z: Math.round(p.z / 2) * 2,
+        };
+    }
+    refreshPlacement();
+  } else {
+    if (keys.has("q")) camera.alpha -= dt * 0.9;
+    if (keys.has("e")) camera.alpha += dt * 0.9;
+  }
   const blend = Math.min(1, (performance.now() - lastSnapshot) / (1000 / 30));
   for (let i = 0; i < unitNodes.length; i++) {
     const n = unitNodes[i],
@@ -2051,6 +2199,34 @@ function render() {
       targetMarker.scaling.setAll(scale);
       targetMarker.visibility = 1 - age / 1.3;
     }
+  }
+  const exitBuilding = selectedBuilding
+    ? getBuildingInfo(selectedBuilding)
+    : null;
+  if (placementKind === null) {
+    if (exitBuilding?.kind === 2)
+      economy.showExit(exitBuilding.x, exitBuilding.z, exitBuilding.rotation);
+    else economy.hideExit();
+  }
+  const shownExit =
+    placementKind === 2 && placementPoint
+      ? exitPoint(placementPoint.x, placementPoint.z, placementRotation)
+      : exitBuilding?.kind === 2
+        ? exitPoint(exitBuilding.x, exitBuilding.z, exitBuilding.rotation)
+        : null;
+  const exitLabel = $("building-exit-label");
+  exitLabel.hidden = !shownExit;
+  debug.exitVisible = !!shownExit;
+  if (shownExit) {
+    const p = project(
+      shownExit.x,
+      height(shownExit.x, shownExit.z) + 0.4,
+      shownExit.z,
+    );
+    exitLabel.style.left = p.x + "px";
+    exitLabel.style.top = p.y + "px";
+    exitLabel.hidden =
+      p.x < 0 || p.x > innerWidth || p.y < 95 || p.y > innerHeight - 60;
   }
   scene.render();
   if (selectedBuilding) {
@@ -2141,6 +2317,15 @@ function render() {
         x: buildingState[id * 4 + 1],
         z: buildingState[id * 4 + 2],
         progress: buildingState[id * 4 + 3],
+        rotation: buildingRotations[id] ?? 0,
+        exit:
+          buildingState[id * 4] === 2
+            ? exitPoint(
+                buildingState[id * 4 + 1],
+                buildingState[id * 4 + 2],
+                buildingRotations[id] ?? 0,
+              )
+            : null,
       }),
     );
     const buildingKeys = [

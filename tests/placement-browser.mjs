@@ -1,0 +1,290 @@
+import { chromium } from "playwright";
+import assert from "node:assert/strict";
+import fs from "node:fs/promises";
+const browser = await chromium.launch({
+  executablePath:
+    process.env.BROWSER_EXECUTABLE ||
+    (process.platform === "win32"
+      ? "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe"
+      : undefined),
+  headless: true,
+});
+const page = await browser.newPage({ viewport: { width: 1440, height: 960 } }),
+  errors = [],
+  checks = [];
+page.on("pageerror", (e) => errors.push(String(e)));
+await fs.mkdir(".test-artifacts", { recursive: true });
+await page.route("**/sim.worker.js", async (route) => {
+  const response = await route.fetch();
+  await route.fulfill({
+    response,
+    body:
+      "const nativeInterval=globalThis.setInterval;globalThis.setInterval=(callback,delay)=>nativeInterval(()=>{for(let i=0;i<6;i++)callback();},delay);\n" +
+      (await response.text()),
+  });
+});
+const state = () => page.evaluate(() => window.__rts);
+const movePointer = async (x, z) => {
+  const p = await page.evaluate(([x, z]) => window.__rts.project(x, z), [x, z]);
+  await page.mouse.move(p.x, p.y);
+  await page.waitForTimeout(100);
+  return p;
+};
+const choose = async (ids) => {
+  await page.keyboard.press("Escape");
+  for (let i = 0; i < ids.length; i++) {
+    const u = (await state()).units[ids[i]];
+    if (i) await page.keyboard.down("Shift");
+    await page.mouse.click(u.screenX, u.screenY);
+    if (i) await page.keyboard.up("Shift");
+  }
+  assert.deepEqual(
+    (await state()).selected.sort((a, b) => a - b),
+    ids,
+  );
+};
+try {
+  await page.goto(process.env.BASE_URL || "http://127.0.0.1:4173", {
+    waitUntil: "networkidle",
+  });
+  await page.waitForFunction(
+    () => window.__rts?.ready && window.__rts.units.length === 30,
+  );
+  assert.deepEqual((await state()).housing, {
+    population: 30,
+    capacity: 24,
+    housed: 24,
+    needed: 6,
+    available: 0,
+  });
+  assert.equal(await page.locator("#housed-count").innerText(), "24");
+  assert.equal(await page.locator("#housing-needed").innerText(), "6");
+  const hut = (await state()).selectableBuildings.find((b) =>
+    b.key.startsWith("hut:"),
+  );
+  await page.mouse.click(hut.screenX, hut.screenY);
+  assert.equal(
+    await page.locator("#house-occupancy").innerText(),
+    "8 / 8 housed",
+  );
+  assert.equal(
+    await page.locator("#house-availability").innerText(),
+    "0 places available",
+  );
+  checks.push("starting settlement and individual hut housing");
+  await page.locator("#pause").click();
+  for (const [ids, kind] of [
+    [[24, 25, 26], "tree"],
+    [[27, 28, 29], "rock"],
+  ]) {
+    await choose(ids);
+    const node = (await state()).resources
+      .filter(
+        (r) =>
+          r.kind === kind &&
+          r.screenX > 250 &&
+          r.screenX < 1030 &&
+          r.screenY > 220 &&
+          r.screenY < 600,
+      )
+      .sort((a, b) => Math.hypot(a.x + 5, a.z) - Math.hypot(b.x + 5, b.z))[0];
+    await page.mouse.click(node.screenX, node.screenY, { button: "right" });
+  }
+  await page.locator("#pause").click();
+  await page.waitForFunction(
+    () => window.__rts.stock[0] >= 220 && window.__rts.stock[1] >= 130,
+    null,
+    { timeout: 60000 },
+  );
+  await page.keyboard.press("F1");
+  await page.locator("#worker-stop").click();
+  await page.waitForFunction(() => window.__rts.units.every((u) => !u.moving));
+  const stocks = (await state()).stock;
+  for (const [button, kind] of [
+    ["build-hut", 0],
+    ["build-storehouse", 1],
+    ["build-training", 2],
+  ]) {
+    await page.locator("#" + button).click();
+    await movePointer(-4, 26);
+    const p = (await state()).placement;
+    assert.equal(p.kind, kind);
+    assert.ok(p.visible && p.meshes >= 4, "finished geometry is present");
+    assert.equal((await state()).exitVisible, kind === 2);
+    await page.screenshot({ path: `.test-artifacts/preview-${kind}.png` });
+    await page.keyboard.press("Escape");
+    assert.equal((await state()).placement, null);
+    assert.deepEqual((await state()).stock, stocks);
+  }
+  checks.push(
+    "finished-model previews for every building, correct exit visibility, free cancellation",
+  );
+  await page.locator("#build-training").click();
+  const point = await movePointer(-4, 26);
+  const camera = (await state()).camera;
+  await page.mouse.wheel(0, 100);
+  await page.waitForTimeout(150);
+  let p = (await state()).placement;
+  assert.ok(Math.abs(p.rotation - 0.3) < 0.01);
+  assert.ok(p.valid);
+  const beforeFine = p.rotation;
+  await page.keyboard.down("Shift");
+  await page.mouse.wheel(0, 100);
+  await page.keyboard.up("Shift");
+  await page.waitForTimeout(150);
+  assert.ok(
+    Math.abs((await state()).placement.rotation - beforeFine - 0.05) < 0.01,
+  );
+  await page.keyboard.down("e");
+  await page.waitForTimeout(300);
+  await page.keyboard.up("e");
+  p = (await state()).placement;
+  assert.ok(p.rotation > 0.55 && p.rotation < 1.1);
+  assert.ok(Math.abs((await state()).camera.alpha - camera.alpha) < 0.001);
+  assert.ok(Math.abs((await state()).camera.radius - camera.radius) < 0.001);
+  const beforeDrag = p.rotation;
+  await page.mouse.down({ button: "middle" });
+  await page.mouse.move(point.x + 35, point.y);
+  await page.mouse.up({ button: "middle" });
+  await page.waitForTimeout(120);
+  p = (await state()).placement;
+  assert.ok(Math.abs(p.rotation - beforeDrag - 0.28) < 0.02);
+  assert.equal(p.x, -4);
+  assert.equal(p.z, 26);
+  await movePointer(-4, 26);
+  p = (await state()).placement;
+  assert.ok(p.valid);
+  assert.ok(
+    Math.hypot(
+      p.exit.x - (-4 + Math.sin(p.rotation) * 7),
+      p.exit.z - (26 + Math.cos(p.rotation) * 7),
+    ) < 0.001,
+  );
+  await page.screenshot({ path: ".test-artifacts/rotated-preview.png" });
+  const rotation = p.rotation,
+    exit = p.exit;
+  await page.mouse.click(point.x, point.y);
+  await page.waitForFunction(() => window.__rts.buildings.length === 1);
+  assert.ok(
+    Math.abs((await state()).buildings[0].rotation - rotation) < 0.00001,
+  );
+  assert.equal((await state()).placement, null);
+  await page.waitForFunction(
+    () => window.__rts.buildings[0].progress === 1,
+    null,
+    { timeout: 15000 },
+  );
+  const built = (await state()).selectableBuildings.find(
+    (b) => b.key === "built:0",
+  );
+  await page.mouse.click(built.screenX, built.screenY);
+  await page.waitForFunction(() => window.__rts.exitVisible);
+  await page.locator("#train-rider").click();
+  await page.waitForFunction(() => window.__rts.units.length === 31, null, {
+    timeout: 15000,
+  });
+  const rider = (await state()).units[30];
+  assert.ok(Math.hypot(rider.x - exit.x, rider.z - exit.z) <= 2.7);
+  assert.equal((await state()).housing.needed, 7);
+  assert.equal((await state()).housing.capacity, 24);
+  await page.screenshot({ path: ".test-artifacts/rotated-building-exit.png" });
+  checks.push(
+    "continuous wheel, fine rotation, Q/E and middle drag; model and recruit exit retain orientation",
+  );
+  await page.keyboard.press("F1");
+  await page.locator("#build-hut").click();
+  const housePoint = await movePointer(14, 3);
+  await page.mouse.wheel(0, 210);
+  await page.waitForTimeout(150);
+  assert.ok((await state()).placement.valid);
+  await page.mouse.click(housePoint.x, housePoint.y);
+  await page.waitForFunction(() => window.__rts.buildings.length === 2);
+  await page.locator("#pause").click();
+  await page.waitForTimeout(700);
+  const foundation = (await state()).selectableBuildings.find(
+    (b) => b.key === "built:1",
+  );
+  await page.mouse.click(foundation.screenX, foundation.screenY);
+  assert.equal(
+    await page.locator("#house-occupancy").innerText(),
+    "0 / 8 housed",
+  );
+  assert.equal((await state()).housing.capacity, 24);
+  assert.match(
+    await page.locator("#house-availability").innerText(),
+    /construction/,
+  );
+  await page.locator("#pause").click();
+  await page.waitForFunction(
+    () => window.__rts.buildings[1].progress === 1,
+    null,
+    { timeout: 15000 },
+  );
+  await page.waitForFunction(
+    () =>
+      document.getElementById("house-occupancy").textContent === "7 / 8 housed",
+  );
+  assert.deepEqual((await state()).housing, {
+    population: 31,
+    capacity: 32,
+    housed: 31,
+    needed: 0,
+    available: 1,
+  });
+  assert.equal(await page.locator("#housing-needed").innerText(), "0");
+  assert.equal(
+    await page.locator("#house-availability").innerText(),
+    "1 place available",
+  );
+  await page.screenshot({ path: ".test-artifacts/housing-completed.png" });
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.waitForTimeout(700);
+  const top = await page.locator("#housing-summary").boundingBox();
+  assert.ok(top.x >= 0 && top.x + top.width < 1280 && top.y + top.height <= 94);
+  const reset = await page.locator("#reset").boundingBox();
+  assert.ok(reset.x + reset.width <= 1280);
+  await page.screenshot({ path: ".test-artifacts/housing-1280.png" });
+  await page.locator("#reset").click();
+  await page.waitForFunction(
+    () =>
+      window.__rts.housing.needed === 6 && window.__rts.housing.capacity === 24,
+  );
+  checks.push(
+    "recruits increase housing need; completed huts add capacity and show occupancy; reset and narrow layout",
+  );
+  assert.deepEqual(errors, []);
+  assert.deepEqual((await state()).errors, []);
+  await fs.writeFile(
+    "placement-validation.json",
+    JSON.stringify(
+      { passed: true, clockMultiplier: 6, checks, errors },
+      null,
+      2,
+    ),
+  );
+  console.log(JSON.stringify({ passed: true, checks }, null, 2));
+} catch (error) {
+  console.error(error);
+  console.log(
+    JSON.stringify(
+      {
+        checks,
+        errors,
+        state: await page.evaluate(() => ({
+          placement: window.__rts.placement,
+          buildings: window.__rts.buildings,
+          housing: window.__rts.housing,
+          stock: window.__rts.stock,
+          selected: window.__rts.selected,
+          selectedBuilding: window.__rts.selectedBuilding,
+        })),
+      },
+      null,
+      2,
+    ),
+  );
+  await page.screenshot({ path: ".test-artifacts/placement-failure.png" });
+  process.exitCode = 1;
+} finally {
+  await browser.close();
+}

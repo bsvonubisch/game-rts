@@ -32,6 +32,7 @@ struct Simulation {
     resource_output: Vec<f32>,
     growth_output: Vec<f32>,
     building_output: Vec<f32>,
+    rotation_output: Vec<f32>,
     training_output: Vec<f32>,
 }
 thread_local! { static SIM: RefCell<Option<Simulation>> = const { RefCell::new(None) }; }
@@ -162,6 +163,7 @@ pub extern "C" fn init() {
             resource_output: Vec::new(),
             growth_output: Vec::new(),
             building_output: Vec::new(),
+            rotation_output: Vec::new(),
             training_output: Vec::new(),
         })
     });

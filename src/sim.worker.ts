@@ -24,7 +24,14 @@ type API = {
     amount: number,
   ) => number;
   gather: (id: number, node: number) => number;
-  build: (id: number, kind: number, x: number, z: number) => number;
+  build_rotated: (
+    id: number,
+    kind: number,
+    x: number,
+    z: number,
+    rotation: number,
+  ) => number;
+  rotations_ptr: () => number;
   assign_build: (id: number, building: number) => number;
   stock: (kind: number) => number;
   details_ptr: () => number;
@@ -63,6 +70,11 @@ function snapshot() {
     api.buildings_ptr(),
     api.building_count() * 4,
   ).slice();
+  const rotations = new Float32Array(
+    api.memory.buffer,
+    api.rotations_ptr(),
+    api.building_count(),
+  ).slice();
   const growth = new Float32Array(
     api.memory.buffer,
     api.growth_ptr(),
@@ -88,6 +100,7 @@ function snapshot() {
       navigation,
       training,
       buildings,
+      rotations,
       stock: [api.stock(0), api.stock(1)],
       tick,
     },
@@ -96,6 +109,7 @@ function snapshot() {
       details.buffer,
       remaining.buffer,
       buildings.buffer,
+      rotations.buffer,
       growth.buffer,
       navigation.buffer,
       training.buffer,
@@ -155,7 +169,13 @@ onmessage = (e: MessageEvent) => {
       postMessage({ type: "built", id: -7 });
       return;
     }
-    const id = api.build(m.ids[0] ?? -1, m.kind, m.x, m.z);
+    const id = api.build_rotated(
+      m.ids[0] ?? -1,
+      m.kind,
+      m.x,
+      m.z,
+      m.rotation ?? 0,
+    );
     if (id >= 0) for (const unit of m.ids.slice(1)) api.assign_build(unit, id);
     api.step(0);
     snapshot();
