@@ -29,10 +29,16 @@ impl BridgePassage {
             width,
         }
     }
-    fn local(self, p: (f32, f32)) -> (f32, f32) {
+    pub fn local(self, p: (f32, f32)) -> (f32, f32) {
         let dx = p.0 - self.x;
         let dz = p.1 - self.z;
         (dx * self.cos - dz * self.sin, dx * self.sin + dz * self.cos)
+    }
+    pub fn world(self, x: f32, z: f32) -> (f32, f32) {
+        (
+            self.x + x * self.cos + z * self.sin,
+            self.z - x * self.sin + z * self.cos,
+        )
     }
     fn rail(self, p: (f32, f32)) -> bool {
         let (x, z) = self.local(p);
@@ -93,6 +99,7 @@ impl BridgePassage {
 #[derive(Clone, Copy)]
 pub struct Navigation {
     cells: [bool; CELLS],
+    bridge_cells: [bool; CELLS],
     pub roads: [u8; CELLS],
     bridges: [BridgePassage; 65],
     count: usize,
@@ -101,6 +108,7 @@ impl Navigation {
     pub fn new(cells: [bool; CELLS]) -> Self {
         Self {
             cells,
+            bridge_cells: [false; CELLS],
             roads: [0; CELLS],
             bridges: [BridgePassage::EMPTY; 65],
             count: 0,
@@ -115,9 +123,22 @@ impl Navigation {
         for i in 0..CELLS {
             let (x, z) = bridge.local(center(i));
             if x.abs() < 6.2 && z.abs() < bridge.width - 0.38 {
+                self.bridge_cells[i] |= self.cells[i];
                 self.cells[i] = false;
             }
         }
+    }
+    pub fn bridges(&self) -> &[BridgePassage] {
+        &self.bridges[..self.count]
+    }
+    pub fn on_ground(&self, x: f32, z: f32) -> bool {
+        // Opening a 2m navigation cell for a bridge must not open the sliver of
+        // river outside its railing. Otherwise crowds can enter a dead-end pocket.
+        !self.bridge_cells[cell(x, z)]
+            || self.bridges().iter().any(|b| {
+                let (x, z) = b.local((x, z));
+                x.abs() < 6.2 && z.abs() < b.width - 0.38
+            })
     }
     pub fn off_rails(&self, x: f32, z: f32) -> bool {
         self.bridges[..self.count]
@@ -210,7 +231,13 @@ pub(super) fn center(i: usize) -> (f32, f32) {
     )
 }
 pub(super) fn free(grid: &Navigation, x: f32, z: f32) -> bool {
-    x > -55.0 && x < 55.0 && z > -55.0 && z < 55.0 && !grid[cell(x, z)] && grid.off_rails(x, z)
+    x > -55.0
+        && x < 55.0
+        && z > -55.0
+        && z < 55.0
+        && !grid[cell(x, z)]
+        && grid.off_rails(x, z)
+        && grid.on_ground(x, z)
 }
 pub(super) fn nearest(grid: &Navigation, x: f32, z: f32) -> (f32, f32) {
     let x = x.clamp(-53.0, 53.0);
@@ -258,6 +285,48 @@ pub(super) fn route(
     from: (f32, f32),
     to: (f32, f32),
 ) -> Option<Vec<(f32, f32, bool)>> {
+    route_with_traffic(grid, from, to, true)
+}
+pub(super) fn raid_route(
+    grid: &Navigation,
+    from: (f32, f32),
+    to: (f32, f32),
+) -> Option<Vec<(f32, f32, bool)>> {
+    // Raiders do not participate in friendly yielding; retain their combat approach.
+    route_with_traffic(grid, from, to, false)
+}
+fn route_with_traffic(
+    grid: &Navigation,
+    from: (f32, f32),
+    to: (f32, f32),
+    keep_right: bool,
+) -> Option<Vec<(f32, f32, bool)>> {
+    let start = center(anchor(grid, from));
+    if !clear_segment(grid, from, start) {
+        // A pushed unit can be on valid ground beside a rail end but unable to
+        // reach any cell center in a straight line. Walk around the corner first.
+        for radius in [0.5, 1.0, 1.5, 2.0, 2.5, 3.0] {
+            for direction in 0..16 {
+                let angle = direction as f32 * std::f32::consts::TAU / 16.0;
+                let p = (from.0 + angle.cos() * radius, from.1 + angle.sin() * radius);
+                if clear_segment(grid, from, p) && clear_segment(grid, p, center(anchor(grid, p))) {
+                    if let Some(mut path) = route_from_anchor(grid, p, to, keep_right) {
+                        path.insert(0, (p.0, p.1, false));
+                        return Some(path);
+                    }
+                }
+            }
+        }
+        return None;
+    }
+    route_from_anchor(grid, from, to, keep_right)
+}
+fn route_from_anchor(
+    grid: &Navigation,
+    from: (f32, f32),
+    to: (f32, f32),
+    keep_right: bool,
+) -> Option<Vec<(f32, f32, bool)>> {
     let goal = nearest(grid, to.0, to.1);
     let start = anchor(grid, from);
     let end = anchor(grid, goal);
@@ -287,6 +356,9 @@ pub(super) fn route(
                     let p = center(start);
                     path.insert(0, (p.0, p.1, false));
                 }
+            }
+            if keep_right {
+                bridge_lanes(grid, from, &mut path);
             }
             return Some(path);
         }
@@ -335,4 +407,53 @@ pub(super) fn route(
         }
     }
     None
+}
+
+// Keep opposite flows on their own side of a crossing. Approaches remain outside
+// the rail ends; only replace a route when every new segment is walkable.
+fn bridge_lanes(grid: &Navigation, from: (f32, f32), path: &mut Vec<(f32, f32, bool)>) {
+    for bridge in grid.bridges() {
+        let points: Vec<_> = std::iter::once(from)
+            .chain(path.iter().map(|p| (p.0, p.1)))
+            .collect();
+        let Some(inside) = points.iter().position(|p| {
+            let (x, z) = bridge.local(*p);
+            x.abs() < 6.2 && z.abs() < bridge.width - 0.38
+        }) else {
+            continue;
+        };
+        let before = (0..inside)
+            .rev()
+            .find(|i| bridge.local(points[*i]).0.abs() >= 6.2);
+        let after = (inside + 1..points.len()).find(|i| bridge.local(points[*i]).0.abs() >= 6.2);
+        let (Some(a), Some(b)) = (before, after) else {
+            continue;
+        };
+        let dir = bridge.local(points[b]).0.signum();
+        if bridge.local(points[a]).0 * dir >= 0.0 {
+            continue;
+        }
+        let lane = -dir * (bridge.width * 0.4).min(1.05);
+        let entry = bridge.world(-dir * 6.8, lane);
+        let exit = bridge.world(dir * 6.8, lane);
+        if !clear_segment(grid, entry, exit) {
+            continue;
+        }
+        let Some(a) = (0..=a)
+            .rev()
+            .find(|i| clear_segment(grid, points[*i], entry))
+        else {
+            continue;
+        };
+        let Some(b) = (b..points.len()).find(|i| clear_segment(grid, exit, points[*i])) else {
+            continue;
+        };
+        if path[a..b - 1].iter().any(|p| p.2) {
+            continue;
+        }
+        path.splice(
+            a..b - 1,
+            [(entry.0, entry.1, false), (exit.0, exit.1, false)],
+        );
+    }
 }

@@ -148,3 +148,6 @@ Combat units engage nearby enemies during travel, including on the way to a rall
 
 
 The landscape mixes oak, alder and pine groves, layered stone and ore outcrops, and a flowing river with shallow margins, reeds and gravel. Tree appearance changes as wood is harvested; all three species leave stumps and regrow. Streets bend smoothly around obstacles, with foundations remaining visually distinct in every age.
+
+
+Large groups keep to the right while crossing bridges. Units leave room to move forward in a crowd, and recover their route if pushed against a riverbank or rail corner. Worker jobs and queued movement destinations remain intact.

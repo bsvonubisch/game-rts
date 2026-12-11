@@ -476,7 +476,7 @@ pub fn advance_combat(s: &mut Simulation, dt: f32) {
                     range - 0.05
                 };
                 let goal = (x + (ex - x) / d * back, z + (ez - z) / d * back);
-                if let Some(path) = route(&s.blocked, (ex, ez), goal) {
+                if let Some(path) = raid_route(&s.blocked, (ex, ez), goal) {
                     e.path = path;
                     e.cursor = 0;
                 }

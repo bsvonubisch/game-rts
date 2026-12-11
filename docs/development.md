@@ -48,6 +48,8 @@ Start the preview first. Browser tests use local Edge on Windows when available;
 
 Additional focused checks are listed in `package.json`. Run the suites affected by the change; repeat only after new edits or a failure. Browser tests may accelerate simulation time, as documented in each test. Performance checks must run alone at normal speed.
 
+`npm run test:bridge-crowds` sends the 200-unit benchmark army through the crossing with nearby housing, in both renderers. Fast crowd tests also cover opposing groups, rotated bridges, bank corners, queued orders and repeated worker deliveries.
+
 ## Artwork checks
 
 - `npm run test:world-art`: river, groves, minerals and settlement screenshots in WebGPU and WebGL.

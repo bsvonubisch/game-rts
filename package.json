@@ -1,6 +1,6 @@
 {
   "name": "first-dawn-rts",
-  "version": "0.16.0",
+  "version": "0.16.1",
   "private": true,
   "type": "module",
   "scripts": {
@@ -39,7 +39,8 @@
     "test:activity-browser": "node tests/activity-browser.mjs",
     "test:world-art": "node tests/world-art-browser.mjs",
     "test:town-art": "node tests/town-art-browser.mjs",
-    "test:resource-art": "node tests/resource-art-browser.mjs"
+    "test:resource-art": "node tests/resource-art-browser.mjs",
+    "test:bridge-crowds": "node tests/bridge-crowds-browser.mjs"
   },
   "dependencies": {
     "@babylonjs/core": "^8.0.0"

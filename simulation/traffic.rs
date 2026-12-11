@@ -62,6 +62,54 @@ pub fn spacing(a: u32, b: u32) -> f32 {
     }
 }
 
+// Crowd separation can push a traveller past a corner or onto the wrong side
+// of its next waypoint. Replan from its actual position without losing the job,
+// cargo, facing, queued destinations or the order interrupted by combat.
+pub fn recover_routes(s: &mut Simulation, dt: f32) {
+    if dt <= 0.0 {
+        return;
+    }
+    for (id, u) in s.units.iter_mut().enumerate() {
+        let Some(p) = u.path.get(u.cursor) else {
+            u.route_cursor = usize::MAX;
+            u.route_wait = 0.0;
+            continue;
+        };
+        if u.hp <= 0.0 || u.garrisoned {
+            continue;
+        }
+        let distance = (p.0 - u.x).hypot(p.1 - u.z);
+        if u.route_cursor != u.cursor || distance < u.route_distance - 0.2 {
+            u.route_cursor = u.cursor;
+            u.route_distance = distance;
+            u.route_wait = 0.0;
+        } else {
+            u.route_wait += dt;
+        }
+        if u.route_wait < 2.0 + (id % 7) as f32 * 0.07 {
+            continue;
+        }
+        let mut path = Vec::new();
+        let mut from = (u.x, u.z);
+        let mut valid = true;
+        for goal in u.path[u.cursor..].iter().filter(|p| p.2) {
+            if let Some(part) = route(&s.blocked, from, (goal.0, goal.1)) {
+                from = part.last().map_or(from, |p| (p.0, p.1));
+                path.extend(part);
+            } else {
+                valid = false;
+                break;
+            }
+        }
+        if valid && !path.is_empty() {
+            u.path = path;
+            u.cursor = 0;
+        }
+        u.route_cursor = usize::MAX;
+        u.route_wait = 0.0;
+    }
+}
+
 // Pick a passing lane before contact. Opposing travellers both keep to their
 // right, rather than cancelling each other's forward movement with repulsion.
 // Work from one snapshot so unit iteration order does not decide who can pass.
@@ -98,7 +146,7 @@ pub fn avoidance(s: &Simulation, dt: f32) -> Vec<(f32, f32)> {
             // Travellers already going in the same direction need no passing lane.
             if let Some(q) = v.path.get(v.cursor) {
                 let (qx, qz) = (q.0 - v.x, q.1 - v.z);
-                if qx * fx + qz * fz > qx.hypot(qz) * 0.65 && ahead > clearance {
+                if qx * fx + qz * fz > qx.hypot(qz) * 0.65 && ahead > 0.1 {
                     continue;
                 }
             }
@@ -113,7 +161,8 @@ pub fn avoidance(s: &Simulation, dt: f32) -> Vec<(f32, f32)> {
         if strength == 0.0 {
             continue;
         }
-        let distance = dt * 5.2 * strength * 1.5;
+        // Avoidance must leave a forward movement budget even in a dense crowd.
+        let distance = dt * 5.2 * (strength * 1.5).min(0.35);
         for direction in [sign, -sign] {
             let (ax, az) = (rx * distance * direction, rz * distance * direction);
             // Also check a short lookahead so a passing lane does not lead into a wall.

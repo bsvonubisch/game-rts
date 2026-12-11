@@ -46,6 +46,9 @@ struct Unit {
     garrisoned: bool,
     suppress_auto_repair: bool,
     after_construction: Option<usize>,
+    route_cursor: usize,
+    route_distance: f32,
+    route_wait: f32,
 }
 struct Simulation {
     terrain: [bool; CELLS],
@@ -149,6 +152,9 @@ fn make_unit(kind: u32, x: f32, z: f32, angle: f32) -> Unit {
         garrisoned: false,
         suppress_auto_repair: false,
         after_construction: None,
+        route_cursor: usize::MAX,
+        route_distance: f32::MAX,
+        route_wait: 0.0,
     }
 }
 fn insert_unit(s: &mut Simulation, u: Unit) -> i32 {
@@ -262,6 +268,7 @@ pub extern "C" fn step(dt: f32) {
         } else {
             0.0
         };
+        traffic::recover_routes(s, dt);
         let avoidance = traffic::avoidance(s, dt);
         for (id, u) in s.units.iter_mut().enumerate() {
             if u.hp <= 0.0 || u.garrisoned {
