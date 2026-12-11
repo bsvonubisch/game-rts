@@ -86,3 +86,5 @@ Foundations are composed by `world/foundation-surface.ts` as the final opaque la
 Models are code-generated; no external model pipeline is required. Shared meshes, instances, materials and baked geometry reduce draw calls. The terrain uses one 2048px opaque atlas and repaints on relevant changes rather than every frame. Portraits are generated offline from the same unit models.
 
 Keep renderer tests in both WebGPU and WebGL. Use the normal-clock performance scenario for FPS claims; accelerated gameplay tests are functional checks, not benchmarks. Debug inspectors under `window.__rts` are used by browser tests and are not a supported multiplayer protocol.
+
+Resource sites pass through `world/resource-placement.ts` before resource IDs, navigation and artwork are derived. Unsafe shoreline sites are moved to nearby dry ground on the same bank, leaving room for the full model and workers. Resource kinds, counts and capacities are preserved.

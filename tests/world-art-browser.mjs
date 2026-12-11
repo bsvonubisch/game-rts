@@ -41,6 +41,7 @@ try {
       ["river", 30, 13],
       ["grove", -30, -20],
       ["minerals", 8, -14],
+      ["shore-deposits", 20, -28],
       ["settlement", -14, -1],
     ]) {
       await pan(x, z);

@@ -1,3 +1,4 @@
+import { placeResourcesOnDryLand } from "./resource-placement";
 export const MAP_SIZE = 112;
 export const GRID_SIZE = 56;
 export type Obstacle = {
@@ -134,6 +135,8 @@ for (const [x, z] of [
       obstacles.splice(i, 1);
   obstacles.push({ x, z, radius: 1.8, kind: "iron" });
 }
+placeResourcesOnDryLand(obstacles, riverX, startingBuildings);
+
 export const RESOURCE_CAPACITY = {
   tree: 300,
   rock: 800,
