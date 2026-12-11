@@ -30,7 +30,7 @@ export const BUILDINGS = [
     wood: 100,
     stone: 60,
     half: 4,
-    description: "Train warriors, ranged units and horse riders.",
+    description: "Train warriors and ranged units.",
   },
   {
     name: "Timber bridge",
@@ -53,6 +53,14 @@ export const BUILDINGS = [
     half: 3,
     description:
       "Houses up to four of your archers; their elevated position adds range.",
+  },
+  {
+    name: "Stable",
+    wood: 120,
+    stone: 60,
+    half: 4,
+    description:
+      "Train mounted units: riders, armored riders and chariots as your settlement advances.",
   },
 ];
 export class EconomyView {
@@ -239,7 +247,7 @@ export class EconomyView {
       z,
     );
     preview.rotation.y = rotation;
-    this.showExit(x, z, rotation, kind === 1 || kind === 2);
+    this.showExit(x, z, rotation, kind === 1 || kind === 2 || kind === 6);
     this.showFootprint(kind, x, z, rotation, valid);
   }
   private showFootprint(

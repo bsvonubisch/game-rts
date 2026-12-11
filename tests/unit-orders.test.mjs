@@ -93,9 +93,9 @@ test("gathering replaces a worker movement route and reset removes all order lin
   assert.equal(routes(s).length, 1);
   assert.equal(s.gather(0, 0), 1);
   s.step(0);
-  assert.equal(routes(s).length, 0);
-  run(s, 8);
-  assert.equal(routes(s).length, 0);
+  assert.equal(routes(s).length, 1, "gathering has a visible route");
+  const goal = routes(s)[0].points.at(-1);
+  assert.ok(Math.hypot(goal[0], goal[1]) < 3);
   s.init();
   assert.equal(routes(s).length, 0);
 });

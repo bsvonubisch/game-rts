@@ -9,6 +9,9 @@ import { Vector3 } from "@babylonjs/core/Maths/math.vector";
 export class HealthBar extends TransformNode {
   readonly fill: ReturnType<Mesh["createInstance"]>;
   fraction = 1;
+  setEmphasis(selected: boolean) {
+    this.scaling.y = selected ? 1.3 : 1;
+  }
   constructor(name: string, scene: Scene, fill: Mesh, background: Mesh) {
     super(name, scene);
     // Billboard the parent, so the fill and its fixed frame rotate together.
@@ -55,8 +58,8 @@ export class HealthBars {
       mesh.setEnabled(false);
       return mesh;
     };
-    this.fill = make("health fill", 1.3, 0.11, color);
-    this.background = make("health frame", 1.4, 0.21, "#16231f");
+    this.fill = make("health fill", 1.3, 0.055, color);
+    this.background = make("health frame", 1.4, 0.105, "#16231f");
   }
   create(name: string) {
     return new HealthBar(name, this.scene, this.fill, this.background);
@@ -78,8 +81,8 @@ export function inspectHealthBar(bar: HealthBar) {
     visible: bar.isEnabled(),
     position: bar.position.asArray(),
     fraction: bar.fraction,
-    aspect: (1.4 * bar.scaling.x) / (0.21 * bar.scaling.y),
-    corners: corners(bar, 1.4, 0.21),
-    fillCorners: corners(bar.fill, 1.3, 0.11),
+    aspect: (1.4 * bar.scaling.x) / (0.105 * bar.scaling.y),
+    corners: corners(bar, 1.4, 0.105),
+    fillCorners: corners(bar.fill, 1.3, 0.055),
   };
 }

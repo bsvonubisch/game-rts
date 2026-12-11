@@ -33,12 +33,7 @@ pub extern "C" fn refresh_routes() -> u32 {
         };
         s.route_output.clear();
         for (id, u) in s.units.iter().enumerate() {
-            if u.move_order.is_none()
-                || u.hp <= 0.0
-                || u.fighting
-                || !matches!(u.job, Job::None)
-                || u.cursor >= u.path.len()
-            {
+            if u.hp <= 0.0 || u.garrisoned || u.cursor >= u.path.len() {
                 continue;
             }
             s.route_output.extend_from_slice(&[

@@ -25,7 +25,7 @@ export class CombatView {
     shadows: ShadowGenerator,
   ) {
     this.template = new ClayUnits(scene, shadows, 0, true);
-    this.bars = ["#75b89a", "#d65d4b"].map(
+    this.bars = ["#6f9681", "#ae7562"].map(
       (color) => new HealthBars(scene, color),
     );
     const arrow = new Sculpt(scene);
@@ -44,6 +44,7 @@ export class CombatView {
     dt: number,
     paused: boolean,
     ground: (x: number, z: number) => number,
+    selected: Set<number>,
   ) {
     while (this.enemies.length < enemies.length / 8) {
       const id = this.enemies.length,
@@ -131,6 +132,7 @@ export class CombatView {
         bar.position.copyFrom(units[i].root.position);
         bar.position.y += units[i].kind === 2 ? 3.5 : 2.6;
         bar.setFraction(combat[at] / combat[at + 1]);
+        bar.setEmphasis(selected.has(i));
       }
       if (
         i < units.length &&

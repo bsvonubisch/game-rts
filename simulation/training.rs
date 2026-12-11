@@ -102,7 +102,17 @@ pub extern "C" fn train(building: u32, kind: u32) -> i32 {
         let Some(b) = s.buildings.get(building as usize) else {
             return -1;
         };
-        if !b.active || b.kind != (if kind == 1 { 1 } else { 2 }) || b.progress < 1.0 {
+        if !b.active
+            || b.kind
+                != (if kind == 1 {
+                    1
+                } else if kind == 2 {
+                    6
+                } else {
+                    2
+                })
+            || b.progress < 1.0
+        {
             return -2;
         }
         if b.queue.len() >= 5 {

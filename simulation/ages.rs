@@ -1,13 +1,26 @@
 use super::*;
-pub const BRONZE_COST: [f32; 2] = [300.0, 200.0];
-pub const AGE_SECONDS: f32 = 25.0;
+pub const LAST_AGE: u32 = 2;
+pub fn age_cost(age: u32) -> [f32; 3] {
+    match age {
+        0 => [300.0, 200.0, 0.0],
+        1 => [500.0, 400.0, 200.0],
+        _ => [0.0; 3],
+    }
+}
+pub fn age_seconds(age: u32) -> f32 {
+    if age == 0 {
+        25.0
+    } else {
+        40.0
+    }
+}
 pub fn advance_research(s: &mut Simulation, dt: f32) {
     if s.research_hall.is_none() {
         return;
     }
-    s.research_time = (s.research_time + dt).min(AGE_SECONDS);
-    if s.research_time >= AGE_SECONDS {
-        s.age = 1;
+    s.research_time = (s.research_time + dt).min(age_seconds(s.age));
+    if s.research_time >= age_seconds(s.age) {
+        s.age = (s.age + 1).min(LAST_AGE);
         s.research_hall = None;
         s.research_time = 0.0;
     }
@@ -21,7 +34,7 @@ pub extern "C" fn age_progress() -> f32 {
     SIM.with(|s| {
         s.borrow()
             .as_ref()
-            .map_or(0.0, |s| s.research_time / AGE_SECONDS)
+            .map_or(0.0, |s| s.research_time / age_seconds(s.age))
     })
 }
 #[no_mangle]
@@ -40,7 +53,7 @@ pub extern "C" fn advance_age(building: u32) -> i32 {
         let Some(s) = borrow.as_mut() else {
             return -1;
         };
-        if s.age >= 1 {
+        if s.age >= LAST_AGE {
             return -5;
         }
         let Some(b) = s
@@ -56,11 +69,13 @@ pub extern "C" fn advance_age(building: u32) -> i32 {
         if s.research_hall.is_some() {
             return -3;
         }
-        if s.stock[0] + 0.001 < BRONZE_COST[0] || s.stock[1] + 0.001 < BRONZE_COST[1] {
+        let cost = age_cost(s.age);
+        if (0..3).any(|i| s.stock[i] + 0.001 < cost[i]) {
             return -4;
         }
-        s.stock[0] = (s.stock[0] - BRONZE_COST[0]).max(0.0);
-        s.stock[1] = (s.stock[1] - BRONZE_COST[1]).max(0.0);
+        for i in 0..3 {
+            s.stock[i] = (s.stock[i] - cost[i]).max(0.0);
+        }
         s.research_hall = Some(building as usize);
         s.research_time = 0.0;
         1
@@ -73,10 +88,10 @@ pub extern "C" fn dev_advance() -> u32 {
         let Some(s) = borrow.as_mut() else {
             return 0;
         };
-        if s.age >= 1 {
+        if s.age >= LAST_AGE {
             return 0;
         }
-        s.age = 1;
+        s.age += 1;
         s.research_hall = None;
         s.research_time = 0.0;
         1

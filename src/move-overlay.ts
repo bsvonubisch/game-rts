@@ -90,7 +90,11 @@ export class MoveOverlay {
       "#b7edbd",
     );
   }
-  updateRoutes(data: Float32Array, ground: (x: number, z: number) => number) {
+  updateRoutes(
+    data: Float32Array,
+    ground: (x: number, z: number) => number,
+    selected: Set<number>,
+  ) {
     const segments: Segment[] = [];
     this.routes = [];
     for (let at = 0; at < data.length;) {
@@ -99,6 +103,7 @@ export class MoveOverlay {
         points: Point[] = [];
       for (let i = 0; i < count; i++)
         points.push({ x: data[at++], z: data[at++] });
+      if (!selected.has(id)) continue;
       for (let i = 1; i < points.length; i++)
         terrainLine(segments, points[i - 1], points[i]);
       if (points.length) circle(segments, points[points.length - 1], 0.45);

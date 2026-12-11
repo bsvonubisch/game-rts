@@ -96,6 +96,7 @@ try {
       before[0] - 300,
       before[1] - 200,
       0,
+      0,
     ]);
     assert.ok(await page.locator("#advance-age").isDisabled());
     await page.locator("#pause").click();
@@ -156,7 +157,10 @@ try {
     );
     await page.locator("#dev-advance").click();
     await page.waitForFunction(() => window.__rts.age === 1);
-    assert.deepEqual((await state()).stock, [0, 0, 0]);
+    assert.deepEqual((await state()).stock, [0, 0, 0, 0]);
+    assert.ok(await page.locator("#dev-advance").isEnabled());
+    await page.locator("#dev-advance").click();
+    await page.waitForFunction(() => window.__rts.age === 2);
     assert.ok(await page.locator("#dev-advance").isDisabled());
     await page.locator("#reset").click();
     await page.waitForFunction(() => window.__rts.age === 0);

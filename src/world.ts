@@ -4,7 +4,7 @@ export type Obstacle = {
   x: number;
   z: number;
   radius: number;
-  kind: "tree" | "rock" | "bronze" | "hut";
+  kind: "tree" | "rock" | "bronze" | "iron" | "hut";
 };
 export function height(x: number, z: number) {
   const h =
@@ -117,15 +117,42 @@ for (const [x, z] of [
       obstacles.splice(i, 1);
   obstacles.push({ x, z, radius: 1.8, kind: "bronze" });
 }
-export const RESOURCE_CAPACITY = { tree: 300, rock: 800, bronze: 1200 };
+// Iron seams are available on both river banks; nearby trees are cleared for access.
+for (const [x, z] of [
+  [-8, -18],
+  [13, 38],
+  [-33, 14],
+  [43, -17],
+  [42, 43],
+]) {
+  for (let i = obstacles.length - 1; i >= 0; i--)
+    if (
+      obstacles[i].kind === "tree" &&
+      Math.hypot(obstacles[i].x - x, obstacles[i].z - z) < 5
+    )
+      obstacles.splice(i, 1);
+  obstacles.push({ x, z, radius: 1.8, kind: "iron" });
+}
+export const RESOURCE_CAPACITY = {
+  tree: 300,
+  rock: 800,
+  bronze: 1200,
+  iron: 1400,
+};
 export const resourceKind = (kind: string) =>
-  kind === "tree" ? 0 : kind === "rock" ? 1 : 2;
+  kind === "tree" ? 0 : kind === "rock" ? 1 : kind === "bronze" ? 2 : 3;
 export const resourceName = (kind: string) =>
-  kind === "tree" ? "Wood" : kind === "rock" ? "Stone" : "Bronze";
+  kind === "tree"
+    ? "Wood"
+    : kind === "rock"
+      ? "Stone"
+      : kind === "bronze"
+        ? "Bronze"
+        : "Iron";
 export const resources = obstacles
   .map((o, obstacleIndex) => ({ ...o, obstacleIndex }))
   .filter(
-    (o): o is typeof o & { kind: "tree" | "rock" | "bronze" } =>
+    (o): o is typeof o & { kind: "tree" | "rock" | "bronze" | "iron" } =>
       o.kind !== "hut",
   );
 export const workerPositions = Array.from({ length: 3 }, (_, i) => ({

@@ -1,3 +1,6 @@
+import { DefenseRange } from "./defense-range";
+import { WorldBadges } from "./world-badges";
+import { AGES, ageCostLabel, IRON_BUILDINGS } from "./ages";
 import { CombatView } from "./combat-view";
 import { TowerPanel } from "./tower-panel";
 import { BuildingDamage } from "./building-damage";
@@ -55,6 +58,8 @@ let worker: Worker;
 let selected = new Set<number>();
 let selectedBuilding: string | null = null;
 let hoveredBuilding: number | null = null;
+let defenseRange: DefenseRange;
+const worldBadges = new WorldBadges();
 let unitNodes: TransformNode[] = [];
 let rings: InstancedMesh[] = [];
 let current = new Float32Array(0),
@@ -119,7 +124,7 @@ const unitName = (kind: number) =>
   [
     "Warrior",
     "Worker",
-    "Horse rider",
+    ["Horse rider", "Armored horse rider", "Chariot"][settlementAge],
     settlementAge ? "Crossbow unit" : "Archer",
   ][kind];
 let lastAttackToast = -100;
@@ -129,14 +134,22 @@ let previousDrawCalls = 0;
 let details = new Float32Array(0),
   remaining = new Float32Array(0),
   buildingState = new Float32Array(0);
-let stock = [0, 0, 0];
+let stock = [0, 0, 0, 0];
 let settlementAge = 0,
   ageProgress = 0,
   ageHall = -1;
-const ageName = () => (settlementAge ? "Bronze Age" : "Stone Age");
+const ageName = () => AGES[settlementAge].name;
 const unitTemplates = new Map<number, ClayUnits>();
 const buildingName = (kind: number) =>
-  settlementAge && kind === 0 ? "Adobe house" : BUILDINGS[kind].name;
+  settlementAge >= 2
+    ? kind === 6
+      ? "Chariot workshop"
+      : IRON_BUILDINGS[kind]
+    : settlementAge && kind === 0
+      ? "Adobe house"
+      : kind === 6 && settlementAge === 1
+        ? "Cavalry stable"
+        : BUILDINGS[kind].name;
 let placementKind: number | null = null;
 let rallyPlacement: number | null = null;
 let rallies = new Float32Array(0);
@@ -148,7 +161,7 @@ function cancelRally() {
 }
 function requestRally(x: number, z: number) {
   const b = selectedBuilding ? getBuildingInfo(selectedBuilding) : null;
-  if (b && (b.kind === 1 || b.kind === 2))
+  if (b && (b.kind === 1 || b.kind === 2 || b.kind === 6))
     worker.postMessage({ type: "setRally", building: b.id, x, z });
 }
 let placementRotation = 0;
@@ -222,7 +235,9 @@ function workersByActivity(activity: string) {
               ? "tree"
               : activity === "bronze"
                 ? "bronze"
-                : "rock")
+                : activity === "iron"
+                  ? "iron"
+                  : "rock")
     )
       ids.push(i / 5);
   }
@@ -245,6 +260,7 @@ const debug = {
   artStyle: "clay-diorama",
   inspectTerrain: () => clayWorld.inspectFoundations(),
   inspectFootprint: () => economy.inspectFootprint(),
+  inspectRange: () => defenseRange.inspect(),
   inspectRoads: () => clayWorld.inspectRoads(),
   inspectOrders: () => ({
     routes: moveOverlay?.inspect() ?? [],
@@ -274,6 +290,8 @@ const debug = {
       );
       return { hit: hit?.hit, name: hit?.pickedMesh?.name };
     }),
+    models: clayRigs[id]?.root.getChildMeshes().map((m) => m.name),
+    wheels: clayRigs[id]?.wheels.map((w) => w.rotation.x),
     joints: clayRigs[id]?.legs.map((l) => l.rotation.x),
     arms: clayRigs[id]?.arms.map((l) => l.rotation.x),
     cargo: [
@@ -332,7 +350,7 @@ const debug = {
   training: [] as number[],
   rallies: [] as number[],
   rallyVisible: false,
-  workerCounts: { idle: 3, wood: 0, stone: 0, bronze: 0 },
+  workerCounts: { idle: 3, wood: 0, stone: 0, bronze: 0, iron: 0 },
   selectableBuildings: [] as {
     key: string;
     name: string;
@@ -493,6 +511,7 @@ async function setup() {
   combatView = new CombatView(scene, shadows);
   moveOverlay = new MoveOverlay(scene);
   rallyView = new RallyView(scene);
+  defenseRange = new DefenseRange(scene);
   const workerURL = new URL("./sim.worker.js", import.meta.url);
   workerURL.search = location.search;
   worker = new Worker(workerURL, {
@@ -567,7 +586,7 @@ async function setup() {
         clayRigs = [];
         if (settlementAge)
           toast(
-            "Bronze Age reached. Your settlement has upgraded; workers can now mine bronze.",
+            `${ageName()} reached. Your settlement has upgraded; workers can now mine ${settlementAge === 2 ? "iron" : "bronze"}.`,
           );
       }
       buildingState = m.buildings;
@@ -583,7 +602,7 @@ async function setup() {
       );
       if (m.tick === 0) clayWorld.roads.reset();
       clayWorld.updateBuildings(buildingState, buildingRotations, blocked);
-      if (m.routes) moveOverlay.updateRoutes(m.routes, unitSurface);
+      if (m.routes) moveOverlay.updateRoutes(m.routes, unitSurface, selected);
       clayWorld.updateTraffic(current);
       economy.update(buildingState, buildingRotations, buildingHealth);
       if (selectedBuilding && !getBuildingInfo(selectedBuilding)) {
@@ -599,15 +618,15 @@ async function setup() {
       toast(
         m.result > 0
           ? m.dev
-            ? "Developer advance: Bronze Age"
-            : "Researching the Bronze Age"
+            ? "Settlement advanced to the next age"
+            : "Researching the next age"
           : (
               {
                 "-1": "Select a government hall.",
                 "-2": "Complete the government hall first.",
                 "-3": "Age research is already underway.",
-                "-4": "Advancement needs 300 wood and 200 stone.",
-                "-5": "Bronze Age is the latest playable age.",
+                "-4": `Advancement needs ${ageCostLabel(settlementAge)}.`,
+                "-5": "Iron Age is the latest playable age.",
                 "-6": "Resume before researching.",
               } as Record<string, string>
             )[String(m.result)] || "Already in the latest playable age.",
@@ -786,7 +805,7 @@ function updateSelection() {
   $("formation-controls").classList.toggle("hidden", !!building);
   $("building-order-hint").classList.toggle("hidden", !building);
   $("formation-label").textContent = building
-    ? "STONE AGE"
+    ? ageName().toUpperCase()
     : formation.toUpperCase() + " FORMATION";
   $("selection-count").textContent = `${selected.size} SELECTED`;
   const workers = workerIds().length;
@@ -794,12 +813,15 @@ function updateSelection() {
   const riders = [...selected].filter((id) => details[id * 5] === 2).length;
   $("training-panel").classList.toggle(
     "hidden",
-    !building || (building.kind !== 1 && building.kind !== 2),
+    !building ||
+      (building.kind !== 1 && building.kind !== 2 && building.kind !== 6),
   );
-  $("training-building").textContent =
-    building?.kind === 1 ? "STOREHOUSE" : "TRAINING GROUNDS";
+  $("training-building").textContent = building
+    ? buildingName(building.kind).toUpperCase()
+    : "RECRUITMENT";
   $("train-worker").classList.toggle("hidden", building?.kind !== 1);
-  for (const id of ["train-warrior", "train-ranged", "train-rider"])
+  $("train-rider").classList.toggle("hidden", building?.kind !== 6);
+  for (const id of ["train-warrior", "train-ranged"])
     $(id).classList.toggle("hidden", building?.kind !== 2);
   $("orders-panel").classList.toggle("hidden", combat === 0);
   $("worker-panel").classList.toggle("hidden", workers === 0 || combat > 0);
@@ -817,7 +839,7 @@ function updateSelection() {
   $("unit-description").textContent = selected.size
     ? workers
       ? settlementAge
-        ? "Gather wood, stone or bronze."
+        ? "Gather wood, stone, bronze or iron (Iron Age)."
         : "Gather wood or stone. Bronze mining requires the Bronze Age."
       : riders
         ? "Mounted units · Faster movement"
@@ -917,18 +939,24 @@ function updateBuildingStats() {
     b.kind === 5
       ? `Up to 4 ${settlementAge ? "crossbow guards" : "archers"} · Range ${settlementAge ? 18 : 16} · ${settlementAge ? 22 : 14} damage per shot. ${complete ? "Starts empty. Move your archers inside to defend it." : "Archers can enter once construction finishes."}`
       : b.kind === 4
-        ? "Government hall: advance your whole settlement to the Bronze Age."
+        ? settlementAge < 2
+          ? `Advance your whole settlement to the ${AGES[settlementAge + 1].name}.`
+          : "Iron Age reached. Your civic hall leads the settlement."
         : b.kind === 3
           ? complete
-            ? "A walkable timber crossing between the river banks."
+            ? settlementAge >= 2
+              ? "A paved stone crossing between the river banks."
+              : "A walkable timber crossing between the river banks."
             : "Workers assemble the bridge from the bank. Opens when complete."
-          : b.kind === 2
-            ? "Train warriors, ranged units and faster horse riders."
-            : b.kind === 0
-              ? "Houses up to 8 people when complete."
-              : complete
-                ? "Workers deliver resources here. Train new workers for your settlement."
-                : "Resource drop-off becomes available when construction is complete.";
+          : b.kind === 6
+            ? "Train mounted units here. Riders become armored riders, then chariots as you advance."
+            : b.kind === 2
+              ? "Train warriors and ranged units. Mounted units train at the stable."
+              : b.kind === 0
+                ? "Houses up to 8 people when complete."
+                : complete
+                  ? "Workers deliver resources here. Train new workers for your settlement."
+                  : "Resource drop-off becomes available when construction is complete.";
   $("building-origin").textContent = b.starting
     ? "Starting settlement"
     : "Built by your workers";
@@ -995,6 +1023,7 @@ function updateBuildingStats() {
   }
   $("building-stored-wood").textContent = String(Math.floor(stock[0] + 0.001));
   $("building-stored-stone").textContent = String(Math.floor(stock[1] + 0.001));
+  $("building-stored-iron").textContent = String(Math.floor(stock[3] || 0));
   $("building-stored-bronze").textContent = String(
     Math.floor(stock[2] + 0.001),
   );
@@ -1030,7 +1059,8 @@ function selectWorkers() {
   updateSelection();
   toast(`Selected ${selected.size} workers`);
 }
-type EconomyInfo = "wood" | "stone" | "bronze" | "housing" | "population";
+type EconomyInfo =
+  "wood" | "stone" | "bronze" | "iron" | "housing" | "population";
 let economyInfo: EconomyInfo | null = null;
 function completedDepots() {
   let count = 0;
@@ -1045,6 +1075,7 @@ function closeEconomyInfo() {
     "info-wood",
     "info-stone",
     "info-bronze",
+    "info-iron",
     "housing-summary",
     "info-population",
   ])
@@ -1073,15 +1104,17 @@ function updateEconomyInfo() {
     wood: "Wood stock",
     stone: "Stone stock",
     bronze: "Bronze stock",
+    iron: "Iron stock",
     housing: "Settlement housing",
     population: "Your people",
   }[economyInfo];
   if (
     economyInfo === "wood" ||
     economyInfo === "stone" ||
-    economyInfo === "bronze"
+    economyInfo === "bronze" ||
+    economyInfo === "iron"
   ) {
-    const kind = economyInfo === "wood" ? 0 : economyInfo === "stone" ? 1 : 2;
+    const kind = ["wood", "stone", "bronze", "iron"].indexOf(economyInfo);
     let carried = 0;
     for (let i = 0; i < details.length; i += 5)
       if (details[i] === 1 && details[i + 3] === kind)
@@ -1089,7 +1122,7 @@ function updateEconomyInfo() {
     const inWorld = resources.reduce(
       (n, r, i) =>
         n +
-        (r.kind === (kind === 0 ? "tree" : kind === 1 ? "rock" : "bronze")
+        (r.kind === ["tree", "rock", "bronze", "iron"][kind]
           ? remaining[i] || 0
           : 0),
       0,
@@ -1102,13 +1135,17 @@ function updateEconomyInfo() {
       ["Working storehouses", completedDepots()],
     ];
     note =
-      kind === 2
-        ? settlementAge
-          ? "Bronze Age workers mine these deposits and deliver bronze to a storehouse. Deposits do not regrow. Bronze is stockpiled for future upgrades."
-          : "Reach the Bronze Age at a government hall to unlock bronze mining."
-        : kind === 0
-          ? "Workers deliver wood to storehouses. Felled trees leave stumps and regrow over 60 seconds."
-          : "Workers deliver stone to storehouses. Exhausted stone deposits disappear permanently.";
+      kind === 3
+        ? settlementAge >= 2
+          ? "Iron Age workers mine these seams and deliver iron to the storehouse entrance. Exhausted iron deposits do not regrow."
+          : "Reach the Iron Age at a government hall to unlock iron mining."
+        : kind === 2
+          ? settlementAge
+            ? "Bronze Age workers mine these deposits and deliver bronze to a storehouse. Deposits do not regrow. Bronze funds advancement to the Iron Age."
+            : "Reach the Bronze Age at a government hall to unlock bronze mining."
+          : kind === 0
+            ? "Workers deliver wood to storehouses. Felled trees leave stumps and regrow over 60 seconds."
+            : "Workers deliver stone to storehouses. Exhausted stone deposits disappear permanently.";
   } else if (economyInfo === "housing") {
     rows = [
       ["People housed", h.housed],
@@ -1125,7 +1162,7 @@ function updateEconomyInfo() {
       ["Total people", h.population],
       ["Workers", kinds[1]],
       ["Warriors", kinds[0]],
-      ["Horse riders", kinds[2]],
+      [unitName(2) + " units", kinds[2]],
       [
         "Queued recruits",
         Array.from(training)
@@ -1165,12 +1202,14 @@ function updateEconomyHUD() {
     ["wood", "wood-worker-count"],
     ["stone", "stone-worker-count"],
     ["bronze", "bronze-worker-count"],
+    ["iron", "iron-worker-count"],
   ]) {
     const count = workersByActivity(activity).length;
     $(counter).textContent = String(count);
     $<HTMLButtonElement>(`cycle-${activity}`).disabled = count === 0;
-    debug.workerCounts[activity as "idle" | "wood" | "stone" | "bronze"] =
-      count;
+    debug.workerCounts[
+      activity as "idle" | "wood" | "stone" | "bronze" | "iron"
+    ] = count;
   }
   $("wood-count").textContent = String(Math.floor(stock[0] + 0.001));
   for (const [task, phases] of [
@@ -1189,7 +1228,7 @@ function updateEconomyHUD() {
       `${count} workers assigned`,
     );
   }
-  for (const task of ["wood", "stone", "bronze"] as const) {
+  for (const task of ["wood", "stone", "bronze", "iron"] as const) {
     const count = debug.workerCounts[task];
     $(`task-${task}-count`).textContent = String(count);
     $(`task-${task}-count`).setAttribute(
@@ -1199,6 +1238,7 @@ function updateEconomyHUD() {
   }
   $("stone-count").textContent = String(Math.floor(stock[1] + 0.001));
   $("bronze-count").textContent = String(Math.floor(stock[2] + 0.001));
+  $("iron-count").textContent = String(Math.floor(stock[3] + 0.001));
   const workers = workerIds().length;
   $("construction-controls").classList.toggle("hidden", workers === 0);
   for (const [kind, id] of [
@@ -1208,6 +1248,7 @@ function updateEconomyHUD() {
     "build-bridge",
     "build-government",
     "build-tower",
+    "build-stable",
   ].entries()) {
     $<HTMLButtonElement>(id).disabled =
       workers === 0 ||
@@ -1217,14 +1258,14 @@ function updateEconomyHUD() {
   }
 }
 function updateAgeUI() {
-  $("age-name").textContent = ageName();
-  $("age-symbol").textContent = settlementAge ? "II" : "I";
+  const age = AGES[settlementAge],
+    latest = settlementAge === AGES.length - 1;
+  $("age-name").textContent = age.name;
+  $("age-symbol").textContent = age.symbol;
   $("age-subtitle").textContent =
     ageHall >= 0
       ? "ADVANCING " + Math.floor(ageProgress * 100) + "%"
-      : settlementAge
-        ? "METAL & CRAFT"
-        : "THE FIRST FRONTIER";
+      : age.subtitle;
   const b = selectedBuilding ? getBuildingInfo(selectedBuilding) : null;
   $("government-controls").classList.toggle("hidden", b?.kind !== 4);
   const button = $<HTMLButtonElement>("advance-age");
@@ -1232,43 +1273,64 @@ function updateAgeUI() {
     !b ||
     b.kind !== 4 ||
     b.progress < 1 ||
-    settlementAge > 0 ||
+    latest ||
     ageHall >= 0 ||
     paused ||
-    stock[0] + 0.001 < 300 ||
-    stock[1] + 0.001 < 200;
-  button.textContent = settlementAge
-    ? "Bronze Age reached"
+    age.cost.some((cost, i) => stock[i] + 0.001 < cost);
+  button.textContent = latest
+    ? "Iron Age reached"
     : ageHall >= 0
       ? "Advancing…"
-      : "Advance to Bronze Age";
-  $("age-status").textContent = settlementAge
-    ? "All workers can mine bronze. Later ages are not yet available."
+      : "Advance to " + AGES[settlementAge + 1].name;
+  $("age-status").textContent = latest
+    ? "Your settlement can mine iron. Further ages will follow."
     : ageHall >= 0
       ? (paused ? "Paused · " : "") +
         Math.floor(ageProgress * 100) +
         "% · " +
-        Math.ceil((1 - ageProgress) * 25) +
+        Math.ceil((1 - ageProgress) * age.seconds) +
         "s remaining"
       : b && b.progress < 1
         ? "Complete this government hall first."
-        : "300 wood · 200 stone · 25 seconds. Upgrades all buildings and units.";
-  $("age-progress-fill").style.width =
-    (settlementAge ? 100 : ageProgress * 100) + "%";
-  $<HTMLButtonElement>("dev-advance").disabled = settlementAge > 0;
-  $("dev-advance").textContent = settlementAge ? "Bronze Age ✓" : "Advance age";
-  $("build-hut").querySelector("strong")!.textContent = buildingName(0);
-  $("train-ranged").querySelector("strong")!.textContent =
-    "Train " + unitName(3).toLowerCase();
-  $("dev-unit").querySelector('option[value="3"]')!.textContent = unitName(3);
+        : ageCostLabel(settlementAge) +
+          " · " +
+          age.seconds +
+          " seconds. Upgrades all buildings and units.";
+  $("age-progress-fill").style.width = (latest ? 100 : ageProgress * 100) + "%";
+  $<HTMLButtonElement>("dev-advance").disabled = latest;
+  $("dev-advance").textContent = latest ? "Iron Age ✓" : "Advance age";
+  for (const [kind, id] of [
+    "hut",
+    "storehouse",
+    "training",
+    "bridge",
+    "government",
+    "tower",
+    "stable",
+  ].entries())
+    $("build-" + id).querySelector("strong")!.textContent = buildingName(kind);
+  for (const [id, kind] of [
+    ["rider", 2],
+    ["ranged", 3],
+  ] as const) {
+    $("train-" + id).querySelector("strong")!.textContent =
+      "Train " + unitName(kind).toLowerCase();
+    $("dev-unit").querySelector('option[value="' + kind + '"]')!.textContent =
+      unitName(kind);
+  }
   $<HTMLButtonElement>("task-bronze").disabled = settlementAge === 0;
   $("task-bronze").title = settlementAge
     ? "Mine the nearest reachable bronze deposit"
     : "Requires the Bronze Age";
+  $<HTMLButtonElement>("task-iron").disabled = settlementAge < 2;
+  $("task-iron").title =
+    settlementAge >= 2
+      ? "Mine the nearest reachable iron deposit"
+      : "Requires the Iron Age";
 }
 function updateTraining() {
   const b = selectedBuilding ? getBuildingInfo(selectedBuilding) : null;
-  if (!b || (b.kind !== 1 && b.kind !== 2)) return;
+  if (!b || (b.kind !== 1 && b.kind !== 2 && b.kind !== 6)) return;
   const hasRally = rallies[b.id * 3] === 1;
   $("rally-status").textContent =
     rallyPlacement === b.id
@@ -1320,7 +1382,7 @@ function updateTraining() {
 }
 function requestTraining(kind: number) {
   const b = selectedBuilding ? getBuildingInfo(selectedBuilding) : null;
-  if (b && (b.kind === 1 || b.kind === 2))
+  if (b && (b.kind === 1 || b.kind === 2 || b.kind === 6))
     worker.postMessage({ type: "train", building: b.id, kind });
 }
 function workerDescription(ids: number[]) {
@@ -1340,7 +1402,7 @@ function workerDescription(ids: number[]) {
     const id = ids[0],
       phase = details[id * 5 + 1],
       carry = Math.floor(details[id * 5 + 2] + 0.001),
-      kind = ["wood", "stone", "bronze"][details[id * 5 + 3]];
+      kind = ["wood", "stone", "bronze", "iron"][details[id * 5 + 3]];
     return `${states[phase] ?? "Idle"}${carry ? ` · Carrying ${carry}/10 ${kind}` : ""}`;
   }
   const gathering = ids.filter((id) => details[id * 5 + 1] === 3).length,
@@ -1505,7 +1567,7 @@ function validPlacement(
         rotatedInside(gx * 2 - 55, gz * 2 - 55, x, z, rotation, h)
       )
         return false;
-  if (kind === 1 || kind === 2) {
+  if (kind === 1 || kind === 2 || kind === 6) {
     const p = exitPoint(x, z, rotation);
     if (isBlocked(p.x, p.z)) return false;
   }
@@ -1539,7 +1601,7 @@ function refreshPlacement() {
     visible: economy.preview.visible,
     gridVisible: economy.preview.gridVisible,
     exit:
-      placementKind === 1 || placementKind === 2
+      placementKind === 1 || placementKind === 2 || placementKind === 6
         ? exitPoint(x, z, placementRotation)
         : null,
   };
@@ -1583,7 +1645,7 @@ function showResourceHint(x: number, y: number) {
   } else if (data.resourceId !== undefined) {
     const id = data.resourceId,
       r = resources[id];
-    hint.textContent = `${resourceName(r.kind)}${r.kind === "bronze" && !settlementAge ? " · Requires Bronze Age workers" : ""} · ${Math.ceil(remaining[id] ?? 0)} remaining · ${resourceStage(id, remaining[id], growth[id])}${remaining[id] > 0.001 ? " · Right-click with workers" : r.kind === "tree" ? ` · Regrowing ${Math.floor(growth[id] * 100)}%` : ""}`;
+    hint.textContent = `${resourceName(r.kind)}${r.kind === "iron" && settlementAge < 2 ? " · Requires Iron Age workers" : r.kind === "bronze" && !settlementAge ? " · Requires Bronze Age workers" : ""} · ${Math.ceil(remaining[id] ?? 0)} remaining · ${resourceStage(id, remaining[id], growth[id])}${remaining[id] > 0.001 ? " · Right-click with workers" : r.kind === "tree" ? ` · Regrowing ${Math.floor(growth[id] * 100)}%` : ""}`;
   }
   hint.hidden = false;
   hint.style.left =
@@ -1922,7 +1984,7 @@ function setupControls() {
     if (start.button === 2 || (start.button === 0 && moveMode)) {
       if (start.button === 2 && selectedBuilding) {
         const b = getBuildingInfo(selectedBuilding);
-        if (b && (b.kind === 1 || b.kind === 2)) {
+        if (b && (b.kind === 1 || b.kind === 2 || b.kind === 6)) {
           const p = cursorGround(e.clientX, e.clientY);
           if (p) requestRally(p.x, p.z);
           return;
@@ -1954,11 +2016,14 @@ function setupControls() {
             if (!ids.length)
               toast("Only workers can gather. Select workers with F1.");
             else if (
-              resources[data.resourceId].kind === "bronze" &&
-              settlementAge === 0
+              (resources[data.resourceId].kind === "bronze" &&
+                settlementAge === 0) ||
+              (resources[data.resourceId].kind === "iron" && settlementAge < 2)
             )
               toast(
-                "Only Bronze Age workers can mine bronze. Advance at a government hall.",
+                resources[data.resourceId].kind === "iron"
+                  ? "Iron mining requires Iron Age workers. Advance at a government hall."
+                  : "Only Bronze Age workers can mine bronze. Advance at a government hall.",
               );
             else if (remaining[data.resourceId] <= 0.001)
               toast(
@@ -2216,6 +2281,7 @@ function setupControls() {
     "wood",
     "stone",
     "bronze",
+    "iron",
     "population",
     "housing",
   ] as const)
@@ -2228,6 +2294,9 @@ function setupControls() {
     worker.postMessage({ type: "devGrant", kind: 1 });
   $("dev-bronze").onclick = () =>
     worker.postMessage({ type: "devGrant", kind: 2 });
+  $("dev-iron").onclick = () =>
+    worker.postMessage({ type: "devGrant", kind: 3 });
+  $("dev-raid").onclick = () => worker.postMessage({ type: "spawnRaid" });
   $("dev-advance").onclick = () => worker.postMessage({ type: "devAdvance" });
   $("advance-age").onclick = () => {
     const b = selectedBuilding ? getBuildingInfo(selectedBuilding) : null;
@@ -2254,12 +2323,14 @@ function setupControls() {
   $("build-bridge").onclick = () => beginPlacement(3);
   $("build-government").onclick = () => beginPlacement(4);
   $("build-tower").onclick = () => beginPlacement(5);
+  $("build-stable").onclick = () => beginPlacement(6);
   for (const [task, id] of [
     "task-build",
     "task-wood",
     "task-stone",
     "task-bronze",
     "task-repair",
+    "task-iron",
   ].entries())
     $(id).onclick = () => {
       cancelPlacement();
@@ -2296,7 +2367,7 @@ function setupControls() {
   $("attack-alert").onclick = () => camera.target.set(battle[1], 0, battle[2]);
   $("cancel-training").onclick = () => {
     const b = selectedBuilding ? getBuildingInfo(selectedBuilding) : null;
-    if (b && (b.kind === 1 || b.kind === 2))
+    if (b && (b.kind === 1 || b.kind === 2 || b.kind === 6))
       worker.postMessage({ type: "cancelTraining", building: b.id });
   };
   $("stop").onclick = stopSelection;
@@ -2307,6 +2378,7 @@ function setupControls() {
   $("cycle-wood").onclick = () => cycleWorker("wood");
   $("cycle-stone").onclick = () => cycleWorker("stone");
   $("cycle-bronze").onclick = () => cycleWorker("bronze");
+  $("cycle-iron").onclick = () => cycleWorker("iron");
   $("move-mode").onclick = () => {
     setMoveMode(!moveMode);
     if (moveMode) toast("Click a destination on the battlefield");
@@ -2369,7 +2441,9 @@ function drawMinimap() {
         ? "#294837"
         : o.kind === "bronze"
           ? "#cf954a"
-          : "#9a9c83";
+          : o.kind === "iron"
+            ? "#c5d3d0"
+            : "#9a9c83";
     ctx.beginPath();
     ctx.arc(
       px(o.x),
@@ -2569,6 +2643,7 @@ function render() {
     dt,
     paused,
     unitSurface,
+    selected,
   );
   if (targetMarker?.isEnabled()) {
     const age = elapsed - markerTime;
@@ -2584,14 +2659,38 @@ function render() {
     : null;
   if (placementKind === null) {
     economy.highlightBuilding(hoveredBuilding ?? exitBuilding?.id ?? null);
-    if (exitBuilding && (exitBuilding.kind === 1 || exitBuilding.kind === 2))
+    if (
+      exitBuilding &&
+      (exitBuilding.kind === 1 ||
+        exitBuilding.kind === 2 ||
+        exitBuilding.kind === 6)
+    )
       economy.showExit(exitBuilding.x, exitBuilding.z, exitBuilding.rotation);
     else economy.hideExit();
   }
+  const towerId = hoveredBuilding ?? exitBuilding?.id;
+  const towerSite =
+    placementKind === 5 && placementPoint
+      ? placementPoint
+      : placementKind === null &&
+          towerId !== undefined &&
+          towerId !== null &&
+          buildingState[towerId * 4] === 5 &&
+          buildingState[towerId * 4 + 3] >= 0
+        ? {
+            x: buildingState[towerId * 4 + 1],
+            z: buildingState[towerId * 4 + 2],
+          }
+        : null;
+  defenseRange.show(towerSite, settlementAge, unitSurface);
   const shownExit =
-    (placementKind === 1 || placementKind === 2) && placementPoint
+    (placementKind === 1 || placementKind === 2 || placementKind === 6) &&
+    placementPoint
       ? exitPoint(placementPoint.x, placementPoint.z, placementRotation)
-      : exitBuilding && (exitBuilding.kind === 1 || exitBuilding.kind === 2)
+      : exitBuilding &&
+          (exitBuilding.kind === 1 ||
+            exitBuilding.kind === 2 ||
+            exitBuilding.kind === 6)
         ? exitPoint(exitBuilding.x, exitBuilding.z, exitBuilding.rotation)
         : null;
   const exitLabel = $("building-exit-label");
@@ -2639,6 +2738,39 @@ function render() {
   }
   constructionView.position(project, clayWorld.groundAt);
   buildingDamage.position((id) => economy.healthAnchor(id), project);
+  const nextReady =
+    settlementAge < 2 &&
+    ageHall < 0 &&
+    AGES[settlementAge].cost.every((v, i) => stock[i] + 0.001 >= v);
+  worldBadges.update(
+    clayRigs.map((r, id) => ({
+      position: {
+        x: r.root.position.x,
+        y: r.root.position.y + (r.kind === 2 ? 3.2 : 2.25),
+        z: r.root.position.z,
+      },
+      task: details[id * 5 + 1],
+      alive: alive(id),
+      tower: garrison[id * 2 + 1] === 1,
+    })),
+    Array.from({ length: buildingState.length / 4 }, (_, id) => id)
+      .filter(
+        (id) =>
+          buildingState[id * 4] === 4 &&
+          buildingState[id * 4 + 3] >= 1 &&
+          buildingHealth[id * 2] > 0,
+      )
+      .map((id) => ({
+        id,
+        point: {
+          x: buildingState[id * 4 + 1],
+          z: buildingState[id * 4 + 2],
+          y: (economy.healthAnchor(id)?.y || 0) + 0.85,
+        },
+      })),
+    nextReady ? AGES[settlementAge + 1].name : null,
+  );
+  worldBadges.position(project);
   frames++;
   fpsTime += frameSeconds;
   if (fpsTime > 0.6) {

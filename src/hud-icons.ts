@@ -19,6 +19,9 @@ const shapes: Record<string, string> = {
   wood: '<path fill="#a77849" d="m4 8 12-4 5 4v10l-12 4-5-4z"/><path fill="#d5b17b" d="m4 8 5 4v10l-5-4z"/><path fill="none" stroke="#64472f" d="m9 12 12-4M7 10v9m6-10v9m4-10v9"/>',
   stone:
     '<path fill="#a8aaa4" d="m3 17 3-10 10-3 6 9-5 8H8z"/><path fill="#d7d2be" d="m6 7 10-3-3 10-10 4z"/><path fill="#797d78" d="m13 14 9-1-5 8H8z"/>',
+  iron: '<path fill="#788682" d="m3 14 4-8h11l4 8-3 6H5z"/><path fill="#bac6bb" d="m7 6 11 0 2 7H5z"/><path fill="#485b58" d="M5 13h14l3 1-3 6H5z"/>',
+  stable:
+    '<path fill="#b28a5d" d="M3 9h18v13H3z"/><path fill="#d5b985" d="m1 9 11-7 11 7z"/><path fill="#4a4935" d="M7 22V12l4-3 6 4-2 3-3-1v7z"/>',
   bronze:
     '<path fill="#bc7d3e" d="m3 14 4-8h11l4 8-3 6H5z"/><path fill="#e2b86b" d="m7 6 11 0 2 7H5z"/><path fill="#875a32" d="m5 13 14 0 3 1-3 6H5z"/><path fill="none" stroke="#f1cd83" d="M8 9h8"/>',
   population:
@@ -35,6 +38,7 @@ export function decorateHUD() {
     "wood",
     "stone",
     "bronze",
+    "iron",
     "population",
     "housing",
     "idle",
@@ -61,6 +65,7 @@ export function decorateHUD() {
     ["task-wood", "wood"],
     ["task-stone", "stone"],
     ["task-bronze", "bronze"],
+    ["task-iron", "iron"],
   ]) {
     const button = document.getElementById(id)!;
     button.insertAdjacentHTML("afterbegin", hudIcon(icon));
@@ -77,6 +82,7 @@ export function decorateHUD() {
     ["bridge", "bridge", 80, 30],
     ["government", "government", 120, 80],
     ["tower", "tower", 160, 100],
+    ["stable", "stable", 120, 60],
   ] as const) {
     const button = document.getElementById("build-" + id)!;
     button.querySelector(".building-icon")?.remove();

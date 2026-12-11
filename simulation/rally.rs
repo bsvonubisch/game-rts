@@ -44,7 +44,7 @@ pub extern "C" fn set_rally(building: u32, x: f32, z: f32) -> u32 {
         let Some(b) = s
             .buildings
             .get(building as usize)
-            .filter(|b| b.active && (b.kind == 1 || b.kind == 2))
+            .filter(|b| b.active && (b.kind == 1 || b.kind == 2 || b.kind == 6))
         else {
             return 0;
         };
@@ -67,7 +67,7 @@ pub extern "C" fn clear_rally(building: u32) -> u32 {
         let Some(b) = s
             .buildings
             .get_mut(building as usize)
-            .filter(|b| b.active && (b.kind == 1 || b.kind == 2))
+            .filter(|b| b.active && (b.kind == 1 || b.kind == 2 || b.kind == 6))
         else {
             return 0;
         };

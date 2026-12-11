@@ -25,6 +25,7 @@ pub struct Battle {
     pub x: f32,
     pub z: f32,
     pub kills: u32,
+    pub wave: u32,
     pub units_out: Vec<f32>,
     pub enemies_out: Vec<f32>,
     pub enemy_info: Vec<f32>,
@@ -42,6 +43,7 @@ impl Battle {
             x: 0.0,
             z: 0.0,
             kills: 0,
+            wave: 0,
             units_out: Vec::new(),
             enemies_out: Vec::new(),
             enemy_info: Vec::new(),
@@ -86,6 +88,9 @@ fn alert(s: &mut Simulation, x: f32, z: f32) {
     s.battle.z = z;
 }
 fn spawn_raider(s: &mut Simulation, kind: u32, x: f32, z: f32) -> i32 {
+    if s.battle.enemies.iter().filter(|e| e.hp > 0.0).count() >= 6 {
+        return -1;
+    }
     let p = nearest(&s.blocked, x, z);
     let enemy = Raider {
         kind,
@@ -107,7 +112,7 @@ fn spawn_raider(s: &mut Simulation, kind: u32, x: f32, z: f32) -> i32 {
         s.battle.enemies[i] = enemy;
         return i as i32;
     }
-    if s.battle.enemies.len() >= 8 {
+    if s.battle.enemies.len() >= 6 {
         return -1;
     }
     s.battle.enemies.push(enemy);
@@ -116,6 +121,34 @@ fn spawn_raider(s: &mut Simulation, kind: u32, x: f32, z: f32) -> i32 {
 fn next_random(b: &mut Battle) -> f32 {
     b.seed = b.seed.wrapping_mul(1664525).wrapping_add(1013904223);
     b.seed as f32 / u32::MAX as f32
+}
+fn spawn_wave(s: &mut Simulation) -> u32 {
+    let active = s.battle.enemies.iter().filter(|e| e.hp > 0.0).count();
+    if active >= 6 {
+        return 0;
+    }
+    let size = ((s.battle.wave + 2).min(6) as usize).min(6 - active);
+    let x = 40.0 + next_random(&mut s.battle) * 7.0;
+    let z = -24.0 + next_random(&mut s.battle) * 56.0;
+    let mut count = 0;
+    for i in 0..size {
+        let kind = if i % 2 == 1 { 3 } else { 0 };
+        if spawn_raider(s, kind, x + (i % 2) as f32 * 2.0, z + (i / 2) as f32 * 2.4) >= 0 {
+            count += 1;
+        }
+    }
+    if count > 0 {
+        s.battle.wave += 1;
+    }
+    count
+}
+#[no_mangle]
+pub extern "C" fn spawn_raid() -> u32 {
+    SIM.with(|store| store.borrow_mut().as_mut().map_or(0, spawn_wave))
+}
+#[no_mangle]
+pub extern "C" fn raid_wave() -> u32 {
+    SIM.with(|store| store.borrow().as_ref().map_or(0, |s| s.battle.wave))
 }
 fn move_raider(e: &mut Raider, grid: &[bool; CELLS], dt: f32) {
     let mut travel = dt * 3.4;
@@ -175,16 +208,7 @@ pub fn advance_combat(s: &mut Simulation, dt: f32) {
         s.battle.timer -= dt;
         if s.battle.timer <= 0.0 {
             s.battle.timer = 35.0 + next_random(&mut s.battle) * 20.0;
-            if s.battle.enemies.iter().filter(|e| e.hp > 0.0).count() < 3 {
-                let x = 40.0 + next_random(&mut s.battle) * 9.0;
-                let z = -28.0 + next_random(&mut s.battle) * 66.0;
-                let kind = if next_random(&mut s.battle) < 0.3 {
-                    3
-                } else {
-                    0
-                };
-                spawn_raider(s, kind, x, z);
-            }
+            spawn_wave(s);
         }
     }
     // Help actual nearby fights, rather than relaying pursuit across the whole map.

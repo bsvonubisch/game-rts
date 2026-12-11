@@ -182,7 +182,7 @@ test("production buildings send every recruit type through their exit to separat
   assert.equal(s.set_rally(army, 0, 0), 0);
   assert.equal(s.set_rally(army, 18, 18), 1);
   assert.equal(s.set_rally(store, -30, 15), 1);
-  for (const kind of [0, 3, 2]) assert.equal(s.train(army, kind), 1);
+  for (const kind of [0, 3, 0]) assert.equal(s.train(army, kind), 1);
   assert.equal(s.train(store, 1), 1);
   run(s, 8.05);
   assert.equal(s.unit_count(), 2);

@@ -2,7 +2,7 @@
 
 Concept artwork for the proposed [age progression](../age-progression.md). The Stone Age uses the original selected Clay Diorama sheet; its “02” title refers to the original art-style option, not the age number. Six new sheets extend that reference into later ages. All images were made with the built-in image generation tool; the [exact prompt set](prompts.json) is saved alongside them.
 
-These are visual planning sheets, not screenshots or 3D model files. Stone and Bronze Age models are implemented. Their 3D art is a procedural interpretation of the clay reference, rather than a pixel-identical reproduction.
+These are visual planning sheets, not screenshots or 3D model files. Stone, Bronze and Iron Age models are implemented. Their 3D art is a procedural interpretation of the clay reference, rather than a pixel-identical reproduction.
 
 | Age                                      | Visual identity                                         | Gameplay proposal                            |
 | ---------------------------------------- | ------------------------------------------------------- | -------------------------------------------- |

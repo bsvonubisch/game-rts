@@ -1,3 +1,4 @@
+import { ironOutfit, IRON } from "./iron-units";
 import { Scene } from "@babylonjs/core/scene";
 import { Mesh } from "@babylonjs/core/Meshes/mesh";
 import { TransformNode } from "@babylonjs/core/Meshes/transformNode";
@@ -14,6 +15,8 @@ export type ClayRig = {
   wood: TransformNode;
   stone: TransformNode;
   bronze: TransformNode;
+  iron: TransformNode;
+  wheels: TransformNode[];
   kind: number;
 };
 export class ClayUnits {
@@ -26,6 +29,9 @@ export class ClayUnits {
   private wood: Mesh;
   private stone: Mesh;
   private bronze: Mesh;
+  private iron: Mesh;
+  private chariot?: Mesh;
+  private wheel?: Mesh;
   private rangedArms: Mesh[] = [];
   private quiver: Mesh;
   constructor(
@@ -36,7 +42,7 @@ export class ClayUnits {
   ) {
     for (let kind = 0; kind < 2; kind++) {
       const cloth = kind
-          ? age
+          ? age === 1
             ? "#e5d6af"
             : C.amber
           : enemy
@@ -100,7 +106,9 @@ export class ClayUnits {
         );
       }
       s.ball(C.hair, 0, 1.79, -0.23, 0.6, 0.43, 0.2);
-      if (age) {
+      if (age >= 2) {
+        ironOutfit(s, !!kind);
+      } else if (age) {
         if (kind) {
           // Linen tunic, wrap cap and a long ochre apron replace the Stone Age fur silhouette.
           s.ball("#c88235", 0, 0.91, 0.3, 0.7, 0.92, 0.16);
@@ -124,7 +132,7 @@ export class ClayUnits {
       }
       this.bodies.push(
         s.finish(
-          (age ? "Bronze " : "Stone ") +
+          ["Stone ", "Bronze ", "Iron "][age] +
             (kind ? "clay worker body" : "clay warrior body"),
         ),
       );
@@ -142,19 +150,30 @@ export class ClayUnits {
             kind ? 0.045 : 0.035,
           );
           if (kind) {
-            if (age) {
+            if (age >= 2) {
+              a.log(IRON, [-0.36, 0.13, 0.15], [0.39, 0.13, 0.15], 0.065);
+              a.rock("#a8b2aa", 0.32, 0.08, 0.15, 0.26, 0.39, 0.12);
+            } else if (age) {
               a.log("#b77b35", [-0.36, 0.13, 0.15], [0.39, 0.13, 0.15], 0.07);
               a.rock("#dfb55d", 0.32, 0.08, 0.15, 0.25, 0.39, 0.1);
             } else a.rock(C.stone, 0.1, 0.11, 0.15, 0.44, 0.28, 0.16);
             a.log(C.straw, [-0.06, 0.05, 0.15], [0.06, 0.05, 0.15], 0.04);
           } else {
-            a.rock(age ? "#bd8a43" : C.stone, 0, 1.17, 0.15, 0.21, 0.4, 0.12);
+            a.rock(
+              age >= 2 ? IRON : age ? "#bd8a43" : C.stone,
+              0,
+              1.17,
+              0.15,
+              0.21,
+              0.4,
+              0.12,
+            );
             for (let j = 0; j < 3; j++)
               a.ring(C.straw, 0, 0.91 + j * 0.055, 0.15, 0.09, 0.025);
           }
         } else if (!kind) {
           a.ball(
-            age ? "#b98643" : C.woodLight,
+            age >= 2 ? IRON : age ? "#b98643" : C.woodLight,
             -0.03,
             -0.31,
             0.27,
@@ -186,7 +205,12 @@ export class ClayUnits {
       if (side === -1) {
         if (age) {
           a.log(C.wood, [0, -0.4, -0.05], [0, -0.4, 0.85], 0.09);
-          a.log("#c29550", [-0.6, -0.38, 0.55], [0.6, -0.38, 0.55], 0.065);
+          a.log(
+            age >= 2 ? IRON : "#c29550",
+            [-0.6, -0.38, 0.55],
+            [0.6, -0.38, 0.55],
+            0.065,
+          );
           a.log(C.straw, [-0.6, -0.38, 0.55], [0, -0.38, 0.2], 0.013);
           a.log(C.straw, [0, -0.38, 0.2], [0.6, -0.38, 0.55], 0.013);
         } else {
@@ -219,6 +243,7 @@ export class ClayUnits {
     const f = new Sculpt(scene);
     f.ball(C.skin, 0, -0.18, 0, 0.27, 0.45, 0.28);
     f.ball(C.leather, 0, -0.43, 0.09, 0.34, 0.26, 0.48);
+    if (age >= 2) f.ball(C.leather, 0, -0.2, 0, 0.3, 0.44, 0.32);
     this.foot = f.finish("soft leather boot");
     const hf = new Sculpt(scene);
     hf.log("#a1714c", [0, 0, 0], [0, -0.6, 0.03], 0.12);
@@ -241,7 +266,17 @@ export class ClayUnits {
     for (const x of [-0.26, 0.26])
       h.log(C.leather, [x, 2.05, 1.12], [x, 1.81, -0.04], 0.025);
     if (age) {
-      h.ball("#b98643", 0, 2.27, 0.99, 0.38, 0.35, 0.35);
+      h.ball(age >= 2 ? IRON : "#b98643", 0, 2.27, 0.99, 0.38, 0.35, 0.35);
+      for (const x of [-0.47, 0.47]) {
+        h.ball(age >= 2 ? IRON : "#b98643", x, 1.42, -0.1, 0.13, 0.7, 1.1);
+        for (let j = 0; j < 4; j++)
+          h.log(
+            C.leather,
+            [x, 1.22, -0.55 + j * 0.3],
+            [x, 1.72, -0.55 + j * 0.3],
+            0.035,
+          );
+      }
       for (const x of [-0.5, 0.5])
         h.ball("#c29550", x, 1.52, -0.23, 0.04, 0.12, 0.55);
     }
@@ -263,6 +298,38 @@ export class ClayUnits {
     for (let j = 0; j < 3; j++)
       bronze.rock("#bf8c49", (j - 1) * 0.19, 0, 0, 0.33, 0.32, 0.3, j);
     this.bronze = bronze.finish("carried bronze");
+    const ore = new Sculpt(scene);
+    for (let j = 0; j < 3; j++)
+      ore.rock(IRON, (j - 1) * 0.19, 0, 0, 0.33, 0.32, 0.3, j);
+    this.iron = ore.finish("carried iron");
+    this.iron.setEnabled(false);
+    if (age >= 2) {
+      const cart = new Sculpt(scene);
+      cart.box(C.woodLight, 0, 0.62, -1.6, 1.45, 0.17, 1.2);
+      for (const x of [-0.72, 0.72]) {
+        cart.box(C.wood, x, 0.96, -1.6, 0.12, 0.7, 1.15);
+        cart.log(C.wood, [x, 0.7, -1.6], [x * 0.6, 0.9, 0.55], 0.075);
+        cart.log(IRON, [x, 1.34, -2.13], [x, 1.34, -1.05], 0.065);
+      }
+      cart.box(C.cloth, 0, 0.98, -1, 1.35, 0.65, 0.1);
+      this.chariot = cart.finish("Iron horse drawn chariot");
+      this.chariot.setEnabled(false);
+      const wheel = new Sculpt(scene);
+      const rim = wheel.ring(IRON, 0, 0, 0, 1.18, 0.13);
+      rim.rotation.x = Math.PI / 2;
+      for (let i = 0; i < 6; i++) {
+        const a = (i * Math.PI) / 3;
+        wheel.log(
+          C.woodLight,
+          [0, 0, 0],
+          [Math.cos(a) * 0.53, Math.sin(a) * 0.53, 0],
+          0.045,
+        );
+      }
+      wheel.ball(IRON, 0, 0, 0, 0.22, 0.22, 0.22);
+      this.wheel = wheel.finish("chariot spoked wheel");
+      this.wheel.setEnabled(false);
+    }
     [
       ...this.bodies,
       ...this.arms.flat(),
@@ -314,9 +381,25 @@ export class ClayUnits {
         l.rotation.z = j ? -0.2 : 0.2;
       } else legs.push(l);
     }
+    const wheels: TransformNode[] = [];
     let horse: TransformNode | undefined, tail: TransformNode | undefined;
     if (rider) {
-      torso.position.set(0, 1.12, -0.2);
+      torso.position.set(
+        0,
+        this.age >= 2 ? 0.68 : 1.12,
+        this.age >= 2 ? -1.65 : -0.2,
+      );
+      if (this.chariot && this.wheel) {
+        instance(this.chariot, root);
+        for (const side of [-1, 1]) {
+          const wheel = new TransformNode("rolling chariot wheel", this.scene);
+          wheel.parent = root;
+          wheel.position.set(side * 0.92, 0.63, -1.6);
+          const mesh = instance(this.wheel, wheel);
+          mesh.rotation.y = Math.PI / 2;
+          wheels.push(wheel);
+        }
+      }
       torso.scaling.setAll(0.85);
       horse = new TransformNode("horse bob", this.scene);
       horse.parent = root;
@@ -344,7 +427,24 @@ export class ClayUnits {
     wood.setEnabled(false);
     stone.setEnabled(false);
     wood.isPickable = stone.isPickable = false;
-    return { root, torso, arms, legs, horse, tail, wood, stone, bronze, kind };
+    const iron = instance(this.iron, torso);
+    iron.position.copyFrom(wood.position);
+    iron.setEnabled(false);
+    iron.isPickable = false;
+    return {
+      root,
+      torso,
+      arms,
+      legs,
+      horse,
+      tail,
+      wood,
+      stone,
+      bronze,
+      iron,
+      wheels,
+      kind,
+    };
   }
   animate(
     r: ClayRig,
@@ -363,7 +463,8 @@ export class ClayUnits {
       bob = walking
         ? Math.abs(Math.sin(cycle)) * 0.055
         : Math.sin(t * 2 + id) * 0.012;
-    r.torso.position.y = (r.kind === 2 ? 1.12 : 0) + bob;
+    r.torso.position.y =
+      (r.kind === 2 ? (this.age >= 2 ? 0.68 : 1.12) : 0) + bob;
     r.torso.rotation.z = walking ? Math.sin(cycle) * 0.035 : 0;
     const working =
         r.kind === 1 && !walking && (phase === 3 || phase === 6 || phase === 9),
@@ -395,6 +496,8 @@ export class ClayUnits {
     r.wood.setEnabled(loaded && cargoKind === 0);
     r.stone.setEnabled(loaded && cargoKind === 1);
     r.bronze.setEnabled(loaded && cargoKind === 2);
+    r.iron.setEnabled(loaded && cargoKind === 3);
+    if (walking) for (const wheel of r.wheels) wheel.rotation.x = t * 9;
     if (r.horse) r.horse.position.y = bob * 0.65;
     if (r.tail) r.tail.rotation.z = Math.sin(t * 3 + id) * 0.16;
   }

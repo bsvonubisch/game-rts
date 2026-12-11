@@ -103,7 +103,7 @@ try {
   await page.keyboard.press("F1");
   await page.locator("#worker-stop").click();
   await page.waitForFunction(() => window.__rts.units.every((u) => !u.moving));
-  await page.locator("#build-training").click();
+  await page.locator("#build-stable").click();
   const pos = await page.evaluate(() => window.__rts.project(-12, 26));
   await page.mouse.click(pos.x, pos.y);
   await page.waitForFunction(() => window.__rts.buildings.length === 3);
@@ -124,11 +124,11 @@ try {
   assert.equal((await debug()).selectedBuilding, "built:2");
   assert.equal(
     await page.locator("#building-name").innerText(),
-    "Training grounds",
+    "Stable",
   );
   assert.equal(
     await page.locator("#building-cost").innerText(),
-    "100 wood · 60 stone",
+    "120 wood · 60 stone",
   );
   assert.equal(await page.locator("#training-panel").isVisible(), true);
   assert.equal(await page.locator("#orders-panel").isVisible(), false);
@@ -149,9 +149,9 @@ try {
   const progress = (await debug()).training[15];
   await page.waitForTimeout(800);
   assert.equal((await debug()).training[15], progress);
-  assert.ok(await page.locator("#train-warrior").isDisabled());
+  assert.ok(await page.locator("#train-rider").isDisabled());
   await page.locator("#pause").click();
-  await page.locator("#train-warrior").click();
+  await page.locator("#train-rider").click();
   await page.screenshot({ path: ".test-artifacts/training-queue.png" });
   await page.waitForFunction(() => window.__rts.units.length === 10, null, {
     timeout: 15000,
@@ -159,9 +159,9 @@ try {
   assert.equal((await debug()).selectedBuilding, "built:2");
   assert.equal(await page.locator("#population").innerText(), "10");
   assert.equal((await debug()).units[8].kind, 2);
-  assert.equal((await debug()).units[9].kind, 0);
+  assert.equal((await debug()).units[9].kind, 2);
   checks.push(
-    "build training grounds, recruit both types, refund, pause and preserve selection",
+    "build stable, recruit mounted units, refund, pause and preserve selection",
   );
   await page.keyboard.press("F2");
   assert.equal((await debug()).selected.length, 7);

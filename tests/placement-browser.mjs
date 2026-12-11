@@ -103,7 +103,7 @@ try {
   for (const [button, kind] of [
     ["build-hut", 0],
     ["build-storehouse", 1],
-    ["build-training", 2],
+    ["build-stable", 6],
   ]) {
     await page.locator("#" + button).click();
     await movePointer(-4, 26);
@@ -122,7 +122,7 @@ try {
   checks.push(
     "finished-model previews for every building, correct exit visibility, free cancellation",
   );
-  await page.locator("#build-training").click();
+  await page.locator("#build-stable").click();
   const point = await movePointer(-4, 26);
   const camera = (await state()).camera;
   await page.mouse.wheel(0, 100);

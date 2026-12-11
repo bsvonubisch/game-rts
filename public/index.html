@@ -61,6 +61,9 @@
         <button id="cycle-bronze" title="Cycle bronze miners">
           <strong id="bronze-worker-count">0</strong><span>Bronze miners</span>
         </button>
+        <button id="cycle-iron" title="Cycle iron miners">
+          <strong id="iron-worker-count">0</strong><span>Iron miners</span>
+        </button>
       </div>
       <div class="top-actions">
         <button
@@ -86,6 +89,14 @@
           title="Bronze details"
         >
           <strong id="bronze-count">0</strong><small>Bronze</small>
+        </button>
+        <button
+          id="info-iron"
+          class="stat-button"
+          aria-expanded="false"
+          title="Iron details"
+        >
+          <strong id="iron-count">0</strong><small>Iron</small>
         </button>
         <button
           id="info-population"
@@ -303,6 +314,7 @@
               <strong id="building-stored-wood">0</strong> wood
               <strong id="building-stored-stone">0</strong> stone
               <strong id="building-stored-bronze">0</strong> bronze
+              <strong id="building-stored-iron">0</strong> iron
             </div>
           </div>
           <p id="building-order-hint" class="hidden"></p>
@@ -434,6 +446,9 @@
             >
               Stone
             </button>
+            <button id="task-iron" title="Requires the Iron Age">
+              <strong>Iron</strong>
+            </button>
             <button id="task-bronze" title="Bronze Age workers only">
               Bronze
             </button>
@@ -451,6 +466,9 @@
             CONSTRUCTION <span>Workers required</span>
           </div>
           <div class="building-buttons">
+            <button id="build-stable" disabled>
+              <strong>Stable</strong><small>120 wood · 60 stone</small>
+            </button>
             <button id="build-tower" disabled>
               <strong>Defense tower</strong><small>160 wood · 100 stone</small>
             </button>
@@ -463,7 +481,7 @@
             <button
               id="build-training"
               disabled
-              title="Training grounds: 100 wood and 60 stone. Train warriors, ranged units and horse riders."
+              title="Training grounds: 100 wood and 60 stone. Train warriors and ranged units."
             >
               <span class="building-icon">⚑</span
               ><strong>Training grounds</strong
@@ -499,6 +517,7 @@
       <button id="dev-wood">+500 wood</button
       ><button id="dev-stone">+500 stone</button
       ><button id="dev-bronze">+500 bronze</button
+      ><button id="dev-iron">+500 iron</button
       ><button
         id="dev-advance"
         title="Instant advance without a government hall or resource cost"
@@ -521,10 +540,11 @@
       ><select id="dev-enemy-kind" aria-label="Raider type">
         <option value="0">Melee raider</option>
         <option value="3">Archer raider</option></select
-      ><button id="dev-enemy">Spawn raider</button>
+      ><button id="dev-enemy">Spawn raider</button
+      ><button id="dev-raid">Spawn raid</button>
       <button id="benchmark" title="Reset the battlefield with 200 warriors">
         Test 200 units</button
-      ><span class="prototype">PROTOTYPE 0.9</span>
+      ><span class="prototype">PROTOTYPE 0.10</span>
     </div>
     <script type="module" src="./main.js"></script>
   </body>

@@ -1,3 +1,5 @@
+import { createIronBuilding } from "./iron-buildings";
+import { createStable } from "./stable";
 import { createBronzeBuilding } from "./bronze-buildings";
 import { createDefenseTower } from "./defense-tower";
 import { createStoneCivic } from "./stone-civic";
@@ -27,7 +29,15 @@ export function createClayBuilding(
   const s = new Sculpt(scene),
     h = kind === 0 || kind === 5 ? 3 : 4;
   // Foundations follow the existing collision footprint, without a concrete slab.
-  if (kind === 5) {
+  if (kind === 6) {
+    const stable = createStable(scene, age);
+    stable.parent = shell;
+    shadows.addShadowCaster(stable);
+  } else if (age >= 2) {
+    const mesh = createIronBuilding(scene, kind);
+    mesh.parent = shell;
+    shadows.addShadowCaster(mesh);
+  } else if (kind === 5) {
     const tower = createDefenseTower(scene, age);
     tower.parent = shell;
     shadows.addShadowCaster(tower);

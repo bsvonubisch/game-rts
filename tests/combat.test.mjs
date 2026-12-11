@@ -86,11 +86,11 @@ test("automatic raids start on the opposite riverbank and can be disabled", asyn
   run(s, 24);
   assert.equal(s.enemy_count(), 0);
   run(s, 1.1);
-  assert.equal(s.enemy_count(), 1);
+  assert.equal(s.enemy_count(), 2);
   assert.ok(enemies(s)[0] >= 40);
   s.enable_raids(0);
   run(s, 100);
-  assert.equal(s.enemy_count(), 1);
+  assert.equal(s.enemy_count(), 2);
 });
 test("combat units respond when a building is attacked beyond their local sight range", async () => {
   const s = await setup();

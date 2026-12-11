@@ -13,6 +13,7 @@ mod repairs;
 mod towers;
 mod traffic;
 mod unit_orders;
+mod work_sites;
 mod workers;
 use combat::*;
 const GRID: usize = 56;
@@ -43,6 +44,7 @@ struct Unit {
     garrison: Option<(usize, usize)>,
     garrisoned: bool,
     suppress_auto_repair: bool,
+    after_construction: Option<usize>,
 }
 struct Simulation {
     terrain: [bool; CELLS],
@@ -51,7 +53,7 @@ struct Simulation {
     output: Vec<f32>,
     resources: Vec<Resource>,
     buildings: Vec<Building>,
-    stock: [f32; 3],
+    stock: [f32; 4],
     battle: Battle,
     age: u32,
     research_hall: Option<usize>,
@@ -193,7 +195,7 @@ pub extern "C" fn init() {
             output: Vec::with_capacity(MAX_UNITS * 4),
             resources: Vec::new(),
             buildings: Vec::new(),
-            stock: [0.0, 0.0, 0.0],
+            stock: [0.0; 4],
             battle: Battle::new(),
             age: 0,
             research_hall: None,
@@ -251,6 +253,7 @@ fn make_unit(kind: u32, x: f32, z: f32, angle: f32) -> Unit {
         garrison: None,
         garrisoned: false,
         suppress_auto_repair: false,
+        after_construction: None,
     }
 }
 fn insert_unit(s: &mut Simulation, u: Unit) -> i32 {
@@ -307,6 +310,7 @@ pub extern "C" fn move_unit(id: u32, x: f32, z: f32, append: u32) -> u32 {
             u.garrison = None;
             u.suppress_auto_repair = false;
             u.interrupted = None;
+            u.after_construction = None;
             u.fighting = false;
             u.target = -1;
             u.grace = 3.0;
@@ -339,6 +343,7 @@ pub extern "C" fn stop_unit(id: u32) {
             u.garrison = None;
             u.suppress_auto_repair = true;
             u.interrupted = None;
+            u.after_construction = None;
             u.fighting = false;
             u.target = -1;
             u.grace = 3.0;

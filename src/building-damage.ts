@@ -1,3 +1,4 @@
+import { hudIcon } from "./hud-icons";
 export class BuildingDamage {
   private labels = new Map<number, HTMLDivElement>();
   update(
@@ -26,11 +27,17 @@ export class BuildingDamage {
       let repairing = false;
       for (let i = 0; i < details.length; i += 5)
         if (details[i + 1] === 9 && details[i + 4] === id) repairing = true;
-      label.textContent = repairing
+      const title = repairing
         ? paused
           ? "Repair paused"
           : "Repairing"
         : "Needs repair";
+      if (label.title !== title) {
+        label.title = title;
+        label.setAttribute("aria-label", title);
+        label.innerHTML =
+          hudIcon("repair") + `<span class="badge-description">${title}</span>`;
+      }
       label.classList.toggle("repairing", repairing);
     }
     for (const [id, label] of this.labels)

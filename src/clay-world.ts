@@ -150,7 +150,7 @@ export function createClayWorld(scene: Scene, shadows: ShadowGenerator) {
     }
   }
   bankS.finish("rounded exposed clay riverbanks");
-  const crossing = createClayBridge(scene);
+  let crossing = createClayBridge(scene);
   crossing.position.set(riverX(13), 0, 13);
   crossing.scaling.z = 1.25;
   shadows.addShadowCaster(crossing);
@@ -262,11 +262,43 @@ export function createClayWorld(scene: Scene, shadows: ShadowGenerator) {
   }
   const bronzeTemplate = ore.finish("copper bronze mineral seam");
   bronzeTemplate.setEnabled(false);
+  const iron = new Sculpt(scene);
+  for (let i = 0; i < 6; i++) {
+    const a = i * 2.4;
+    iron.rock(
+      i % 2 ? "#596260" : "#737b76",
+      Math.sin(a) * 0.75,
+      0.65,
+      Math.cos(a) * 0.6,
+      1.2,
+      1.6,
+      1.15,
+      i,
+    );
+    iron.rock(
+      i % 2 ? "#b3b8ad" : "#a06642",
+      Math.sin(a) * 0.7,
+      1.42,
+      Math.cos(a) * 0.5,
+      0.65,
+      0.25,
+      0.5,
+      i,
+    );
+  }
+  const ironTemplate = iron.finish("dark iron mineral seam");
+  ironTemplate.setEnabled(false);
   resources.forEach((r, id) => {
     const templates =
       r.kind === "tree"
         ? treeTemplates
-        : [r.kind === "bronze" ? bronzeTemplate : stoneTemplate];
+        : [
+            r.kind === "bronze"
+              ? bronzeTemplate
+              : r.kind === "iron"
+                ? ironTemplate
+                : stoneTemplate,
+          ];
     templates.forEach((t, k) => {
       const m = t.createInstance(
         r.kind === "tree"
@@ -338,6 +370,15 @@ export function createClayWorld(scene: Scene, shadows: ShadowGenerator) {
     setAge: (age: number) => {
       const next = roadStyle(age);
       if (next === style) return;
+      const position = crossing.position.clone();
+      const scale = crossing.scaling.clone();
+      shadows.removeShadowCaster(crossing);
+      crossing.dispose();
+      crossing = createClayBridge(scene, age);
+      crossing.position.copyFrom(position);
+      crossing.scaling.copyFrom(scale);
+      crossing.freezeWorldMatrix();
+      shadows.addShadowCaster(crossing);
       style = next;
       dirtColor = Color3.FromHexString(style.color);
       repaintRoads = true;

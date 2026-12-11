@@ -1,6 +1,6 @@
 # First Dawn — age progression proposal
 
-Status: Stone-to-Bronze advancement is implemented in prototype 0.8, with a government hall, global model upgrades and worker-gated bronze mining. The broader gameplay listed below and Iron Age onward remain proposals. Later-age artwork depicts a visual target, not available game features. The age labels describe a fictional technology progression, not one universal historical timeline.
+Status: Stone, Bronze and Iron are playable in prototype 0.10, with government research, global model upgrades, age-gated bronze/iron mining, stables and mounted-unit progression. The broader gameplay below, such as walls, siege and farming, and Medieval onward remain proposals. Later-age artwork depicts a visual target, not available game features. The age labels describe a fictional technology progression, not one universal historical timeline.
 
 ## Seven ages
 
@@ -16,7 +16,7 @@ Status: Stone-to-Bronze advancement is implemented in prototype 0.8, with a gove
 
 ## Progression rules
 
-- Research an age advancement at a government hall. The prototype hall costs 120 wood + 80 stone, with advancement costing 300 wood + 200 stone and taking 25 seconds. The current storehouse remains a resource drop-off and worker-production building.
+- Research an age advancement at a government hall. The prototype hall costs 120 wood + 80 stone, with Bronze advancement costing 300 wood + 200 stone over 25 seconds, and Iron costing 500 wood + 400 stone + 200 bronze over 40 seconds. The current storehouse remains a resource drop-off and worker-production building.
 - Advancement costs resources and time. Require a small set of relevant completed buildings and technologies, rather than a large checklist. Exact costs follow combat and economy playtests.
 - For this prototype, advancing upgrades the entire settlement automatically, including existing buildings and units, while retaining all orders, cargo, construction progress and queues. Individual upgrade costs remain a possible later design change, not the current rule.
 - Preserve recognizable roles: worker, frontline infantry, ranged infantry, scout/cavalry, siege/artillery, transport. A later era changes these roles without multiplying the roster indefinitely.

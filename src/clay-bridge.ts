@@ -5,6 +5,26 @@ export function bridgeDeck(x: number) {
 }
 export function createClayBridge(scene: Scene, age = 0) {
   const s = new Sculpt(scene);
+  if (age >= 2) {
+    for (let i = 0; i < 16; i++) {
+      const x = -5.7 + i * 0.76,
+        y = bridgeDeck(x);
+      s.box(i % 2 ? "#aaa699" : "#b8b2a1", x, y - 0.08, 0, 0.78, 0.32, 5);
+      for (const z of [-2.4, 2.4]) {
+        s.rock("#aaa699", x, y + 0.33, z, 0.78, 0.85, 0.45, i);
+        s.log(
+          "#c5bca8",
+          [x - 0.38, y + 0.78, z],
+          [x + 0.38, y + 0.78, z],
+          0.17,
+        );
+      }
+    }
+    for (const x of [-5.2, 5.2])
+      for (const z of [-2.2, 2.2])
+        s.rock("#969b91", x, -0.02, z, 1.35, 1.1, 0.8, x);
+    return s.finish("Iron stone bridge");
+  }
   for (let i = 0; i < 27; i++) {
     const x = -5.85 + i * 0.45,
       y = bridgeDeck(x);

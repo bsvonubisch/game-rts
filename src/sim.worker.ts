@@ -49,6 +49,8 @@ type API = {
   building_health_ptr: () => number;
   battle_ptr: () => number;
   enable_raids: (enabled: number) => void;
+  spawn_raid: () => number;
+  raid_wave: () => number;
   spawn_enemy: (x: number, z: number) => number;
   attack_enemy: (id: number, enemy: number) => number;
   move_unit: (id: number, x: number, z: number, append: number) => number;
@@ -220,7 +222,7 @@ function snapshot(forceRoutes = false) {
       buildings,
       rotations,
       buildingFlags,
-      stock: [api.stock(0), api.stock(1), api.stock(2)],
+      stock: [api.stock(0), api.stock(1), api.stock(2), api.stock(3)],
       age: api.age(),
       ageProgress: api.age_progress(),
       ageHall: api.age_hall(),
@@ -306,6 +308,17 @@ onmessage = (e: MessageEvent) => {
     api.step(0);
     snapshot();
   }
+  if (m.type === "spawnRaid") {
+    const count = api.spawn_raid();
+    api.step(0);
+    snapshot();
+    postMessage({
+      type: "devResult",
+      message: count
+        ? `Raid ${api.raid_wave()}: ${count} attackers`
+        : "Six attackers are already active.",
+    });
+  }
   if (m.type === "spawnEnemy") {
     api.spawn_enemy_kind(m.kind ?? 0, 43, 13);
     api.step(0);
@@ -349,9 +362,11 @@ onmessage = (e: MessageEvent) => {
     postMessage({
       type: "devResult",
       message: accepted
-        ? `${accepted} workers assigned to nearest ${["construction", "wood", "stone", "bronze", "repair"][m.task]}`
-        : m.task === 3 && api.age() === 0
-          ? "Bronze mining requires the Bronze Age."
+        ? `${accepted} workers assigned to nearest ${["construction", "wood", "stone", "bronze", "repair", "iron"][m.task]}`
+        : (m.task === 3 && api.age() === 0) || (m.task === 5 && api.age() < 2)
+          ? m.task === 5
+            ? "Iron mining requires the Iron Age."
+            : "Bronze mining requires the Bronze Age."
           : m.task === 4
             ? "No reachable damaged buildings to repair."
             : "No reachable work of this type.",
@@ -414,7 +429,7 @@ onmessage = (e: MessageEvent) => {
     postMessage({
       type: "devResult",
       message: result
-        ? "Added 500 " + ["wood", "stone", "bronze"][m.kind]
+        ? "Added 500 " + ["wood", "stone", "bronze", "iron"][m.kind]
         : "Resource grant failed",
     });
   }

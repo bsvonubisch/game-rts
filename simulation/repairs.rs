@@ -83,6 +83,13 @@ pub(crate) fn continue_repair(s: &mut Simulation, id: usize, finished: usize) {
     u.cursor = 0;
 }
 pub(crate) fn advance_repair(s: &mut Simulation, id: usize, building: usize, dt: f32) {
+    if repairs::repairable(&s.buildings[building])
+        && s.units[id].path.is_empty()
+        && !work_sites::near_building(s, id, building)
+    {
+        travel_to_repair(s, id, building);
+        return;
+    }
     let b = &mut s.buildings[building];
     if !b.active || b.hp <= 0.0 || b.progress < 1.0 {
         let u = &mut s.units[id];
@@ -121,6 +128,7 @@ pub extern "C" fn assign_repair(id: u32, building: u32) -> u32 {
         let u = &mut s.units[id];
         u.suppress_auto_repair = false;
         u.interrupted = None;
+        u.after_construction = None;
         u.fighting = false;
         u.target = -1;
         u.grace = 3.0;
