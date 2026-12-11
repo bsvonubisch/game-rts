@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#182627" />
+    <title>First Dawn · A world begins</title>
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%231a3027'/%3E%3Cpath d='M10 48h44M16 45a16 16 0 0 1 32 0M32 9v12M9 22l8 7M55 22l-8 7' stroke='%23e4ba70' stroke-width='3' fill='none'/%3E%3C/svg%3E"
+    />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <canvas
+      id="battlefield"
+      tabindex="0"
+      aria-label="3D battlefield. Drag to select units, right click to move. Use WASD to pan, Q and E to rotate, and the mouse wheel to zoom."
+    ></canvas>
+    <div id="loading">
+      <div class="sun-mark">✦</div>
+      <h1>FIRST DAWN</h1>
+      <p id="load-message">Preparing the frontier…</p>
+    </div>
+    <div id="selection-box"></div>
+    <header class="topbar">
+      <div class="brand">
+        <svg viewBox="0 0 42 42" aria-hidden="true">
+          <path
+            d="M8 31a15 15 0 0 1 26 0M21 3v7M4 13l6 5M38 13l-6 5M2 32h38M21 15v17M15 22l6-7 6 7"
+          />
+        </svg>
+        <div>
+          <h1>FIRST DAWN</h1>
+          <span>A WORLD BEGINS</span>
+        </div>
+      </div>
+      <div class="age">
+        <span class="age-symbol">I</span>
+        <div><strong>Stone Age</strong><span>THE FIRST FRONTIER</span></div>
+      </div>
+      <div class="top-actions">
+        <div class="performance"><span id="fps">—</span><small>FPS</small></div>
+        <div class="population">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="7" r="3" />
+            <path d="M5 21v-4a7 7 0 0 1 14 0v4" /></svg
+          ><span id="population">24</span><small>UNITS</small>
+        </div>
+        <button
+          id="help-toggle"
+          class="icon-button"
+          title="Show controls"
+          aria-label="Show controls"
+        >
+          ?</button
+        ><button
+          id="pause"
+          class="icon-button"
+          title="Pause simulation (P)"
+          aria-label="Pause simulation"
+        >
+          Ⅱ</button
+        ><button
+          id="reset"
+          class="icon-button"
+          title="Reset battlefield"
+          aria-label="Reset battlefield"
+        >
+          ↻
+        </button>
+      </div>
+    </header>
+    <div class="scenario">
+      <span class="eyebrow">SANDBOX · 01</span>
+      <h2>The first frontier</h2>
+      <p>A new land. A small tribe. Your first command.</p>
+    </div>
+    <aside id="guide" class="glass guide">
+      <div class="panel-title">
+        <span>TAKE COMMAND</span
+        ><button id="close-guide" aria-label="Dismiss controls">×</button>
+      </div>
+      <div>
+        <kbd>LMB</kbd>
+        <p>Click a warrior or drag to select</p>
+      </div>
+      <div>
+        <kbd>RMB</kbd>
+        <p>Command your selection to move</p>
+      </div>
+      <div>
+        <kbd>W A S D</kbd>
+        <p>Explore the battlefield</p>
+      </div>
+      <div>
+        <kbd>SCROLL</kbd>
+        <p>Zoom in for a closer look</p>
+      </div>
+      <div>
+        <kbd>Q / E</kbd>
+        <p>Rotate the camera</p>
+      </div>
+      <p class="guide-note">
+        Hold Shift to add units or queue moves.<br />Ctrl + 1–9 saves a group.
+        1–9 recalls it.
+      </p>
+      <button id="begin" class="accent-button">Explore the frontier</button>
+    </aside>
+    <div id="toast" role="status" aria-live="polite"></div>
+    <div id="paused-banner" hidden>
+      SIMULATION PAUSED <span>Press P to resume</span>
+    </div>
+    <footer class="hud">
+      <section class="glass minimap-panel">
+        <div class="panel-title">
+          <span>FRONTIER VALLEY</span><span class="north">N</span>
+        </div>
+        <canvas
+          id="minimap"
+          width="224"
+          height="180"
+          tabindex="0"
+          aria-label="Minimap. Click to move camera."
+        ></canvas>
+        <div class="map-footer">
+          <span>112 × 112</span><span>UNEXPLORED POSSIBILITIES</span>
+        </div>
+      </section>
+      <section class="glass army-panel">
+        <div class="panel-title">
+          <span id="selection-title">YOUR WARBAND</span
+          ><span id="selection-count">0 SELECTED</span>
+        </div>
+        <div class="army-body">
+          <div class="unit-emblem">
+            <svg viewBox="0 0 64 72" aria-hidden="true">
+              <path
+                d="M42 65V14l4-9 4 9-4 5M17 61l7-21M31 61l-7-21M24 28v15M24 31l-11 9M24 31l18 9"
+              />
+              <circle cx="24" cy="19" r="7" />
+              <path d="M11 40v14l7 4 7-5V39z" class="shield" />
+            </svg>
+          </div>
+          <div class="unit-info">
+            <h3 id="unit-title">Awaiting your command</h3>
+            <p id="unit-description">Select warriors to begin exploring.</p>
+            <div id="unit-dots" aria-hidden="true"></div>
+          </div>
+        </div>
+        <div class="army-footer">
+          <button id="select-all">Select all <kbd>F2</kbd></button
+          ><span id="army-status">24 warriors ready</span>
+        </div>
+      </section>
+      <section class="glass commands-panel">
+        <div class="panel-title">
+          <span>ORDERS</span><span id="formation-label">GRID FORMATION</span>
+        </div>
+        <div class="command-buttons">
+          <button id="move-mode" disabled title="Choose a destination (M)">
+            <svg viewBox="0 0 32 32" aria-hidden="true">
+              <circle cx="16" cy="16" r="10" />
+              <path d="M16 1v9M16 22v9M1 16h9M22 16h9" /></svg
+            ><span>Move</span><kbd>M</kbd></button
+          ><button id="stop" disabled title="Stop selected units (X)">
+            <svg viewBox="0 0 32 32" aria-hidden="true">
+              <path d="M10 5h12l7 7v10l-7 7H10l-7-7V12z" />
+              <path d="M12 12h8v8h-8z" /></svg
+            ><span>Stop</span><kbd>X</kbd></button
+          ><button id="focus" disabled title="Focus selected units (Space)">
+            <svg viewBox="0 0 32 32" aria-hidden="true">
+              <path d="M11 4H4v7M21 4h7v7M28 21v7h-7M11 28H4v-7" />
+              <circle cx="16" cy="16" r="4" /></svg
+            ><span>Focus</span><kbd>␣</kbd>
+          </button>
+        </div>
+        <div class="command-footer">
+          <label for="formation">Formation</label
+          ><select id="formation">
+            <option value="grid">Grid</option>
+            <option value="line">Line</option>
+            <option value="wedge">Wedge</option>
+          </select>
+        </div>
+      </section>
+    </footer>
+    <div class="bottom-strip">
+      <span
+        ><b>WASD</b> Pan <i>·</i> <b>Q E</b> Rotate <i>·</i> <b>Wheel</b> Zoom
+        <i>·</i> <b>Space</b> Focus</span
+      >
+      <div>
+        <button id="benchmark" title="Reset the battlefield with 200 warriors">
+          Test 200 units</button
+        ><span class="prototype">PROTOTYPE 0.1</span>
+      </div>
+    </div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

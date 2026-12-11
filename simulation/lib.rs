@@ -1,0 +1,316 @@
+use std::cell::RefCell;
+use std::cmp::Reverse;
+use std::collections::BinaryHeap;
+const GRID: usize = 56;
+const CELLS: usize = GRID * GRID;
+const MAX_UNITS: usize = 512;
+struct Unit {
+    x: f32,
+    z: f32,
+    angle: f32,
+    path: Vec<(f32, f32, bool)>,
+    cursor: usize,
+}
+struct Simulation {
+    blocked: [bool; CELLS],
+    units: Vec<Unit>,
+    output: Vec<f32>,
+}
+thread_local! { static SIM: RefCell<Option<Simulation>> = const { RefCell::new(None) }; }
+fn cell(x: f32, z: f32) -> usize {
+    let gx = ((x + 56.0) / 2.0).floor().clamp(0.0, 55.0) as usize;
+    let gz = ((z + 56.0) / 2.0).floor().clamp(0.0, 55.0) as usize;
+    gz * GRID + gx
+}
+fn center(i: usize) -> (f32, f32) {
+    (
+        (i % GRID) as f32 * 2.0 - 55.0,
+        (i / GRID) as f32 * 2.0 - 55.0,
+    )
+}
+fn free(grid: &[bool; CELLS], x: f32, z: f32) -> bool {
+    x > -55.0 && x < 55.0 && z > -55.0 && z < 55.0 && !grid[cell(x, z)]
+}
+fn nearest(grid: &[bool; CELLS], x: f32, z: f32) -> (f32, f32) {
+    let x = x.clamp(-53.0, 53.0);
+    let z = z.clamp(-53.0, 53.0);
+    if free(grid, x, z) {
+        return (x, z);
+    }
+    let mut best = (0.0, 0.0);
+    let mut dist = f32::MAX;
+    for i in 0..CELLS {
+        if !grid[i] {
+            let p = center(i);
+            let d = (p.0 - x).powi(2) + (p.1 - z).powi(2);
+            if d < dist {
+                dist = d;
+                best = p;
+            }
+        }
+    }
+    best
+}
+fn heuristic(a: usize, b: usize) -> u32 {
+    let dx = (a % GRID).abs_diff(b % GRID) as u32;
+    let dz = (a / GRID).abs_diff(b / GRID) as u32;
+    10 * dx.max(dz) + 4 * dx.min(dz)
+}
+fn clear_segment(grid: &[bool; CELLS], from: (f32, f32), to: (f32, f32)) -> bool {
+    let dx = to.0 - from.0;
+    let dz = to.1 - from.1;
+    let steps = ((dx * dx + dz * dz).sqrt() / 0.2).ceil() as usize;
+    for i in 1..=steps {
+        let t = i as f32 / steps as f32;
+        if !free(grid, from.0 + dx * t, from.1 + dz * t) {
+            return false;
+        }
+    }
+    true
+}
+fn route(grid: &[bool; CELLS], from: (f32, f32), to: (f32, f32)) -> Option<Vec<(f32, f32, bool)>> {
+    let goal = nearest(grid, to.0, to.1);
+    let start = cell(from.0, from.1);
+    let end = cell(goal.0, goal.1);
+    if start == end {
+        return Some(vec![(goal.0, goal.1, true)]);
+    }
+    let mut costs = [u32::MAX; CELLS];
+    let mut parents = [usize::MAX; CELLS];
+    let mut open = BinaryHeap::new();
+    costs[start] = 0;
+    open.push(Reverse((heuristic(start, end), start)));
+    while let Some(Reverse((score, at))) = open.pop() {
+        if score > costs[at] + heuristic(at, end) {
+            continue;
+        }
+        if at == end {
+            let mut path = vec![(goal.0, goal.1, true)];
+            let mut p = end;
+            while p != start {
+                let c = center(p);
+                path.push((c.0, c.1, false));
+                p = parents[p];
+            }
+            path.reverse();
+            return Some(path);
+        }
+        let ax = (at % GRID) as i32;
+        let az = (at / GRID) as i32;
+        for dz in -1i32..=1 {
+            for dx in -1i32..=1 {
+                if dx == 0 && dz == 0 {
+                    continue;
+                }
+                let nx = ax + dx;
+                let nz = az + dz;
+                if nx < 0 || nz < 0 || nx >= GRID as i32 || nz >= GRID as i32 {
+                    continue;
+                }
+                let next = nz as usize * GRID + nx as usize;
+                if grid[next] {
+                    continue;
+                }
+                if dx != 0
+                    && dz != 0
+                    && (grid[az as usize * GRID + nx as usize]
+                        || grid[nz as usize * GRID + ax as usize])
+                {
+                    continue;
+                }
+                let g = costs[at] + if dx != 0 && dz != 0 { 14 } else { 10 };
+                if g < costs[next] {
+                    costs[next] = g;
+                    parents[next] = at;
+                    open.push(Reverse((g + heuristic(next, end), next)));
+                }
+            }
+        }
+    }
+    None
+}
+#[no_mangle]
+pub extern "C" fn init() {
+    SIM.with(|store| {
+        *store.borrow_mut() = Some(Simulation {
+            blocked: [false; CELLS],
+            units: Vec::new(),
+            output: Vec::with_capacity(MAX_UNITS * 4),
+        })
+    });
+}
+#[no_mangle]
+pub extern "C" fn set_blocked(x: u32, z: u32, value: u32) {
+    if x < GRID as u32 && z < GRID as u32 {
+        SIM.with(|store| {
+            if let Some(s) = store.borrow_mut().as_mut() {
+                s.blocked[z as usize * GRID + x as usize] = value != 0;
+            }
+        });
+    }
+}
+#[no_mangle]
+pub extern "C" fn spawn(x: f32, z: f32) -> i32 {
+    SIM.with(|store| {
+        let mut borrow = store.borrow_mut();
+        let Some(s) = borrow.as_mut() else {
+            return -1;
+        };
+        if s.units.len() >= MAX_UNITS || !x.is_finite() || !z.is_finite() {
+            return -1;
+        }
+        let p = nearest(&s.blocked, x, z);
+        s.units.push(Unit {
+            x: p.0,
+            z: p.1,
+            angle: 0.0,
+            path: Vec::new(),
+            cursor: 0,
+        });
+        (s.units.len() - 1) as i32
+    })
+}
+#[no_mangle]
+pub extern "C" fn move_unit(id: u32, x: f32, z: f32, append: u32) -> u32 {
+    SIM.with(|store| {
+        let mut borrow = store.borrow_mut();
+        let Some(s) = borrow.as_mut() else {
+            return 0;
+        };
+        if !x.is_finite() || !z.is_finite() {
+            return 0;
+        }
+        let Some(u) = s.units.get_mut(id as usize) else {
+            return 0;
+        };
+        let from = if append != 0 {
+            u.path.last().map(|p| (p.0, p.1)).unwrap_or((u.x, u.z))
+        } else {
+            (u.x, u.z)
+        };
+        if let Some(p) = route(&s.blocked, from, (x, z)) {
+            if append != 0 {
+                u.path.extend(p);
+            } else {
+                u.path = p;
+                u.cursor = 0;
+            }
+            1
+        } else {
+            0
+        }
+    })
+}
+#[no_mangle]
+pub extern "C" fn stop_unit(id: u32) {
+    SIM.with(|store| {
+        if let Some(u) = store
+            .borrow_mut()
+            .as_mut()
+            .and_then(|s| s.units.get_mut(id as usize))
+        {
+            u.path.clear();
+            u.cursor = 0;
+        }
+    });
+}
+#[no_mangle]
+pub extern "C" fn step(dt: f32) {
+    SIM.with(|store| {
+        let mut borrow = store.borrow_mut();
+        let Some(s) = borrow.as_mut() else {
+            return;
+        };
+        let dt = if dt.is_finite() {
+            dt.clamp(0.0, 0.1)
+        } else {
+            0.0
+        };
+        for u in &mut s.units {
+            let mut travel = dt * 5.2;
+            while travel > 0.0 && u.cursor < u.path.len() {
+                let p = u.path[u.cursor];
+                let dx = p.0 - u.x;
+                let dz = p.1 - u.z;
+                let d = (dx * dx + dz * dz).sqrt();
+                let can_skip = !p.2
+                    && u.path.get(u.cursor + 1).is_some_and(|next| {
+                        clear_segment(&s.blocked, (u.x, u.z), (next.0, next.1))
+                    });
+                let tolerance = if can_skip { 0.82 } else { 0.06 };
+                if d < tolerance {
+                    u.cursor += 1;
+                    continue;
+                }
+                u.angle = dx.atan2(dz);
+                let m = travel.min(d);
+                let nx = u.x + dx / d * m;
+                let nz = u.z + dz / d * m;
+                if free(&s.blocked, nx, nz) {
+                    u.x = nx;
+                    u.z = nz;
+                } else {
+                    break;
+                }
+                travel -= m;
+                if m >= d {
+                    u.cursor += 1;
+                }
+            }
+            if u.cursor >= u.path.len() {
+                u.path.clear();
+                u.cursor = 0;
+            }
+        }
+        for i in 0..s.units.len() {
+            for j in i + 1..s.units.len() {
+                let (a, b) = s.units.split_at_mut(j);
+                let u = &mut a[i];
+                let v = &mut b[0];
+                let mut dx = u.x - v.x;
+                let dz = u.z - v.z;
+                let mut d = (dx * dx + dz * dz).sqrt();
+                if d < 0.72 {
+                    if d < 0.001 {
+                        dx = 0.01;
+                        d = 0.01;
+                    }
+                    let push = (0.72 - d) * 0.45;
+                    let px = dx / d * push;
+                    let pz = dz / d * push;
+                    if free(&s.blocked, u.x + px, u.z + pz) {
+                        u.x += px;
+                        u.z += pz;
+                    }
+                    if free(&s.blocked, v.x - px, v.z - pz) {
+                        v.x -= px;
+                        v.z -= pz;
+                    }
+                }
+            }
+        }
+        s.output.clear();
+        for u in &s.units {
+            s.output.extend_from_slice(&[
+                u.x,
+                u.z,
+                u.angle,
+                if u.path.is_empty() { 0.0 } else { 1.0 },
+            ]);
+        }
+    });
+}
+// The worker copies this snapshot before making another mutating WASM call.
+#[no_mangle]
+pub extern "C" fn state_ptr() -> *const f32 {
+    SIM.with(|store| {
+        store
+            .borrow()
+            .as_ref()
+            .map_or(std::ptr::null(), |s| s.output.as_ptr())
+    })
+}
+#[no_mangle]
+pub extern "C" fn unit_count() -> u32 {
+    SIM.with(|store| store.borrow().as_ref().map_or(0, |s| s.units.len() as u32))
+}

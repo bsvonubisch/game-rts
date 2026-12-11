@@ -1,0 +1,1294 @@
+import { Engine } from "@babylonjs/core/Engines/engine";
+import { WebGPUEngine } from "@babylonjs/core/Engines/webgpuEngine";
+import { Scene } from "@babylonjs/core/scene";
+import { ArcRotateCamera } from "@babylonjs/core/Cameras/arcRotateCamera";
+import { Vector3, Matrix } from "@babylonjs/core/Maths/math.vector";
+import { Color3, Color4 } from "@babylonjs/core/Maths/math.color";
+import { HemisphericLight } from "@babylonjs/core/Lights/hemisphericLight";
+import { DirectionalLight } from "@babylonjs/core/Lights/directionalLight";
+import { MeshBuilder } from "@babylonjs/core/Meshes/meshBuilder";
+import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial";
+import { Mesh } from "@babylonjs/core/Meshes/mesh";
+import { TransformNode } from "@babylonjs/core/Meshes/transformNode";
+import { VertexBuffer } from "@babylonjs/core/Buffers/buffer";
+import { VertexData } from "@babylonjs/core/Meshes/mesh.vertexData";
+import { ShadowGenerator } from "@babylonjs/core/Lights/Shadows/shadowGenerator";
+import "@babylonjs/core/Lights/Shadows/shadowGeneratorSceneComponent";
+import "@babylonjs/core/Culling/ray";
+import {
+  height,
+  riverX,
+  obstacles,
+  blocked,
+  isBlocked,
+  spawnPositions,
+} from "./world";
+const $ = <T extends HTMLElement = HTMLElement>(id: string) =>
+  document.getElementById(id) as T;
+const canvas = $<HTMLCanvasElement>("battlefield");
+const mini = $<HTMLCanvasElement>("minimap");
+const miniCtx = mini.getContext("2d")!;
+let engine: Engine | WebGPUEngine;
+let scene: Scene;
+let camera: ArcRotateCamera;
+let worker: Worker;
+let selected = new Set<number>();
+let unitNodes: TransformNode[] = [];
+let rings: Mesh[] = [];
+let legs: TransformNode[][] = [];
+let current = new Float32Array(0),
+  previous = new Float32Array(0);
+let lastSnapshot = 0;
+let ready = false,
+  paused = false,
+  moveMode = false;
+let elapsed = 0,
+  frames = 0,
+  fpsTime = 0,
+  fps = 0,
+  simMs = 0;
+let formation = "grid";
+let targetMarker: Mesh;
+let markerTime = -10;
+let toastTimer: ReturnType<typeof setTimeout>;
+const keys = new Set<string>();
+const groups = new Map<string, number[]>();
+let ground: Mesh;
+let bodyTemplate: Mesh, legTemplate: Mesh, ringTemplate: Mesh;
+let shadows: ShadowGenerator;
+const debug = {
+  ready: false,
+  renderer: "",
+  fps: 0,
+  simMs: 0,
+  selected: [] as number[],
+  units: [] as {
+    x: number;
+    z: number;
+    moving: boolean;
+    screenX: number;
+    screenY: number;
+  }[],
+  camera: { x: 0, z: 0, radius: 0, alpha: 0 },
+  project: (x: number, z: number) => ({ x: 0, y: 0 }),
+  errors: [] as string[],
+};
+(window as any).__rts = debug;
+window.addEventListener("error", (e) => debug.errors.push(e.message));
+window.addEventListener("unhandledrejection", (e) =>
+  debug.errors.push(String(e.reason)),
+);
+function toast(message: string) {
+  $("toast").textContent = message;
+  $("toast").classList.add("visible");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => $("toast").classList.remove("visible"), 2600);
+}
+function material(name: string, hex: string, rough = true) {
+  const m = new StandardMaterial(name, scene);
+  m.diffuseColor = Color3.FromHexString(hex);
+  m.specularColor = rough ? Color3.Black() : new Color3(0.2, 0.2, 0.2);
+  return m;
+}
+function setAt(
+  mesh: Mesh,
+  x: number,
+  y: number,
+  z: number,
+  mat: StandardMaterial,
+) {
+  mesh.position.set(x, y, z);
+  mesh.material = mat;
+  mesh.isPickable = false;
+  return mesh;
+}
+function project(x: number, y: number, z: number) {
+  const p = Vector3.Project(
+    new Vector3(x, y, z),
+    Matrix.Identity(),
+    scene.getTransformMatrix(),
+    camera.viewport.toGlobal(engine.getRenderWidth(), engine.getRenderHeight()),
+  );
+  return {
+    x: (p.x * canvas.clientWidth) / engine.getRenderWidth(),
+    y: (p.y * canvas.clientHeight) / engine.getRenderHeight(),
+  };
+}
+function cursorGround(x: number, y: number) {
+  const rect = canvas.getBoundingClientRect();
+  const hit = scene.pick(x - rect.left, y - rect.top, (m) => m === ground);
+  return hit?.hit ? hit.pickedPoint : null;
+}
+async function setup() {
+  if (navigator.gpu) {
+    try {
+      const gpu = new WebGPUEngine(canvas, {
+        antialias: true,
+        adaptToDeviceRatio: false,
+      });
+      await gpu.initAsync();
+      engine = gpu;
+      debug.renderer = "WebGPU";
+    } catch {
+      engine = new Engine(canvas, true, {
+        stencil: true,
+        preserveDrawingBuffer: false,
+      });
+      debug.renderer = "WebGL2";
+    }
+  } else {
+    engine = new Engine(canvas, true, { stencil: true });
+    debug.renderer = "WebGL2";
+  }
+  engine.setHardwareScalingLevel(Math.max(1, window.devicePixelRatio / 1.5));
+  scene = new Scene(engine);
+  scene.clearColor = new Color4(0.42, 0.55, 0.56, 1);
+  scene.fogMode = Scene.FOGMODE_EXP2;
+  scene.fogDensity = 0.0037;
+  scene.fogColor = new Color3(0.48, 0.6, 0.58);
+  camera = new ArcRotateCamera(
+    "commander",
+    -Math.PI / 2 + 0.24,
+    0.8,
+    61,
+    new Vector3(-2, 0, 4),
+    scene,
+  );
+  camera.minZ = 0.3;
+  camera.maxZ = 500;
+  camera.lowerRadiusLimit = 18;
+  camera.upperRadiusLimit = 116;
+  camera.lowerBetaLimit = 0.32;
+  camera.upperBetaLimit = 1.2;
+  camera.inputs.clear();
+  const ambient = new HemisphericLight("sky", new Vector3(0, 1, 0), scene);
+  ambient.intensity = 0.62;
+  ambient.groundColor = new Color3(0.31, 0.36, 0.25);
+  ambient.diffuse = new Color3(0.85, 0.91, 1);
+  const sun = new DirectionalLight(
+    "morning",
+    new Vector3(-0.6, -1, 0.45),
+    scene,
+  );
+  sun.position = new Vector3(35, 65, -40);
+  sun.intensity = 1.05;
+  sun.diffuse = new Color3(1, 0.93, 0.8);
+  shadows = new ShadowGenerator(2048, sun);
+  shadows.usePercentageCloserFiltering = true;
+  shadows.filteringQuality = ShadowGenerator.QUALITY_LOW;
+  shadows.bias = 0.001;
+  shadows.normalBias = 0.025;
+  shadows.setDarkness(0.27);
+  buildWorld();
+  buildUnitTemplates();
+  const markerMat = material("destination", "#efd291");
+  markerMat.emissiveColor = new Color3(0.38, 0.25, 0.07);
+  targetMarker = MeshBuilder.CreateTorus(
+    "destination",
+    { diameter: 2.4, thickness: 0.07, tessellation: 48 },
+    scene,
+  );
+  targetMarker.material = markerMat;
+  targetMarker.isPickable = false;
+  targetMarker.setEnabled(false);
+  worker = new Worker(new URL("./sim.worker.js", import.meta.url), {
+    type: "module",
+  });
+  worker.onmessage = (e) => {
+    const m = e.data;
+    if (m.type === "state") {
+      previous = current.length === m.state.length ? current : m.state;
+      current = m.state;
+      lastSnapshot = performance.now();
+      if (unitNodes.length !== current.length / 4)
+        rebuildUnits(current.length / 4);
+    }
+    if (m.type === "ready") {
+      ready = true;
+      debug.ready = true;
+      $("loading").style.opacity = "0";
+      setTimeout(() => $("loading").classList.add("hidden"), 500);
+      canvas.focus({ preventScroll: true });
+    }
+    if (m.type === "timing") {
+      simMs = m.ms;
+    }
+    if (m.type === "orders" && m.accepted < m.total)
+      toast(`${m.total - m.accepted} warriors cannot reach that destination`);
+    if (m.type === "error") {
+      $("load-message").textContent = m.message;
+      debug.errors.push(m.message);
+    }
+  };
+  worker.onerror = (e) => {
+    $("load-message").textContent =
+      "The simulation could not start. Reload the page to try again.";
+    debug.errors.push(e.message);
+  };
+  setupControls();
+  debug.project = (x, z) => project(x, height(x, z), z);
+  engine.runRenderLoop(render);
+  window.addEventListener("resize", () => engine.resize());
+}
+function buildWorld() {
+  const earth = material("earth", "#ffffff");
+  ground = MeshBuilder.CreateGround(
+    "terrain",
+    { width: 112, height: 112, subdivisions: 72 },
+    scene,
+  );
+  const pos = ground.getVerticesData(VertexBuffer.PositionKind)!;
+  const colors: number[] = [];
+  for (let i = 0; i < pos.length; i += 3) {
+    const x = pos[i],
+      z = pos[i + 2];
+    pos[i + 1] = height(x, z);
+    const noise = (Math.sin(x * 12.98 + z * 78.23) * 43758.54) % 1;
+    const camp = Math.exp(-((x + 12) ** 2 + (z + 7) ** 2) / 110);
+    const path = Math.exp(-((x + 2 + Math.sin(z * 0.09) * 4) ** 2) / 9) * 0.3;
+    const riverBank = Math.abs(x - riverX(z)) < 5 ? 1 : 0;
+    const shade = noise * 0.017;
+    colors.push(
+      0.3 + camp * 0.15 + path * 0.22 + riverBank * 0.18 + shade,
+      0.4 + camp * 0.025 + riverBank * 0.055 + shade,
+      0.245 + camp * 0.01 + riverBank * 0.035 + shade,
+      1,
+    );
+  }
+  ground.updateVerticesData(VertexBuffer.PositionKind, pos);
+  const normals: number[] = [];
+  VertexData.ComputeNormals(pos, ground.getIndices()!, normals);
+  ground.updateVerticesData(VertexBuffer.NormalKind, normals);
+  ground.setVerticesData(VertexBuffer.ColorKind, colors);
+  ground.material = earth;
+  ground.receiveShadows = true;
+  ground.convertToFlatShadedMesh();
+  const outer = setAt(
+    MeshBuilder.CreateGround(
+      "outer landscape",
+      { width: 700, height: 700 },
+      scene,
+    ),
+    0,
+    -0.8,
+    0,
+    material("distant meadow", "#546a47"),
+  );
+  outer.receiveShadows = true;
+  const waterMat = material("river water", "#6eaaa7", false);
+  waterMat.alpha = 0.88;
+  waterMat.specularColor = new Color3(0.2, 0.3, 0.3);
+  const left: Vector3[] = [],
+    right: Vector3[] = [];
+  for (let z = -56; z <= 56; z += 1) {
+    left.push(new Vector3(riverX(z) - 3.25, -0.08, z));
+    right.push(new Vector3(riverX(z) + 3.25, -0.08, z));
+  }
+  const water = MeshBuilder.CreateRibbon(
+    "river",
+    { pathArray: [left, right], sideOrientation: Mesh.DOUBLESIDE },
+    scene,
+  );
+  water.material = waterMat;
+  water.isPickable = false;
+  const foamMat = material("river glints", "#b4d2bc");
+  foamMat.alpha = 0.5;
+  for (let i = 0; i < 35; i++) {
+    const z = -52 + i * 3.1;
+    if (z > 9 && z < 17) continue;
+    const line = MeshBuilder.CreateBox(
+      "ripple",
+      { width: 0.6 + (i % 4) * 0.3, height: 0.012, depth: 0.045 },
+      scene,
+    );
+    setAt(line, riverX(z) + Math.sin(i * 3) * 2, -0.057, z, foamMat);
+  }
+  const trunkMat = material("bark", "#65503a"),
+    foliage = [
+      material("pine dark", "#294c39"),
+      material("pine middle", "#3b6444"),
+      material("pine light", "#4d744c"),
+    ],
+    stoneMat = material("granite", "#8b8b73"),
+    stoneLight = material("granite light", "#a09e83"),
+    thatch = material("reed roofs", "#b09b61"),
+    wood = material("timber", "#766046"),
+    hide = material("woven walls", "#b5a580");
+  obstacles.forEach((o, i) => {
+    if (o.kind === "tree") {
+      const h = 4.4 + (Math.sin(i * 17) + 1) * 1.5;
+      const trunk = setAt(
+        MeshBuilder.CreateCylinder(
+          "pine trunk",
+          { height: h * 0.65, diameter: 0.45, tessellation: 5 },
+          scene,
+        ),
+        o.x,
+        height(o.x, o.z) + h * 0.3,
+        o.z,
+        trunkMat,
+      );
+      shadows.addShadowCaster(trunk);
+      for (let n = 0; n < 3; n++) {
+        const crown = setAt(
+          MeshBuilder.CreateCylinder(
+            "pine crown",
+            {
+              height: h * 0.55,
+              diameterTop: 0,
+              diameterBottom: (3 - n * 0.65) * (h / 6),
+              tessellation: 6,
+            },
+            scene,
+          ),
+          o.x,
+          height(o.x, o.z) + h * (0.5 + n * 0.18),
+          o.z,
+          foliage[(i + n) % 3],
+        );
+        crown.rotation.y = i * 0.72;
+        shadows.addShadowCaster(crown);
+      }
+    }
+    if (o.kind === "rock") {
+      const rock = setAt(
+        MeshBuilder.CreateIcoSphere(
+          "granite outcrop",
+          { radius: o.radius, subdivisions: 1, flat: true },
+          scene,
+        ),
+        o.x,
+        height(o.x, o.z) + o.radius * 0.4,
+        o.z,
+        i % 2 ? stoneMat : stoneLight,
+      );
+      rock.scaling.y = 0.7;
+      rock.rotation.set(i * 0.3, i * 0.8, 0);
+      shadows.addShadowCaster(rock);
+    }
+    if (o.kind === "hut") {
+      const y = height(o.x, o.z);
+      const walls = setAt(
+        MeshBuilder.CreateCylinder(
+          "roundhouse",
+          { height: 2.5, diameter: 4, tessellation: 10 },
+          scene,
+        ),
+        o.x,
+        y + 1.25,
+        o.z,
+        hide,
+      );
+      shadows.addShadowCaster(walls);
+      const roof = setAt(
+        MeshBuilder.CreateCylinder(
+          "thatched roof",
+          {
+            height: 2.8,
+            diameterTop: 0.2,
+            diameterBottom: 5.7,
+            tessellation: 10,
+          },
+          scene,
+        ),
+        o.x,
+        y + 3.45,
+        o.z,
+        thatch,
+      );
+      shadows.addShadowCaster(roof);
+      const door = setAt(
+        MeshBuilder.CreateBox(
+          "doorway",
+          { width: 1, height: 1.9, depth: 0.12 },
+          scene,
+        ),
+        o.x,
+        y + 0.95,
+        o.z + 2.01,
+        wood,
+      );
+      shadows.addShadowCaster(door);
+      for (let k = 0; k < 8; k++) {
+        const a = (k * Math.PI) / 4;
+        setAt(
+          MeshBuilder.CreateCylinder(
+            "hut pole",
+            { height: 2.6, diameter: 0.13, tessellation: 4 },
+            scene,
+          ),
+          o.x + Math.sin(a) * 1.98,
+          y + 1.3,
+          o.z + Math.cos(a) * 1.98,
+          wood,
+        );
+      }
+    }
+  });
+  for (let i = 0; i < 12; i++) {
+    const x = riverX(13) - 5 + i * 0.9;
+    const stone = setAt(
+      MeshBuilder.CreateBox(
+        "ford stones",
+        { width: 0.8, height: 0.12, depth: 5.8 + (i % 3) * 0.4 },
+        scene,
+      ),
+      x,
+      0.14,
+      13,
+      stoneMat,
+    );
+    stone.rotation.y = Math.sin(i) * 0.07;
+    stone.receiveShadows = true;
+  }
+  const fireStone = material("fire stones", "#7b7966"),
+    ember = material("embers", "#e29844");
+  ember.emissiveColor = new Color3(0.55, 0.17, 0.025);
+  for (let k = 0; k < 9; k++) {
+    const a = (k / 9) * Math.PI * 2;
+    setAt(
+      MeshBuilder.CreateIcoSphere(
+        "hearth stones",
+        { radius: 0.38, subdivisions: 1 },
+        scene,
+      ),
+      -13 + Math.cos(a) * 1.1,
+      height(-13, -1) + 0.15,
+      -1 + Math.sin(a) * 1.1,
+      fireStone,
+    );
+  }
+  for (let k = 0; k < 3; k++) {
+    const log = setAt(
+      MeshBuilder.CreateCylinder(
+        "fire logs",
+        { height: 1.7, diameter: 0.24, tessellation: 6 },
+        scene,
+      ),
+      -13,
+      height(-13, -1) + 0.18,
+      -1,
+      wood,
+    );
+    log.rotation.set(Math.PI / 2, (k * Math.PI) / 3, 0);
+  }
+  setAt(
+    MeshBuilder.CreateIcoSphere(
+      "warm embers",
+      { radius: 0.45, subdivisions: 1 },
+      scene,
+    ),
+    -13,
+    height(-13, -1) + 0.25,
+    -1,
+    ember,
+  );
+  const bannerMat = material("tribe banner", "#659f97");
+  for (const x of [-23, -3]) {
+    const pole = setAt(
+      MeshBuilder.CreateCylinder(
+        "banner pole",
+        { height: 4.7, diameter: 0.13, tessellation: 5 },
+        scene,
+      ),
+      x,
+      height(x, -4) + 2.35,
+      -4,
+      wood,
+    );
+    shadows.addShadowCaster(pole);
+    const flag = setAt(
+      MeshBuilder.CreateBox(
+        "teal standard",
+        { width: 1.25, height: 1.7, depth: 0.045 },
+        scene,
+      ),
+      x + 0.63,
+      height(x, -4) + 3.6,
+      -4,
+      bannerMat,
+    );
+    shadows.addShadowCaster(flag);
+  }
+  const tuftMat = material("grass tufts", "#536a37");
+  for (let i = 0; i < 190; i++) {
+    const x = Math.sin(i * 127.1) * 52,
+      z = Math.sin(i * 311.7) * 52;
+    if (isBlocked(x, z) || Math.hypot(x + 5, z - 5) < 12) continue;
+    const tuft = setAt(
+      MeshBuilder.CreateCylinder(
+        "meadow tuft",
+        { height: 0.22, diameterTop: 0, diameterBottom: 0.32, tessellation: 3 },
+        scene,
+      ),
+      x,
+      height(x, z) + 0.1,
+      z,
+      tuftMat,
+    );
+    tuft.rotation.y = i;
+  }
+  const mountainMats = [
+    material("distant ridge", "#61745b"),
+    material("distant ridge shadow", "#52674e"),
+  ];
+  for (let i = 0; i < 22; i++) {
+    const a = (i / 22) * Math.PI * 2;
+    const d = 89 + (i % 4) * 9;
+    const h = 13 + (Math.sin(i * 3) + 1) * 9;
+    const mountain = setAt(
+      MeshBuilder.CreateCylinder(
+        "foothills",
+        {
+          height: h,
+          diameterBottom: 30 + (i % 3) * 8,
+          diameterTop: 2,
+          tessellation: 5,
+        },
+        scene,
+      ),
+      Math.cos(a) * d,
+      h * 0.5 - 2,
+      Math.sin(a) * d,
+      mountainMats[i % 2],
+    );
+    mountain.rotation.y = i;
+  }
+  // Subtle ground markings identify the playable edge without a distracting grid.
+  const boundary = material("boundary markers", "#a6a47e");
+  for (let i = -48; i <= 48; i += 16) {
+    for (const [x, z] of [
+      [i, -54],
+      [i, 54],
+      [-54, i],
+      [54, i],
+    ])
+      setAt(
+        MeshBuilder.CreateCylinder(
+          "boundary post",
+          { height: 0.55, diameter: 0.2, tessellation: 4 },
+          scene,
+        ),
+        x,
+        height(x, z) + 0.2,
+        z,
+        boundary,
+      );
+  }
+}
+function buildUnitTemplates() {
+  const skin = material("skin", "#bc946b"),
+    tunic = material("teal tunic", "#4c8f89"),
+    leather = material("leather", "#544936"),
+    hair = material("hair", "#40372c"),
+    wood = material("spear shaft", "#7f6a43"),
+    flint = material("flint spearhead", "#d5d2b5"),
+    shield = material("shield", "#86b7a3");
+  const pieces: Mesh[] = [];
+  const part = (
+    mesh: Mesh,
+    x: number,
+    y: number,
+    z: number,
+    mat: StandardMaterial,
+  ) => {
+    setAt(mesh, x, y, z, mat);
+    pieces.push(mesh);
+    return mesh;
+  };
+  part(
+    MeshBuilder.CreateCylinder(
+      "tunic",
+      {
+        height: 0.65,
+        diameterTop: 0.52,
+        diameterBottom: 0.68,
+        tessellation: 6,
+      },
+      scene,
+    ),
+    0,
+    0.95,
+    0,
+    tunic,
+  );
+  part(
+    MeshBuilder.CreateSphere("head", { diameter: 0.43, segments: 4 }, scene),
+    0,
+    1.56,
+    0,
+    skin,
+  );
+  part(
+    MeshBuilder.CreateSphere(
+      "hair",
+      { diameter: 0.45, segments: 4, slice: 0.56 },
+      scene,
+    ),
+    0,
+    1.62,
+    -0.015,
+    hair,
+  );
+  const arm1 = part(
+    MeshBuilder.CreateCylinder(
+      "arm",
+      { height: 0.57, diameter: 0.16, tessellation: 5 },
+      scene,
+    ),
+    -0.38,
+    1.05,
+    0.05,
+    skin,
+  );
+  arm1.rotation.z = -0.22;
+  const arm2 = part(
+    MeshBuilder.CreateCylinder(
+      "arm",
+      { height: 0.57, diameter: 0.16, tessellation: 5 },
+      scene,
+    ),
+    0.38,
+    1.05,
+    0.08,
+    skin,
+  );
+  arm2.rotation.z = 0.18;
+  const shieldMesh = part(
+    MeshBuilder.CreateCylinder(
+      "shield",
+      { height: 0.08, diameter: 0.67, tessellation: 8 },
+      scene,
+    ),
+    -0.43,
+    0.99,
+    0.14,
+    shield,
+  );
+  shieldMesh.rotation.x = Math.PI / 2;
+  shieldMesh.rotation.y = -0.3;
+  part(
+    MeshBuilder.CreateCylinder(
+      "spear",
+      { height: 2.5, diameter: 0.045, tessellation: 4 },
+      scene,
+    ),
+    0.44,
+    1.35,
+    0.2,
+    wood,
+  );
+  part(
+    MeshBuilder.CreateCylinder(
+      "spearhead",
+      { height: 0.35, diameterBottom: 0.16, diameterTop: 0, tessellation: 4 },
+      scene,
+    ),
+    0.44,
+    2.77,
+    0.2,
+    flint,
+  );
+  part(
+    MeshBuilder.CreateCylinder(
+      "belt",
+      { height: 0.1, diameter: 0.57, tessellation: 6 },
+      scene,
+    ),
+    0,
+    0.78,
+    0,
+    leather,
+  );
+  bodyTemplate = Mesh.MergeMeshes(pieces, true, true, undefined, false, true)!;
+  bodyTemplate.name = "warrior template";
+  bodyTemplate.setEnabled(false);
+  bodyTemplate.isPickable = false;
+  legTemplate = MeshBuilder.CreateBox(
+    "leg template",
+    { width: 0.19, height: 0.65, depth: 0.22 },
+    scene,
+  );
+  legTemplate.material = leather;
+  legTemplate.setEnabled(false);
+  legTemplate.isPickable = false;
+  const ringMat = material("selection gold", "#f1d49a");
+  ringMat.emissiveColor = new Color3(0.5, 0.35, 0.1);
+  ringTemplate = MeshBuilder.CreateTorus(
+    "selection template",
+    { diameter: 1.35, thickness: 0.052, tessellation: 24 },
+    scene,
+  );
+  ringTemplate.material = ringMat;
+  ringTemplate.setEnabled(false);
+  ringTemplate.isPickable = false;
+}
+function rebuildUnits(count: number) {
+  for (const n of unitNodes) n.dispose();
+  for (const r of rings) r.dispose();
+  unitNodes = [];
+  rings = [];
+  legs = [];
+  selected.clear();
+  groups.clear();
+  for (let i = 0; i < count; i++) {
+    const root = new TransformNode("warrior " + i, scene);
+    const body = bodyTemplate.createInstance("warrior body " + i);
+    body.parent = root;
+    body.isPickable = false;
+    shadows.addShadowCaster(body);
+    const pair: TransformNode[] = [];
+    for (let side = 0; side < 2; side++) {
+      const pivot = new TransformNode("hip " + i + " " + side, scene);
+      pivot.parent = root;
+      pivot.position.set(side === 0 ? -0.17 : 0.17, 0.64, 0);
+      const leg = legTemplate.createInstance("leg " + i + " " + side);
+      leg.parent = pivot;
+      leg.position.y = -0.3;
+      leg.isPickable = false;
+      shadows.addShadowCaster(leg);
+      pair.push(pivot);
+    }
+    legs.push(pair);
+    unitNodes.push(root);
+    const ring = ringTemplate.clone("selection " + i)!;
+    ring.setEnabled(false);
+    rings.push(ring);
+  }
+  $("population").textContent = String(count);
+  $("army-status").textContent = `${count} warriors ready`;
+  updateSelection();
+}
+function updateSelection() {
+  debug.selected = [...selected];
+  $("selection-count").textContent = `${selected.size} SELECTED`;
+  $("unit-title").textContent = selected.size
+    ? `${selected.size} ${selected.size === 1 ? "Stone Age warrior" : "Stone Age warriors"}`
+    : "Awaiting your command";
+  $("unit-description").textContent = selected.size
+    ? "Spearmen · Ready to explore"
+    : "Select warriors to begin exploring.";
+  $("selection-title").textContent = selected.size
+    ? "SELECTED WARBAND"
+    : "YOUR WARBAND";
+  $("unit-dots").innerHTML = Array.from(
+    { length: Math.min(selected.size, 30) },
+    () => "<i></i>",
+  ).join("");
+  for (const id of ["move-mode", "stop", "focus"])
+    $<HTMLButtonElement>(id).disabled = selected.size === 0;
+  for (let i = 0; i < rings.length; i++) rings[i].setEnabled(selected.has(i));
+  if (selected.size === 0) setMoveMode(false);
+}
+function selectAll() {
+  selected = new Set(unitNodes.map((_, i) => i));
+  updateSelection();
+  toast(`Selected all ${selected.size} warriors`);
+}
+function setMoveMode(value: boolean) {
+  moveMode = value;
+  $("move-mode").classList.toggle("active", value);
+  canvas.classList.toggle("moving-cursor", value);
+}
+function moveTo(x: number, z: number, append = false) {
+  if (!selected.size) {
+    toast("Select warriors before giving an order");
+    return;
+  }
+  const ids = [...selected];
+  const n = ids.length;
+  const cols = Math.ceil(Math.sqrt(n));
+  let cx = 0,
+    cz = 0;
+  for (const id of ids) {
+    cx += current[id * 4];
+    cz += current[id * 4 + 1];
+  }
+  cx /= n;
+  cz /= n;
+  const angle = Math.atan2(x - cx, z - cz);
+  const cos = Math.cos(angle),
+    sin = Math.sin(angle);
+  const slots = ids.map((_, i) => {
+    let sx: number, sz: number;
+    if (formation === "line") {
+      sx = (i - (n - 1) / 2) * 1.65;
+      sz = 0;
+    } else if (formation === "wedge") {
+      const row = Math.ceil((Math.sqrt(8 * (i + 1) + 1) - 1) / 2) - 1;
+      const col = i - (row * (row + 1)) / 2;
+      sx = (col - row / 2) * 2.1;
+      sz = -row * 1.9;
+    } else {
+      const rows = Math.ceil(n / cols);
+      sx = ((i % cols) - (cols - 1) / 2) * 1.85;
+      sz = (Math.floor(i / cols) - (rows - 1) / 2) * 1.85;
+    }
+    return {
+      x: Math.max(-52, Math.min(52, x + sx * cos + sz * sin)),
+      z: Math.max(-52, Math.min(52, z - sx * sin + sz * cos)),
+    };
+  });
+  // Assign nearby warriors to nearby slots to reduce crossing within a formation.
+  const reserved: { x: number; z: number }[] = [];
+  for (const p of slots) {
+    const available = (x: number, z: number) =>
+      !isBlocked(x, z) &&
+      reserved.every((q) => Math.hypot(q.x - x, q.z - z) > 1.05);
+    if (!available(p.x, p.z)) {
+      let best: { x: number; z: number } | null = null,
+        dist = Infinity;
+      for (let gz = 0; gz < 56; gz++)
+        for (let gx = 0; gx < 56; gx++) {
+          const x = gx * 2 - 55,
+            z = gz * 2 - 55;
+          const d = (x - p.x) ** 2 + (z - p.z) ** 2;
+          if (d < dist && available(x, z)) {
+            dist = d;
+            best = { x, z };
+          }
+        }
+      if (best) {
+        p.x = best.x;
+        p.z = best.z;
+      }
+    }
+    reserved.push({ ...p });
+  }
+  const remaining = new Set(ids);
+  const orders = slots.map((p) => {
+    let best = -1,
+      dist = Infinity;
+    for (const id of remaining) {
+      const d = (current[id * 4] - p.x) ** 2 + (current[id * 4 + 1] - p.z) ** 2;
+      if (d < dist) {
+        dist = d;
+        best = id;
+      }
+    }
+    remaining.delete(best);
+    return { id: best, ...p };
+  });
+  worker.postMessage({ type: "move", orders, append });
+  targetMarker.position.set(x, height(x, z) + 0.14, z);
+  targetMarker.setEnabled(true);
+  markerTime = elapsed;
+  setMoveMode(false);
+  toast(
+    append
+      ? "Waypoint queued"
+      : `${n} ${n === 1 ? "warrior" : "warriors"} moving`,
+  );
+}
+function focusSelection() {
+  if (!selected.size) return;
+  let x = 0,
+    z = 0;
+  for (const id of selected) {
+    x += current[id * 4];
+    z += current[id * 4 + 1];
+  }
+  camera.target.x = x / selected.size;
+  camera.target.z = z / selected.size;
+}
+function stopSelection() {
+  worker.postMessage({ type: "stop", ids: [...selected] });
+  setMoveMode(false);
+  toast("Selected warriors halted");
+}
+function pause() {
+  paused = !paused;
+  worker.postMessage({ type: "pause", paused });
+  $("paused-banner").hidden = !paused;
+  $("pause").textContent = paused ? "▷" : "Ⅱ";
+  $("pause").setAttribute(
+    "aria-label",
+    paused ? "Resume simulation" : "Pause simulation",
+  );
+  $("pause").title = paused ? "Resume simulation (P)" : "Pause simulation (P)";
+}
+function reset(count = 24) {
+  worker.postMessage({ type: "reset", count });
+  paused = false;
+  selected.clear();
+  groups.clear();
+  updateSelection();
+  setMoveMode(false);
+  $("paused-banner").hidden = true;
+  $("pause").textContent = "Ⅱ";
+  $("pause").setAttribute("aria-label", "Pause simulation");
+  $("pause").title = "Pause simulation (P)";
+  camera.target.set(count === 24 ? -2 : -11, 0, count === 24 ? 4 : 6);
+  camera.radius = count === 24 ? 61 : 94;
+  camera.alpha = -Math.PI / 2 + 0.24;
+  camera.beta = 0.8;
+  targetMarker.setEnabled(false);
+  $("benchmark").textContent =
+    count === 200 ? "Return to 24 units" : "Test 200 units";
+  toast(
+    count === 200 ? "200-unit performance test loaded" : "Battlefield reset",
+  );
+}
+function setupControls() {
+  let down: {
+    x: number;
+    y: number;
+    button: number;
+    alpha: number;
+    beta: number;
+  } | null = null;
+  let dragged = false;
+  const box = $("selection-box");
+  canvas.addEventListener("contextmenu", (e) => e.preventDefault());
+  canvas.addEventListener("pointerdown", (e) => {
+    if (!ready) return;
+    canvas.focus({ preventScroll: true });
+    canvas.setPointerCapture(e.pointerId);
+    down = {
+      x: e.clientX,
+      y: e.clientY,
+      button: e.button,
+      alpha: camera.alpha,
+      beta: camera.beta,
+    };
+    dragged = false;
+    if (e.button === 1) e.preventDefault();
+  });
+  canvas.addEventListener("pointermove", (e) => {
+    if (!down) return;
+    const dx = e.clientX - down.x,
+      dy = e.clientY - down.y;
+    if (Math.hypot(dx, dy) > 5) dragged = true;
+    if (down.button === 1) {
+      camera.alpha = down.alpha - dx * 0.006;
+      camera.beta = Math.max(0.35, Math.min(1.15, down.beta - dy * 0.004));
+    }
+    if (down.button === 0 && !moveMode && dragged) {
+      box.style.display = "block";
+      box.style.left = Math.min(down.x, e.clientX) + "px";
+      box.style.top = Math.min(down.y, e.clientY) + "px";
+      box.style.width = Math.abs(dx) + "px";
+      box.style.height = Math.abs(dy) + "px";
+    }
+  });
+  canvas.addEventListener("pointerup", (e) => {
+    if (!down) return;
+    const start = down;
+    down = null;
+    box.style.display = "none";
+    if (canvas.hasPointerCapture(e.pointerId))
+      canvas.releasePointerCapture(e.pointerId);
+    if (start.button === 1) return;
+    if (start.button === 2 || (start.button === 0 && moveMode)) {
+      const p = cursorGround(e.clientX, e.clientY);
+      if (p) moveTo(p.x, p.z, e.shiftKey);
+      else toast("Choose a destination inside the battlefield");
+      return;
+    }
+    if (start.button === 0) {
+      const hits: number[] = [];
+      if (dragged) {
+        const minx = Math.min(start.x, e.clientX),
+          maxx = Math.max(start.x, e.clientX),
+          miny = Math.min(start.y, e.clientY),
+          maxy = Math.max(start.y, e.clientY);
+        unitNodes.forEach((u, i) => {
+          const p = project(u.position.x, u.position.y + 0.9, u.position.z);
+          if (p.x >= minx && p.x <= maxx && p.y >= miny && p.y <= maxy)
+            hits.push(i);
+        });
+      } else {
+        let best = -1,
+          dist = 28;
+        unitNodes.forEach((u, i) => {
+          const p = project(u.position.x, u.position.y + 0.95, u.position.z);
+          const d = Math.hypot(e.clientX - p.x, e.clientY - p.y);
+          if (d < dist) {
+            best = i;
+            dist = d;
+          }
+        });
+        if (best >= 0) hits.push(best);
+      }
+      if (!e.shiftKey) selected.clear();
+      for (const id of hits) {
+        if (e.shiftKey && !dragged && selected.has(id)) selected.delete(id);
+        else selected.add(id);
+      }
+      updateSelection();
+    }
+  });
+  canvas.addEventListener("pointercancel", () => {
+    down = null;
+    box.style.display = "none";
+  });
+  canvas.addEventListener(
+    "wheel",
+    (e) => {
+      e.preventDefault();
+      camera.radius = Math.max(
+        18,
+        Math.min(116, camera.radius * Math.exp(e.deltaY * 0.001)),
+      );
+    },
+    { passive: false },
+  );
+  window.addEventListener("keydown", (e) => {
+    if (
+      !ready ||
+      e.target instanceof HTMLSelectElement ||
+      e.target instanceof HTMLInputElement
+    )
+      return;
+    const k = e.key.toLowerCase();
+    if (
+      [" ", "arrowup", "arrowdown", "arrowleft", "arrowright", "f2"].includes(k)
+    )
+      e.preventDefault();
+    keys.add(k);
+    if (e.repeat) return;
+    if (k === "f2") selectAll();
+    if (k === "escape") {
+      selected.clear();
+      updateSelection();
+      setMoveMode(false);
+      $("guide").classList.add("hidden");
+    }
+    if (k === "m" && selected.size) {
+      setMoveMode(!moveMode);
+      if (moveMode) toast("Click a destination on the battlefield");
+    }
+    if (k === "x" && selected.size) stopSelection();
+    if (k === " ") focusSelection();
+    if (k === "p") pause();
+    if (k === "h") $("guide").classList.toggle("hidden");
+    if (/^[1-9]$/.test(k)) {
+      if (e.ctrlKey || e.metaKey) {
+        e.preventDefault();
+        groups.set(k, [...selected]);
+        toast(`Group ${k} saved · ${selected.size} warriors`);
+      } else if (groups.has(k)) {
+        selected = new Set(groups.get(k));
+        updateSelection();
+        toast(`Group ${k} selected`);
+      }
+    }
+  });
+  window.addEventListener("keyup", (e) => keys.delete(e.key.toLowerCase()));
+  window.addEventListener("blur", () => keys.clear());
+  document.addEventListener("visibilitychange", () => keys.clear());
+  $("select-all").onclick = selectAll;
+  $("stop").onclick = stopSelection;
+  $("focus").onclick = focusSelection;
+  $("move-mode").onclick = () => {
+    setMoveMode(!moveMode);
+    if (moveMode) toast("Click a destination on the battlefield");
+  };
+  $("pause").onclick = pause;
+  $("reset").onclick = () => reset();
+  $("benchmark").onclick = () => reset(unitNodes.length === 200 ? 24 : 200);
+  $("help-toggle").onclick = () => $("guide").classList.toggle("hidden");
+  $("close-guide").onclick = $("begin").onclick = () =>
+    $("guide").classList.add("hidden");
+  $<HTMLSelectElement>("formation").onchange = (e) => {
+    formation = (e.target as HTMLSelectElement).value;
+    $("formation-label").textContent = formation.toUpperCase() + " FORMATION";
+  };
+  mini.addEventListener("pointerdown", (e) => {
+    const rect = mini.getBoundingClientRect();
+    camera.target.x = ((e.clientX - rect.left) / rect.width) * 112 - 56;
+    camera.target.z = 56 - ((e.clientY - rect.top) / rect.height) * 112;
+  });
+}
+function drawMinimap() {
+  const ctx = miniCtx,
+    w = mini.width,
+    h = mini.height;
+  const px = (x: number) => ((x + 56) / 112) * w,
+    pz = (z: number) => ((56 - z) / 112) * h;
+  ctx.fillStyle = "#4c6243";
+  ctx.fillRect(0, 0, w, h);
+  ctx.fillStyle = "#728a6c";
+  for (let i = 0; i < 30; i++) {
+    const x = Math.sin(i * 17) * 55,
+      z = Math.cos(i * 23) * 55;
+    ctx.beginPath();
+    ctx.ellipse(px(x), pz(z), 18, 10, i, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.strokeStyle = "#86b3ac";
+  ctx.lineWidth = 11;
+  ctx.beginPath();
+  for (let z = -56; z <= 56; z += 2) {
+    if (z === -56) ctx.moveTo(px(riverX(z)), pz(z));
+    else ctx.lineTo(px(riverX(z)), pz(z));
+  }
+  ctx.stroke();
+  ctx.fillStyle = "#c1b087";
+  ctx.fillRect(px(riverX(13)) - 9, pz(13) - 4, 18, 8);
+  for (const o of obstacles) {
+    ctx.fillStyle =
+      o.kind === "tree" ? "#294837" : o.kind === "hut" ? "#c2af7b" : "#9a9c83";
+    ctx.beginPath();
+    ctx.arc(
+      px(o.x),
+      pz(o.z),
+      o.kind === "hut" ? 4 : o.kind === "tree" ? 3 : 3.5,
+      0,
+      Math.PI * 2,
+    );
+    ctx.fill();
+  }
+  for (let i = 0; i < unitNodes.length; i++) {
+    ctx.fillStyle = selected.has(i) ? "#ffe1a0" : "#75d3c4";
+    ctx.beginPath();
+    ctx.arc(
+      px(current[i * 4]),
+      pz(current[i * 4 + 1]),
+      selected.has(i) ? 2.4 : 1.6,
+      0,
+      Math.PI * 2,
+    );
+    ctx.fill();
+  }
+  const view: number[][] = [];
+  for (const [sx, sy] of [
+    [0, 94],
+    [canvas.clientWidth, 94],
+    [canvas.clientWidth, canvas.clientHeight - 260],
+    [0, canvas.clientHeight - 260],
+  ]) {
+    const hit = cursorGround(sx, sy);
+    if (hit) view.push([px(hit.x), pz(hit.z)]);
+  }
+  ctx.strokeStyle = "#f0dfa0";
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  if (view.length === 4) {
+    ctx.moveTo(view[0][0], view[0][1]);
+    for (const p of view.slice(1)) ctx.lineTo(p[0], p[1]);
+    ctx.closePath();
+  } else {
+    ctx.rect(px(camera.target.x) - 22, pz(camera.target.z) - 16, 44, 32);
+  }
+  ctx.stroke();
+}
+let miniTime = 0;
+function render() {
+  const frameSeconds = engine.getDeltaTime() / 1000;
+  const dt = Math.min(frameSeconds, 0.06);
+  elapsed += dt;
+  const speed = camera.radius * 0.53 * dt;
+  const forward = new Vector3(
+    -Math.cos(camera.alpha),
+    0,
+    -Math.sin(camera.alpha),
+  );
+  const right = new Vector3(-Math.sin(camera.alpha), 0, Math.cos(camera.alpha));
+  let dx = 0,
+    dz = 0;
+  if (keys.has("w") || keys.has("arrowup")) {
+    dx += forward.x;
+    dz += forward.z;
+  }
+  if (keys.has("s") || keys.has("arrowdown")) {
+    dx -= forward.x;
+    dz -= forward.z;
+  }
+  if (keys.has("d") || keys.has("arrowright")) {
+    dx += right.x;
+    dz += right.z;
+  }
+  if (keys.has("a") || keys.has("arrowleft")) {
+    dx -= right.x;
+    dz -= right.z;
+  }
+  const length = Math.hypot(dx, dz) || 1;
+  camera.target.x = Math.max(
+    -48,
+    Math.min(48, camera.target.x + (dx / length) * speed),
+  );
+  camera.target.z = Math.max(
+    -48,
+    Math.min(48, camera.target.z + (dz / length) * speed),
+  );
+  if (keys.has("q")) camera.alpha -= dt * 0.9;
+  if (keys.has("e")) camera.alpha += dt * 0.9;
+  const blend = Math.min(1, (performance.now() - lastSnapshot) / (1000 / 30));
+  for (let i = 0; i < unitNodes.length; i++) {
+    const n = unitNodes[i],
+      at = i * 4;
+    const x = previous[at] + (current[at] - previous[at]) * blend,
+      z = previous[at + 1] + (current[at + 1] - previous[at + 1]) * blend;
+    const walking = current[at + 3] === 1 && !paused;
+    n.position.set(
+      x,
+      height(x, z) +
+        (walking ? Math.abs(Math.sin(elapsed * 13 + i)) * 0.045 : 0),
+      z,
+    );
+    const delta = Math.atan2(
+      Math.sin(current[at + 2] - n.rotation.y),
+      Math.cos(current[at + 2] - n.rotation.y),
+    );
+    n.rotation.y += delta * Math.min(1, dt * 14);
+    legs[i][0].rotation.x = walking ? Math.sin(elapsed * 13 + i) * 0.45 : 0;
+    legs[i][1].rotation.x = walking ? -Math.sin(elapsed * 13 + i) * 0.45 : 0;
+    rings[i].position.set(x, height(x, z) + 0.06, z);
+  }
+  if (targetMarker?.isEnabled()) {
+    const age = elapsed - markerTime;
+    if (age > 1.3) targetMarker.setEnabled(false);
+    else {
+      const scale = 1 + age * 0.6;
+      targetMarker.scaling.setAll(scale);
+      targetMarker.visibility = 1 - age / 1.3;
+    }
+  }
+  scene.render();
+  frames++;
+  fpsTime += frameSeconds;
+  if (fpsTime > 0.6) {
+    fps = Math.round(frames / fpsTime);
+    $("fps").textContent = String(fps);
+    frames = 0;
+    fpsTime = 0;
+    debug.fps = fps;
+    debug.simMs = simMs;
+    debug.camera = {
+      x: camera.target.x,
+      z: camera.target.z,
+      radius: camera.radius,
+      alpha: camera.alpha,
+    };
+    debug.units = unitNodes.map((n, i) => {
+      const p = project(n.position.x, n.position.y + 0.95, n.position.z);
+      return {
+        x: current[i * 4],
+        z: current[i * 4 + 1],
+        moving: !!current[i * 4 + 3],
+        screenX: p.x,
+        screenY: p.y,
+      };
+    });
+    if (selected.size) {
+      const moving = [...selected].filter((i) => current[i * 4 + 3]).length;
+      $("unit-description").textContent = paused
+        ? "Spearmen · Paused"
+        : moving
+          ? `Spearmen · ${moving} on the move`
+          : "Spearmen · Standing by";
+    }
+  }
+  miniTime += dt;
+  if (miniTime > 0.12 && ready) {
+    drawMinimap();
+    miniTime = 0;
+  }
+}
+setup().catch((error) => {
+  debug.errors.push(String(error));
+  $("load-message").textContent =
+    "Unable to start 3D rendering. Please enable hardware acceleration in your browser and reload.";
+  console.error(error);
+});

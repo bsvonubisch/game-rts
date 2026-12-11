@@ -1,0 +1,24 @@
+{
+  "passed": true,
+  "results": [
+    "single click selection",
+    "shift add selection",
+    "drag selection",
+    "control groups",
+    "right click formation move and arrival",
+    "focus camera",
+    "pan rotate zoom",
+    "move button and pause",
+    "stop command",
+    {
+      "benchmark": {
+        "units": 200,
+        "fps": 58,
+        "simMs": 0.09999990463256836,
+        "renderer": "WebGPU"
+      }
+    },
+    "high DPI movement accuracy"
+  ],
+  "errors": []
+}
