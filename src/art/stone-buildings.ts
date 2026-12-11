@@ -1,0 +1,148 @@
+import { Scene } from "@babylonjs/core/scene";
+import { C, Sculpt } from "./clay";
+export function createStoneBuilding(scene: Scene, kind: number) {
+  const s = new Sculpt(scene);
+  if (kind === 0) {
+    s.ball(C.wall, 0, 1.3, 0, 4.55, 2.7, 4.55, 16);
+    for (let i = 0; i < 16; i++) {
+      const a = (i * Math.PI) / 8,
+        x = Math.sin(a) * 2.18,
+        z = Math.cos(a) * 2.18;
+      if (Math.abs(x) > 0.65 || z < 0) {
+        s.log(C.wood, [x, 0.25, z], [x, 2.55, z], 0.13);
+        for (const y of [0.5, 0.79, 1.05]) {
+          const b = a + 0.39;
+          s.log(
+            C.woodLight,
+            [x, y, z],
+            [Math.sin(b) * 2.18, y, Math.cos(b) * 2.18],
+            0.075,
+          );
+        }
+      }
+      s.rock(
+        C.stone,
+        Math.sin(a) * 2.4,
+        0.15,
+        Math.cos(a) * 2.4,
+        0.48,
+        0.36,
+        0.45,
+        i,
+      );
+    }
+    s.box(C.dark, 0, 1.13, 2.22, 1.18, 2.05, 0.14);
+    for (const x of [-0.68, 0.68])
+      s.log(C.wood, [x, 0.12, 2.29], [x, 2.3, 2.29], 0.17);
+    s.log(C.woodLight, [-0.76, 2.28, 2.29], [0.76, 2.28, 2.29], 0.2);
+    // Three overlapping rings of rounded thatch bundles; readable scalloped eaves.
+    for (let row = 0; row < 3; row++) {
+      const rb = 2.72 - row * 0.67,
+        rt = rb - 0.9,
+        yb = 2.45 + row * 0.64,
+        yt = yb + 0.95,
+        n = 40 - row * 8;
+      for (let i = 0; i < n; i++) {
+        const a = ((i + 0.45 * (row % 2)) * Math.PI * 2) / n;
+        s.log(
+          i % 3 ? C.straw : C.strawLight,
+          [Math.sin(a) * rb, yb + 0.035 * Math.sin(i * 3), Math.cos(a) * rb],
+          [Math.sin(a) * rt, yt, Math.cos(a) * rt],
+          0.16,
+        );
+      }
+    }
+    for (let i = 0; i < 7; i++) {
+      const a = (i * Math.PI * 2) / 7;
+      s.log(
+        C.woodLight,
+        [Math.sin(a) * 0.23, 4.15, Math.cos(a) * 0.23],
+        [Math.sin(a) * 0.3, 4.55 + (i % 2) * 0.1, Math.cos(a) * 0.3],
+        0.1,
+      );
+    }
+    s.ring(C.straw, 0, 4.21, 0, 0.68, 0.1);
+
+    // A hide flap and woven windbreak make this a dwelling, not a storage shed.
+    s.box(C.leather, 0.95, 1.15, 2.1, 0.38, 1.55, 0.12).rotation.z = -0.1;
+    for (let i = 0; i < 5; i++)
+      s.log(
+        C.woodLight,
+        [-2.3, 0.3 + i * 0.2, 0.2],
+        [-2.3, 0.3 + i * 0.2, 1.5],
+        0.045,
+      );
+  } else {
+    // Raised reed granary: barrel-vault bundles, exposed stilts and an open loading deck.
+    for (const x of [-2.7, 0, 2.7])
+      for (const z of [-2.3, 1.9]) {
+        s.log(C.wood, [x, 0, z], [x, 2.7, z], 0.18);
+        s.rock(C.stone, x, 0.12, z, 0.7, 0.25, 0.6);
+      }
+    for (let i = 0; i < 18; i++)
+      s.log(
+        C.woodLight,
+        [-3, 0.5, -2.5 + i * 0.32],
+        [3, 0.5, -2.5 + i * 0.32],
+        0.13,
+      );
+    for (const side of [-1, 1]) {
+      for (let i = 0; i < 10; i++)
+        s.log(
+          i % 2 ? C.woodLight : C.wood,
+          [side * 2.85, 0.75 + i * 0.19, -2.4],
+          [side * 2.85, 0.75 + i * 0.19, 2],
+          0.085,
+        );
+    }
+    for (const x of [-2.4, -1.7, 1.7, 2.4])
+      s.log(C.wood, [x, 0.6, 2], [x, 2.5, 2], 0.09);
+    for (let i = 0; i < 10; i++)
+      s.log(
+        C.woodLight,
+        [-2.8, 0.75 + i * 0.19, -2.35],
+        [2.8, 0.75 + i * 0.19, -2.35],
+        0.085,
+      );
+    for (let row = 0; row < 17; row++)
+      for (let arc = 0; arc < 8; arc++) {
+        const a = (Math.PI * arc) / 8,
+          b = (Math.PI * (arc + 1)) / 8,
+          z = -2.7 + row * 0.33;
+        s.log(
+          row % 4 ? C.straw : C.strawLight,
+          [Math.cos(a) * 3.15, 2.35 + Math.sin(a) * 1.6, z],
+          [Math.cos(b) * 3.15, 2.35 + Math.sin(b) * 1.6, z],
+          0.17,
+        );
+      }
+    for (const z of [-2.55, 2.4])
+      for (let i = 0; i < 8; i++) {
+        const a = (Math.PI * i) / 8,
+          b = (Math.PI * (i + 1)) / 8;
+        s.log(
+          C.leather,
+          [Math.cos(a) * 3.2, 2.4 + Math.sin(a) * 1.6, z],
+          [Math.cos(b) * 3.2, 2.4 + Math.sin(b) * 1.6, z],
+          0.045,
+        );
+      }
+    s.box(C.dark, 0, 1.4, 1.95, 1.7, 1.75, 0.12);
+    for (let i = 0; i < 4; i++)
+      s.log(
+        C.woodLight,
+        [-0.95, 0.12 + i * 0.12, 3.55 - i * 0.22],
+        [0.95, 0.12 + i * 0.12, 3.55 - i * 0.22],
+        0.13,
+      );
+    for (const x of [-2.1, 2.1]) {
+      s.ball(C.straw, x, 1.05, 2.65, 0.95, 1, 0.85, 6);
+      for (let i = 0; i < 5; i++)
+        s.ring(C.wood, x, 0.7 + i * 0.16, 2.65, 0.87, 0.045);
+      s.ball(C.dark, x, 1.5, 2.65, 0.5, 0.04, 0.5, 6);
+    }
+  }
+  return s.finish(
+    kind === 0 ? "Stone wattle roundhouse" : "Stone raised reed granary",
+  );
+}

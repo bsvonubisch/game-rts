@@ -189,7 +189,9 @@ try {
     const models = await page.evaluate(() => window.__rts.inspectArt(5));
     assert.ok(models.models.some((n) => n.includes("Iron clay worker")));
     assert.ok(
-      models.buildings.some((b) => b.enabled && b.name === "Iron civic hall"),
+      models.buildings.some(
+        (b) => b.enabled && b.name === "Iron columned civic hall",
+      ),
     );
     const mounted = await page.evaluate(() => window.__rts.inspectArt(4));
     assert.ok(mounted.models.some((n) => n.includes("horse drawn chariot")));

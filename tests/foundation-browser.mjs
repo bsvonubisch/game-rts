@@ -86,8 +86,8 @@ try {
       .map((m) => m.name),
   );
   for (const name of [
-    "sculpted hut",
-    "sculpted storehouse",
+    "Stone wattle roundhouse",
+    "Stone raised reed granary",
     "Stone training ring",
     "Stone government pavilion",
   ])

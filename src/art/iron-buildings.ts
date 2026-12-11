@@ -1,3 +1,5 @@
+import { MeshBuilder } from "@babylonjs/core/Meshes/meshBuilder";
+import { column } from "./building-parts";
 import { Scene } from "@babylonjs/core/scene";
 import { C, Sculpt } from "./clay";
 
@@ -138,7 +140,6 @@ function barrel(s: Sculpt, x: number, z: number) {
 export function createIronBuilding(scene: Scene, kind: number) {
   const s = new Sculpt(scene);
   if (kind === 0) {
-    // Compact domestic cottage: steep tiled gable, chimney and a small porch.
     room(s, 0, -0.3, 4.3, 3.8, 2.75, { x: 0.6, width: 1.2 });
     tiledRoof(s, 0, -0.3, 5.2, 4.7, 2.7);
     door(s, 0.6, 1.65);
@@ -146,87 +147,161 @@ export function createIronBuilding(scene: Scene, kind: number) {
     s.box(stone, -1.4, 3.1, -1.2, 0.7, 2.2, 0.65);
     s.box("#c5bfb0", -1.4, 4.2, -1.2, 0.87, 0.25, 0.83);
     s.box(C.dark, -1.4, 4.34, -1.2, 0.5, 0.04, 0.48);
-    for (const x of [-0.3, 1.6])
-      s.log(C.wood, [x, 0.1, 2.5], [x, 2.25, 2.5], 0.1);
+    for (const x of [-0.3, 1.6]) column(s, x, 2.5, 2.2);
     tiledRoof(s, 0.65, 2, 2.4, 1.25, 2.15, 0.35);
     barrel(s, -1.65, 2.15);
+    for (const x of [-2.18, 2.18])
+      for (let row = 0; row < 5; row++)
+        s.box(
+          row % 2 ? stone : "#bdb5a3",
+          x,
+          0.3 + row * 0.43,
+          1.63,
+          0.4,
+          0.36,
+          0.25,
+        );
   } else if (kind === 1) {
-    // Raised, long granary with broad loading doors and side storage bays.
-    room(s, 0, -0.6, 6.2, 5, 3.05, { x: 0, width: 2.3 });
-    tiledRoof(s, 0, -0.6, 7.1, 5.9, 3);
-    door(s, 0, 1.95, 2.3, 2.3);
-    s.box(stone, 0, 0.12, 2.8, 5.7, 0.24, 1.8);
-    for (const x of [-2.4, 2.4]) {
-      barrel(s, x, 2.8);
-      s.box(C.wood, x, 0.5, 1.7, 0.8, 0.9, 0.8);
+    // Twin granary ridges and a loading crane distinguish storage from a home.
+    room(s, 0, -0.6, 6.1, 5, 3.25, { x: 0, width: 2.3 });
+    for (const x of [-1.7, 1.7]) {
+      tiledRoof(s, x, -0.6, 3.55, 5.85, 3.2, 0.95);
+      s.box(C.dark, x, 2.75, 1.94, 0.8, 0.55, 0.09);
     }
-    s.box(C.amber, 0, 2.8, 2, 1.1, 0.35, 0.1);
+    door(s, 0, 1.96, 2.3, 2.35);
+    s.box(stone, 0, 0.1, 2.8, 5.8, 0.2, 1.7);
+    for (const x of [-2.4, 2.4]) barrel(s, x, 2.8);
+    s.log(C.wood, [2.8, 0, 2.9], [2.8, 4.1, 2.9], 0.14);
+    s.log(C.wood, [2.8, 3.3, 2.9], [1.7, 4.05, 3.35], 0.09);
+    s.log(C.woodLight, [2.8, 4.1, 2.7], [1.45, 4.1, 3.4], 0.12);
+    s.log(C.leather, [1.5, 4.05, 3.4], [1.5, 2.35, 3.4], 0.025);
+    s.box(C.wood, 1.5, 0.9, 3.2, 0.95, 0.8, 0.75);
+    for (const side of [-1, 1])
+      for (const z of [-2, -0.5, 1])
+        s.box("#646d6a", side * 3.1, 1.8, z, 0.08, 1.8, 0.15);
   } else if (kind === 2) {
-    // An L-shaped barracks around a drill court, with iron weapon racks.
-    room(s, 0, -2.35, 6.2, 1.7, 2.7, { x: 0, width: 1.2 });
-    tiledRoof(s, 0, -2.35, 7, 2.6, 2.65);
-    room(s, -2.4, 0.4, 1.6, 3.7, 2.15);
-    tiledRoof(s, -2.4, 0.4, 2.2, 4.3, 2.1, 0.65);
+    // A fortified barracks court: gate piers, rear hall and one low armory wing.
+    room(s, 0, -2.35, 6.2, 1.7, 2.8, { x: 0, width: 1.2 });
+    tiledRoof(s, 0, -2.35, 7, 2.6, 2.75, 0.85);
     door(s, 0, -1.45);
-    for (const x of [-1.6, 0.2]) {
-      s.log(C.wood, [x, 0, 0.6], [x, 1.7, 0.6], 0.11);
-      s.ball(C.woodLight, x, 1.5, 0.65, 1, 1, 0.14);
-      s.ball("#697773", x, 1.5, 0.75, 0.38, 0.38, 0.08);
+    room(s, -2.4, 0.15, 1.6, 3.2, 1.85);
+    tiledRoof(s, -2.4, 0.15, 2.2, 3.8, 1.8, 0.45);
+    for (const x of [-2.65, 2.65]) {
+      s.box(stone, x, 1.2, 2.7, 1.15, 2.4, 1.05);
+      s.box("#c5bfb0", x, 2.43, 2.7, 1.4, 0.22, 1.3);
+      s.box(C.cloth, x, 1.65, 3.24, 0.65, 0.95, 0.06);
+      s.ball("#626c6b", x, 1.65, 3.3, 0.35, 0.42, 0.08);
+    }
+    s.box(stone, 0, 2.65, 2.7, 4.3, 0.4, 0.85);
+    s.box("#c5bfb0", 0, 2.9, 2.7, 4.5, 0.18, 1);
+    for (const x of [-0.8, 0.8]) {
+      s.log(C.wood, [x, 0, 0.3], [x, 1.55, 0.3], 0.1);
+      s.ball(C.woodLight, x, 1.4, 0.35, 0.85, 0.85, 0.15);
+      s.ball("#697773", x, 1.4, 0.46, 0.35, 0.35, 0.07);
     }
     for (let i = 0; i < 4; i++) {
-      const x = 1.6 + i * 0.37;
-      s.log(C.wood, [x, 0.4, 0], [x, 2.5, 0], 0.04);
-      s.rock("#737e7b", x, 2.8, 0, 0.22, 0.55, 0.12);
+      const x = 1.6 + i * 0.32;
+      s.log(C.wood, [x, 0.4, -0.3], [x, 2.5, -0.3], 0.035);
+      s.rock("#737e7b", x, 2.75, -0.3, 0.2, 0.5, 0.1);
     }
-    s.log(C.wood, [1.4, 1.1, 0], [3, 1.1, 0], 0.1);
-    s.box(C.cloth, 2, 2.1, -1.45, 0.65, 1.1, 0.1);
+    s.log(C.wood, [1.4, 1.1, -0.3], [2.8, 1.1, -0.3], 0.09);
   } else if (kind === 4) {
-    // Civic landmark: broad tiled hall, entry portico and raised central lantern.
-    room(s, 0, -0.65, 6.25, 4.6, 3.25, { x: 0, width: 1.65 });
-    tiledRoof(s, 0, -0.65, 7.15, 5.5, 3.2, 1.35);
-    s.box(plaster, 0, 4.9, -0.8, 1.85, 1.65, 1.85);
-    for (const z of [-1.74, 0.14]) s.box(C.dark, 0, 4.98, z, 0.6, 0.8, 0.08);
-    tiledRoof(s, 0, -0.8, 2.45, 2.45, 5.65, 0.75);
-    door(s, 0, 1.68, 1.65, 2.5);
-    for (const x of [-1.45, 1.45]) {
-      s.log(C.wood, [x, 0.25, 3.1], [x, 2.85, 3.1], 0.22);
-      s.box(C.amber, x, 2.25, 3.18, 0.55, 0.9, 0.06);
+    // A civic basilica: high central nave, lower aisles, columned stone portico.
+    room(s, 0, -0.55, 3.4, 4.8, 4.15, { x: 0, width: 1.7 });
+    tiledRoof(s, 0, -0.55, 3.95, 5.4, 4.1, 1.1);
+    for (const side of [-1, 1]) {
+      room(s, side * 2.45, -0.55, 1.5, 4.8, 2.65);
+      const roof = s.box(tile, side * 2.6, 2.96, -0.55, 1.95, 0.16, 5.35);
+      roof.rotation.z = -side * 0.3;
+      for (let j = 0; j < 12; j++) {
+        const z = -3.2 + j * 0.48;
+        s.log(
+          j % 3 ? tile : lightTile,
+          [side * 1.65, 3.3, z],
+          [side * 3.5, 2.7, z],
+          0.085,
+        );
+      }
+      for (const z of [-2.15, -0.55, 1.05]) {
+        s.box(C.dark, side * 1.72, 3.48, z, 0.08, 0.72, 0.55);
+        s.box(stone, side * 1.77, 3.02, z, 0.18, 0.16, 0.78);
+      }
     }
-    tiledRoof(s, 0, 2.45, 3.8, 2.25, 2.75, 0.9);
+    door(s, 0, 1.9, 1.7, 2.6);
+    for (const x of [-2.65, -1.05, 1.05, 2.65]) column(s, x, 3, 2.95);
+    tiledRoof(s, 0, 2.75, 6.55, 1.65, 2.95, 1.08);
     for (let i = 0; i < 3; i++)
+      s.box(stone, 0, 0.08 + i * 0.1, 3.7 - i * 0.2, 6.3 - i * 0.2, 0.16, 0.34);
+    s.ball(C.amber, 0, 3.55, 3.59, 0.66, 0.66, 0.12, 10);
+  } else if (kind === 5) {
+    // Round masonry shaft and open parapet; the four existing guard positions stay clear.
+    s.add(
+      MeshBuilder.CreateCylinder(
+        "stone watchtower shaft",
+        { diameter: 3.35, height: 3.85, tessellation: 16 },
+        scene,
+      ),
+      stone,
+      0,
+      1.925,
+      0,
+    );
+    for (let row = 0; row < 7; row++)
+      for (let i = 0; i < 12; i++) {
+        const a = ((i + (row % 2) * 0.5) * Math.PI) / 6,
+          x = Math.sin(a) * 1.62,
+          z = Math.cos(a) * 1.62;
+        if (z > 1.3 && Math.abs(x) < 0.68 && row < 4) continue;
+        const b = s.box(
+          (i + row) % 3 ? "#a29f92" : "#bab5a5",
+          x,
+          0.28 + row * 0.5,
+          z,
+          0.8,
+          0.43,
+          0.22,
+        );
+        b.rotation.y = a;
+      }
+    s.add(
+      MeshBuilder.CreateCylinder(
+        "stone lookout deck",
+        { diameter: 4.15, height: 0.22, tessellation: 16 },
+        scene,
+      ),
+      "#c5bfb0",
+      0,
+      3.92,
+      0,
+    );
+    s.ring("#b5b1a0", 0, 4.43, 0, 3.95, 0.22);
+    for (let i = 0; i < 12; i++) {
+      const a = (i * Math.PI) / 6;
       s.box(
         stone,
-        0,
-        0.08 + i * 0.12,
-        3.6 - i * 0.3,
-        3.3 - i * 0.15,
-        0.18,
-        0.5,
+        Math.sin(a) * 1.96,
+        4.2,
+        Math.cos(a) * 1.96,
+        0.28,
+        0.48,
+        0.28,
       );
-  } else if (kind === 5) {
-    // Low stone shaft and open timber lookout; the four firing corners stay clear.
-    room(s, 0, 0, 3.65, 3.65, 3.75, { x: 0, width: 0.95 });
-    s.box(C.woodLight, 0, 3.9, 0, 4, 0.22, 4);
-    door(s, 0, 1.86, 0.95, 1.85);
-    for (const side of [-1, 1]) {
-      for (const x of [-1.9, 1.9])
-        s.log(C.wood, [x, 3.9, side * 1.9], [x, 4.75, side * 1.9], 0.11);
-      s.log(C.wood, [-1.9, 4.65, side * 1.9], [1.9, 4.65, side * 1.9], 0.09);
-      s.log(C.wood, [side * 1.9, 4.65, -1.9], [side * 1.9, 4.65, 1.9], 0.09);
     }
-    for (const x of [-0.65, 0.65])
-      for (const z of [-0.7, 0.7])
-        s.log(C.wood, [x, 3.9, z], [x, 5.45, z], 0.085);
-    tiledRoof(s, 0, 0, 2, 2.1, 5.4, 0.5);
+    door(s, 0, 1.68, 0.95, 1.8);
+    for (const side of [-1, 1]) {
+      s.box(C.dark, side * 1.68, 2.85, 0, 0.07, 0.8, 0.18);
+      s.box(C.cloth, side * 1.4, 2.25, 1.07, 0.42, 0.9, 0.08).rotation.y =
+        side * 0.8;
+    }
   }
   return s.finish(
     [
-      "Iron tiled house",
-      "Iron granary storehouse",
-      "Iron barracks",
+      "Iron masonry home",
+      "Iron twin-roof granary",
+      "Iron fortified barracks",
       "",
-      "Iron civic hall",
-      "Iron stone watchtower",
+      "Iron columned civic hall",
+      "Iron round stone watchtower",
     ][kind],
   );
 }

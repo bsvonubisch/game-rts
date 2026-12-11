@@ -233,6 +233,26 @@ try {
   await page.screenshot({
     path: "test-results/screenshots/defense-tower-bronze.png",
   });
+  await page.locator("#dev-advance").click();
+  await page.waitForFunction(() => window.__rts.age === 2);
+  await page.waitForTimeout(750);
+  await towerClick(3);
+  assert.equal((await towers()).models[0].crew, 4);
+  for (const id of finalOccupants) {
+    assert.ok((await state()).units[id].inTower);
+    const position = await page.evaluate(
+      (id) => window.__rts.inspectArt(id).position,
+      id,
+    );
+    assert.ok(
+      Math.abs(position[1] - (await towers()).models[0].position[1] - 4.035) <
+        0.02,
+      "Iron archers stand on the unchanged tower deck",
+    );
+  }
+  await page.screenshot({
+    path: "test-results/screenshots/defense-tower-iron.png",
+  });
   const before = (await state()).housing.population;
   await page.locator("#demolish-building").click();
   await page.waitForFunction(
@@ -259,7 +279,8 @@ try {
       "automatic ranged defense",
       "enemy archers damage garrison",
       "individual release and refill",
-      "Bronze mud-brick and timber model with range 18",
+      "Bronze adobe model with range 18",
+      "Iron round stone model preserves all four archers and deck height",
       "demolition releases surviving archers without changing population",
     ],
   };

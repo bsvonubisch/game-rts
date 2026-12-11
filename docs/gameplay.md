@@ -151,3 +151,5 @@ The landscape mixes oak, alder and pine groves, layered stone and ore outcrops, 
 
 
 Large groups keep to the right while crossing bridges. Units leave room to move forward in a crowd, and recover their route if pushed against a riverbank or rail corner. Worker jobs and queued movement destinations remain intact.
+
+Building shapes change with the age: Stone has round wattle homes, a raised reed granary, a circular council lodge and an open horse corral. Bronze uses adobe courtyards, paired storage silos and a stepped civic hall. Iron introduces a twin-roof granary, a fortified drill court, a columned civic hall, a round stone lookout and a chariot workshop. These visual upgrades retain building activities and footprints.

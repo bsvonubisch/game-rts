@@ -88,3 +88,5 @@ Models are code-generated; no external model pipeline is required. Shared meshes
 Keep renderer tests in both WebGPU and WebGL. Use the normal-clock performance scenario for FPS claims; accelerated gameplay tests are functional checks, not benchmarks. Debug inspectors under `window.__rts` are used by browser tests and are not a supported multiplayer protocol.
 
 Resource sites pass through `world/resource-placement.ts` before resource IDs, navigation and artwork are derived. Unsafe shoreline sites are moved to nearby dry ground on the same bank, leaving room for the full model and workers. Resource kinds, counts and capacities are preserved.
+
+Building silhouettes live in the age-specific art modules: `stone-buildings.ts` (home/granary), `stone-civic.ts` (practice ring/council lodge), `bronze-buildings.ts`, `iron-buildings.ts`, and `stable.ts`. `building-parts.ts` contains shared columns, tapered adobe walls, shade cloth and wheels. Each static building remains one merged mesh using the shared clay material. Tower decks retain the existing garrison height and corner positions.
