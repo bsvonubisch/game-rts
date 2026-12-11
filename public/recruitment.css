@@ -1,0 +1,275 @@
+/* Building actions are one compact panel. The roster and queue stay primary. */
+.hud .building-selected > .panel-title,
+.hud .building-selected .army-footer {
+  display: none;
+}
+.hud .building-detail-heading {
+  padding: 2px 0 0;
+  gap: 8px;
+}
+.hud .building-detail-heading h3 {
+  font-size: 19px;
+  line-height: 1.3;
+}
+.hud .building-detail-heading > div {
+  min-width: 0;
+}
+.hud #building-status {
+  font-size: 10px;
+  white-space: normal;
+}
+.building-health-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin: 13px 0 5px;
+  font-size: 11px;
+  color: var(--muted);
+}
+.hud #building-health {
+  margin: 0;
+  font-size: 11px;
+}
+#building-health-meter {
+  height: 4px;
+  background: #ffffff19;
+  overflow: hidden;
+  border-radius: 3px;
+  margin-bottom: 16px;
+}
+#building-health-fill {
+  display: block;
+  height: 100%;
+  background: #91b79d;
+  transition: width 0.2s linear;
+}
+.hud #training-panel {
+  width: auto;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: none;
+}
+.hud #training-panel > .panel-title {
+  padding: 0 0 10px;
+  font-size: 10px;
+  color: var(--muted);
+}
+#training-building {
+  display: none;
+}
+.hud .training-buttons {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin: 0;
+  padding: 0;
+  gap: 8px;
+}
+.hud .training-buttons button {
+  min-width: 0;
+  min-height: 0;
+  padding: 0 0 10px;
+  overflow: hidden;
+  border: 1px solid #d5c29340;
+  border-radius: 6px;
+  background: #ffffff04;
+  text-align: center;
+}
+.hud .training-buttons button:hover:enabled {
+  background: #e4ba7012;
+  border-color: var(--gold);
+}
+.hud .training-buttons button:disabled {
+  opacity: 0.7;
+}
+.hud .training-buttons #train-worker,
+.hud .training-buttons #train-rider {
+  grid-column: auto;
+}
+.recruit-portrait {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4/3;
+  object-fit: contain;
+  background: radial-gradient(ellipse at 50% 70%, #b8ba8650, #8b957409);
+}
+.hud .training-buttons strong {
+  display: block;
+  margin: 2px 5px 8px;
+  font-size: 12px;
+  font-weight: 600;
+}
+.hud .training-buttons small {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 5px 8px;
+  margin: 0 5px;
+  font-size: 11px;
+  color: #e4e0ce;
+}
+.training-buttons small span {
+  display: inline-flex;
+  gap: 3px;
+  align-items: center;
+}
+.training-buttons small .hud-icon {
+  width: 15px;
+  height: 15px;
+}
+.training-buttons small .missing {
+  color: #efad8a;
+}
+.hud #training-status {
+  margin: 12px 0 6px;
+  padding: 0;
+  font-size: 11px;
+  color: #d3d9c8;
+}
+.hud .recruit-queue .training-progress {
+  margin: 6px 0;
+  height: 4px;
+}
+.hud #training-queue {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 5px;
+  padding: 0;
+  margin: 8px 0 0;
+}
+.queue-slot {
+  position: relative;
+  display: block;
+  aspect-ratio: 1;
+  border: 1px dashed #d5c29335;
+  border-radius: 4px;
+  background: #0000000c;
+}
+.queue-slot.occupied {
+  border-style: solid;
+  background: #b7b17a14;
+}
+.queue-slot:first-child.occupied {
+  border-color: var(--gold);
+}
+.queue-slot img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.queue-slot b {
+  position: absolute;
+  bottom: 1px;
+  right: 3px;
+  font-size: 9px;
+  color: #ddd6b8;
+}
+.hud #cancel-training {
+  display: block;
+  width: auto;
+  margin: 7px 0 0 auto;
+  padding: 4px 0;
+  font-size: 10px;
+  border: 0;
+  background: none;
+  color: var(--muted);
+}
+#building-secondary {
+  margin-top: 14px;
+  border-top: 1px solid var(--line);
+  font-size: 11px;
+}
+#building-secondary > summary {
+  cursor: pointer;
+  color: var(--muted);
+  padding: 12px 0;
+}
+#building-secondary[open] > summary {
+  color: var(--gold);
+}
+#building-secondary .rally-controls {
+  padding: 12px 0;
+}
+#building-secondary .building-stat-grid {
+  margin: 10px 0;
+}
+#building-secondary #building-storage {
+  font-size: 10px;
+  margin: 8px 0;
+  padding: 8px 0;
+}
+#building-secondary #building-storage > span {
+  font-size: 9px;
+}
+.hud #demolish-building {
+  width: 100%;
+  padding: 9px 10px;
+  margin: 0;
+  border: 1px solid #d0927c45;
+  border-radius: 4px;
+  background: #a44f3410;
+  color: #cfa58e;
+  font-size: 11px;
+}
+.hud #demolish-building:disabled {
+  color: var(--muted);
+  opacity: 0.6;
+}
+.world-badge.research {
+  width: 174px;
+  height: auto;
+  padding: 8px 10px;
+  border-radius: 5px;
+  text-align: center;
+  background: #23352bf2;
+  border-color: #d5b67b90;
+  display: block;
+}
+.world-badge.research strong {
+  display: block;
+  font-size: 11px;
+  font-weight: 600;
+}
+.world-badge.research small {
+  font-size: 10px;
+  color: #c9d2bc;
+}
+.research-meter {
+  height: 5px;
+  background: #ffffff20;
+  border-radius: 3px;
+  overflow: hidden;
+  margin: 6px 0 3px;
+}
+.research-meter i {
+  display: block;
+  height: 100%;
+  background: #e1be73;
+  transition: width 0.2s linear;
+}
+.world-badge.research[hidden] {
+  display: none;
+}
+.queue-heading {
+  display: flex;
+  justify-content: space-between;
+  font-size: 10px;
+  color: var(--muted);
+  margin: 14px 0 7px;
+}
+.queue-heading strong {
+  color: #e4d7b8;
+  font-weight: 500;
+}
+@media (max-height: 800px) {
+  .hud .recruit-portrait {
+    max-height: 88px;
+  }
+  .hud .training-buttons strong {
+    font-size: 11px;
+  }
+}

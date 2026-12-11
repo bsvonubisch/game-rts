@@ -16,16 +16,28 @@ pub(crate) fn reserved_population(s: &Simulation) -> usize {
             .sum::<usize>()
 }
 
-pub(crate) fn recruit_cost(kind: u32) -> [f32; 2] {
-    if kind == 3 {
-        [30.0, 20.0]
+pub struct Recruit {
+    pub kind: u32,
+    pub paid: [f32; 4],
+}
+pub(crate) fn recruit_cost(kind: u32, age: u32) -> [f32; 4] {
+    let mut cost = if kind == 3 {
+        [30.0, 20.0, 0.0, 0.0]
     } else if kind == 2 {
-        [40.0, 20.0]
+        [40.0, 20.0, 0.0, 0.0]
     } else if kind == 1 {
-        [30.0, 0.0]
+        [30.0, 0.0, 0.0, 0.0]
     } else {
-        [20.0, 10.0]
+        [20.0, 10.0, 0.0, 0.0]
+    };
+    if age > 0 {
+        cost[(age.min(2) + 1) as usize] = match kind {
+            1 => 5.0,
+            2 => 20.0,
+            _ => 10.0,
+        };
     }
+    cost
 }
 pub fn advance_training(s: &mut Simulation, dt: f32) {
     let capacity = housing_capacity(s);
@@ -34,9 +46,10 @@ pub fn advance_training(s: &mut Simulation, dt: f32) {
         if !b.active {
             continue;
         }
-        let Some(&kind) = b.queue.first() else {
+        let Some(recruit) = b.queue.first() else {
             continue;
         };
+        let kind = recruit.kind;
         if living(s) >= capacity {
             continue;
         }
@@ -121,16 +134,19 @@ pub extern "C" fn train(building: u32, kind: u32) -> i32 {
         if living(s) + s.buildings.iter().map(|b| b.queue.len()).sum::<usize>() >= MAX_UNITS {
             return -4;
         }
-        let c = recruit_cost(kind);
-        if s.stock[0] + 0.001 < c[0] || s.stock[1] + 0.001 < c[1] {
+        let c = recruit_cost(kind, s.age);
+        if (0..4).any(|i| s.stock[i] + 0.001 < c[i]) {
             return -5;
         }
         if reserved_population(s) >= housing_capacity(s) {
             return -7;
         }
-        s.stock[0] = (s.stock[0] - c[0]).max(0.0);
-        s.stock[1] = (s.stock[1] - c[1]).max(0.0);
-        s.buildings[building as usize].queue.push(kind);
+        for i in 0..4 {
+            s.stock[i] = (s.stock[i] - c[i]).max(0.0);
+        }
+        s.buildings[building as usize]
+            .queue
+            .push(Recruit { kind, paid: c });
         1
     })
 }
@@ -144,15 +160,15 @@ pub extern "C" fn cancel_training(building: u32) -> u32 {
         let Some(b) = s.buildings.get_mut(building as usize) else {
             return 0;
         };
-        let Some(kind) = b.queue.pop() else {
+        let Some(recruit) = b.queue.pop() else {
             return 0;
         };
         if b.queue.is_empty() {
             b.training = 0.0;
         }
-        let c = recruit_cost(kind);
-        s.stock[0] += c[0];
-        s.stock[1] += c[1];
+        for i in 0..4 {
+            s.stock[i] += recruit.paid[i];
+        }
         1
     })
 }

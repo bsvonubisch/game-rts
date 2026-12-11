@@ -81,6 +81,7 @@ test("stables exclusively train mounted units with housing reservations, rally, 
   assert.equal(s.unit_count(), 1);
   assert.equal(detail(s, 0)[0], 2);
   assert.ok(Math.hypot(position(s, 0)[0] - 20, position(s, 0)[1] - 20) < 8);
+  s.dev_grant(3, 100);
   for (let i = 0; i < 5; i++) assert.equal(s.train(stable, 2), 1);
   const stock = s.stock(0);
   assert.equal(s.train(stable, 2), -3);

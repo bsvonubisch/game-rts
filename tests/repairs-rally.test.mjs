@@ -204,7 +204,8 @@ test("production buildings send every recruit type through their exit to separat
   s.step(0);
   assert.deepEqual(data(s, "rally_ptr", s.building_count() * 3), saved);
   assert.equal(s.clear_rally(army), 1);
-  s.train(army, 3);
+  s.dev_grant(2, 10);
+  assert.equal(s.train(army, 3), 1);
   run(s, 9);
   assert.equal(unit(s, 4)[3], 0);
   assert.ok(Math.hypot(unit(s, 4)[0], unit(s, 4)[1] - 7) < 3);

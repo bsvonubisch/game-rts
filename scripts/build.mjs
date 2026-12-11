@@ -1,5 +1,5 @@
 import { build } from "esbuild";
-import { mkdir, copyFile, access, rm } from "node:fs/promises";
+import { mkdir, copyFile, access, rm, cp } from "node:fs/promises";
 import { spawnSync } from "node:child_process";
 import path from "node:path";
 const root = process.cwd();
@@ -65,8 +65,13 @@ await build({
   logLevel: "info",
 });
 await Promise.all(
-  ["index.html", "styles.css", "dock.css", "simulation.wasm"].map((file) =>
-    copyFile(`public/${file}`, `dist/${file}`),
-  ),
+  [
+    "index.html",
+    "styles.css",
+    "dock.css",
+    "recruitment.css",
+    "simulation.wasm",
+  ].map((file) => copyFile(`public/${file}`, `dist/${file}`)),
 );
+await cp("public/portraits", "dist/portraits", { recursive: true });
 console.log("First Dawn built successfully.");

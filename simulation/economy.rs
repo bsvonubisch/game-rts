@@ -124,7 +124,7 @@ pub struct Building {
     pub x: f32,
     pub z: f32,
     pub progress: f32,
-    pub queue: Vec<u32>,
+    pub queue: Vec<crate::training::Recruit>,
     pub training: f32,
     pub rotation: f32,
     pub active: bool,
@@ -573,7 +573,7 @@ pub fn snapshot_economy(s: &mut Simulation) {
             .extend_from_slice(&[b.queue.len() as f32, b.training]);
         for i in 0..5 {
             s.training_output
-                .push(b.queue.get(i).map_or(-1.0, |k| *k as f32));
+                .push(b.queue.get(i).map_or(-1.0, |r| r.kind as f32));
         }
     }
 }
@@ -650,6 +650,9 @@ pub extern "C" fn gather(id: u32, node: u32) -> u32 {
     })
 }
 fn placement(s: &Simulation, kind: u32, x: f32, z: f32, rotation: f32) -> bool {
+    if kind == 4 && s.buildings.iter().any(|b| b.active && b.kind == 4) {
+        return false;
+    }
     if kind > 6 || !x.is_finite() || !z.is_finite() || !rotation.is_finite() {
         return false;
     }
@@ -797,6 +800,9 @@ pub extern "C" fn build_rotated(id: u32, kind: u32, x: f32, z: f32, rotation: f3
         }
         if id >= s.units.len() || (s.units[id].kind != 1 || s.units[id].hp <= 0.0) {
             return -2;
+        }
+        if kind == 4 && s.buildings.iter().any(|b| b.active && b.kind == 4) {
+            return -9;
         }
         let c = cost(kind);
         if s.stock[0] + 0.001 < c[0] || s.stock[1] + 0.001 < c[1] {
@@ -1026,6 +1032,9 @@ pub extern "C" fn add_starting_building(kind: u32, x: f32, z: f32, rotation: f32
         let Some(s) = borrow.as_mut() else {
             return -1;
         };
+        if kind == 4 && s.buildings.iter().any(|b| b.active && b.kind == 4) {
+            return -9;
+        }
         if s.buildings.len() >= 64 {
             return -1;
         }
@@ -1091,10 +1100,10 @@ pub extern "C" fn demolish(building: u32) -> u32 {
         if !b.active {
             return 0;
         }
-        for kind in b.queue.drain(..) {
-            let cost = recruit_cost(kind);
-            s.stock[0] += cost[0];
-            s.stock[1] += cost[1];
+        for recruit in b.queue.drain(..) {
+            for i in 0..4 {
+                s.stock[i] += recruit.paid[i];
+            }
         }
         b.training = 0.0;
         b.active = false;

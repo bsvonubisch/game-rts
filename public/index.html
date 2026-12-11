@@ -11,6 +11,7 @@
     />
     <link rel="stylesheet" href="./styles.css" />
     <link rel="stylesheet" href="./dock.css" />
+    <link rel="stylesheet" href="./recruitment.css" />
   </head>
   <body>
     <canvas
@@ -179,7 +180,6 @@
     <div id="toast" role="status" aria-live="polite"></div>
     <div id="resource-hint" hidden></div>
     <div id="selected-building-label" class="building-label" hidden></div>
-    <div id="building-exit-label" class="building-label" hidden>Unit exit</div>
     <div id="placement-banner" class="hidden"></div>
     <div id="paused-banner" hidden>
       SIMULATION PAUSED <span>Press P to resume</span>
@@ -259,8 +259,18 @@
             </div>
             <strong id="building-status">Complete</strong>
           </div>
-          <p id="building-purpose"></p>
-          <p id="building-health"></p>
+          <div class="building-health-heading">
+            <span>Health</span>
+            <p id="building-health"></p>
+          </div>
+          <div
+            id="building-health-meter"
+            role="progressbar"
+            aria-label="Building health"
+            aria-valuemin="0"
+          >
+            <i id="building-health-fill"></i>
+          </div>
           <div id="tower-controls" class="hidden">
             <div class="dock-heading">
               Tower garrison <span id="tower-count">0 / 4</span>
@@ -272,38 +282,44 @@
             <div id="tower-slots"></div>
             <button id="tower-release-all">Release all archers</button>
           </div>
-          <div class="building-progress-label">
-            <span>Construction</span
-            ><strong id="building-progress-text">100%</strong>
+          <div id="building-construction">
+            <div class="building-progress-label">
+              <span>Construction</span
+              ><strong id="building-progress-text">100%</strong>
+            </div>
+            <div
+              id="building-progress"
+              role="progressbar"
+              aria-label="Building construction"
+              aria-valuemin="0"
+              aria-valuemax="100"
+              aria-valuenow="100"
+            >
+              <i id="building-progress-fill"></i>
+            </div>
           </div>
-          <div
-            id="building-progress"
-            role="progressbar"
-            aria-label="Building construction"
-            aria-valuemin="0"
-            aria-valuemax="100"
-            aria-valuenow="100"
-          >
-            <i id="building-progress-fill"></i>
-          </div>
-          <dl class="building-stat-grid">
-            <div>
-              <dt>Cost paid</dt>
-              <dd id="building-cost"></dd>
-            </div>
-            <div>
-              <dt>Builders</dt>
-              <dd id="building-builders"></dd>
-            </div>
-            <div>
-              <dt>Build time</dt>
-              <dd id="building-time"></dd>
-            </div>
-            <div>
-              <dt>Foundation</dt>
-              <dd id="building-size"></dd>
-            </div>
-          </dl>
+          <details id="building-secondary">
+            <summary>Building details &amp; rally point</summary>
+            <p id="building-purpose"></p>
+            <dl class="building-stat-grid">
+              <div>
+                <dt>Cost paid</dt>
+                <dd id="building-cost"></dd>
+              </div>
+              <div>
+                <dt>Builders</dt>
+                <dd id="building-builders"></dd>
+              </div>
+              <div>
+                <dt>Build time</dt>
+                <dd id="building-time"></dd>
+              </div>
+              <div>
+                <dt>Foundation</dt>
+                <dd id="building-size"></dd>
+              </div>
+            </dl>
+          </details>
           <div id="building-housing" class="hidden">
             <span>HOUSING</span><strong id="house-occupancy"></strong>
             <p id="house-availability"></p>
@@ -379,7 +395,7 @@
       </section>
       <section id="training-panel" class="glass worker-panel hidden">
         <div class="panel-title">
-          <span>RECRUITMENT</span
+          <span>TRAIN UNITS</span
           ><span id="training-building">TRAINING GROUNDS</span>
         </div>
         <div class="training-buttons">
@@ -398,9 +414,27 @@
           </button>
         </div>
         <p id="training-status" role="status">Ready to train</p>
-        <div class="training-progress"><i id="training-fill"></i></div>
-        <p id="training-queue"></p>
-        <button id="cancel-training">Cancel last recruit · Refund</button>
+        <div class="recruit-queue">
+          <div class="queue-heading">
+            <span>Training queue</span><strong id="queue-count">0 / 5</strong>
+          </div>
+          <div
+            class="training-progress"
+            role="progressbar"
+            aria-label="Current recruit progress"
+            aria-valuemin="0"
+            aria-valuemax="100"
+          >
+            <i id="training-fill"></i>
+          </div>
+          <div id="training-queue"></div>
+          <button
+            id="cancel-training"
+            title="Cancel the last queued recruit and refund its original cost"
+          >
+            Cancel last · Refund
+          </button>
+        </div>
         <div class="rally-controls">
           <div class="dock-heading">Unit destination</div>
           <p id="rally-status">New units wait at the exit.</p>
@@ -544,7 +578,7 @@
       ><button id="dev-raid">Spawn raid</button>
       <button id="benchmark" title="Reset the battlefield with 200 warriors">
         Test 200 units</button
-      ><span class="prototype">PROTOTYPE 0.10</span>
+      ><span class="prototype">PROTOTYPE 0.11</span>
     </div>
     <script type="module" src="./main.js"></script>
   </body>

@@ -196,7 +196,8 @@ try {
     assert.equal(mounted.wheels.length, 2);
     await selectBuilding(stable);
     assert.match(await page.locator("#building-name").innerText(), /Chariot/);
-    assert.match(await page.locator("#train-rider").innerText(), /chariot/);
+    assert.match(await page.locator("#train-rider").innerText(), /chariot/i);
+    await page.locator("#dev-iron").click();
     const before = (await state()).units.length;
     await page.locator("#train-rider").click();
     await page.waitForFunction((n) => window.__rts.units.length > n, before, {
@@ -206,6 +207,7 @@ try {
     await pan(-8, -18);
     await page.locator("#battlefield").focus();
     await page.keyboard.press("F1");
+    const ironBeforeMining = (await state()).stock[3];
     await page.locator("#task-iron").click();
     await page.waitForFunction(() => window.__rts.workerCounts.iron === 3);
     await page.waitForFunction(
@@ -214,9 +216,13 @@ try {
     await page.waitForFunction(
       () => !document.querySelector('.world-badge.idle[data-badge="idle:5"]'),
     );
-    await page.waitForFunction(() => window.__rts.stock[3] > 0, null, {
-      timeout: 25000,
-    });
+    await page.waitForFunction(
+      (amount) => window.__rts.stock[3] > amount,
+      ironBeforeMining,
+      {
+        timeout: 25000,
+      },
+    );
     await page.locator("#info-iron").click();
     assert.match(await page.locator("#economy-info-title").innerText(), /Iron/);
     await page.keyboard.press("Escape");

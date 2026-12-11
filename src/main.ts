@@ -1,3 +1,4 @@
+import { updateRecruitButton, updateRecruitQueue } from "./recruitment";
 import { DefenseRange } from "./defense-range";
 import { WorldBadges } from "./world-badges";
 import { AGES, ageCostLabel, IRON_BUILDINGS } from "./ages";
@@ -653,7 +654,7 @@ async function setup() {
                 "-2": "Finish construction before training.",
                 "-3": "Training queue is full.",
                 "-4": "Unit limit reached.",
-                "-5": "Not enough wood or stone.",
+                "-5": "Not enough resources for this recruit. Check the displayed cost.",
                 "-6": "Resume the simulation before training.",
                 "-7": "No housing available. Complete another house first.",
               } as Record<string, string>
@@ -716,6 +717,7 @@ async function setup() {
               "-6": "Building limit reached.",
               "-7": "Resume the simulation before building.",
               "-8": "Units need a clear route out of this site. Leave space around it.",
+              "-9": "Only one government building is allowed. Your existing hall may still be under construction.",
             } as Record<string, string>
           )[String(m.id)] || "Unable to place building.",
         );
@@ -795,6 +797,10 @@ function updateSelection() {
   debug.selected = [...selected];
   debug.selectedBuilding = selectedBuilding;
   $("selected-building-label").hidden = !building;
+  if ($("building-details").dataset.selected !== selectedBuilding) {
+    $<HTMLDetailsElement>("building-secondary").open = false;
+    $("building-details").dataset.selected = selectedBuilding || "";
+  }
   $("unit-summary").classList.toggle("hidden", !!building);
   $("building-details").classList.toggle("hidden", !building);
   $("selection-panel").classList.toggle("building-selected", !!building);
@@ -934,6 +940,21 @@ function updateBuildingStats() {
   $("selection-title").textContent = "SELECTED BUILDING";
   $("selection-count").textContent = "1 SELECTED";
   $("building-name").textContent = b.name;
+  $("building-origin").classList.add("hidden");
+  $("building-status").classList.toggle(
+    "hidden",
+    complete && buildingHealth[b.id * 2] >= buildingHealth[b.id * 2 + 1],
+  );
+  $("building-construction").classList.toggle("hidden", complete);
+  const hp = buildingHealth[b.id * 2] || 0,
+    maxHp = buildingHealth[b.id * 2 + 1] || 1;
+  $("building-health-fill").style.width =
+    Math.max(0, Math.min(100, (hp / maxHp) * 100)) + "%";
+  $("building-health-meter").setAttribute(
+    "aria-valuenow",
+    String(Math.ceil(hp)),
+  );
+  $("building-health-meter").setAttribute("aria-valuemax", String(maxHp));
   $("building-status").textContent = status;
   $("building-purpose").textContent =
     b.kind === 5
@@ -1252,12 +1273,16 @@ function updateEconomyHUD() {
   ].entries()) {
     $<HTMLButtonElement>(id).disabled =
       workers === 0 ||
+      (kind === 4 && hasGovernment()) ||
       paused ||
       stock[0] + 0.001 < BUILDINGS[kind].wood ||
       stock[1] + 0.001 < BUILDINGS[kind].stone;
   }
 }
 function updateAgeUI() {
+  $("build-government").title = hasGovernment()
+    ? "Only one government building is allowed, including construction sites."
+    : "Build your settlement’s government hall.";
   const age = AGES[settlementAge],
     latest = settlementAge === AGES.length - 1;
   $("age-name").textContent = age.name;
@@ -1313,8 +1338,6 @@ function updateAgeUI() {
     ["rider", 2],
     ["ranged", 3],
   ] as const) {
-    $("train-" + id).querySelector("strong")!.textContent =
-      "Train " + unitName(kind).toLowerCase();
     $("dev-unit").querySelector('option[value="' + kind + '"]')!.textContent =
       unitName(kind);
   }
@@ -1330,7 +1353,14 @@ function updateAgeUI() {
 }
 function updateTraining() {
   const b = selectedBuilding ? getBuildingInfo(selectedBuilding) : null;
-  if (!b || (b.kind !== 1 && b.kind !== 2 && b.kind !== 6)) return;
+  const producer = !!b && [1, 2, 6].includes(b.kind);
+  document
+    .querySelector(".rally-controls")!
+    .classList.toggle("hidden", !producer);
+  $("building-secondary").querySelector("summary")!.textContent = producer
+    ? "Details & rally point"
+    : "Building details";
+  if (!b || !producer) return;
   const hasRally = rallies[b.id * 3] === 1;
   $("rally-status").textContent =
     rallyPlacement === b.id
@@ -1355,29 +1385,43 @@ function updateTraining() {
             ? "Housing full · Complete another house"
             : "Ready to train";
   $("training-fill").style.width = (count ? (time / duration) * 100 : 0) + "%";
-  $("training-queue").textContent = count
-    ? Array.from({ length: count }, (_, i) =>
-        unitName(training[at + 2 + i]),
-      ).join(" → ")
-    : "Queue empty · 5 slots";
-  for (const [id, w, s] of [
-    ["train-worker", 30, 0],
-    ["train-warrior", 20, 10],
-    ["train-rider", 40, 20],
-    ["train-ranged", 30, 20],
+  $("training-fill").parentElement!.setAttribute(
+    "aria-valuenow",
+    String(count ? Math.floor((time / duration) * 100) : 0),
+  );
+  updateRecruitQueue(
+    $("training-queue"),
+    Array.from({ length: count }, (_, i) => training[at + 2 + i]),
+    settlementAge,
+    unitName,
+  );
+  $("training-queue").closest(".recruit-queue")!.classList.remove("hidden");
+  $("queue-count").textContent = `${count} / 5`;
+  const reason = paused
+    ? "Game paused"
+    : b.progress < 1
+      ? "Complete construction first"
+      : count >= 5
+        ? "Training queue full"
+        : housingSpace() === 0
+          ? "Build more housing"
+          : population() + queuedPopulation() >= 512
+            ? "Unit limit reached"
+            : "";
+  for (const [id, kind] of [
+    ["train-worker", 1],
+    ["train-warrior", 0],
+    ["train-rider", 2],
+    ["train-ranged", 3],
   ] as const)
-    $<HTMLButtonElement>(id).disabled =
-      paused ||
-      housingSpace() === 0 ||
-      b.progress < 1 ||
-      count >= 5 ||
-      stock[0] + 0.001 < w ||
-      stock[1] + 0.001 < s ||
-      population() +
-        Array.from(training)
-          .filter((_, i) => i % 7 === 0)
-          .reduce((a, b) => a + b, 0) >=
-        512;
+    updateRecruitButton(
+      $<HTMLButtonElement>(id),
+      kind,
+      settlementAge,
+      unitName(kind),
+      stock,
+      reason,
+    );
   $<HTMLButtonElement>("cancel-training").disabled = paused || !count;
 }
 function requestTraining(kind: number) {
@@ -1432,11 +1476,19 @@ function cancelPlacement() {
   placementCursor.active = false;
   debug.placement = null;
   economy?.hideGhost();
-  $("building-exit-label").hidden = true;
   $("placement-banner").classList.add("hidden");
   canvas.classList.remove("moving-cursor");
 }
+function hasGovernment() {
+  return Array.from(buildingState).some(
+    (kind, i) => i % 4 === 0 && kind === 4 && buildingState[i + 3] >= 0,
+  );
+}
 function beginPlacement(kind: number) {
+  if (kind === 4 && hasGovernment()) {
+    toast("Your settlement already has a government building.");
+    return;
+  }
   if (!workerIds().length) {
     toast("Select workers first with F1.");
     return;
@@ -1479,6 +1531,7 @@ function validPlacement(
   z: number,
   rotation = placementRotation,
 ) {
+  if (kind === 4 && hasGovernment()) return false;
   const b = BUILDINGS[kind],
     h = b.half + 0.6,
     extent = h * (Math.abs(Math.sin(rotation)) + Math.abs(Math.cos(rotation)));
@@ -2693,7 +2746,6 @@ function render() {
             exitBuilding.kind === 6)
         ? exitPoint(exitBuilding.x, exitBuilding.z, exitBuilding.rotation)
         : null;
-  const exitLabel = $("building-exit-label");
   const rallyTarget =
     exitBuilding && rallies[exitBuilding.id * 3] === 1
       ? {
@@ -2703,19 +2755,7 @@ function render() {
       : null;
   rallyView.update(shownExit, rallyTarget, unitSurface);
   debug.rallyVisible = rallyView.visible();
-  exitLabel.hidden = !shownExit;
   debug.exitVisible = !!shownExit;
-  if (shownExit) {
-    const p = project(
-      shownExit.x,
-      height(shownExit.x, shownExit.z) + 0.4,
-      shownExit.z,
-    );
-    exitLabel.style.left = p.x + "px";
-    exitLabel.style.top = p.y + "px";
-    exitLabel.hidden =
-      p.x < 0 || p.x > innerWidth || p.y < 95 || p.y > innerHeight - 60;
-  }
   scene.render();
   if (selectedBuilding) {
     const b = getBuildingInfo(selectedBuilding);
@@ -2770,6 +2810,15 @@ function render() {
         },
       })),
     nextReady ? AGES[settlementAge + 1].name : null,
+    ageHall >= 0
+      ? {
+          hall: ageHall,
+          progress: ageProgress,
+          name: AGES[settlementAge + 1].name,
+          seconds: AGES[settlementAge].seconds,
+          paused,
+        }
+      : null,
   );
   worldBadges.position(project);
   frames++;

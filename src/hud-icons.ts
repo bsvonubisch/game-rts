@@ -34,6 +34,15 @@ export function hudIcon(kind: string) {
   return `<svg class="hud-icon icon-${kind}" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${shapes[kind] || ""}</svg>`;
 }
 export function decorateHUD() {
+  const secondary = document.getElementById("building-secondary")!;
+  document
+    .getElementById("building-details")!
+    .insertBefore(document.getElementById("training-panel")!, secondary);
+  secondary.append(
+    document.querySelector(".rally-controls")!,
+    document.getElementById("building-storage")!,
+    document.getElementById("building-focus")!,
+  );
   for (const kind of [
     "wood",
     "stone",

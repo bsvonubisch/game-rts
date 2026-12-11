@@ -4,7 +4,7 @@ Play now: **https://bsvonubisch.github.io/game-rts/** (desktop browser).
 
 A playable 3D Stone-to-Iron Age settlement in the Clay Diorama art direction. Milestone 0.10 adds the Iron Age, distinct tiled-roof buildings and leather-apron builders, iron deposits, stables, mounted-unit progression, tower range displays and compact status badges. Start with **3 workers, 2 melee warriors, 2 ranged units and 1 horse rider**, plus one hut and one storehouse.
 
-Build a government hall for **120 wood + 80 stone**, select it, then research the Bronze Age for **300 wood + 200 stone** over **25 simulation seconds**. Existing buildings and units upgrade together, preserving their positions, orders and cargo. Bronze deposits hold 1,200 resources; workers from the Bronze Age onward can mine them. Advance from Bronze to Iron at the hall for **500 wood + 400 stone + 200 bronze**, taking **40 simulation seconds**. Iron mining unlocks in the Iron Age: five dark seams hold 1,400 iron each and disappear when exhausted. Iron is stockpiled for subsequent upgrades. The whole settlement upgrades together; orders, cargo, rally points, queues and tower occupants are retained.
+Build a government hall for **120 wood + 80 stone**, select it, then research the Bronze Age for **300 wood + 200 stone** over **25 simulation seconds**. Existing buildings and units upgrade together, preserving their positions, orders and cargo. Bronze deposits hold 1,200 resources; workers from the Bronze Age onward can mine them. Advance from Bronze to Iron at the hall for **500 wood + 400 stone + 200 bronze**, taking **40 simulation seconds**. Iron mining unlocks in the Iron Age: five dark seams hold 1,400 iron each and disappear when exhausted. Iron pays for Iron Age recruitment, including chariots. The whole settlement upgrades together; orders, cargo, rally points, queues and tower occupants are retained.
 
 ![First Dawn battlefield](docs/preview.png)
 
@@ -69,7 +69,7 @@ Start with zero resources. Assign some workers to trees and others to stone depo
 | Timber bridge    | 80 wood + 30 stone   | Opens a walkable crossing once both banks are connected                                     |
 | Defense tower    | 160 wood + 100 stone | Room for four existing archers; adds 4 range                                                |
 
-**Stables cost 120 wood + 60 stone** and exclusively train mounted units for 40 wood + 20 stone over 14 seconds, using one housing place each. Stone Age stables are open timber-and-thatch stalls; Bronze Age cavalry stables use adobe and flat roofs; Iron Age chariot workshops have tiled roofs and wheel racks. Existing riders and newly trained recruits follow **horse rider → armored horse rider → horse-drawn chariot**, with rolling wheels and preserved orders.
+**Stables cost 120 wood + 60 stone** and exclusively train mounted units for 40 wood + 20 stone, plus 20 bronze in the Bronze Age or 20 iron in the Iron Age, over 14 seconds, using one housing place each. Stone Age stables are open timber-and-thatch stalls; Bronze Age cavalry stables use adobe and flat roofs; Iron Age chariot workshops have tiled roofs and wheel racks. Existing riders and newly trained recruits follow **horse rider → armored horse rider → horse-drawn chariot**, with rolling wheels and preserved orders.
 
 Stone Age huts have round thatched roofs, storehouses are rectangular storage lodges, training grounds are open practice rings, and government halls are tall hide pavilions with standing-stone entrances. Bronze Age homes have L-shaped courtyards, storehouses have paired silos, training grounds have open adobe yards, and government halls have three stepped terraces. Iron Age buildings have separate silhouettes: a chimney cottage, long granary, L-shaped barracks, portico civic hall with a roof lantern, compact stone lookout and open chariot workshop. Bridges upgrade to stone, while all collision footprints stay unchanged.
 
@@ -180,7 +180,7 @@ npm test
 
 With the local preview running, use `npm run test:browser` for army/camera checks, `npm run test:economy-browser` for the gather-and-build loop, `npm run test:building-browser` for building selection, `npm run test:hud-browser` for panel positioning and visibility, `npm run test:recruitment-browser` for training, riders, worker counters, and tree stages, `npm run test:settlement-browser` for developer tools, economy details, free/grid placement, demolition, slot reuse, storehouse protection, occupied placement, and movement through the starting-building lane, and `npm run test:placement-browser` for full-model previews, rotation controls, oriented exits, and housing updates. Recruitment, placement, and settlement browser tests accelerate the simulation clock sixfold only inside the test browser. The browser tests use installed Microsoft Edge on Windows. On other platforms, run `npx playwright install chromium` first, or set `BROWSER_EXECUTABLE` to an installed Chromium-based browser. Set `BASE_URL` to test a different preview address. Test screenshots are written to `.test-artifacts/`.
 
-The 80 simulation tests cover movement and collision avoidance, resource conservation, construction and demolition, bridges, recruitment and housing reservations, government advancement, bronze restrictions, clearing occupied sites and exits, restoring interrupted jobs, nearby task continuation, repairs, rally destinations, gradual healing, formation facing, route snapshots, combat assistance and returning home, ranged combat, defense towers, casualties and raids. The `*-validation.json` files and `validation.json` record browser checks. Browser performance measurements are specific to the test environment, not a guarantee for other hardware.
+The 83 simulation tests cover movement and collision avoidance, resource conservation, construction and demolition, bridges, recruitment and housing reservations, government advancement, bronze restrictions, clearing occupied sites and exits, restoring interrupted jobs, nearby task continuation, repairs, rally destinations, gradual healing, formation facing, route snapshots, combat assistance and returning home, ranged combat, defense towers, casualties and raids. The `*-validation.json` files and `validation.json` record browser checks. Browser performance measurements are specific to the test environment, not a guarantee for other hardware.
 
 Use `npm run test:unit-controls-browser` for health and healing, overhead bars, double-click selection, building hover, directed formations, persistent routes and compact layout. Use `npm run test:tower-browser` for empty tower construction, actual archer garrisons, housing, ranged attacks, release/refill, age upgrades and demolition. Use `npm run test:health-browser` for camera-facing bars, visible missing health, damage markers, automatic repairs, hover tooltips, footprints and worker counts in both renderers. Both use a threefold simulation clock; setting `WEBGL=1` enables the tower test's WebGL fallback check.
 
@@ -205,3 +205,22 @@ Use `npm run test:age-browser` for paid advancement, pause, whole-settlement mod
 - Mixed raids begin with two attackers and grow toward six, with a hard cap of six living enemies. The developer bar offers both individual raiders and **Spawn raid**; the latter advances the same wave progression. Reset clears progression.
 
 Run **npm run test:iron-browser** for paid advancement through all three ages, stable recruitment, chariot models, iron deliveries, badges, selected worker routes, tower range and the compact layout on WebGPU and WebGL. The GitHub Pages workflow builds, typechecks and runs the simulation suite before deploying main.
+
+## Prototype 0.11 recruitment and government
+
+Recruitment buildings use a compact right panel: building health, unit portraits rendered from the current age's actual models, resource costs, a five-slot portrait queue, training progress, cancellation/refund, and demolition. Details, settlement stock and rally controls are collapsed under **Details & rally point**. Empty queue slots remain visible; the active slot is highlighted. Construction indicators only appear while building. The primary controls fit at 1280 × 720 without scrolling. Exit arrows remain visible, without a text label.
+
+Training preserves existing wood/stone prices and adds the current age's metal:
+
+| Recruit | Wood | Stone | Bronze Age | Iron Age |
+| --- | ---: | ---: | ---: | ---: |
+| Worker | 30 | 0 | 5 bronze | 5 iron |
+| Warrior | 20 | 10 | 10 bronze | 10 iron |
+| Ranged infantry | 30 | 20 | 10 bronze | 10 iron |
+| Mounted unit / chariot | 40 | 20 | 20 bronze | 20 iron |
+
+Stone Age training uses no metal. Iron Age recruitment charges iron instead of bronze. Each queued recruit stores its paid price: cancellation or demolition refunds those exact resources, even after an age change. Existing units and queued recruits still receive settlement-wide visual upgrades without a second charge. Housing reservations and the five-unit queue limit remain in force.
+
+Only one government building is allowed, including an unfinished foundation. Demolition or destruction frees the slot. During age advancement, a small progress bar above the hall displays the target age, completion percentage, remaining simulation seconds and paused state. It remains visible when the hall is deselected and disappears on completion or cancellation.
+
+Run **npm run test:recruitment-ui** for current-age prices and portraits, metal shortages, queues, refunds, pause/completion, 720p layout, government uniqueness and world advancement bars in WebGPU and WebGL. Use **node scripts/render-portraits.mjs** to regenerate the twelve static portraits after editing unit models; portraits add no extra 3D rendering to gameplay.

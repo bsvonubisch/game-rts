@@ -13,6 +13,13 @@ export class WorldBadges {
     }[],
     halls: { id: number; point: Point }[],
     nextAge: string | null,
+    research: {
+      hall: number;
+      progress: number;
+      name: string;
+      seconds: number;
+      paused: boolean;
+    } | null,
   ) {
     const now = performance.now();
     if (now - this.lastUpdate < 200) return;
@@ -36,6 +43,7 @@ export class WorldBadges {
         this.badges.set(key, item);
       }
       item.point = point;
+      return item.el;
     };
     units.forEach((u, id) => {
       if (!u.alive || u.tower) return;
@@ -52,6 +60,35 @@ export class WorldBadges {
           "advance",
           nextAge + " ready · select this hall to advance",
         );
+    if (research) {
+      const hall = halls.find((h) => h.id === research.hall);
+      if (hall) {
+        const el = show(
+          "research:" + hall.id,
+          hall.point,
+          "research",
+          "Age advancement",
+        );
+        if (!el.querySelector(".research-meter")) {
+          el.innerHTML =
+            '<strong></strong><div class="research-meter" role="progressbar" aria-label="Age advancement" aria-valuemin="0" aria-valuemax="100"><i></i></div><small></small>';
+        }
+        const percent = Math.floor(research.progress * 100);
+        el.querySelector("strong")!.textContent =
+          `Advancing to ${research.name}`;
+        el.querySelector<HTMLElement>("i")!.style.width = percent + "%";
+        el.querySelector("[role=progressbar]")!.setAttribute(
+          "aria-valuenow",
+          String(percent),
+        );
+        el.querySelector("small")!.textContent =
+          `${research.paused ? "Paused · " : ""}${percent}% · ${Math.ceil((1 - research.progress) * research.seconds)}s`;
+        el.setAttribute(
+          "aria-label",
+          `${research.name} advancement ${percent}%${research.paused ? ", paused" : ""}`,
+        );
+      }
+    }
     for (const [key, item] of this.badges)
       if (!used.has(key)) {
         item.el.remove();
