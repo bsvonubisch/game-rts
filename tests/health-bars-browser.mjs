@@ -1,10 +1,10 @@
+import { reportPath } from "./support/output.mjs";
+import { browserExecutable } from "./support/browser.mjs";
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
 import fs from "node:fs/promises";
 const browser = await chromium.launch({
-  executablePath:
-    process.env.BROWSER_EXECUTABLE ||
-    "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe",
+  executablePath: browserExecutable,
   headless: true,
 });
 const results = [];
@@ -119,7 +119,7 @@ try {
       await checkBars();
       await orbit(0, 110);
       await page.screenshot({
-        path: `.test-artifacts/health-orbit-${fallback ? "webgl" : "webgpu"}.png`,
+        path: `test-results/screenshots/health-orbit-${fallback ? "webgl" : "webgpu"}.png`,
       });
       const idle = await page
         .locator("#idle-count")
@@ -152,7 +152,7 @@ try {
         true,
       );
       await page.screenshot({
-        path: `.test-artifacts/building-footprint-${fallback ? "webgl" : "webgpu"}.png`,
+        path: `test-results/screenshots/building-footprint-${fallback ? "webgl" : "webgpu"}.png`,
       });
       await page.keyboard.press("p");
       await page.keyboard.press("F1");
@@ -173,7 +173,9 @@ try {
           .evaluate((e) => e.scrollWidth <= e.clientWidth),
         true,
       );
-      await page.screenshot({ path: ".test-artifacts/worker-counts-1280.png" });
+      await page.screenshot({
+        path: "test-results/screenshots/worker-counts-1280.png",
+      });
       await page.setViewportSize({ width: 1440, height: 960 });
       await move("F2", -42, -40);
       await move("F1", -42, -30);
@@ -221,7 +223,7 @@ try {
         "repair marker is actually within the viewport",
       );
       await page.screenshot({
-        path: `.test-artifacts/damaged-building-${fallback ? "webgl" : "webgpu"}.png`,
+        path: `test-results/screenshots/damaged-building-${fallback ? "webgl" : "webgpu"}.png`,
         style: "#paused-banner { visibility: hidden !important; }",
       });
       await page.keyboard.press("p");
@@ -271,7 +273,9 @@ try {
       });
       console.log(results.at(-1));
     } catch (e) {
-      await page.screenshot({ path: ".test-artifacts/health-ui-failure.png" });
+      await page.screenshot({
+        path: "test-results/screenshots/health-ui-failure.png",
+      });
       console.log(
         JSON.stringify(
           { errors, state: await state(), combat: await combat() },
@@ -285,7 +289,7 @@ try {
     }
   }
   await fs.writeFile(
-    "health-ui-validation.json",
+    reportPath("health-ui-validation.json"),
     JSON.stringify(results, null, 2) + "\n",
   );
 } finally {

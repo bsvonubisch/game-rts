@@ -1,16 +1,18 @@
-import { updateRecruitButton, updateRecruitQueue } from "./recruitment";
-import { DefenseRange } from "./defense-range";
-import { WorldBadges } from "./world-badges";
-import { AGES, ageCostLabel, IRON_BUILDINGS } from "./ages";
-import { CombatView } from "./combat-view";
-import { TowerPanel } from "./tower-panel";
-import { BuildingDamage } from "./building-damage";
-import { SelectionHealth } from "./selection-health";
-import { MoveOverlay } from "./move-overlay";
-import { RallyView } from "./rally-view";
-import { ConstructionView } from "./construction-view";
-import { bridgeSurface } from "./clay-bridge";
-import { decorateHUD } from "./hud-icons";
+import { drawMinimap } from "./ui/minimap";
+import { formationSlots } from "./game/formations";
+import { updateRecruitButton, updateRecruitQueue } from "./ui/recruitment";
+import { DefenseRange } from "./render/defense-range";
+import { WorldBadges } from "./ui/world-badges";
+import { AGES, ageCostLabel, IRON_BUILDINGS } from "./game/ages";
+import { CombatView } from "./render/combat-view";
+import { TowerPanel } from "./ui/tower-panel";
+import { BuildingDamage } from "./ui/building-damage";
+import { SelectionHealth } from "./ui/selection-health";
+import { MoveOverlay } from "./render/move-overlay";
+import { RallyView } from "./render/rally-view";
+import { ConstructionView } from "./ui/construction-view";
+import { bridgeSurface } from "./art/clay-bridge";
+import { decorateHUD } from "./ui/hud-icons";
 import { Engine } from "@babylonjs/core/Engines/engine";
 import { WebGPUEngine } from "@babylonjs/core/Engines/webgpuEngine";
 import { Scene } from "@babylonjs/core/scene";
@@ -32,24 +34,23 @@ import {
   height,
   terrainBlocked,
   riverX,
-  obstacles,
   blocked,
   isBlocked,
   STARTING_WARRIORS,
   resources,
   RESOURCE_CAPACITY,
   resourceName,
-  resourceKind,
-} from "./world";
-import { createClayWorld } from "./clay-world";
-import { ClayUnits, type ClayRig } from "./clay-units";
-import { ResourceView, resourceStage } from "./resource-view";
-import { EconomyView, BUILDINGS } from "./economy-view";
+} from "./world/world";
+import { createClayWorld } from "./world/clay-world";
+import { ClayUnits, type ClayRig } from "./art/clay-units";
+import { ResourceView, resourceStage } from "./render/resource-view";
+import { EconomyView } from "./render/economy-view";
+import { BUILDINGS } from "./game/buildings";
 const $ = <T extends HTMLElement = HTMLElement>(id: string) =>
   document.getElementById(id) as T;
 const canvas = $<HTMLCanvasElement>("battlefield");
 const mini = $<HTMLCanvasElement>("minimap");
-const miniCtx = mini.getContext("2d")!;
+
 decorateHUD();
 let engine: Engine | WebGPUEngine;
 let clayWorld: ReturnType<typeof createClayWorld>;
@@ -399,7 +400,7 @@ const debug = {
     exit: { x: number; z: number } | null;
   }[],
   camera: { x: 0, z: 0, radius: 0, alpha: 0 },
-  project: (x: number, z: number) => ({ x: 0, y: 0 }),
+  project: (_x: number, _z: number) => ({ x: 0, y: 0 }),
   projectWorld: (x: number, y: number, z: number) => project(x, y, z),
   errors: [] as string[],
 };
@@ -1338,10 +1339,7 @@ function updateAgeUI() {
     "stable",
   ].entries())
     $("build-" + id).querySelector("strong")!.textContent = buildingName(kind);
-  for (const [id, kind] of [
-    ["rider", 2],
-    ["ranged", 3],
-  ] as const) {
+  for (const kind of [2, 3]) {
     $("dev-unit").querySelector('option[value="' + kind + '"]')!.textContent =
       unitName(kind);
   }
@@ -1735,7 +1733,7 @@ function moveTo(x: number, z: number, append = false, facing?: number) {
   cx /= n;
   cz /= n;
   const angle = facing ?? Math.atan2(x - cx, z - cz);
-  const slots = formationSlots(n, x, z, angle);
+  const slots = formationSlots(n, x, z, angle, formation);
   const remaining = new Set(ids);
   const orders = slots.map((p) => {
     let best = -1,
@@ -1758,58 +1756,6 @@ function moveTo(x: number, z: number, append = false, facing?: number) {
   toast(
     append ? "Waypoint queued" : `${n} ${n === 1 ? "unit" : "units"} moving`,
   );
-}
-function formationSlots(n: number, x: number, z: number, angle: number) {
-  const cols = Math.ceil(Math.sqrt(n));
-  const cos = Math.cos(angle),
-    sin = Math.sin(angle);
-  const slots = Array.from({ length: n }, (_, i) => {
-    let sx: number, sz: number;
-    if (formation === "line") {
-      sx = (i - (n - 1) / 2) * 1.65;
-      sz = 0;
-    } else if (formation === "wedge") {
-      const row = Math.ceil((Math.sqrt(8 * (i + 1) + 1) - 1) / 2) - 1;
-      const col = i - (row * (row + 1)) / 2;
-      sx = (col - row / 2) * 2.1;
-      sz = -row * 1.9;
-    } else {
-      const rows = Math.ceil(n / cols);
-      sx = ((i % cols) - (cols - 1) / 2) * 1.85;
-      sz = (Math.floor(i / cols) - (rows - 1) / 2) * 1.85;
-    }
-    return {
-      x: Math.max(-52, Math.min(52, x + sx * cos + sz * sin)),
-      z: Math.max(-52, Math.min(52, z - sx * sin + sz * cos)),
-    };
-  });
-  // Assign nearby warriors to nearby slots to reduce crossing within a formation.
-  const reserved: { x: number; z: number }[] = [];
-  for (const p of slots) {
-    const available = (x: number, z: number) =>
-      !isBlocked(x, z) &&
-      reserved.every((q) => Math.hypot(q.x - x, q.z - z) > 1.05);
-    if (!available(p.x, p.z)) {
-      let best: { x: number; z: number } | null = null,
-        dist = Infinity;
-      for (let gz = 0; gz < 56; gz++)
-        for (let gx = 0; gx < 56; gx++) {
-          const x = gx * 2 - 55,
-            z = gz * 2 - 55;
-          const d = (x - p.x) ** 2 + (z - p.z) ** 2;
-          if (d < dist && available(x, z)) {
-            dist = d;
-            best = { x, z };
-          }
-        }
-      if (best) {
-        p.x = best.x;
-        p.z = best.z;
-      }
-    }
-    reserved.push({ ...p });
-  }
-  return slots;
 }
 function focusSelection() {
   if (selectedBuilding) {
@@ -1974,7 +1920,13 @@ function setupControls() {
         origin = down.ground;
       if (tip && Math.hypot(tip.x - origin.x, tip.z - origin.z) > 0.3) {
         const angle = Math.atan2(tip.x - origin.x, tip.z - origin.z),
-          slots = formationSlots(selected.size, origin.x, origin.z, angle);
+          slots = formationSlots(
+            selected.size,
+            origin.x,
+            origin.z,
+            angle,
+            formation,
+          );
         movePreview = { x: origin.x, z: origin.z, angle, slots };
         moveOverlay.preview(slots, origin, angle, unitSurface);
         $("resource-hint").hidden = true;
@@ -2472,123 +2424,6 @@ function setupControls() {
     camera.target.z = 56 - ((e.clientY - rect.top) / rect.height) * 112;
   });
 }
-function drawMinimap() {
-  const ctx = miniCtx,
-    w = mini.width,
-    h = mini.height;
-  const px = (x: number) => ((x + 56) / 112) * w,
-    pz = (z: number) => ((56 - z) / 112) * h;
-  ctx.fillStyle = "#4c6243";
-  ctx.fillRect(0, 0, w, h);
-  ctx.fillStyle = "#728a6c";
-  for (let i = 0; i < 30; i++) {
-    const x = Math.sin(i * 17) * 55,
-      z = Math.cos(i * 23) * 55;
-    ctx.beginPath();
-    ctx.ellipse(px(x), pz(z), 18, 10, i, 0, Math.PI * 2);
-    ctx.fill();
-  }
-  ctx.strokeStyle = "#86b3ac";
-  ctx.lineWidth = 11;
-  ctx.beginPath();
-  for (let z = -56; z <= 56; z += 2) {
-    if (z === -56) ctx.moveTo(px(riverX(z)), pz(z));
-    else ctx.lineTo(px(riverX(z)), pz(z));
-  }
-  ctx.stroke();
-  ctx.fillStyle = "#c1b087";
-  ctx.fillRect(px(riverX(13)) - 9, pz(13) - 4, 18, 8);
-  for (const o of obstacles) {
-    const resourceId = resources.findIndex(
-      (r) => r.obstacleIndex === obstacles.indexOf(o),
-    );
-    if (
-      resourceId >= 0 &&
-      (growth[resourceId] < 0 ||
-        (o.kind !== "tree" && remaining[resourceId] <= 0.001))
-    )
-      continue;
-    ctx.fillStyle =
-      o.kind === "tree"
-        ? "#294837"
-        : o.kind === "bronze"
-          ? "#cf954a"
-          : o.kind === "iron"
-            ? "#c5d3d0"
-            : "#9a9c83";
-    ctx.beginPath();
-    ctx.arc(
-      px(o.x),
-      pz(o.z),
-      o.kind === "hut"
-        ? 4
-        : o.kind === "tree"
-          ? remaining[resourceId] <= 0.001
-            ? 1 + growth[resourceId] * 2
-            : 3
-          : 3.5,
-      0,
-      Math.PI * 2,
-    );
-    ctx.fill();
-  }
-  for (let i = 0; i < enemies.length; i += 8) {
-    if (enemies[i + 3] <= 0) continue;
-    ctx.fillStyle = "#ed6453";
-    ctx.beginPath();
-    ctx.arc(px(enemies[i]), pz(enemies[i + 1]), 2.4, 0, Math.PI * 2);
-    ctx.fill();
-  }
-  for (let i = 0; i < unitNodes.length; i++) {
-    if (!alive(i)) continue;
-    ctx.fillStyle = selected.has(i)
-      ? "#ffe1a0"
-      : details[i * 5] === 1
-        ? "#e1af55"
-        : "#75d3c4";
-    ctx.beginPath();
-    ctx.arc(
-      px(current[i * 4]),
-      pz(current[i * 4 + 1]),
-      selected.has(i) ? 2.4 : 1.6,
-      0,
-      Math.PI * 2,
-    );
-    ctx.fill();
-  }
-  for (let i = 0; i < buildingState.length; i += 4) {
-    if (buildingState[i + 3] < 0) continue;
-    ctx.fillStyle = buildingState[i + 3] >= 1 ? "#dfc894" : "#b69159";
-    const size = ((BUILDINGS[buildingState[i]].half * 2) / 112) * w;
-    ctx.save();
-    ctx.translate(px(buildingState[i + 1]), pz(buildingState[i + 2]));
-    ctx.rotate(-(buildingRotations[i / 4] ?? 0));
-    ctx.fillRect(-size / 2, -size / 2, size, size);
-    ctx.restore();
-  }
-
-  const view: number[][] = [];
-  for (const [sx, sy] of [
-    [0, 94],
-    [canvas.clientWidth, 94],
-    [canvas.clientWidth, canvas.clientHeight - 260],
-    [0, canvas.clientHeight - 260],
-  ]) {
-    const hit = cursorGround(sx, sy);
-    if (hit) view.push([px(hit.x), pz(hit.z)]);
-  }
-  ctx.strokeStyle = "#f0dfa0";
-  ctx.lineWidth = 1;
-  ctx.beginPath();
-  if (view.length === 4) {
-    ctx.moveTo(view[0][0], view[0][1]);
-    for (const p of view.slice(1)) ctx.lineTo(p[0], p[1]);
-    ctx.closePath();
-  } else {
-    ctx.rect(px(camera.target.x) - 22, pz(camera.target.z) - 16, 44, 32);
-  }
-  ctx.stroke();
-}
 let miniTime = 0;
 function unitSurface(x: number, z: number) {
   if (Math.abs(x - riverX(13)) < 6.2 && Math.abs(z - 13) < 3.15)
@@ -2983,7 +2818,20 @@ function render() {
   }
   miniTime += dt;
   if (miniTime > 0.12 && ready) {
-    drawMinimap();
+    drawMinimap(mini, {
+      growth,
+      remaining,
+      enemies,
+      current,
+      details,
+      combatState,
+      selected,
+      buildingState,
+      buildingRotations,
+      camera,
+      canvas,
+      cursorGround,
+    });
     miniTime = 0;
   }
 }

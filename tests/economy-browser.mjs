@@ -1,12 +1,10 @@
+import { browserExecutable } from "./support/browser.mjs";
+import { reportPath } from "./support/output.mjs";
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
 import fs from "node:fs/promises";
 const browser = await chromium.launch({
-  executablePath:
-    process.env.BROWSER_EXECUTABLE ||
-    (process.platform === "win32"
-      ? "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe"
-      : undefined),
+  executablePath: browserExecutable,
   headless: true,
   args: ["--enable-webgl", "--ignore-gpu-blocklist"],
 });
@@ -14,7 +12,7 @@ const page = await browser.newPage({ viewport: { width: 1440, height: 960 } });
 const errors = [];
 const results = [];
 page.on("pageerror", (e) => errors.push(String(e)));
-await fs.mkdir(".test-artifacts", { recursive: true });
+await fs.mkdir("test-results/screenshots", { recursive: true });
 try {
   await page.route("**/sim.worker.js*", async (route) => {
     const response = await route.fetch();
@@ -99,7 +97,9 @@ try {
   results.push("invalid placement spends no resources");
   const target = await page.evaluate(() => window.__rts.project(-12, 26));
   await page.mouse.move(target.x, target.y);
-  await page.screenshot({ path: ".test-artifacts/building-preview.png" });
+  await page.screenshot({
+    path: "test-results/screenshots/building-preview.png",
+  });
   await page.mouse.click(target.x, target.y);
   await page.waitForFunction(() => window.__rts.buildings.length === 3, null, {
     timeout: 5000,
@@ -164,7 +164,9 @@ try {
       Math.floor((await page.evaluate(() => window.__rts.stock[0])) + 0.001),
     ),
   );
-  await page.screenshot({ path: ".test-artifacts/storehouse-stats.png" });
+  await page.screenshot({
+    path: "test-results/screenshots/storehouse-stats.png",
+  });
   results.push(
     "selected foundation stats update through pause and completion without interrupting builders",
   );
@@ -203,12 +205,12 @@ try {
   );
   assert.equal(await page.locator("#building-storage").isVisible(), false);
   results.push("completed hut selection shows its own stats");
-  await page.screenshot({ path: ".test-artifacts/settlement.png" });
+  await page.screenshot({ path: "test-results/screenshots/settlement.png" });
   assert.deepEqual(errors, []);
   assert.deepEqual(await page.evaluate(() => window.__rts.errors), []);
   console.log(JSON.stringify({ passed: true, results, errors }, null, 2));
   await fs.writeFile(
-    "economy-validation.json",
+    reportPath("economy-validation.json"),
     JSON.stringify({ passed: true, results, errors }, null, 2),
   );
 } catch (error) {
@@ -229,7 +231,9 @@ try {
       2,
     ),
   );
-  await page.screenshot({ path: ".test-artifacts/economy-failure.png" });
+  await page.screenshot({
+    path: "test-results/screenshots/economy-failure.png",
+  });
   process.exitCode = 1;
 } finally {
   await browser.close();

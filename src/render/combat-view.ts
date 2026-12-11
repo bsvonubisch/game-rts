@@ -2,8 +2,8 @@ import { Scene } from "@babylonjs/core/scene";
 import { ShadowGenerator } from "@babylonjs/core/Lights/Shadows/shadowGenerator";
 import { Mesh } from "@babylonjs/core/Meshes/mesh";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector";
-import { ClayUnits, type ClayRig } from "./clay-units";
-import { Sculpt, C } from "./clay";
+import { ClayUnits, type ClayRig } from "../art/clay-units";
+import { Sculpt, C } from "../art/clay";
 import { HealthBars, inspectHealthBar, type HealthBar } from "./health-bars";
 export class CombatView {
   private template: ClayUnits;
@@ -20,10 +20,7 @@ export class CombatView {
   }[] = [];
   private shots: number[] = [];
   private enemyShots: number[] = [];
-  constructor(
-    private scene: Scene,
-    shadows: ShadowGenerator,
-  ) {
+  constructor(scene: Scene, shadows: ShadowGenerator) {
     this.template = new ClayUnits(scene, shadows, 0, true);
     this.bars = ["#6f9681", "#ae7562"].map(
       (color) => new HealthBars(scene, color),

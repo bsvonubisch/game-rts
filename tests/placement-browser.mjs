@@ -1,19 +1,17 @@
+import { browserExecutable } from "./support/browser.mjs";
+import { reportPath } from "./support/output.mjs";
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
 import fs from "node:fs/promises";
 const browser = await chromium.launch({
-  executablePath:
-    process.env.BROWSER_EXECUTABLE ||
-    (process.platform === "win32"
-      ? "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe"
-      : undefined),
+  executablePath: browserExecutable,
   headless: true,
 });
 const page = await browser.newPage({ viewport: { width: 1440, height: 960 } }),
   errors = [],
   checks = [];
 page.on("pageerror", (e) => errors.push(String(e)));
-await fs.mkdir(".test-artifacts", { recursive: true });
+await fs.mkdir("test-results/screenshots", { recursive: true });
 await page.route("**/sim.worker.js*", async (route) => {
   const response = await route.fetch();
   await route.fulfill({
@@ -114,7 +112,9 @@ try {
       "merged finished geometry is present",
     );
     assert.equal((await state()).exitVisible, kind !== 0);
-    await page.screenshot({ path: `.test-artifacts/preview-${kind}.png` });
+    await page.screenshot({
+      path: `test-results/screenshots/preview-${kind}.png`,
+    });
     await page.keyboard.press("Escape");
     assert.equal((await state()).placement, null);
     assert.deepEqual((await state()).stock, stocks);
@@ -163,7 +163,9 @@ try {
       p.exit.z - (26 + Math.cos(p.rotation) * 7),
     ) < 0.001,
   );
-  await page.screenshot({ path: ".test-artifacts/rotated-preview.png" });
+  await page.screenshot({
+    path: "test-results/screenshots/rotated-preview.png",
+  });
   const rotation = p.rotation,
     exit = p.exit;
   await page.mouse.click(point.x, point.y);
@@ -245,14 +247,16 @@ try {
     await page.locator("#house-availability").innerText(),
     "7 places available · 0 recruits reserved settlement-wide",
   );
-  await page.screenshot({ path: ".test-artifacts/housing-completed.png" });
+  await page.screenshot({
+    path: "test-results/screenshots/housing-completed.png",
+  });
   await page.setViewportSize({ width: 1280, height: 720 });
   await page.waitForTimeout(700);
   const top = await page.locator("#housing-summary").boundingBox();
   assert.ok(top.x >= 0 && top.x + top.width < 1280 && top.y + top.height <= 94);
   const reset = await page.locator("#reset").boundingBox();
   assert.ok(reset.x + reset.width <= 1280);
-  await page.screenshot({ path: ".test-artifacts/housing-1280.png" });
+  await page.screenshot({ path: "test-results/screenshots/housing-1280.png" });
   await page.locator("#reset").click();
   await page.waitForFunction(
     () =>
@@ -264,7 +268,7 @@ try {
   assert.deepEqual(errors, []);
   assert.deepEqual((await state()).errors, []);
   await fs.writeFile(
-    "placement-validation.json",
+    reportPath("placement-validation.json"),
     JSON.stringify(
       { passed: true, clockMultiplier: 6, checks, errors },
       null,
@@ -292,7 +296,9 @@ try {
       2,
     ),
   );
-  await page.screenshot({ path: ".test-artifacts/placement-failure.png" });
+  await page.screenshot({
+    path: "test-results/screenshots/placement-failure.png",
+  });
   process.exitCode = 1;
 } finally {
   await browser.close();

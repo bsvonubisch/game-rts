@@ -1,10 +1,10 @@
+import "./support/output.mjs";
+import { browserExecutable } from "./support/browser.mjs";
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
 import fs from "node:fs/promises";
 const browser = await chromium.launch({
-  executablePath:
-    process.env.BROWSER_EXECUTABLE ||
-    "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe",
+  executablePath: browserExecutable,
   headless: true,
 });
 const page = await browser.newPage({ viewport: { width: 1440, height: 960 } }),
@@ -72,8 +72,8 @@ try {
   await page.mouse.wheel(0, -500);
   await page.keyboard.press("Escape");
   await page.mouse.move(200, 850);
-  await fs.mkdir(".test-artifacts", { recursive: true });
-  await page.screenshot({ path: ".test-artifacts/clay-bridge.png" });
+  await fs.mkdir("test-results/screenshots", { recursive: true });
+  await page.screenshot({ path: "test-results/screenshots/clay-bridge.png" });
   // Order a worker onto the finished deck; visual elevation must stay above the river.
   await page.keyboard.press("F1");
   const dest = await page.evaluate(() => window.__rts.project(26, -4));

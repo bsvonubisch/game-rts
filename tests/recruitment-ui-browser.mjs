@@ -1,14 +1,14 @@
+import { reportPath } from "./support/output.mjs";
+import { browserExecutable } from "./support/browser.mjs";
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
 import fs from "node:fs/promises";
 const browser = await chromium.launch({
-  executablePath:
-    process.env.BROWSER_EXECUTABLE ||
-    "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe",
+  executablePath: browserExecutable,
   headless: true,
 });
 const results = [];
-await fs.mkdir(".test-artifacts", { recursive: true });
+await fs.mkdir("test-results/screenshots", { recursive: true });
 try {
   for (const fallback of [false, true]) {
     const page = await browser.newPage({
@@ -226,7 +226,7 @@ try {
         .evaluate((el) => el.scrollHeight <= el.clientHeight + 1),
     );
     await page.screenshot({
-      path: `.test-artifacts/recruitment-queue-${fallback ? "webgl" : "webgpu"}.png`,
+      path: `test-results/screenshots/recruitment-queue-${fallback ? "webgl" : "webgpu"}.png`,
     });
     await page.locator("#pause").click();
     for (const i of [2, 4, 1, 3]) {
@@ -269,7 +269,7 @@ try {
     );
     assert.ok(percent > 0 && percent < 100);
     await page.screenshot({
-      path: `.test-artifacts/government-research-${fallback ? "webgl" : "webgpu"}.png`,
+      path: `test-results/screenshots/government-research-${fallback ? "webgl" : "webgpu"}.png`,
     });
     await page.locator("#pause").click();
     await page.waitForFunction(() => window.__rts.age === 1, null, {
@@ -302,7 +302,7 @@ try {
     await page.locator("#train-rider").click();
     await page.locator("#train-rider").click();
     await page.screenshot({
-      path: `.test-artifacts/recruitment-chariot-${fallback ? "webgl" : "webgpu"}.png`,
+      path: `test-results/screenshots/recruitment-chariot-${fallback ? "webgl" : "webgpu"}.png`,
     });
     const before = (await state()).units.length;
     await page.waitForFunction(
@@ -341,7 +341,7 @@ try {
     await page.close();
   }
   await fs.writeFile(
-    "recruitment-ui-validation.json",
+    reportPath("recruitment-ui-validation.json"),
     JSON.stringify(results, null, 2) + "\n",
   );
   console.log(JSON.stringify(results, null, 2));

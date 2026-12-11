@@ -1,20 +1,18 @@
+import { browserExecutable } from "./support/browser.mjs";
+import { reportPath } from "./support/output.mjs";
 import { testHouse } from "./browser-helpers.mjs";
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
 import fs from "node:fs/promises";
 const browser = await chromium.launch({
-  executablePath:
-    process.env.BROWSER_EXECUTABLE ||
-    (process.platform === "win32"
-      ? "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe"
-      : undefined),
+  executablePath: browserExecutable,
   headless: true,
 });
 const page = await browser.newPage({ viewport: { width: 1440, height: 960 } }),
   errors = [],
   checks = [];
 page.on("pageerror", (e) => errors.push(String(e)));
-await fs.mkdir(".test-artifacts", { recursive: true });
+await fs.mkdir("test-results/screenshots", { recursive: true });
 // Test-only clock acceleration. All commands still use the real UI, economy and WASM.
 await page.route("**/sim.worker.js*", async (route) => {
   const response = await route.fetch();
@@ -122,10 +120,7 @@ try {
   );
   await page.mouse.click(b.screenX, b.screenY);
   assert.equal((await debug()).selectedBuilding, "built:2");
-  assert.equal(
-    await page.locator("#building-name").innerText(),
-    "Stable",
-  );
+  assert.equal(await page.locator("#building-name").innerText(), "Stable");
   assert.equal(
     await page.locator("#building-cost").innerText(),
     "120 wood · 60 stone",
@@ -152,7 +147,9 @@ try {
   assert.ok(await page.locator("#train-rider").isDisabled());
   await page.locator("#pause").click();
   await page.locator("#train-rider").click();
-  await page.screenshot({ path: ".test-artifacts/training-queue.png" });
+  await page.screenshot({
+    path: "test-results/screenshots/training-queue.png",
+  });
   await page.waitForFunction(() => window.__rts.units.length === 10, null, {
     timeout: 15000,
   });
@@ -174,7 +171,7 @@ try {
   await choose([8]);
   await page.keyboard.press("Space");
   await page.waitForTimeout(700);
-  await page.screenshot({ path: ".test-artifacts/horse-rider.png" });
+  await page.screenshot({ path: "test-results/screenshots/horse-rider.png" });
   const map = await page.locator("#minimap").boundingBox();
   await page.mouse.click(
     map.x + (61 / 112) * map.width,
@@ -206,20 +203,22 @@ try {
     tree.id,
     { timeout: 60000 },
   );
-  await page.screenshot({ path: ".test-artifacts/partly-harvested-tree.png" });
+  await page.screenshot({
+    path: "test-results/screenshots/partly-harvested-tree.png",
+  });
   await page.waitForFunction(
     (id) => window.__rts.resources[id].stage === "stump",
     tree.id,
     { timeout: 60000 },
   );
   await page.locator("#pause").click();
-  await page.screenshot({ path: ".test-artifacts/tree-stump.png" });
+  await page.screenshot({ path: "test-results/screenshots/tree-stump.png" });
   await page.locator("#pause").click();
   await page.waitForFunction(
     (id) => window.__rts.resources[id].stage === "sapling",
     tree.id,
   );
-  await page.screenshot({ path: ".test-artifacts/tree-sapling.png" });
+  await page.screenshot({ path: "test-results/screenshots/tree-sapling.png" });
   await page.waitForFunction(
     (id) => window.__rts.resources[id].stage === "young tree",
     tree.id,
@@ -232,7 +231,7 @@ try {
   assert.deepEqual(errors, []);
   assert.deepEqual((await debug()).errors, []);
   await fs.writeFile(
-    "recruitment-validation.json",
+    reportPath("recruitment-validation.json"),
     JSON.stringify(
       { passed: true, clockMultiplier: 6, checks, errors },
       null,
@@ -259,7 +258,9 @@ try {
       2,
     ),
   );
-  await page.screenshot({ path: ".test-artifacts/recruitment-failure.png" });
+  await page.screenshot({
+    path: "test-results/screenshots/recruitment-failure.png",
+  });
   process.exitCode = 1;
 } finally {
   await browser.close();

@@ -1,10 +1,10 @@
+import { reportPath } from "./support/output.mjs";
+import { browserExecutable } from "./support/browser.mjs";
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
 import fs from "node:fs/promises";
 const browser = await chromium.launch({
-  executablePath:
-    process.env.BROWSER_EXECUTABLE ||
-    "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe",
+  executablePath: browserExecutable,
   headless: true,
 });
 const page = await browser.newPage({ viewport: { width: 1440, height: 960 } }),
@@ -43,7 +43,7 @@ async function drag(x, z, tx, tz) {
   await page.mouse.move(b.x, b.y, { steps: 10 });
 }
 try {
-  await fs.mkdir(".test-artifacts", { recursive: true });
+  await fs.mkdir("test-results/screenshots", { recursive: true });
   await page.route("**/sim.worker.js*", async (route) => {
     const r = await route.fetch();
     await route.fulfill({
@@ -101,7 +101,9 @@ try {
   assert.equal(preview.slots.length, 5);
   assert.ok(Math.abs(preview.angle - Math.PI / 2) < 0.01);
   assert.ok((await state()).units.every((u) => !u.moving));
-  await page.screenshot({ path: ".test-artifacts/formation-facing.png" });
+  await page.screenshot({
+    path: "test-results/screenshots/formation-facing.png",
+  });
   await page.mouse.up({ button: "right" });
   await page.waitForFunction(
     () => window.__rts.inspectOrders().routes.length > 0,
@@ -109,7 +111,9 @@ try {
   await page.keyboard.press("p");
   await page.waitForTimeout(100);
   assert.ok((await orders()).routes.length > 0);
-  await page.screenshot({ path: ".test-artifacts/movement-routes.png" });
+  await page.screenshot({
+    path: "test-results/screenshots/movement-routes.png",
+  });
   await page.keyboard.press("Escape");
   assert.ok(
     (await orders()).routes.length > 0,
@@ -199,7 +203,9 @@ try {
     await page.locator("#unit-health-status").innerText(),
     /paused/i,
   );
-  await page.screenshot({ path: ".test-artifacts/injured-worker.png" });
+  await page.screenshot({
+    path: "test-results/screenshots/injured-worker.png",
+  });
   await move(0, 20);
   await page.keyboard.press("p");
   await page.waitForFunction(() => window.__rts.units[5].healing, null, {
@@ -213,7 +219,7 @@ try {
     /Healing.*1 HP/,
   );
   await pan((await state()).units[5].x, (await state()).units[5].z);
-  await page.screenshot({ path: ".test-artifacts/unit-healing.png" });
+  await page.screenshot({ path: "test-results/screenshots/unit-healing.png" });
   await page.keyboard.press("p");
   await page.waitForTimeout(300);
   assert.equal(
@@ -244,7 +250,9 @@ try {
       .locator("#unit-health")
       .evaluate((el) => el.scrollWidth === el.clientWidth),
   );
-  await page.screenshot({ path: ".test-artifacts/unit-panel-1280.png" });
+  await page.screenshot({
+    path: "test-results/screenshots/unit-panel-1280.png",
+  });
   assert.deepEqual(errors, []);
   assert.deepEqual((await state()).errors, []);
   const result = {
@@ -263,12 +271,14 @@ try {
     ],
   };
   await fs.writeFile(
-    "unit-controls-validation.json",
+    reportPath("unit-controls-validation.json"),
     JSON.stringify(result, null, 2) + "\n",
   );
   console.log(result);
 } catch (error) {
-  await page.screenshot({ path: ".test-artifacts/unit-controls-failure.png" });
+  await page.screenshot({
+    path: "test-results/screenshots/unit-controls-failure.png",
+  });
   const debug = await state();
   delete debug.resources;
   console.log(

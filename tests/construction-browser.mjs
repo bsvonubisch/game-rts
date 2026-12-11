@@ -1,10 +1,10 @@
+import { reportPath } from "./support/output.mjs";
+import { browserExecutable } from "./support/browser.mjs";
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
 import fs from "node:fs/promises";
 const browser = await chromium.launch({
-  executablePath:
-    process.env.BROWSER_EXECUTABLE ||
-    "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe",
+  executablePath: browserExecutable,
   headless: true,
 });
 const page = await browser.newPage({ viewport: { width: 1440, height: 960 } }),
@@ -50,7 +50,9 @@ try {
     Math.hypot(before.x - after.x, before.y - after.y) > 5,
     "label follows the camera",
   );
-  await page.screenshot({ path: ".test-artifacts/construction-progress.png" });
+  await page.screenshot({
+    path: "test-results/screenshots/construction-progress.png",
+  });
   await page.locator("#pause").click();
   await page.keyboard.press("F1");
   await page.locator("#worker-stop").click();
@@ -98,7 +100,7 @@ try {
   assert.equal(await page.locator(".construction-label").count(), 0);
   assert.deepEqual(errors, []);
   await fs.writeFile(
-    "construction-validation.json",
+    reportPath("construction-validation.json"),
     JSON.stringify(
       {
         passed: true,
@@ -119,7 +121,9 @@ try {
   );
   console.log("Construction indicator checks passed");
 } catch (error) {
-  await page.screenshot({ path: ".test-artifacts/construction-failure.png" });
+  await page.screenshot({
+    path: "test-results/screenshots/construction-failure.png",
+  });
   console.log({
     errors,
     selected: (await state()).selectedBuilding,

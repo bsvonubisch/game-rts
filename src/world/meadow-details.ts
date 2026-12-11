@@ -1,6 +1,6 @@
 import { Scene } from "@babylonjs/core/scene";
 import { Mesh } from "@babylonjs/core/Meshes/mesh";
-import { Sculpt } from "./clay";
+import { Sculpt } from "../art/clay";
 import { height, isBlocked } from "./world";
 
 // Small, opaque clay clusters share four geometries and one material. No grass

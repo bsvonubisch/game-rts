@@ -1,0 +1,98 @@
+/** Exported Rust/WASM interface. Keep signatures aligned with simulation/*.rs. */
+export type API = {
+  memory: WebAssembly.Memory;
+  age: () => number;
+  age_progress: () => number;
+  age_hall: () => number;
+  advance_age: (building: number) => number;
+  dev_advance: () => number;
+  dev_grant: (kind: number, amount: number) => number;
+  dev_spawn: (kind: number, x: number, z: number) => number;
+  init: () => void;
+  road_preferences_ptr: () => number;
+  add_terrain_bridge: (
+    x: number,
+    z: number,
+    angle: number,
+    width: number,
+  ) => number;
+  set_blocked: (x: number, z: number, v: number) => void;
+  spawn: (x: number, z: number) => number;
+  can_place: (kind: number, x: number, z: number) => number;
+  work_nearest: (id: number, task: number) => number;
+  assign_repair: (id: number, building: number) => number;
+  set_rally: (building: number, x: number, z: number) => number;
+  clear_rally: (building: number) => number;
+  rally_ptr: () => number;
+  spawn_kind: (kind: number, x: number, z: number) => number;
+  unit_combat_ptr: () => number;
+  healing_ptr: () => number;
+  towers_ptr: () => number;
+  garrison_ptr: () => number;
+  garrison_unit: (id: number, building: number) => number;
+  ungarrison: (building: number, unit: number) => number;
+  enemy_info_ptr: () => number;
+  spawn_enemy_kind: (kind: number, x: number, z: number) => number;
+  refresh_routes: () => number;
+  routes_ptr: () => number;
+  move_unit_facing: (
+    id: number,
+    x: number,
+    z: number,
+    append: number,
+    angle: number,
+  ) => number;
+  enemies_ptr: () => number;
+  enemy_count: () => number;
+  building_health_ptr: () => number;
+  battle_ptr: () => number;
+  enable_raids: (enabled: number) => void;
+  spawn_raid: () => number;
+  raid_wave: () => number;
+  spawn_enemy: (x: number, z: number) => number;
+  attack_enemy: (id: number, enemy: number) => number;
+  move_unit: (id: number, x: number, z: number, append: number) => number;
+  stop_unit: (id: number) => void;
+  step: (dt: number) => void;
+  state_ptr: () => number;
+  unit_count: () => number;
+  spawn_worker: (x: number, z: number) => number;
+  add_resource: (
+    kind: number,
+    x: number,
+    z: number,
+    radius: number,
+    amount: number,
+  ) => number;
+  gather: (id: number, node: number) => number;
+  build_rotated: (
+    id: number,
+    kind: number,
+    x: number,
+    z: number,
+    rotation: number,
+  ) => number;
+  rotations_ptr: () => number;
+  building_flags_ptr: () => number;
+  add_starting_building: (
+    kind: number,
+    x: number,
+    z: number,
+    rotation: number,
+  ) => number;
+  demolish: (building: number) => number;
+  assign_build: (id: number, building: number) => number;
+  stock: (kind: number) => number;
+  details_ptr: () => number;
+  resources_ptr: () => number;
+  buildings_ptr: () => number;
+  resource_count: () => number;
+  building_count: () => number;
+  growth_ptr: () => number;
+  navigation_ptr: () => number;
+  training_ptr: () => number;
+  training_ids_ptr: () => number;
+  cancel_recruit: (building: number, recruit: number) => number;
+  train: (building: number, kind: number) => number;
+  cancel_training: (building: number) => number;
+};

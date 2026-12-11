@@ -1,10 +1,10 @@
+import { reportPath } from "./support/output.mjs";
+import { browserExecutable } from "./support/browser.mjs";
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
 import fs from "node:fs/promises";
 const browser = await chromium.launch({
-    executablePath:
-      process.env.BROWSER_EXECUTABLE ||
-      "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe",
+    executablePath: browserExecutable,
     headless: true,
   }),
   results = [];
@@ -52,7 +52,7 @@ try {
     await p.close();
   }
   await fs.writeFile(
-    "iron-performance-validation.json",
+    reportPath("iron-performance-validation.json"),
     JSON.stringify(results, null, 2) + "\n",
   );
   console.log(JSON.stringify(results, null, 2));

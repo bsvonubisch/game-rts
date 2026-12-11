@@ -1,0 +1,65 @@
+# Development and verification
+
+Use Node.js 22 or later. Run commands from the repository root.
+
+```sh
+npm ci
+npm run check
+npm run dev
+```
+
+The preview serves `dist/` at `http://127.0.0.1:4173/`. Rebuild after edits; the server does not bundle or watch source files. Add `?raids=off` for predictable manual checks.
+
+## Rust build
+
+`npm run build` looks for an explicit `RUSTC`, the existing local toolchain at `../../work/toolchain`, then `rustc` on PATH. An available compiler must have the WASM target installed:
+
+```sh
+rustup target add wasm32-unknown-unknown
+npm run build
+```
+
+If no compiler exists, builds use the committed `public/simulation.wasm` for frontend-only work. An explicitly requested compiler that cannot run is an error. When editing Rust, confirm the build actually compiled it and commit the new binary. CI installs the target and rebuilds Rust before tests/deployment, preventing a stale binary from hiding source errors.
+
+`npm run typecheck` includes unused-code checks. `npm test` discovers every `tests/*.test.mjs` file automatically. `npm run format` / `npm run format:check` use the pinned project formatter. Run `rustfmt --edition 2021 simulation/lib.rs` for Rust.
+
+## Browser checks
+
+Start the preview first. Browser tests use local Edge on Windows when available; otherwise install Playwright Chromium with `npx playwright install chromium`. Set `BROWSER_EXECUTABLE` for another Chromium binary and `BASE_URL` for another deployment.
+
+| Command                              | Coverage                                                                             |
+| ------------------------------------ | ------------------------------------------------------------------------------------ |
+| `npm run test:browser`               | Startup, selection, camera, movement and 200-unit scenario                           |
+| `npm run test:economy-browser`       | Gathering, construction, stock and building details                                  |
+| `npm run test:settlement-browser`    | Grid/free placement, demolition, occupied sites, exits and storehouse protection     |
+| `npm run test:placement-browser`     | Rotated previews, exits and housing                                                  |
+| `npm run test:recruitment-ui`        | All-age prices, portraits, queue cancellation/refunds, government and compact layout |
+| `npm run test:bridge-approaches`     | All bridge ages, smooth crossings and timely alerts in both renderers                |
+| `npm run test:bridge-browser`        | Player-built bridge preview, construction and crossing                               |
+| `npm run test:terrain-browser`       | Road detail, foundations, grass and both renderers                                   |
+| `npm run test:foundation-browser`    | Terrain leveling and model clearance                                                 |
+| `npm run test:unit-controls-browser` | Directed formations, routes, selection and healing                                   |
+| `npm run test:combat-browser`        | Raids, ranged fire, worker commands and combat UI                                    |
+| `npm run test:tower-browser`         | Garrison, casualties, release and demolition; `WEBGL=1` selects fallback             |
+| `npm run test:health-browser`        | Camera-facing bars, footprints, repair markers and worker counts                     |
+| `npm run test:maintenance-browser`   | Repair, rally, roads and worker controls                                             |
+| `npm run test:iron-browser`          | Advancement, stables, chariots, iron mining and badges                               |
+| `npm run test:performance`           | Normal-clock 200-unit Iron Age benchmark in both renderers                           |
+
+Additional focused checks are listed in `package.json`. Run the suites affected by the change; repeat only after new edits or a failure. Browser tests may accelerate simulation time, as documented in each test. Performance checks must run alone at normal speed.
+
+## Generated files
+
+- `test-results/*-validation.json`: local machine-readable reports, ignored by Git.
+- `test-results/screenshots/`: generated screenshots, also ignored.
+- `dist/`, `node_modules/`: build output and dependencies, ignored.
+- `public/simulation.wasm`, `public/portraits/`: intentional runtime assets, tracked.
+- `docs/`: curated player/developer documentation and reference artwork, tracked.
+
+New report writers use `reportPath()` from `tests/support/output.mjs`, which creates the output folder. Do not commit generated test reports or place them at the repository root. Existing local reports were preserved in `test-results/` during cleanup; they can be removed and regenerated.
+
+Run `node scripts/render-portraits.mjs` after editing unit models to update the twelve static recruitment images. Review the images before committing.
+
+## Release
+
+Main pushes trigger `.github/workflows/pages.yml`: install, typecheck, compile Rust/frontend, test, then publish to GitHub Pages. Check workflow success and load the public game before announcing readiness. Keep code cleanup and gameplay changes in separate commits when practical. The game has no save migration requirements yet; browser refresh starts a new match.

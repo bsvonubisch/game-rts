@@ -1,10 +1,10 @@
+import { reportPath } from "./support/output.mjs";
+import { browserExecutable } from "./support/browser.mjs";
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
 import fs from "node:fs/promises";
 const browser = await chromium.launch({
-  executablePath:
-    process.env.BROWSER_EXECUTABLE ||
-    "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe",
+  executablePath: browserExecutable,
   headless: true,
 });
 const results = [];
@@ -234,7 +234,7 @@ try {
     await page.mouse.move(280, 700);
     await page.screenshot({
       path:
-        ".test-artifacts/iron-settlement-" +
+        "test-results/screenshots/iron-settlement-" +
         (fallback ? "webgl" : "webgpu") +
         ".png",
     });
@@ -256,7 +256,9 @@ try {
     assert.ok(kinds.includes(0) && kinds.includes(3));
     await page.screenshot({
       path:
-        ".test-artifacts/iron-ui-" + (fallback ? "webgl" : "webgpu") + ".png",
+        "test-results/screenshots/iron-ui-" +
+        (fallback ? "webgl" : "webgpu") +
+        ".png",
     });
     await page.locator("#benchmark").click();
     await page.waitForFunction(
@@ -296,7 +298,7 @@ try {
     await page.close();
   }
   await fs.writeFile(
-    "iron-age-validation.json",
+    reportPath("iron-age-validation.json"),
     JSON.stringify(results, null, 2) + "\n",
   );
   console.log(JSON.stringify(results, null, 2));

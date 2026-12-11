@@ -1,12 +1,10 @@
+import { browserExecutable } from "./support/browser.mjs";
+import { reportPath } from "./support/output.mjs";
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
 import fs from "node:fs/promises";
 const browser = await chromium.launch({
-  executablePath:
-    process.env.BROWSER_EXECUTABLE ||
-    (process.platform === "win32"
-      ? "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe"
-      : undefined),
+  executablePath: browserExecutable,
   headless: true,
 });
 const results = [];
@@ -43,7 +41,7 @@ try {
     assert.ok(map.x < 30 && map.y >= bar.height && map.y < 120);
     assert.ok(counts.y >= bar.y && counts.y + counts.height <= bar.height);
     await page.screenshot({
-      path: `.test-artifacts/hud-empty-${viewport.width}.png`,
+      path: `test-results/screenshots/hud-empty-${viewport.width}.png`,
     });
     await page.locator("#cycle-idle").click();
     assert.equal(await page.locator("#selection-panel").isVisible(), true);
@@ -60,7 +58,7 @@ try {
       true,
     );
     await page.screenshot({
-      path: `.test-artifacts/hud-workers-${viewport.width}.png`,
+      path: `test-results/screenshots/hud-workers-${viewport.width}.png`,
     });
     await page.keyboard.press("F2");
     assert.equal(await page.locator("#worker-panel").isVisible(), false);
@@ -68,7 +66,7 @@ try {
     const orders = await page.locator("#orders-panel").boundingBox();
     assert.ok(orders.x > viewport.width - 370);
     await page.screenshot({
-      path: `.test-artifacts/hud-army-${viewport.width}.png`,
+      path: `test-results/screenshots/hud-army-${viewport.width}.png`,
     });
     await page.keyboard.press("Escape");
     assert.equal(await page.locator("#selection-panel").isVisible(), false);
@@ -92,7 +90,7 @@ try {
     await page.close();
   }
   await fs.writeFile(
-    "hud-validation.json",
+    reportPath("hud-validation.json"),
     JSON.stringify({ passed: true, results }, null, 2),
   );
   console.log(JSON.stringify({ passed: true, results }, null, 2));
@@ -100,7 +98,9 @@ try {
   console.error(error);
   for (const context of browser.contexts())
     for (const page of context.pages())
-      await page.screenshot({ path: ".test-artifacts/hud-failure.png" });
+      await page.screenshot({
+        path: "test-results/screenshots/hud-failure.png",
+      });
   process.exitCode = 1;
 } finally {
   await browser.close();

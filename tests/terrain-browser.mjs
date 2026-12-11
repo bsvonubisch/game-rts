@@ -1,15 +1,15 @@
+import { reportPath } from "./support/output.mjs";
+import { browserExecutable } from "./support/browser.mjs";
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
 import fs from "node:fs/promises";
 import { testHouse } from "./browser-helpers.mjs";
 const browser = await chromium.launch({
-  executablePath:
-    process.env.BROWSER_EXECUTABLE ||
-    "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe",
+  executablePath: browserExecutable,
   headless: true,
 });
 const results = [];
-await fs.mkdir(".test-artifacts", { recursive: true });
+await fs.mkdir("test-results/screenshots", { recursive: true });
 try {
   for (const fallback of [false, true]) {
     const p = await browser.newPage({ viewport: { width: 1440, height: 960 } }),
@@ -90,7 +90,7 @@ try {
       assert.equal(foundation.visibleGrassInside, 0);
       assert.ok(foundation.maxGroundError < 0.01);
       await p.screenshot({
-        path: `.test-artifacts/terrain-${age}-${fallback ? "webgl" : "webgpu"}.png`,
+        path: `test-results/screenshots/terrain-${age}-${fallback ? "webgl" : "webgpu"}.png`,
       });
       ages.push(roads);
     }
@@ -130,7 +130,7 @@ try {
     await p.close();
   }
   await fs.writeFile(
-    "terrain-validation.json",
+    reportPath("terrain-validation.json"),
     JSON.stringify(results, null, 2) + "\n",
   );
   console.log(JSON.stringify(results, null, 2));

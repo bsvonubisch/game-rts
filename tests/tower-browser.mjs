@@ -1,11 +1,11 @@
+import { reportPath } from "./support/output.mjs";
+import { browserExecutable } from "./support/browser.mjs";
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
 import fs from "node:fs/promises";
 import { testHouse } from "./browser-helpers.mjs";
 const browser = await chromium.launch({
-  executablePath:
-    process.env.BROWSER_EXECUTABLE ||
-    "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe",
+  executablePath: browserExecutable,
   headless: true,
 });
 const page = await browser.newPage({ viewport: { width: 1440, height: 960 } }),
@@ -48,7 +48,7 @@ async function towerClick(id, right = false) {
   });
 }
 try {
-  await fs.mkdir(".test-artifacts", { recursive: true });
+  await fs.mkdir("test-results/screenshots", { recursive: true });
   if (process.env.WEBGL)
     await page.addInitScript(() =>
       Object.defineProperty(navigator, "gpu", { value: undefined }),
@@ -97,7 +97,7 @@ try {
     }
   }
   assert.ok(chosen);
-  await page.screenshot({ path: ".test-artifacts/tower-preview.png" });
+  await page.screenshot({ path: "test-results/screenshots/tower-preview.png" });
   await page.mouse.click(chosen.x, chosen.y);
   await page.waitForFunction(
     () =>
@@ -131,7 +131,9 @@ try {
   assert.equal((await state()).housing.population, population);
   assert.equal(await page.locator("#tower-count").innerText(), "4 / 4");
   assert.equal(await page.locator("#tower-slots button:visible").count(), 4);
-  await page.screenshot({ path: ".test-artifacts/defense-tower-stone.png" });
+  await page.screenshot({
+    path: "test-results/screenshots/defense-tower-stone.png",
+  });
   const occupants = (await state()).units
     .map((u, id) => (u.inTower ? id : -1))
     .filter((id) => id >= 0);
@@ -164,7 +166,7 @@ try {
     { timeout: 30000 },
   );
   await page.screenshot({
-    path: ".test-artifacts/tower-archers-under-fire.png",
+    path: "test-results/screenshots/tower-archers-under-fire.png",
   });
   await page.waitForFunction(
     () =>
@@ -214,7 +216,9 @@ try {
     /crossbow guards.*Range 18/,
   );
   assert.equal((await towers()).models[0].crew, 4);
-  await page.screenshot({ path: ".test-artifacts/defense-tower-bronze.png" });
+  await page.screenshot({
+    path: "test-results/screenshots/defense-tower-bronze.png",
+  });
   const before = (await state()).housing.population;
   await page.locator("#demolish-building").click();
   await page.waitForFunction(
@@ -246,12 +250,14 @@ try {
     ],
   };
   await fs.writeFile(
-    "tower-" + (process.env.WEBGL ? "webgl" : "webgpu") + "-validation.json",
+    reportPath(
+      "tower-" + (process.env.WEBGL ? "webgl" : "webgpu") + "-validation.json",
+    ),
     JSON.stringify(result, null, 2) + "\n",
   );
   console.log(result);
 } catch (e) {
-  await page.screenshot({ path: ".test-artifacts/tower-failure.png" });
+  await page.screenshot({ path: "test-results/screenshots/tower-failure.png" });
   console.log(
     JSON.stringify(
       { errors, state: await state(), towers: await towers() },

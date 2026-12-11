@@ -1,7 +1,7 @@
 import { Scene } from "@babylonjs/core/scene";
 import { Sculpt, C } from "./clay";
 // Every variant stays within the same simulation footprint and keeps its entrance on +Z.
-export function createBronzeBuilding(scene: Scene, kind: number, age = 1) {
+export function createBronzeBuilding(scene: Scene, kind: number) {
   const s = new Sculpt(scene),
     bronze = "#b47b3d",
     adobe = "#dfbd82",

@@ -4,8 +4,8 @@ import { Mesh } from "@babylonjs/core/Meshes/mesh";
 import { TransformNode } from "@babylonjs/core/Meshes/transformNode";
 import { VertexBuffer } from "@babylonjs/core/Buffers/buffer";
 import { VertexData } from "@babylonjs/core/Meshes/mesh.vertexData";
-import { bridgeDeck, bridgeTop, bridgeSurface } from "./bridge-profile";
-export { bridgeDeck, bridgeSurface } from "./bridge-profile";
+import { bridgeDeck, bridgeTop, bridgeSurface } from "../world/bridge-profile";
+export { bridgeDeck, bridgeSurface } from "../world/bridge-profile";
 const originals = new WeakMap<Mesh, number[]>();
 const fitted = new WeakMap<TransformNode, string>();
 export function fitBridge(

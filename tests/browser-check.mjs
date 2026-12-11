@@ -1,15 +1,13 @@
+import { browserExecutable } from "./support/browser.mjs";
+import { reportPath } from "./support/output.mjs";
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
 import fs from "node:fs/promises";
 const baseUrl = process.env.BASE_URL || "http://127.0.0.1:4173/?raids=off";
-await fs.mkdir(".test-artifacts", { recursive: true });
+await fs.mkdir("test-results/screenshots", { recursive: true });
 (async () => {
   const browser = await chromium.launch({
-    executablePath:
-      process.env.BROWSER_EXECUTABLE ||
-      (process.platform === "win32"
-        ? "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe"
-        : undefined),
+    executablePath: browserExecutable,
     headless: true,
     args: ["--enable-webgl", "--ignore-gpu-blocklist"],
   });
@@ -145,12 +143,14 @@ await fs.mkdir(".test-artifacts", { recursive: true });
       },
     });
     assert.equal(state.errors.length, 0);
-    await page.screenshot({ path: ".test-artifacts/battlefield-200.png" });
+    await page.screenshot({
+      path: "test-results/screenshots/battlefield-200.png",
+    });
     await page.locator("#reset").click();
     await page.waitForFunction(() => window.__rts.units.length === 8);
     await page.keyboard.press("F2");
     await page.waitForTimeout(800);
-    await page.screenshot({ path: ".test-artifacts/battlefield.png" });
+    await page.screenshot({ path: "test-results/screenshots/battlefield.png" });
     // High-DPI picking must use CSS coordinates, not render-buffer coordinates.
     const hi = await browser.newPage({
       viewport: { width: 1280, height: 800 },
@@ -177,7 +177,7 @@ await fs.mkdir(".test-artifacts", { recursive: true });
     assert.deepEqual(errors, []);
     console.log(JSON.stringify({ passed: true, results, errors }, null, 2));
     await fs.writeFile(
-      "validation.json",
+      reportPath("validation.json"),
       JSON.stringify({ passed: true, results, errors }, null, 2),
     );
   } catch (error) {
@@ -189,7 +189,9 @@ await fs.mkdir(".test-artifacts", { recursive: true });
         2,
       ),
     );
-    await page.screenshot({ path: ".test-artifacts/gameplay-failure.png" });
+    await page.screenshot({
+      path: "test-results/screenshots/gameplay-failure.png",
+    });
     process.exitCode = 1;
   } finally {
     await browser.close();

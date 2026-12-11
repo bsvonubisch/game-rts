@@ -10,9 +10,9 @@ import { Color3 } from "@babylonjs/core/Maths/math.color";
 import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial";
 import { DynamicTexture } from "@babylonjs/core/Materials/Textures/dynamicTexture";
 import { ShadowGenerator } from "@babylonjs/core/Lights/Shadows/shadowGenerator";
-import { C, Sculpt, clayMaterial } from "./clay";
-import { createClayBridge, fitBridge } from "./clay-bridge";
-import { height, riverX, resources, isBlocked } from "./world";
+import { C, Sculpt, clayMaterial } from "../art/clay";
+import { createClayBridge, fitBridge } from "../art/clay-bridge";
+import { height, riverX, resources } from "./world";
 import {
   buildingSites,
   localDistance,
@@ -57,7 +57,7 @@ export function createClayWorld(scene: Scene, shadows: ShadowGenerator) {
   distantEarth.diffuseColor = Color3.FromHexString(C.grass);
   outside.material = distantEarth;
   outside.isPickable = false;
-  // Opaque water avoids transparent sorting/overdraw; two ribbons leave the existing ford dry.
+  // Opaque water avoids transparent sorting/overdraw; bridges span the river.
   const waterMat = new StandardMaterial("blue clay water", scene);
   waterMat.diffuseColor = Color3.FromHexString("#477e95");
   waterMat.specularColor = new Color3(0.08, 0.1, 0.1);

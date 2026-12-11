@@ -1,13 +1,11 @@
+import { browserExecutable } from "./support/browser.mjs";
+import { reportPath } from "./support/output.mjs";
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
 import fs from "node:fs/promises";
-await fs.mkdir(".test-artifacts", { recursive: true });
+await fs.mkdir("test-results/screenshots", { recursive: true });
 const browser = await chromium.launch({
-  executablePath:
-    process.env.BROWSER_EXECUTABLE ||
-    (process.platform === "win32"
-      ? "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe"
-      : undefined),
+  executablePath: browserExecutable,
   headless: true,
 });
 const results = [];
@@ -89,7 +87,7 @@ try {
     await page.keyboard.press("Space");
     await page.waitForTimeout(700);
     await page.screenshot({
-      path: `.test-artifacts/building-stats-${scenario.width}.png`,
+      path: `test-results/screenshots/building-stats-${scenario.width}.png`,
     });
     await page.keyboard.press("F1");
     assert.equal(
@@ -141,7 +139,7 @@ try {
   }
   console.log(JSON.stringify({ passed: true, results }, null, 2));
   await fs.writeFile(
-    "building-validation.json",
+    reportPath("building-validation.json"),
     JSON.stringify({ passed: true, results }, null, 2),
   );
 } catch (error) {
@@ -156,7 +154,7 @@ try {
         })),
       );
       await page.screenshot({
-        path: ".test-artifacts/building-stats-failure.png",
+        path: "test-results/screenshots/building-stats-failure.png",
       });
     }
   process.exitCode = 1;

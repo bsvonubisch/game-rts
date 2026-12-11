@@ -1,12 +1,12 @@
+import { reportPath } from "./support/output.mjs";
+import { browserExecutable } from "./support/browser.mjs";
 import { testHouse } from "./browser-helpers.mjs";
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
 import fs from "node:fs/promises";
-await fs.mkdir(".test-artifacts", { recursive: true });
+await fs.mkdir("test-results/screenshots", { recursive: true });
 const browser = await chromium.launch({
-  executablePath:
-    process.env.BROWSER_EXECUTABLE ||
-    "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe",
+  executablePath: browserExecutable,
   headless: true,
 });
 const results = [];
@@ -111,7 +111,7 @@ try {
     await page.waitForTimeout(250);
     await page.screenshot({
       path:
-        ".test-artifacts/clay-close-" +
+        "test-results/screenshots/clay-close-" +
         (fallback ? "webgl" : "webgpu") +
         ".png",
     });
@@ -150,7 +150,7 @@ try {
     await page.close();
   }
   await fs.writeFile(
-    "clay-validation.json",
+    reportPath("clay-validation.json"),
     JSON.stringify(results, null, 2) + "\n",
   );
   console.log(JSON.stringify(results, null, 2));

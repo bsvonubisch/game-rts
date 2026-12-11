@@ -1,0 +1,166 @@
+import type { API } from "./api";
+// Copy WASM memory before transferring buffers; never detach the WASM heap.
+export function sendSnapshot(
+  api: API,
+  tick: number,
+  paused: boolean,
+  forceRoutes = false,
+) {
+  const n = api.unit_count();
+  const garrison = new Float32Array(
+    api.memory.buffer,
+    api.garrison_ptr(),
+    n * 2,
+  ).slice();
+  const enemyInfo = new Float32Array(
+    api.memory.buffer,
+    api.enemy_info_ptr(),
+    api.enemy_count() * 3,
+  ).slice();
+  const towers = new Float32Array(
+    api.memory.buffer,
+    api.towers_ptr(),
+    api.building_count() * 8,
+  ).slice();
+  const healing = new Uint8Array(
+    api.memory.buffer,
+    api.healing_ptr(),
+    n,
+  ).slice();
+  let routes: Float32Array | undefined;
+  if (forceRoutes || paused || tick % 6 === 0) {
+    const count = api.refresh_routes();
+    routes = new Float32Array(
+      api.memory.buffer,
+      api.routes_ptr(),
+      count,
+    ).slice();
+  }
+  const rallies = new Float32Array(
+    api.memory.buffer,
+    api.rally_ptr(),
+    api.building_count() * 3,
+  ).slice();
+  const combat = new Float32Array(
+    api.memory.buffer,
+    api.unit_combat_ptr(),
+    n * 4,
+  ).slice();
+  const enemies = new Float32Array(
+    api.memory.buffer,
+    api.enemies_ptr(),
+    api.enemy_count() * 8,
+  ).slice();
+  const health = new Float32Array(
+    api.memory.buffer,
+    api.building_health_ptr(),
+    api.building_count() * 2,
+  ).slice();
+  const battle = new Float32Array(
+    api.memory.buffer,
+    api.battle_ptr(),
+    5,
+  ).slice();
+  const state = new Float32Array(
+    api.memory.buffer,
+    api.state_ptr(),
+    n * 4,
+  ).slice();
+  const details = new Float32Array(
+    api.memory.buffer,
+    api.details_ptr(),
+    n * 5,
+  ).slice();
+  const remaining = new Float32Array(
+    api.memory.buffer,
+    api.resources_ptr(),
+    api.resource_count(),
+  ).slice();
+  const buildings = new Float32Array(
+    api.memory.buffer,
+    api.buildings_ptr(),
+    api.building_count() * 4,
+  ).slice();
+  const rotations = new Float32Array(
+    api.memory.buffer,
+    api.rotations_ptr(),
+    api.building_count(),
+  ).slice();
+  const buildingFlags = new Uint8Array(
+    api.memory.buffer,
+    api.building_flags_ptr(),
+    api.building_count(),
+  ).slice();
+  const growth = new Float32Array(
+    api.memory.buffer,
+    api.growth_ptr(),
+    api.resource_count(),
+  ).slice();
+  const navigation = new Uint8Array(
+    api.memory.buffer,
+    api.navigation_ptr(),
+    56 * 56,
+  ).slice();
+  const training = new Float32Array(
+    api.memory.buffer,
+    api.training_ptr(),
+    api.building_count() * 7,
+  ).slice();
+  const trainingIds = new Uint32Array(
+    api.memory.buffer,
+    api.training_ids_ptr(),
+    api.building_count() * 5,
+  ).slice();
+  postMessage(
+    {
+      type: "state",
+      rallies,
+      combat,
+      towers,
+      garrison,
+      enemyInfo,
+      healing,
+      routes,
+      enemies,
+      health,
+      battle,
+      state,
+      details,
+      remaining,
+      growth,
+      navigation,
+      training,
+      trainingIds,
+      buildings,
+      rotations,
+      buildingFlags,
+      stock: [api.stock(0), api.stock(1), api.stock(2), api.stock(3)],
+      age: api.age(),
+      ageProgress: api.age_progress(),
+      ageHall: api.age_hall(),
+      tick,
+    },
+    [
+      state.buffer,
+      rallies.buffer,
+      combat.buffer,
+      towers.buffer,
+      garrison.buffer,
+      enemyInfo.buffer,
+      healing.buffer,
+      ...(routes ? [routes.buffer] : []),
+      enemies.buffer,
+      health.buffer,
+      battle.buffer,
+      details.buffer,
+      remaining.buffer,
+      buildings.buffer,
+      rotations.buffer,
+      buildingFlags.buffer,
+      growth.buffer,
+      navigation.buffer,
+      training.buffer,
+      trainingIds.buffer,
+    ],
+  );
+}

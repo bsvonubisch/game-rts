@@ -13,7 +13,7 @@ import {Vector3} from '@babylonjs/core/Maths/math.vector';
 import {Color3,Color4} from '@babylonjs/core/Maths/math.color';
 import {HemisphericLight} from '@babylonjs/core/Lights/hemisphericLight';
 import {DirectionalLight} from '@babylonjs/core/Lights/directionalLight';
-import {ClayUnits} from './src/clay-units';
+import {ClayUnits} from './src/art/clay-units';
 const canvas=document.querySelector('canvas'), engine=new Engine(canvas,true,{preserveDrawingBuffer:true,alpha:true});
 window.renderPortrait=async (age,kind)=>{
  const scene=new Scene(engine); scene.clearColor=new Color4(0,0,0,0);

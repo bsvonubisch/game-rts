@@ -120,6 +120,7 @@ export class Roads {
     }
   }
   reset() {
+    this.links.fill(0);
     this.wear.fill(0);
     this.lastUsed.fill(0);
     this.last.clear();

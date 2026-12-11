@@ -14,9 +14,9 @@ const load = async (file) => {
       Buffer.from(r.outputFiles[0].text).toString("base64")
   );
 };
-const { Roads } = await load("src/roads.ts");
-const { bridgeSurface } = await load("src/bridge-profile.ts");
-const { height } = await load("src/world.ts");
+const { Roads } = await load("src/world/roads.ts");
+const { bridgeSurface } = await load("src/world/bridge-profile.ts");
+const { height } = await load("src/world/world.ts");
 test("unused traffic paths fade after a grace period; fresh traffic renews them and building links remain", () => {
   const r = new Roads();
   for (let i = 0; i < 20; i++) {

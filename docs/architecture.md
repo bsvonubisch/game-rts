@@ -1,0 +1,75 @@
+# Code map
+
+## Runtime flow
+
+`public/index.html` loads bundled `main.js`. `src/main.ts` chooses WebGPU or WebGL, creates the scene and starts `sim.worker.js`. The worker loads `simulation.wasm`, initializes the shared scenario, then advances Rust at 30 ticks per second. It copies packed snapshots out of WASM and transfers those copies to the main thread. The renderer interpolates positions and updates scene views and DOM panels.
+
+Player commands travel in the opposite direction: controls → worker message → Rust exported function → updated snapshot. Rust is authoritative for spending, placement, movement, jobs, housing, training, advancement and combat. UI checks are helpful previews; they do not authorize actions.
+
+## Frontend ownership
+
+| Location                       | Responsibility                                                                       |
+| ------------------------------ | ------------------------------------------------------------------------------------ |
+| `src/main.ts`                  | Composition, input, selection, camera, snapshot consumption and frame scheduling     |
+| `src/sim.worker.ts`            | Scenario reset, command dispatch, fixed timestep and WASM startup                    |
+| `src/simulation/api.ts`        | TypeScript signatures of exported WASM functions                                     |
+| `src/simulation/snapshot.ts`   | Snapshot strides, copying and transfer lists                                         |
+| `src/game/`                    | Age/building metadata and formation layout; no DOM or Babylon scene ownership        |
+| `src/art/`                     | Shared clay material, procedural models, age variants and animation rigs             |
+| `src/world/world.ts`           | Seeded resource layout, initial settlement, terrain and base navigation data         |
+| `src/world/building-ground.ts` | Rotated building footprints, foundation heights and terrain leveling                 |
+| `src/world/clay-world.ts`      | Environment assembly, road/terrain updates and decorative ground clearance           |
+| `src/world/roads.ts`           | Building connections, accumulated traffic, fading and road preference bytes          |
+| `src/world/terrain-surface.ts` | Opaque terrain atlas and age-specific road detail                                    |
+| `src/world/bridge-profile.ts`  | Shared deck and bank height profile                                                  |
+| `src/render/`                  | Babylon views: buildings, combat, selection, routes, ranges, health bars and rallies |
+| `src/ui/`                      | DOM presentation plus canvas minimap; reads game state and invokes commands          |
+| `public/`                      | HTML/CSS, static portraits and the committed simulation binary                       |
+
+`main.ts` remains the composition point and is the largest frontend file. Avoid adding standalone algorithms or model construction there. Extract cohesive functions with explicit inputs rather than passing a giant mutable game context to every module.
+
+## Simulation ownership
+
+| Module                        | Responsibility                                                                          |
+| ----------------------------- | --------------------------------------------------------------------------------------- |
+| `lib.rs`                      | Shared simulation/unit state, initialization, timestep and movement integration         |
+| `navigation.rs`               | Grid search, road cost weighting, exact bridge rails and walkable segments              |
+| `economy.rs`                  | Resources, building placement/lifecycle, navigation rebuilds and worker job transitions |
+| `work_sites.rs`, `workers.rs` | Close work positions and similar-job continuation                                       |
+| `training.rs`                 | Prices, stable recruit IDs, queues, refunds, housing and safe exits                     |
+| `ages.rs`                     | Government research, unlocks and settlement advancement                                 |
+| `traffic.rs`                  | Crowding, displacement and interrupted orders                                           |
+| `unit_orders.rs`              | Facing, route export and movement-order state                                           |
+| `repairs.rs`, `rally.rs`      | Repairs, idle-worker assistance and spawn destinations                                  |
+| `combat.rs`, `towers.rs`      | Raids, target acquisition, damage, healing, alerts and actual archer garrisons          |
+
+The crate deliberately uses shared state through the parent module; there is no ECS or network layer yet. Add a focused module when ownership is clear, without duplicating simulation state in TypeScript.
+
+## Coordinates and snapshots
+
+The map is 112 × 112 world units, centered at zero. The navigation grid is 56 × 56 cells of two units each. Buildings face local +Z; their Babylon Y rotation transforms local `(x,z)` to `(x cos(a) + z sin(a), -x sin(a) + z cos(a))`. Bridges run along local X. Resource, unit, building and age enums are numeric across the WASM boundary.
+
+Frequently used snapshot strides (all floats except where specified):
+
+| Field                        | Elements per item | Purpose                                                            |
+| ---------------------------- | ----------------: | ------------------------------------------------------------------ |
+| `state`                      |                 4 | Unit position, facing and movement state                           |
+| `details`                    |                 5 | Unit kind, worker phase, cargo and job data                        |
+| `buildings`                  |                 4 | Kind, X, Z, construction progress; negative progress marks removal |
+| `rotations`, `buildingFlags` |                 1 | Orientation and construction-site flags (flags are bytes)          |
+| `combat`                     |                 4 | Friendly unit health and combat state                              |
+| `enemies`, `enemyInfo`       |              8, 3 | Enemy transform/combat and type metadata                           |
+| `health`                     |                 2 | Building current/max HP                                            |
+| `training`, `trainingIds`    |              7, 5 | Queue/progress data and stable uint32 recruit IDs                  |
+| `towers`, `garrison`         |              8, 2 | Four tower slots and each unit's garrison assignment               |
+| `rallies`                    |                 3 | Building rally destination/active flag                             |
+
+For exact field order, read each Rust `*_ptr` producer alongside `snapshot.ts` and the consuming view. Preserve IDs when units die or buildings are demolished; array positions are identities. Routes have a variable-length encoding owned by `unit_orders.rs` and `render/move-overlay.ts`.
+
+Road strengths originate from visible building connections/traffic and are sent back as bytes for route preference. Static grid walkability and exact bridge rail checks still decide whether a route is legal. The preference only discounts cost by up to 15%; it does not increase unit speed.
+
+## Assets and performance
+
+Models are code-generated; no external model pipeline is required. Shared meshes, instances, materials and baked geometry reduce draw calls. The terrain uses one 2048px opaque atlas and repaints on relevant changes rather than every frame. Portraits are generated offline from the same unit models.
+
+Keep renderer tests in both WebGPU and WebGL. Use the normal-clock performance scenario for FPS claims; accelerated gameplay tests are functional checks, not benchmarks. Debug inspectors under `window.__rts` are used by browser tests and are not a supported multiplayer protocol.

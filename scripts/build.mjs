@@ -10,14 +10,25 @@ await rm(output, { recursive: true, force: true });
 await mkdir(output, { recursive: true });
 await mkdir("public", { recursive: true });
 const localToolchain = path.resolve(root, "../../work/toolchain");
-const rustc =
-  process.env.RUSTC || path.join(localToolchain, "cargo/bin/rustc.exe");
-let compilerAvailable = true;
-try {
-  await access(rustc);
-} catch {
-  compilerAvailable = false;
-}
+const localCompiler = path.join(localToolchain, "cargo/bin/rustc.exe");
+const hasLocalCompiler = await access(localCompiler).then(
+  () => true,
+  () => false,
+);
+const rustc = process.env.RUSTC || (hasLocalCompiler ? localCompiler : "rustc");
+const local = rustc === localCompiler;
+const compilerEnv = local
+  ? {
+      ...process.env,
+      RUSTUP_HOME:
+        process.env.RUSTUP_HOME || path.join(localToolchain, "rustup"),
+      CARGO_HOME: process.env.CARGO_HOME || path.join(localToolchain, "cargo"),
+    }
+  : process.env;
+const compilerAvailable =
+  spawnSync(rustc, ["--version"], { env: compilerEnv }).status === 0;
+if (process.env.RUSTC && !compilerAvailable)
+  throw new Error("The requested RUSTC compiler is unavailable: " + rustc);
 if (compilerAvailable) {
   const result = spawnSync(
     rustc,
@@ -37,13 +48,7 @@ if (compilerAvailable) {
     ],
     {
       stdio: "inherit",
-      env: {
-        ...process.env,
-        RUSTUP_HOME:
-          process.env.RUSTUP_HOME || path.join(localToolchain, "rustup"),
-        CARGO_HOME:
-          process.env.CARGO_HOME || path.join(localToolchain, "cargo"),
-      },
+      env: compilerEnv,
     },
   );
   if (result.status !== 0) process.exit(result.status || 1);

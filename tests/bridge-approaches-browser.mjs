@@ -1,14 +1,14 @@
+import { reportPath } from "./support/output.mjs";
+import { browserExecutable } from "./support/browser.mjs";
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
 import fs from "node:fs/promises";
 const browser = await chromium.launch({
-    executablePath:
-      process.env.BROWSER_EXECUTABLE ||
-      "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe",
+    executablePath: browserExecutable,
     headless: true,
   }),
   results = [];
-await fs.mkdir(".test-artifacts", { recursive: true });
+await fs.mkdir("test-results/screenshots", { recursive: true });
 try {
   for (const fallback of [false, true]) {
     const p = await browser.newPage({ viewport: { width: 1440, height: 960 } }),
@@ -91,7 +91,7 @@ try {
       await p.keyboard.press("Escape");
       await p.mouse.move(900, 800);
       await p.screenshot({
-        path: `.test-artifacts/bridge-age-${age}-${fallback ? "webgl" : "webgpu"}.png`,
+        path: `test-results/screenshots/bridge-age-${age}-${fallback ? "webgl" : "webgpu"}.png`,
       });
     }
     // Raiders spawn close to these troops: warning appears on engagement, not on
@@ -113,7 +113,7 @@ try {
     await p.mouse.wheel(0, -550);
     await p.waitForTimeout(500);
     await p.screenshot({
-      path: `.test-artifacts/iron-doorways-${fallback ? "webgl" : "webgpu"}.png`,
+      path: `test-results/screenshots/iron-doorways-${fallback ? "webgl" : "webgpu"}.png`,
     });
     assert.deepEqual(errors, []);
     results.push({
@@ -132,7 +132,7 @@ try {
     await p.close();
   }
   await fs.writeFile(
-    "bridge-approaches-validation.json",
+    reportPath("bridge-approaches-validation.json"),
     JSON.stringify(results, null, 2) + "\n",
   );
   console.log(JSON.stringify(results, null, 2));

@@ -5,7 +5,7 @@ import { Vector3 } from "@babylonjs/core/Maths/math.vector";
 import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial";
 import { Color3 } from "@babylonjs/core/Maths/math.color";
 import { ShadowGenerator } from "@babylonjs/core/Lights/Shadows/shadowGenerator";
-import { resources, height, RESOURCE_CAPACITY } from "./world";
+import { resources, height, RESOURCE_CAPACITY } from "../world/world";
 export function resourceStage(id: number, amount: number, growth: number) {
   const r = resources[id];
   if (growth < 0) return "cleared";

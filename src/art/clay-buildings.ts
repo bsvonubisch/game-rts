@@ -46,7 +46,7 @@ export function createClayBuilding(
     mesh.parent = shell;
     shadows.addShadowCaster(mesh);
   } else if (age > 0) {
-    const mesh = createBronzeBuilding(scene, kind, age);
+    const mesh = createBronzeBuilding(scene, kind);
     mesh.parent = shell;
     shadows.addShadowCaster(mesh);
   } else if (kind === 0) {

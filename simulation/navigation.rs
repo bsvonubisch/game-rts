@@ -1,4 +1,6 @@
 use super::*;
+use std::cmp::Reverse;
+use std::collections::BinaryHeap;
 use std::ops::{Deref, DerefMut};
 
 #[derive(Clone, Copy)]
@@ -194,4 +196,143 @@ pub extern "C" fn add_terrain_bridge(x: f32, z: f32, angle: f32, width: f32) -> 
         rebuild_navigation(s);
         1
     })
+}
+
+pub(super) fn cell(x: f32, z: f32) -> usize {
+    let gx = ((x + 56.0) / 2.0).floor().clamp(0.0, 55.0) as usize;
+    let gz = ((z + 56.0) / 2.0).floor().clamp(0.0, 55.0) as usize;
+    gz * GRID + gx
+}
+pub(super) fn center(i: usize) -> (f32, f32) {
+    (
+        (i % GRID) as f32 * 2.0 - 55.0,
+        (i / GRID) as f32 * 2.0 - 55.0,
+    )
+}
+pub(super) fn free(grid: &Navigation, x: f32, z: f32) -> bool {
+    x > -55.0 && x < 55.0 && z > -55.0 && z < 55.0 && !grid[cell(x, z)] && grid.off_rails(x, z)
+}
+pub(super) fn nearest(grid: &Navigation, x: f32, z: f32) -> (f32, f32) {
+    let x = x.clamp(-53.0, 53.0);
+    let z = z.clamp(-53.0, 53.0);
+    if free(grid, x, z) {
+        return (x, z);
+    }
+    let mut best = (0.0, 0.0);
+    let mut dist = f32::MAX;
+    for i in 0..CELLS {
+        if !grid[i] && grid.off_rails(center(i).0, center(i).1) {
+            let p = center(i);
+            let d = (p.0 - x).powi(2) + (p.1 - z).powi(2);
+            if d < dist {
+                dist = d;
+                best = p;
+            }
+        }
+    }
+    best
+}
+pub(super) fn heuristic(a: usize, b: usize) -> u32 {
+    let dx = (a % GRID).abs_diff(b % GRID) as u32;
+    let dz = (a / GRID).abs_diff(b / GRID) as u32;
+    // At most a 15% road discount: prefer a road only for a modest detour.
+    85 * dx.max(dz) + 34 * dx.min(dz)
+}
+pub(super) fn clear_segment(grid: &Navigation, from: (f32, f32), to: (f32, f32)) -> bool {
+    if !grid.rails_clear(from, to) {
+        return false;
+    }
+    let dx = to.0 - from.0;
+    let dz = to.1 - from.1;
+    let steps = ((dx * dx + dz * dz).sqrt() / 0.2).ceil() as usize;
+    for i in 1..=steps {
+        let t = i as f32 / steps as f32;
+        if !free(grid, from.0 + dx * t, from.1 + dz * t) {
+            return false;
+        }
+    }
+    true
+}
+pub(super) fn route(
+    grid: &Navigation,
+    from: (f32, f32),
+    to: (f32, f32),
+) -> Option<Vec<(f32, f32, bool)>> {
+    let goal = nearest(grid, to.0, to.1);
+    let start = anchor(grid, from);
+    let end = anchor(grid, goal);
+    if start == end && clear_segment(grid, from, goal) {
+        return Some(vec![(goal.0, goal.1, true)]);
+    }
+    let mut costs = [u32::MAX; CELLS];
+    let mut parents = [usize::MAX; CELLS];
+    let mut open = BinaryHeap::new();
+    costs[start] = 0;
+    open.push(Reverse((heuristic(start, end), start)));
+    while let Some(Reverse((score, at))) = open.pop() {
+        if score > costs[at] + heuristic(at, end) {
+            continue;
+        }
+        if at == end {
+            let mut path = vec![(goal.0, goal.1, true)];
+            let mut p = end;
+            while p != start {
+                let c = center(p);
+                path.push((c.0, c.1, false));
+                p = parents[p];
+            }
+            path.reverse();
+            if let Some(first) = path.first() {
+                if !clear_segment(grid, from, (first.0, first.1)) {
+                    let p = center(start);
+                    path.insert(0, (p.0, p.1, false));
+                }
+            }
+            return Some(path);
+        }
+        let ax = (at % GRID) as i32;
+        let az = (at / GRID) as i32;
+        for dz in -1i32..=1 {
+            for dx in -1i32..=1 {
+                if dx == 0 && dz == 0 {
+                    continue;
+                }
+                let nx = ax + dx;
+                let nz = az + dz;
+                if nx < 0 || nz < 0 || nx >= GRID as i32 || nz >= GRID as i32 {
+                    continue;
+                }
+                let next = nz as usize * GRID + nx as usize;
+                if grid[next]
+                    || !grid.off_rails(center(next).0, center(next).1)
+                    || !grid.rails_clear(
+                        if at == start && start == cell(from.0, from.1) {
+                            from
+                        } else {
+                            center(at)
+                        },
+                        center(next),
+                    )
+                {
+                    continue;
+                }
+                if dx != 0
+                    && dz != 0
+                    && (grid[az as usize * GRID + nx as usize]
+                        || grid[nz as usize * GRID + ax as usize])
+                {
+                    continue;
+                }
+                let base = if dx != 0 && dz != 0 { 140 } else { 100 };
+                let preference = (grid.roads[at] as u32 + grid.roads[next] as u32) / 2;
+                let g = costs[at] + base - base * 15 * preference / (100 * 255);
+                if g < costs[next] {
+                    costs[next] = g;
+                    parents[next] = at;
+                    open.push(Reverse((g + heuristic(next, end), next)));
+                }
+            }
+        }
+    }
+    None
 }

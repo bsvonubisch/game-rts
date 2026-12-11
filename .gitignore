@@ -3,3 +3,4 @@ dist/
 .sites-runtime/
 *.zip
 .test-artifacts/
+test-results/

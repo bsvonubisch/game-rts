@@ -1,16 +1,16 @@
+import { reportPath } from "./support/output.mjs";
+import { browserExecutable } from "./support/browser.mjs";
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
 import fs from "node:fs/promises";
 const browser = await chromium.launch({
-  executablePath:
-    process.env.BROWSER_EXECUTABLE ||
-    "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe",
+  executablePath: browserExecutable,
   headless: true,
 });
 const page = await browser.newPage({ viewport: { width: 1440, height: 960 } }),
   errors = [];
 page.on("pageerror", (e) => errors.push(String(e)));
-await fs.mkdir(".test-artifacts", { recursive: true });
+await fs.mkdir("test-results/screenshots", { recursive: true });
 const state = () => page.evaluate(() => window.__rts);
 const combat = () => page.evaluate(() => window.__rts.inspectCombat());
 const pan = async (x, z) => {
@@ -46,7 +46,7 @@ try {
   await page.keyboard.press("F1");
   assert.equal((await state()).selected.length, 3);
   assert.ok(await page.locator("#task-bronze").isDisabled());
-  await page.screenshot({ path: ".test-artifacts/worker-dock.png" });
+  await page.screenshot({ path: "test-results/screenshots/worker-dock.png" });
   await page.locator("#task-wood").click();
   await page.waitForFunction(() => window.__rts.workerCounts.wood === 3);
   await page.waitForFunction(() => window.__rts.stock[0] >= 30);
@@ -84,7 +84,7 @@ try {
     { timeout: 15000 },
   );
   assert.match(await page.locator("#toast").innerText(), /Under attack/);
-  await page.screenshot({ path: ".test-artifacts/combat.png" });
+  await page.screenshot({ path: "test-results/screenshots/combat.png" });
   await page.waitForFunction(
     () => window.__rts.inspectCombat().battle[4] > 0,
     null,
@@ -103,7 +103,7 @@ try {
   await page.waitForFunction(() => window.__rts.workerCounts.bronze === 3);
   await page.keyboard.press("Escape");
   await pan(-2, 4);
-  await page.screenshot({ path: ".test-artifacts/roads.png" });
+  await page.screenshot({ path: "test-results/screenshots/roads.png" });
   await page.locator("#reset").click();
   await page.waitForFunction(
     () =>
@@ -123,7 +123,7 @@ try {
     await page.keyboard.press("F1");
     await page.mouse.move(300, 600);
     await page.screenshot({
-      path: `.test-artifacts/dock-${viewport.width}.png`,
+      path: `test-results/screenshots/dock-${viewport.width}.png`,
     });
     const bounds = await page.locator(".hud").boundingBox();
     assert.ok(bounds.y < 115 && bounds.height > viewport.height - 180);
@@ -160,12 +160,14 @@ try {
     fps: (await state()).fps,
   };
   await fs.writeFile(
-    "combat-validation.json",
+    reportPath("combat-validation.json"),
     JSON.stringify(result, null, 2) + "\n",
   );
   console.log(result);
 } catch (e) {
-  await page.screenshot({ path: ".test-artifacts/combat-failure.png" });
+  await page.screenshot({
+    path: "test-results/screenshots/combat-failure.png",
+  });
   console.log(
     JSON.stringify(
       { errors, state: await state(), combat: await combat() },

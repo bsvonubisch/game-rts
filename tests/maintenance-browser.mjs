@@ -1,11 +1,11 @@
+import { reportPath } from "./support/output.mjs";
+import { browserExecutable } from "./support/browser.mjs";
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
 import fs from "node:fs/promises";
 import { testHouse } from "./browser-helpers.mjs";
 const browser = await chromium.launch({
-  executablePath:
-    process.env.BROWSER_EXECUTABLE ||
-    "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe",
+  executablePath: browserExecutable,
   headless: true,
 });
 const page = await browser.newPage({ viewport: { width: 1440, height: 960 } }),
@@ -40,7 +40,7 @@ const moveGroup = async (key, x, z) => {
   await page.mouse.click(p.x, p.y);
 };
 try {
-  await fs.mkdir(".test-artifacts", { recursive: true });
+  await fs.mkdir("test-results/screenshots", { recursive: true });
   await page.route("**/sim.worker.js*", async (route) => {
     const r = await route.fetch();
     await route.fulfill({
@@ -61,7 +61,9 @@ try {
   assert.equal(initialRoads.style, "Worn earth");
   assert.equal(initialRoads.wornCells, 0);
   assert.ok(initialRoads.linkedCells > 0 && initialRoads.linkedCells < 20);
-  await page.screenshot({ path: ".test-artifacts/natural-roads-stone.png" });
+  await page.screenshot({
+    path: "test-results/screenshots/natural-roads-stone.png",
+  });
   await page.keyboard.press("F1");
   assert.ok(await page.locator("#task-repair").isVisible());
   assert.equal(await page.locator("#task-repair svg").count(), 1);
@@ -83,7 +85,9 @@ try {
     await page.locator("#rally-status").innerText(),
     /Rally point set/,
   );
-  await page.screenshot({ path: ".test-artifacts/storehouse-rally.png" });
+  await page.screenshot({
+    path: "test-results/screenshots/storehouse-rally.png",
+  });
   await page.locator("#train-worker").click();
   await page.waitForFunction(() => window.__rts.units.length === 9);
   await page.waitForFunction(
@@ -149,7 +153,9 @@ try {
   assert.equal(roadsAfter.linkedCells, roadsBefore.linkedCells);
   await page.keyboard.press("Escape");
   await pan(-10, 8);
-  await page.screenshot({ path: ".test-artifacts/natural-roads-bronze.png" });
+  await page.screenshot({
+    path: "test-results/screenshots/natural-roads-bronze.png",
+  });
   await moveGroup("F2", -42, -40);
   await moveGroup("F1", -42, -32);
   await page.waitForFunction(
@@ -208,7 +214,9 @@ try {
   await page.waitForFunction(() =>
     document.querySelector("#toast").textContent.includes("assigned to repair"),
   );
-  await page.screenshot({ path: ".test-artifacts/worker-repairs.png" });
+  await page.screenshot({
+    path: "test-results/screenshots/worker-repairs.png",
+  });
   await page.locator("#pause").click();
   await page.waitForFunction(
     ({ id, max }) => window.__rts.inspectCombat().buildings[id * 2] === max,
@@ -231,7 +239,9 @@ try {
       .locator(".worker-tasks")
       .evaluate((el) => el.scrollWidth === el.clientWidth),
   );
-  await page.screenshot({ path: ".test-artifacts/worker-tools-1280.png" });
+  await page.screenshot({
+    path: "test-results/screenshots/worker-tools-1280.png",
+  });
   assert.deepEqual(errors, []);
   assert.deepEqual((await state()).errors, []);
   const result = {
@@ -253,12 +263,14 @@ try {
     ],
   };
   await fs.writeFile(
-    "maintenance-validation.json",
+    reportPath("maintenance-validation.json"),
     JSON.stringify(result, null, 2) + "\n",
   );
   console.log(result);
 } catch (error) {
-  await page.screenshot({ path: ".test-artifacts/maintenance-failure.png" });
+  await page.screenshot({
+    path: "test-results/screenshots/maintenance-failure.png",
+  });
   const debug = await state();
   delete debug.resources;
   console.log(

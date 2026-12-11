@@ -1,13 +1,11 @@
+import { browserExecutable } from "./support/browser.mjs";
+import { reportPath } from "./support/output.mjs";
 import { testHouse } from "./browser-helpers.mjs";
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
 import fs from "node:fs/promises";
 const browser = await chromium.launch({
-  executablePath:
-    process.env.BROWSER_EXECUTABLE ||
-    (process.platform === "win32"
-      ? "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe"
-      : undefined),
+  executablePath: browserExecutable,
   headless: true,
 });
 const page = await browser.newPage({ viewport: { width: 1440, height: 960 } }),
@@ -30,7 +28,7 @@ await page.addInitScript(() => {
     }
   };
 });
-await fs.mkdir(".test-artifacts", { recursive: true });
+await fs.mkdir("test-results/screenshots", { recursive: true });
 await page.route("**/sim.worker.js*", async (route) => {
   const response = await route.fetch();
   await route.fulfill({
@@ -397,7 +395,7 @@ try {
     );
   }
   await page.screenshot({
-    path: ".test-artifacts/aligned-building-passages.png",
+    path: "test-results/screenshots/aligned-building-passages.png",
   });
   checks.push(
     "player-built huts align with both sides of a storehouse and both gaps admit units",
@@ -408,20 +406,26 @@ try {
       window.__rts.units.length === 8 && window.__rts.buildings.length === 2,
   );
   await page.keyboard.press("Escape");
-  await page.screenshot({ path: ".test-artifacts/settlement-overview.png" });
+  await page.screenshot({
+    path: "test-results/screenshots/settlement-overview.png",
+  });
   await page.locator("#housing-summary").click();
-  await page.screenshot({ path: ".test-artifacts/settlement-details.png" });
+  await page.screenshot({
+    path: "test-results/screenshots/settlement-details.png",
+  });
   await page.setViewportSize({ width: 1280, height: 720 });
   await page.waitForTimeout(700);
   const reset = await page.locator("#reset").boundingBox();
   assert.ok(reset.x + reset.width <= 1280);
   const bar = await page.locator(".dev-bar").boundingBox();
   assert.equal(bar.y + bar.height, 720);
-  await page.screenshot({ path: ".test-artifacts/settlement-1280.png" });
+  await page.screenshot({
+    path: "test-results/screenshots/settlement-1280.png",
+  });
   assert.deepEqual(errors, []);
   assert.deepEqual((await state()).errors, []);
   await fs.writeFile(
-    "settlement-validation.json",
+    reportPath("settlement-validation.json"),
     JSON.stringify({ passed: true, clockMultiplier: 6, checks }, null, 2),
   );
   console.log(JSON.stringify({ passed: true, checks }, null, 2));
@@ -445,7 +449,9 @@ try {
       2,
     ),
   );
-  await page.screenshot({ path: ".test-artifacts/settlement-failure.png" });
+  await page.screenshot({
+    path: "test-results/screenshots/settlement-failure.png",
+  });
   process.exitCode = 1;
 } finally {
   await browser.close();
