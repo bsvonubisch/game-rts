@@ -9,6 +9,9 @@ fn recruit_cost(kind: u32) -> [f32; 2] {
 }
 pub fn advance_training(s: &mut Simulation, dt: f32) {
     for b in &mut s.buildings {
+        if !b.active {
+            continue;
+        }
         let Some(&kind) = b.queue.first() else {
             continue;
         };
@@ -73,7 +76,7 @@ pub extern "C" fn train(building: u32, kind: u32) -> i32 {
         let Some(b) = s.buildings.get(building as usize) else {
             return -1;
         };
-        if b.kind != 2 || b.progress < 1.0 {
+        if !b.active || b.kind != 2 || b.progress < 1.0 {
             return -2;
         }
         if b.queue.len() >= 5 {

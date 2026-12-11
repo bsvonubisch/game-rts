@@ -31,12 +31,12 @@ try {
     });
     await page.waitForFunction(
       () =>
-        window.__rts?.ready && window.__rts.selectableBuildings.length === 4,
+        window.__rts?.ready && window.__rts.selectableBuildings.length === 2,
     );
     if (await page.locator("#begin").isVisible())
       await page.locator("#begin").click();
     const hut = await page.evaluate(() =>
-      window.__rts.selectableBuildings.find((b) => b.key.startsWith("hut:")),
+      window.__rts.selectableBuildings.find((b) => b.key === "built:0"),
     );
     await page.mouse.click(hut.screenX, hut.screenY);
     assert.equal(
@@ -70,16 +70,16 @@ try {
     );
     assert.equal(await page.locator("#building-details").isVisible(), false);
     const camp = await page.evaluate(() =>
-      window.__rts.selectableBuildings.find((b) => b.key === "camp"),
+      window.__rts.selectableBuildings.find((b) => b.key === "built:1"),
     );
     await page.mouse.click(camp.screenX, camp.screenY);
     assert.equal(
       await page.evaluate(() => window.__rts.selectedBuilding),
-      "camp",
+      "built:1",
     );
     assert.equal(
       await page.locator("#building-name").innerText(),
-      "Camp stockpile",
+      "Storehouse",
     );
     assert.equal(await page.locator("#building-stored-wood").innerText(), "0");
     assert.equal(await page.locator("#building-stored-stone").innerText(), "0");
@@ -93,17 +93,17 @@ try {
       await page.evaluate(() => window.__rts.selectedBuilding),
       null,
     );
-    assert.equal(await page.evaluate(() => window.__rts.selected.length), 6);
+    assert.equal(await page.evaluate(() => window.__rts.selected.length), 4);
     assert.equal(await page.locator("#building-details").isVisible(), false);
     assert.equal(await page.locator("#unit-summary").isVisible(), true);
     const campAgain = await page.evaluate(() =>
-      window.__rts.selectableBuildings.find((b) => b.key === "camp"),
+      window.__rts.selectableBuildings.find((b) => b.key === "built:1"),
     );
     await page.mouse.click(campAgain.screenX, campAgain.screenY);
     assert.equal(await page.evaluate(() => window.__rts.selected.length), 0);
     assert.equal(
       await page.evaluate(() => window.__rts.selectedBuilding),
-      "camp",
+      "built:1",
     );
     const ground = await page.evaluate(() => window.__rts.project(5, 16));
     await page.mouse.click(ground.x, ground.y);
@@ -125,7 +125,7 @@ try {
       renderer: await page.evaluate(() => window.__rts.renderer),
       checks: [
         "starting huts",
-        "camp stockpile",
+        "starting storehouse",
         "stats and progress",
         "focus",
         "unit switching",

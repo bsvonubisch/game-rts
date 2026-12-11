@@ -58,7 +58,7 @@ try {
     waitUntil: "networkidle",
   });
   await page.waitForFunction(
-    () => window.__rts?.ready && window.__rts.units.length === 30,
+    () => window.__rts?.ready && window.__rts.units.length === 8,
   );
   assert.equal(await page.locator("#guide").isVisible(), false);
   assert.equal(await page.locator("#orders-panel").isVisible(), false);
@@ -66,11 +66,11 @@ try {
     await page.locator("#selected-building-label").isVisible(),
     false,
   );
-  assert.equal(await page.locator("#idle-count").innerText(), "6");
+  assert.equal(await page.locator("#idle-count").innerText(), "4");
   await page.locator("#cycle-idle").click();
-  assert.deepEqual((await debug()).selected, [24]);
+  assert.deepEqual((await debug()).selected, [4]);
   await page.locator("#cycle-idle").click();
-  assert.deepEqual((await debug()).selected, [25]);
+  assert.deepEqual((await debug()).selected, [5]);
   assert.equal(await page.locator("#worker-panel").isVisible(), true);
   assert.equal(await page.locator("#orders-panel").isVisible(), false);
   await page.locator("#reset").click();
@@ -80,15 +80,15 @@ try {
   assert.equal(wood.capacity, 300);
   assert.equal(stone.capacity, 800);
   await page.locator("#pause").click();
-  await choose([24, 25, 26]);
+  await choose([4, 5]);
   await page.mouse.click(wood.screenX, wood.screenY, { button: "right" });
-  await choose([27, 28, 29]);
+  await choose([6, 7]);
   await page.mouse.click(stone.screenX, stone.screenY, { button: "right" });
   await page.locator("#pause").click();
   await page.waitForFunction(
     () =>
-      window.__rts.workerCounts.wood === 3 &&
-      window.__rts.workerCounts.stone === 3,
+      window.__rts.workerCounts.wood === 2 &&
+      window.__rts.workerCounts.stone === 2,
   );
   assert.equal(await page.locator("#idle-count").innerText(), "0");
   checks.push(
@@ -105,21 +105,21 @@ try {
   await page.locator("#build-training").click();
   const pos = await page.evaluate(() => window.__rts.project(-12, 26));
   await page.mouse.click(pos.x, pos.y);
-  await page.waitForFunction(() => window.__rts.buildings.length === 1);
+  await page.waitForFunction(() => window.__rts.buildings.length === 3);
   assert.equal(
     await page.locator("#selected-building-label").isVisible(),
     false,
   );
   await page.waitForFunction(
-    () => window.__rts.buildings[0].progress === 1,
+    () => window.__rts.buildings[2].progress === 1,
     null,
     { timeout: 15000 },
   );
   const b = (await debug()).selectableBuildings.find(
-    (b) => b.key === "built:0",
+    (b) => b.key === "built:2",
   );
   await page.mouse.click(b.screenX, b.screenY);
-  assert.equal((await debug()).selectedBuilding, "built:0");
+  assert.equal((await debug()).selectedBuilding, "built:2");
   assert.equal(
     await page.locator("#building-name").innerText(),
     "Training grounds",
@@ -136,52 +136,50 @@ try {
   );
   const before = (await debug()).stock;
   await page.locator("#train-rider").click();
-  await page.waitForFunction(() => window.__rts.training[0] === 1);
+  await page.waitForFunction(() => window.__rts.training[14] === 1);
   await page.locator("#cancel-training").click();
-  await page.waitForFunction(() => window.__rts.training[0] === 0);
+  await page.waitForFunction(() => window.__rts.training[14] === 0);
   assert.deepEqual((await debug()).stock, before);
   await page.locator("#train-rider").click();
-  await page.waitForFunction(() => window.__rts.training[0] === 1);
+  await page.waitForFunction(() => window.__rts.training[14] === 1);
   await page.locator("#pause").click();
   await page.waitForTimeout(700);
-  const progress = (await debug()).training[1];
+  const progress = (await debug()).training[15];
   await page.waitForTimeout(800);
-  assert.equal((await debug()).training[1], progress);
+  assert.equal((await debug()).training[15], progress);
   assert.ok(await page.locator("#train-warrior").isDisabled());
   await page.locator("#pause").click();
   await page.locator("#train-warrior").click();
   await page.screenshot({ path: ".test-artifacts/training-queue.png" });
-  await page.waitForFunction(() => window.__rts.units.length === 32, null, {
+  await page.waitForFunction(() => window.__rts.units.length === 10, null, {
     timeout: 15000,
   });
-  assert.equal((await debug()).selectedBuilding, "built:0");
-  assert.equal(await page.locator("#population").innerText(), "32");
-  assert.equal((await debug()).units[30].kind, 2);
-  assert.equal((await debug()).units[31].kind, 0);
+  assert.equal((await debug()).selectedBuilding, "built:2");
+  assert.equal(await page.locator("#population").innerText(), "10");
+  assert.equal((await debug()).units[8].kind, 2);
+  assert.equal((await debug()).units[9].kind, 0);
   checks.push(
     "build training grounds, recruit both types, refund, pause and preserve selection",
   );
   await page.keyboard.press("F2");
-  assert.equal((await debug()).selected.length, 26);
+  assert.equal((await debug()).selected.length, 6);
   assert.equal(await page.locator("#orders-panel").isVisible(), true);
   assert.equal(await page.locator("#training-panel").isVisible(), false);
   assert.equal(
     await page.locator("#selected-building-label").isVisible(),
     false,
   );
-  await choose([30]);
+  await choose([8]);
   await page.keyboard.press("Space");
   await page.waitForTimeout(700);
   await page.screenshot({ path: ".test-artifacts/horse-rider.png" });
-  const rider = (await debug()).units[30],
+  const rider = (await debug()).units[8],
     dest = await page.evaluate(() => window.__rts.project(5, 16));
   await page.mouse.click(dest.x, dest.y, { button: "right" });
   await page.waitForFunction(
     (p) =>
-      Math.hypot(
-        window.__rts.units[30].x - p.x,
-        window.__rts.units[30].z - p.z,
-      ) > 3,
+      Math.hypot(window.__rts.units[8].x - p.x, window.__rts.units[8].z - p.z) >
+      3,
     rider,
   );
   assert.equal(await page.locator("#orders-panel").isVisible(), true);
@@ -189,9 +187,9 @@ try {
   await page.locator("#reset").click();
   await page.waitForFunction(
     () =>
-      window.__rts.units.length === 30 && window.__rts.buildings.length === 0,
+      window.__rts.units.length === 8 && window.__rts.buildings.length === 2,
   );
-  assert.equal((await debug()).training.length, 0);
+  assert.equal((await debug()).training.length, 14);
   const tree = await resource("tree");
   await page.keyboard.press("F1");
   await page.mouse.click(tree.screenX, tree.screenY, { button: "right" });

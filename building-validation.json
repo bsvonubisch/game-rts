@@ -7,7 +7,7 @@
       "renderer": "WebGPU",
       "checks": [
         "starting huts",
-        "camp stockpile",
+        "starting storehouse",
         "stats and progress",
         "focus",
         "unit switching",
@@ -22,7 +22,7 @@
       "renderer": "WebGL2",
       "checks": [
         "starting huts",
-        "camp stockpile",
+        "starting storehouse",
         "stats and progress",
         "focus",
         "unit switching",

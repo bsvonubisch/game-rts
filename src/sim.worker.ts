@@ -1,5 +1,7 @@
 import {
   terrainBlocked,
+  STARTING_WARRIORS,
+  startingBuildings,
   spawnPositions,
   resources,
   workerPositions,
@@ -7,6 +9,8 @@ import {
 } from "./world";
 type API = {
   memory: WebAssembly.Memory;
+  dev_grant: (kind: number, amount: number) => number;
+  dev_spawn: (kind: number, x: number, z: number) => number;
   init: () => void;
   set_blocked: (x: number, z: number, v: number) => void;
   spawn: (x: number, z: number) => number;
@@ -32,6 +36,14 @@ type API = {
     rotation: number,
   ) => number;
   rotations_ptr: () => number;
+  building_flags_ptr: () => number;
+  add_starting_building: (
+    kind: number,
+    x: number,
+    z: number,
+    rotation: number,
+  ) => number;
+  demolish: (building: number) => number;
   assign_build: (id: number, building: number) => number;
   stock: (kind: number) => number;
   details_ptr: () => number;
@@ -75,6 +87,11 @@ function snapshot() {
     api.rotations_ptr(),
     api.building_count(),
   ).slice();
+  const buildingFlags = new Uint8Array(
+    api.memory.buffer,
+    api.building_flags_ptr(),
+    api.building_count(),
+  ).slice();
   const growth = new Float32Array(
     api.memory.buffer,
     api.growth_ptr(),
@@ -101,6 +118,7 @@ function snapshot() {
       training,
       buildings,
       rotations,
+      buildingFlags,
       stock: [api.stock(0), api.stock(1)],
       tick,
     },
@@ -110,6 +128,7 @@ function snapshot() {
       remaining.buffer,
       buildings.buffer,
       rotations.buffer,
+      buildingFlags.buffer,
       growth.buffer,
       navigation.buffer,
       training.buffer,
@@ -129,8 +148,11 @@ function reset(count: number) {
       r.radius,
       r.kind === "tree" ? RESOURCE_CAPACITY.tree : RESOURCE_CAPACITY.rock,
     );
+  for (const b of startingBuildings)
+    api.add_starting_building(b.kind, b.x, b.z, b.rotation);
   for (const p of spawnPositions(count)) api.spawn(p.x, p.z);
-  if (count === 24) for (const p of workerPositions) api.spawn_worker(p.x, p.z);
+  if (count === STARTING_WARRIORS)
+    for (const p of workerPositions) api.spawn_worker(p.x, p.z);
   tick = 0;
   api.step(0);
   snapshot();
@@ -151,6 +173,35 @@ onmessage = (e: MessageEvent) => {
       result,
       cancel: m.type === "cancelTraining",
     });
+  }
+  if (m.type === "devGrant") {
+    const result = api.dev_grant(m.kind, 500);
+    api.step(0);
+    snapshot();
+    postMessage({
+      type: "devResult",
+      message: result
+        ? "Added 500 " + (m.kind === 0 ? "wood" : "stone")
+        : "Resource grant failed",
+    });
+  }
+  if (m.type === "devSpawn") {
+    const id = api.dev_spawn(m.kind, m.x, m.z);
+    api.step(0);
+    snapshot();
+    postMessage({
+      type: "devResult",
+      message:
+        id >= 0
+          ? "Spawned " + ["warrior", "worker", "horse rider"][m.kind]
+          : "No room to spawn, or unit limit reached",
+    });
+  }
+  if (m.type === "demolish") {
+    const result = paused ? 0 : api.demolish(m.building);
+    api.step(0);
+    snapshot();
+    postMessage({ type: "demolished", result });
   }
   if (m.type === "move") {
     let accepted = 0;
@@ -197,7 +248,7 @@ try {
   if (!response.ok) throw new Error("Simulation could not be loaded");
   const result = await WebAssembly.instantiate(await response.arrayBuffer());
   api = result.instance.exports as unknown as API;
-  reset(24);
+  reset(STARTING_WARRIORS);
   postMessage({ type: "ready" });
   setInterval(() => {
     if (!paused) {

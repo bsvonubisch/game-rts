@@ -37,14 +37,16 @@ export class EconomyView {
   private previews = new Map<number, TransformNode>();
   private exitMarker: TransformNode;
   private exitMat: StandardMaterial;
+  private placementGrid: Mesh | null = null;
+  private gridKey = "";
   private previewKind: number | null = null;
   private ghostMat: StandardMaterial;
-  private buildings: {
+  private buildings: ({
     root: TransformNode;
     shell: TransformNode;
     scaffold: TransformNode;
     progress: number;
-  }[] = [];
+  } | null)[] = [];
   private mats: Record<string, StandardMaterial> = {};
   constructor(
     private scene: Scene,
@@ -225,7 +227,6 @@ export class EconomyView {
     arrow.color = Color3.FromHexString("#f0d7a0");
     arrow.isPickable = false;
     this.exitMarker.setEnabled(false);
-    this.createDepot();
   }
   private piece(
     name: string,
@@ -248,65 +249,6 @@ export class EconomyView {
     this.shadows.addShadowCaster(m);
     m.receiveShadows = true;
     return m;
-  }
-  private createDepot() {
-    const root = new TransformNode("starting camp stockpile", this.scene);
-    root.position.set(-9, height(-9, 0), 0);
-    this.piece(
-      "stockpile platform",
-      { width: 3, height: 0.12, depth: 2.4 },
-      "construction wood",
-      root,
-      0,
-      0.06,
-      0,
-    );
-    for (let i = 0; i < 5; i++) {
-      const log = this.piece(
-        "stockpile timber",
-        { height: 1.6, diameter: 0.3, tessellation: 6 },
-        "construction wood",
-        root,
-        -0.7 + (i % 3) * 0.35,
-        0.3 + Math.floor(i / 3) * 0.3,
-        0,
-        "cylinder",
-      );
-      log.rotation.x = Math.PI / 2;
-    }
-    for (let i = 0; i < 3; i++)
-      this.piece(
-        "stockpile stones",
-        { size: 0.4 },
-        "construction stone",
-        root,
-        0.7,
-        0.25 + i * 0.12,
-        -0.4 + i * 0.4,
-      );
-    const post = this.piece(
-      "camp marker",
-      { height: 2.6, diameter: 0.1, tessellation: 5 },
-      "construction wood",
-      root,
-      1.5,
-      1.3,
-      0,
-      "cylinder",
-    );
-    this.piece(
-      "camp flag",
-      { width: 0.8, height: 0.65, depth: 0.04 },
-      "construction trim",
-      root,
-      1.88,
-      2.1,
-      0,
-    );
-    for (const mesh of root.getChildMeshes()) {
-      mesh.metadata = { buildingKey: "camp" };
-      mesh.isPickable = true;
-    }
   }
   private createBuildingModel(kind: number) {
     const root = new TransformNode("building model " + kind, this.scene);
@@ -538,7 +480,45 @@ export class EconomyView {
 
     return { root, shell, scaffold };
   }
+  private showGrid(show: boolean, x: number, z: number) {
+    if (!show) {
+      this.placementGrid?.setEnabled(false);
+      return;
+    }
+    const cx = Math.round(x / 2) * 2,
+      cz = Math.round(z / 2) * 2,
+      key = cx + "," + cz;
+    if (key !== this.gridKey || !this.placementGrid) {
+      this.placementGrid?.dispose();
+      const lines: Vector3[][] = [];
+      for (let offset = -12; offset <= 12; offset += 2) {
+        const row: Vector3[] = [],
+          column: Vector3[] = [];
+        for (let step = -12; step <= 12; step += 2) {
+          const rx = cx + offset,
+            rz = cz + step,
+            tx = cx + step,
+            tz = cz + offset;
+          row.push(new Vector3(rx, height(rx, rz) + 0.07, rz));
+          column.push(new Vector3(tx, height(tx, tz) + 0.07, tz));
+        }
+        lines.push(row, column);
+      }
+      const grid = MeshBuilder.CreateLineSystem(
+        "placement grid",
+        { lines },
+        this.scene,
+      );
+      grid.color = Color3.FromHexString("#a6d3ac");
+      grid.alpha = 0.5;
+      grid.isPickable = false;
+      this.placementGrid = grid;
+      this.gridKey = key;
+    }
+    this.placementGrid.setEnabled(true);
+  }
   hideGhost() {
+    this.placementGrid?.setEnabled(false);
     this.ghost.setEnabled(false);
     for (const root of this.previews.values()) root.setEnabled(false);
     this.previewKind = null;
@@ -559,13 +539,22 @@ export class EconomyView {
       this.previewKind === null ? null : this.previews.get(this.previewKind);
     return {
       visible: !!root?.isEnabled(),
+      gridVisible: !!this.placementGrid?.isEnabled(),
       kind: this.previewKind,
       meshes: root?.getChildMeshes().length ?? 0,
       rotation: root?.rotation.y ?? 0,
       exitVisible: this.exitMarker.isEnabled(),
     };
   }
-  showGhost(kind: number, x: number, z: number, valid: boolean, rotation = 0) {
+  showGhost(
+    kind: number,
+    x: number,
+    z: number,
+    valid: boolean,
+    rotation = 0,
+    grid = true,
+  ) {
+    this.showGrid(grid, x, z);
     for (const [key, root] of this.previews) root.setEnabled(key === kind);
     let preview = this.previews.get(kind);
     if (!preview) {
@@ -601,7 +590,7 @@ export class EconomyView {
   }
   clear() {
     for (const b of this.buildings) {
-      b.root.dispose();
+      b?.root.dispose();
     }
     this.buildings = [];
     this.hideGhost();
@@ -613,6 +602,11 @@ export class EconomyView {
         data.subarray(i * 4, i * 4 + 4),
       );
       let b = this.buildings[i];
+      if (progress < 0) {
+        if (b) b.root.dispose();
+        this.buildings[i] = null;
+        continue;
+      }
       if (!b) {
         const { root, shell, scaffold } = this.createBuildingModel(kind);
         root.position.set(x, height(x, z), z);
@@ -621,7 +615,7 @@ export class EconomyView {
           m.isPickable = true;
         }
         b = { root, shell, scaffold, progress: 0 };
-        this.buildings.push(b);
+        this.buildings[i] = b;
       }
       b.root.rotation.y = rotations[i] ?? 0;
       b.progress = progress;

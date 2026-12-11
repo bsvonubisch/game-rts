@@ -22,9 +22,10 @@ await fs.mkdir(".test-artifacts", { recursive: true });
   try {
     await page.goto(baseUrl, { waitUntil: "networkidle" });
     await page.waitForFunction(
-      () => window.__rts?.ready && window.__rts.units.length === 30,
+      () => window.__rts?.ready && window.__rts.units.length === 8,
     );
-    if (await page.locator("#begin").isVisible()) await page.locator("#begin").click();
+    if (await page.locator("#begin").isVisible())
+      await page.locator("#begin").click();
     const get = () =>
       page.evaluate(() => ({
         selected: window.__rts.selected,
@@ -56,12 +57,12 @@ await fs.mkdir(".test-artifacts", { recursive: true });
       steps: 10,
     });
     await page.mouse.up();
-    assert.equal((await get()).selected.length, 24);
+    assert.equal((await get()).selected.length, 4);
     results.push("drag selection");
     await page.keyboard.press("Control+1");
     await page.keyboard.press("Escape");
     await page.keyboard.press("1");
-    assert.equal((await get()).selected.length, 24);
+    assert.equal((await get()).selected.length, 4);
     results.push("control groups");
     let target = await page.evaluate(() => window.__rts.project(5, 22));
     await page.mouse.click(target.x, target.y, { button: "right" });
@@ -73,7 +74,7 @@ await fs.mkdir(".test-artifacts", { recursive: true });
     );
     state = await get();
     const center = state.units.reduce(
-      (p, u) => ({ x: p.x + u.x / 24, z: p.z + u.z / 24 }),
+      (p, u) => ({ x: p.x + u.x / 4, z: p.z + u.z / 4 }),
       { x: 0, z: 0 },
     );
     assert.ok(
@@ -104,7 +105,7 @@ await fs.mkdir(".test-artifacts", { recursive: true });
     await page.locator("#reset").click();
     await page.waitForTimeout(800);
     await page.keyboard.press("F2");
-    assert.equal((await get()).selected.length, 24);
+    assert.equal((await get()).selected.length, 4);
     await page.locator("#formation").selectOption("wedge");
     await page.locator("#move-mode").click();
     target = await page.evaluate(() => window.__rts.project(8, 20));
@@ -146,7 +147,7 @@ await fs.mkdir(".test-artifacts", { recursive: true });
     assert.equal(state.errors.length, 0);
     await page.screenshot({ path: ".test-artifacts/battlefield-200.png" });
     await page.locator("#reset").click();
-    await page.waitForFunction(() => window.__rts.units.length === 30);
+    await page.waitForFunction(() => window.__rts.units.length === 8);
     await page.keyboard.press("F2");
     await page.waitForTimeout(800);
     await page.screenshot({ path: ".test-artifacts/battlefield.png" });
@@ -157,9 +158,10 @@ await fs.mkdir(".test-artifacts", { recursive: true });
     });
     await hi.goto(baseUrl, { waitUntil: "networkidle" });
     await hi.waitForFunction(
-      () => window.__rts?.ready && window.__rts.units.length === 30,
+      () => window.__rts?.ready && window.__rts.units.length === 8,
     );
-    if (await hi.locator("#begin").isVisible()) await hi.locator("#begin").click();
+    if (await hi.locator("#begin").isVisible())
+      await hi.locator("#begin").click();
     p = await hi.evaluate(() => window.__rts.units[0]);
     await hi.mouse.click(p.screenX, p.screenY);
     target = await hi.evaluate(() => window.__rts.project(5, 16));

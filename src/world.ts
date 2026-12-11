@@ -61,12 +61,11 @@ for (const [x, z, r] of [
   [-4, -27, 2.5],
 ])
   obstacles.push({ x, z, radius: r, kind: "rock" });
-for (const [x, z] of [
-  [-13, -8],
-  [-7, -13],
-  [-20, -9],
-])
-  obstacles.push({ x, z, radius: 2.5, kind: "hut" });
+export const STARTING_WARRIORS = 4;
+export const startingBuildings = [
+  { kind: 0, x: -14, z: -10, rotation: 0 },
+  { kind: 1, x: -10, z: 0, rotation: 0 },
+];
 // Extra groves and quarry clusters keep the central settlement and crossing open.
 for (const [cx, cz] of [
   [-44, 3],
@@ -105,8 +104,8 @@ export const RESOURCE_CAPACITY = { tree: 300, rock: 800 };
 export const resources = obstacles
   .map((o, obstacleIndex) => ({ ...o, obstacleIndex }))
   .filter((o) => o.kind !== "hut");
-export const workerPositions = Array.from({ length: 6 }, (_, i) => ({
-  x: -5 + (i % 3) * 2.1,
+export const workerPositions = Array.from({ length: 4 }, (_, i) => ({
+  x: -3 + (i % 3) * 2.1,
   z: -1 + Math.floor(i / 3) * 2.1,
 }));
 export const blocked = new Uint8Array(GRID_SIZE * GRID_SIZE);
@@ -116,16 +115,15 @@ for (let gz = 0; gz < GRID_SIZE; gz++) {
     const x = gx * 2 - 55,
       z = gz * 2 - 55;
     const water = Math.abs(x - riverX(z)) < 3.6 && (z < 9 || z > 17);
-    terrainBlocked[gz * GRID_SIZE + gx] = Number(
-      water ||
-        obstacles.some(
-          (o) =>
-            o.kind === "hut" && Math.hypot(x - o.x, z - o.z) < o.radius + 1,
-        ),
-    );
+    terrainBlocked[gz * GRID_SIZE + gx] = Number(water);
     blocked[gz * GRID_SIZE + gx] = Number(
       water ||
-        obstacles.some((o) => Math.hypot(x - o.x, z - o.z) < o.radius + 1),
+        obstacles.some((o) => Math.hypot(x - o.x, z - o.z) < o.radius + 1) ||
+        startingBuildings.some(
+          (b) =>
+            Math.abs(x - b.x) < (b.kind === 0 ? 3.6 : 4.6) &&
+            Math.abs(z - b.z) < (b.kind === 0 ? 3.6 : 4.6),
+        ),
     );
   }
 }
@@ -135,9 +133,9 @@ export function isBlocked(x: number, z: number) {
 }
 export function spawnPositions(count: number) {
   const out: { x: number; z: number }[] = [];
-  if (count === 24) {
+  if (count === STARTING_WARRIORS) {
     for (let i = 0; i < count; i++)
-      out.push({ x: -8 + (i % 6) * 2, z: 5 + Math.floor(i / 6) * 2 });
+      out.push({ x: -4 + (i % 4) * 2, z: 6 + Math.floor(i / 4) * 2 });
   } else {
     for (let z = -20; z < 48 && out.length < count; z += 2.2) {
       for (let x = -46; x < 20 && out.length < count; x += 2.2) {

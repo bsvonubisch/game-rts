@@ -26,7 +26,7 @@ try {
       waitUntil: "networkidle",
     });
     await page.waitForFunction(
-      () => window.__rts?.ready && window.__rts.units.length === 30,
+      () => window.__rts?.ready && window.__rts.units.length === 8,
     );
     await page.waitForTimeout(600);
     assert.equal(await page.locator("#selection-panel").isVisible(), false);

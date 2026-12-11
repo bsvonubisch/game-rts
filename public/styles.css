@@ -1489,6 +1489,44 @@ kbd {
   padding-right: 12px;
   font-variant-numeric: tabular-nums;
 }
+.placement-mode {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 12px 0;
+  font-size: 11px;
+  color: var(--muted);
+}
+.placement-mode > span {
+  margin-right: auto;
+}
+.placement-mode button {
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  padding: 5px 12px;
+}
+.placement-mode button[aria-pressed="true"] {
+  border-color: var(--gold);
+  color: var(--gold);
+  background: #e4ba7012;
+}
+.placement-mode kbd {
+  font-size: 9px;
+}
+#demolish-building {
+  display: block;
+  width: 100%;
+  margin-top: 8px;
+  padding: 7px 10px;
+  border: 1px solid #d27f6650;
+  border-radius: 3px;
+  font-size: 12px;
+  color: #dcaa98;
+}
+#demolish-building:hover:not(:disabled) {
+  background: #a44c361f;
+  border-color: #d27f66;
+}
 #housing-summary strong {
   font-size: 17px;
   font-weight: 500;
@@ -1582,5 +1620,138 @@ kbd {
   .hud .building-details #building-order-hint,
   .hud .building-selected .army-footer {
     display: none;
+  }
+}
+
+/* Shared settlement counters and developer tools. */
+.top-actions {
+  gap: 7px;
+}
+.stat-button,
+#worker-summary button {
+  height: 56px;
+  min-width: 72px;
+  padding: 5px 10px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: #ffffff04;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 3px;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+}
+.stat-button strong,
+#worker-summary strong {
+  font-size: 19px;
+  font-weight: 500;
+  color: var(--text);
+}
+.stat-button small,
+#worker-summary span {
+  font-size: 10px;
+  color: var(--muted);
+  letter-spacing: 0.3px;
+  text-transform: none;
+}
+.stat-button:hover,
+.stat-button[aria-expanded="true"] {
+  border-color: var(--gold);
+  background: #e4ba7012;
+}
+#housing-summary {
+  min-width: 113px;
+  padding: 5px 8px;
+  line-height: 1.15;
+  border: 1px solid var(--line);
+}
+#housing-summary strong {
+  font-size: 17px;
+}
+#housing-summary small {
+  margin: 0;
+  font-size: 10px;
+}
+#housing-summary #housing-shortage {
+  font-size: 9px;
+}
+#housing-shortage strong {
+  font-size: 10px;
+}
+#economy-info-rows {
+  padding: 10px 18px;
+  margin: 0;
+}
+#economy-info-rows div {
+  display: flex;
+  justify-content: space-between;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 13px;
+}
+#economy-info-rows dt {
+  color: var(--muted);
+}
+#economy-info-rows dd {
+  margin: 0;
+  color: var(--gold);
+}
+#economy-info-note {
+  margin: 5px 18px 18px;
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--muted);
+}
+.bottom-strip.dev-bar {
+  display: flex;
+  justify-content: flex-start;
+  gap: 12px;
+  height: 42px;
+  padding: 0 20px;
+  background: #111b19ed;
+}
+.dev-bar button,
+.dev-bar select {
+  border: 1px solid var(--line);
+  padding: 4px 8px;
+  border-radius: 4px;
+  font-size: 11px;
+  background: #26352e;
+  color: var(--text);
+}
+.dev-label {
+  color: var(--gold);
+  font-size: 10px;
+  letter-spacing: 1.5px;
+}
+.dev-fps {
+  min-width: 58px;
+  font-variant-numeric: tabular-nums;
+}
+.dev-bar .prototype {
+  margin-left: auto;
+}
+.dev-bar label {
+  font-size: 11px;
+}
+.hud {
+  bottom: 58px;
+}
+@media (max-width: 1100px) {
+  .stat-button,
+  #worker-summary button {
+    min-width: 58px;
+    padding: 4px 6px;
+  }
+  .topbar {
+    gap: 8px;
+  }
+  .dev-bar .prototype {
+    display: none;
+  }
+  .bottom-strip.dev-bar {
+    gap: 8px;
   }
 }

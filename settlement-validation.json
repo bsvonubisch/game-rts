@@ -1,0 +1,9 @@
+{
+  "passed": true,
+  "clockMultiplier": 6,
+  "checks": [
+    "small grid-aligned start, clickable economy details, FPS developer bar, grants and all unit types",
+    "grid/free toggle and grid visibility, fractional placement, housing removal, starting footprint rebuild and stable slot reuse",
+    "original storehouse protected until replacement works; remaining storehouse stays protected"
+  ]
+}

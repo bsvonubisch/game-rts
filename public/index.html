@@ -45,7 +45,7 @@
         aria-label="Worker activity"
       >
         <button id="cycle-idle" title="Select and focus the next idle worker">
-          <strong id="idle-count">6</strong><span>Idle workers</span>
+          <strong id="idle-count">4</strong><span>Idle workers</span>
         </button>
         <button id="cycle-wood" title="Select and focus the next woodcutter">
           <strong id="wood-worker-count">0</strong><span>Woodcutters</span>
@@ -55,30 +55,45 @@
         </button>
       </div>
       <div class="top-actions">
-        <div id="housing-summary" aria-label="Settlement housing">
+        <button
+          id="info-wood"
+          class="stat-button"
+          aria-expanded="false"
+          title="Wood details"
+        >
+          <strong id="wood-count">0</strong><small>Wood</small>
+        </button>
+        <button
+          id="info-stone"
+          class="stat-button"
+          aria-expanded="false"
+          title="Stone details"
+        >
+          <strong id="stone-count">0</strong><small>Stone</small>
+        </button>
+        <button
+          id="info-population"
+          class="stat-button"
+          aria-expanded="false"
+          title="Population details"
+        >
+          <strong id="population">8</strong><small>People</small>
+        </button>
+        <button
+          id="housing-summary"
+          class="stat-button"
+          aria-expanded="false"
+          aria-label="Settlement housing"
+        >
           <div>
-            <strong id="housed-count">24</strong><span> / </span
-            ><span id="housing-capacity">24</span><small>HOUSED</small>
+            <strong id="housed-count">8</strong><span> / </span
+            ><strong id="housing-capacity">8</strong>
           </div>
-          <div id="housing-shortage">
-            <strong id="housing-needed">6</strong><small>NEED HOUSING</small>
-          </div>
-        </div>
-        <div class="resource-counter wood">
-          <span class="resource-symbol">▥</span
-          ><strong id="wood-count">0</strong><small>WOOD</small>
-        </div>
-        <div class="resource-counter stone">
-          <span class="resource-symbol">⬡</span
-          ><strong id="stone-count">0</strong><small>STONE</small>
-        </div>
-        <div class="performance"><span id="fps">—</span><small>FPS</small></div>
-        <div class="population">
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <circle cx="12" cy="7" r="3" />
-            <path d="M5 21v-4a7 7 0 0 1 14 0v4" /></svg
-          ><span id="population">24</span><small>UNITS</small>
-        </div>
+          <small>Housed</small
+          ><span id="housing-shortage"
+            ><strong id="housing-needed">0</strong> need housing</span
+          >
+        </button>
         <button
           id="help-toggle"
           class="icon-button"
@@ -111,14 +126,14 @@
       </div>
       <div>
         <kbd>F1</kbd>
-        <p>Select your six workers in amber</p>
+        <p>Select your four workers in amber</p>
       </div>
       <div>
         <kbd>RMB</kbd>
         <p>Right-click trees or stone to gather</p>
       </div>
       <div>
-        <kbd>CAMP</kbd>
+        <kbd>STORE</kbd>
         <p>Workers deliver loads automatically</p>
       </div>
       <div>
@@ -160,6 +175,16 @@
       </div>
     </section>
     <footer class="hud">
+      <section id="economy-info" class="glass hidden">
+        <div class="panel-title">
+          <span id="economy-info-title"></span
+          ><button id="close-economy-info" aria-label="Close resource details">
+            ×
+          </button>
+        </div>
+        <dl id="economy-info-rows"></dl>
+        <p id="economy-info-note"></p>
+      </section>
       <section id="selection-panel" class="glass army-panel hidden">
         <div class="panel-title">
           <span id="selection-title">SELECTED UNITS</span
@@ -238,11 +263,17 @@
           <button id="building-focus" class="building-focus">
             Focus building <kbd>Space</kbd>
           </button>
+          <button
+            id="demolish-building"
+            title="Remove this building. Building costs are not refunded; queued recruits are refunded."
+          >
+            Demolish building
+          </button>
         </div>
         <div class="army-footer">
           <button id="select-workers">Workers <kbd>F1</kbd></button>
           <button id="select-all">Army <kbd>F2</kbd></button
-          ><span id="army-status">6 workers · 24 warriors</span>
+          ><span id="army-status">4 workers · 4 warriors</span>
         </div>
       </section>
       <section id="orders-panel" class="glass commands-panel hidden">
@@ -298,6 +329,12 @@
       <section id="worker-panel" class="glass worker-panel hidden">
         <div class="panel-title"><span>WORKERS</span><span>F1</span></div>
 
+        <div class="placement-mode" aria-label="Building placement mode">
+          <span>Placement</span
+          ><button id="placement-grid" aria-pressed="true">Grid</button
+          ><button id="placement-free" aria-pressed="false">Free</button
+          ><kbd>G</kbd>
+        </div>
         <div id="construction-controls" class="hidden">
           <div class="build-heading">
             CONSTRUCTION <span>Workers required</span>
@@ -336,16 +373,25 @@
         </div>
       </section>
     </footer>
-    <div class="bottom-strip">
-      <span
-        ><b>WASD</b> Pan <i>·</i> <b>Q E</b> Rotate <i>·</i> <b>Wheel</b> Zoom
-        <i>·</i> <b>Space</b> Focus</span
+    <div class="bottom-strip dev-bar" aria-label="Developer tools">
+      <span class="dev-label">DEV</span
+      ><span class="dev-fps"><b id="fps">—</b> FPS</span>
+      <button id="dev-wood">+500 wood</button
+      ><button id="dev-stone">+500 stone</button>
+      <label for="dev-unit">Spawn</label
+      ><select id="dev-unit">
+        <option value="1">Worker</option>
+        <option value="0">Warrior</option>
+        <option value="2">Horse rider</option></select
+      ><button
+        id="dev-spawn"
+        title="Spawn near the center of the camera on open ground"
       >
-      <div>
-        <button id="benchmark" title="Reset the battlefield with 200 warriors">
-          Test 200 units</button
-        ><span class="prototype">PROTOTYPE 0.4</span>
-      </div>
+        + Add unit
+      </button>
+      <button id="benchmark" title="Reset the battlefield with 200 warriors">
+        Test 200 units</button
+      ><span class="prototype">PROTOTYPE 0.5</span>
     </div>
     <script type="module" src="./main.js"></script>
   </body>

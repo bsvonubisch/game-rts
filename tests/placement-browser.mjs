@@ -48,19 +48,19 @@ try {
     waitUntil: "networkidle",
   });
   await page.waitForFunction(
-    () => window.__rts?.ready && window.__rts.units.length === 30,
+    () => window.__rts?.ready && window.__rts.units.length === 8,
   );
   assert.deepEqual((await state()).housing, {
-    population: 30,
-    capacity: 24,
-    housed: 24,
-    needed: 6,
+    population: 8,
+    capacity: 8,
+    housed: 8,
+    needed: 0,
     available: 0,
   });
-  assert.equal(await page.locator("#housed-count").innerText(), "24");
-  assert.equal(await page.locator("#housing-needed").innerText(), "6");
-  const hut = (await state()).selectableBuildings.find((b) =>
-    b.key.startsWith("hut:"),
+  assert.equal(await page.locator("#housed-count").innerText(), "8");
+  assert.equal(await page.locator("#housing-needed").innerText(), "0");
+  const hut = (await state()).selectableBuildings.find(
+    (b) => b.key === "built:0",
   );
   await page.mouse.click(hut.screenX, hut.screenY);
   assert.equal(
@@ -74,8 +74,8 @@ try {
   checks.push("starting settlement and individual hut housing");
   await page.locator("#pause").click();
   for (const [ids, kind] of [
-    [[24, 25, 26], "tree"],
-    [[27, 28, 29], "rock"],
+    [[4, 5], "tree"],
+    [[6, 7], "rock"],
   ]) {
     await choose(ids);
     const node = (await state()).resources
@@ -164,29 +164,29 @@ try {
   const rotation = p.rotation,
     exit = p.exit;
   await page.mouse.click(point.x, point.y);
-  await page.waitForFunction(() => window.__rts.buildings.length === 1);
+  await page.waitForFunction(() => window.__rts.buildings.length === 3);
   assert.ok(
-    Math.abs((await state()).buildings[0].rotation - rotation) < 0.00001,
+    Math.abs((await state()).buildings[2].rotation - rotation) < 0.00001,
   );
   assert.equal((await state()).placement, null);
   await page.waitForFunction(
-    () => window.__rts.buildings[0].progress === 1,
+    () => window.__rts.buildings[2].progress === 1,
     null,
     { timeout: 15000 },
   );
   const built = (await state()).selectableBuildings.find(
-    (b) => b.key === "built:0",
+    (b) => b.key === "built:2",
   );
   await page.mouse.click(built.screenX, built.screenY);
   await page.waitForFunction(() => window.__rts.exitVisible);
   await page.locator("#train-rider").click();
-  await page.waitForFunction(() => window.__rts.units.length === 31, null, {
+  await page.waitForFunction(() => window.__rts.units.length === 9, null, {
     timeout: 15000,
   });
-  const rider = (await state()).units[30];
+  const rider = (await state()).units[8];
   assert.ok(Math.hypot(rider.x - exit.x, rider.z - exit.z) <= 2.7);
-  assert.equal((await state()).housing.needed, 7);
-  assert.equal((await state()).housing.capacity, 24);
+  assert.equal((await state()).housing.needed, 1);
+  assert.equal((await state()).housing.capacity, 8);
   await page.screenshot({ path: ".test-artifacts/rotated-building-exit.png" });
   checks.push(
     "continuous wheel, fine rotation, Q/E and middle drag; model and recruit exit retain orientation",
@@ -198,43 +198,43 @@ try {
   await page.waitForTimeout(150);
   assert.ok((await state()).placement.valid);
   await page.mouse.click(housePoint.x, housePoint.y);
-  await page.waitForFunction(() => window.__rts.buildings.length === 2);
+  await page.waitForFunction(() => window.__rts.buildings.length === 4);
   await page.locator("#pause").click();
   await page.waitForTimeout(700);
   const foundation = (await state()).selectableBuildings.find(
-    (b) => b.key === "built:1",
+    (b) => b.key === "built:3",
   );
   await page.mouse.click(foundation.screenX, foundation.screenY);
   assert.equal(
     await page.locator("#house-occupancy").innerText(),
     "0 / 8 housed",
   );
-  assert.equal((await state()).housing.capacity, 24);
+  assert.equal((await state()).housing.capacity, 8);
   assert.match(
     await page.locator("#house-availability").innerText(),
     /construction/,
   );
   await page.locator("#pause").click();
   await page.waitForFunction(
-    () => window.__rts.buildings[1].progress === 1,
+    () => window.__rts.buildings[3].progress === 1,
     null,
     { timeout: 15000 },
   );
   await page.waitForFunction(
     () =>
-      document.getElementById("house-occupancy").textContent === "7 / 8 housed",
+      document.getElementById("house-occupancy").textContent === "1 / 8 housed",
   );
   assert.deepEqual((await state()).housing, {
-    population: 31,
-    capacity: 32,
-    housed: 31,
+    population: 9,
+    capacity: 16,
+    housed: 9,
     needed: 0,
-    available: 1,
+    available: 7,
   });
   assert.equal(await page.locator("#housing-needed").innerText(), "0");
   assert.equal(
     await page.locator("#house-availability").innerText(),
-    "1 place available",
+    "7 places available",
   );
   await page.screenshot({ path: ".test-artifacts/housing-completed.png" });
   await page.setViewportSize({ width: 1280, height: 720 });
@@ -247,7 +247,7 @@ try {
   await page.locator("#reset").click();
   await page.waitForFunction(
     () =>
-      window.__rts.housing.needed === 6 && window.__rts.housing.capacity === 24,
+      window.__rts.housing.needed === 0 && window.__rts.housing.capacity === 8,
   );
   checks.push(
     "recruits increase housing need; completed huts add capacity and show occupancy; reset and narrow layout",
