@@ -1,0 +1,87 @@
+use super::*;
+
+const REPAIR_PER_SECOND: f32 = 12.0;
+pub(crate) fn repairable(b: &Building) -> bool {
+    b.active && b.progress >= 1.0 && b.hp > 0.0 && b.hp < building_health(b.kind)
+}
+pub(crate) fn travel_to_repair(s: &mut Simulation, id: usize, building: usize) -> bool {
+    let Some(b) = s.buildings.get(building).filter(|b| repairable(b)) else {
+        return false;
+    };
+    let Some(path) = access_path(s, id, b.x, b.z, half(b.kind) + 0.6) else {
+        return false;
+    };
+    let u = &mut s.units[id];
+    u.job = Job::Repair(building);
+    u.phase = 8;
+    u.path = path;
+    u.cursor = 0;
+    true
+}
+pub(crate) fn continue_repair(s: &mut Simulation, id: usize, finished: usize) {
+    let (x, z) = (s.buildings[finished].x, s.buildings[finished].z);
+    let mut candidates: Vec<_> = s
+        .buildings
+        .iter()
+        .enumerate()
+        .filter(|(i, b)| {
+            *i != finished && repairable(b) && (b.x - x).hypot(b.z - z) <= workers::FOLLOW_UP_RADIUS
+        })
+        .map(|(i, b)| ((b.x - s.units[id].x).hypot(b.z - s.units[id].z), i))
+        .collect();
+    candidates.sort_by(|a, b| a.0.total_cmp(&b.0));
+    for (_, index) in candidates {
+        if travel_to_repair(s, id, index) {
+            return;
+        }
+    }
+    let u = &mut s.units[id];
+    u.job = Job::None;
+    u.phase = 0;
+    u.path.clear();
+    u.cursor = 0;
+}
+pub(crate) fn advance_repair(s: &mut Simulation, id: usize, building: usize, dt: f32) {
+    let b = &mut s.buildings[building];
+    if !b.active || b.hp <= 0.0 || b.progress < 1.0 {
+        let u = &mut s.units[id];
+        u.path.clear();
+        u.cursor = 0;
+        u.job = Job::None;
+        u.phase = 0;
+        return;
+    }
+    if !repairable(b) {
+        continue_repair(s, id, building);
+        return;
+    }
+    let u = &mut s.units[id];
+    if !u.path.is_empty() {
+        return;
+    }
+    u.phase = 9;
+    u.angle = (b.x - u.x).atan2(b.z - u.z);
+    b.hp = (b.hp + dt * REPAIR_PER_SECOND).min(building_health(b.kind));
+}
+#[no_mangle]
+pub extern "C" fn assign_repair(id: u32, building: u32) -> u32 {
+    SIM.with(|store| {
+        let mut borrow = store.borrow_mut();
+        let Some(s) = borrow.as_mut() else {
+            return 0;
+        };
+        let id = id as usize;
+        if !s.units.get(id).is_some_and(|u| u.kind == 1 && u.hp > 0.0) {
+            return 0;
+        }
+        if !travel_to_repair(s, id, building as usize) {
+            return 0;
+        }
+        let u = &mut s.units[id];
+        u.interrupted = None;
+        u.fighting = false;
+        u.target = -1;
+        u.grace = 3.0;
+        1
+    })
+}

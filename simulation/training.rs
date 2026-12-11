@@ -74,7 +74,16 @@ pub fn advance_training(s: &mut Simulation, dt: f32) {
             });
         if let Some((x, z)) = spawn {
             let rotation = b.rotation;
-            insert_unit(s, make_unit(kind, x, z, rotation));
+            let path = b
+                .rally
+                .and_then(|target| rally::rally_route(s, (x, z), target, kind));
+            let mut recruit = make_unit(kind, x, z, rotation);
+            if let Some(path) = path {
+                recruit.path = path;
+                recruit.phase = 1;
+                recruit.grace = 3.0;
+            }
+            insert_unit(s, recruit);
             s.buildings[index].queue.remove(0);
             s.buildings[index].training = 0.0;
         }

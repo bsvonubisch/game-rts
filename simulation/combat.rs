@@ -132,6 +132,7 @@ fn move_raider(e: &mut Raider, grid: &[bool; CELLS], dt: f32) {
 fn damage_unit(s: &mut Simulation, id: usize, amount: f32) {
     let u = &mut s.units[id];
     u.hp = (u.hp - amount).max(0.0);
+    u.recover_in = 8.0;
     let p = (u.x, u.z);
     if u.hp <= 0.0 {
         u.path.clear();
@@ -164,6 +165,7 @@ pub fn advance_combat(s: &mut Simulation, dt: f32) {
             continue;
         }
         s.units[id].cooldown = (s.units[id].cooldown - dt).max(0.0);
+        s.units[id].recover_in = (s.units[id].recover_in - dt).max(0.0);
         s.units[id].grace = (s.units[id].grace - dt).max(0.0);
         s.units[id].repath = (s.units[id].repath - dt).max(0.0);
         if s.units[id].grace > 0.0 {
@@ -201,8 +203,13 @@ pub fn advance_combat(s: &mut Simulation, dt: f32) {
                     resume_order(s, id);
                 }
             }
+            let u = &mut s.units[id];
+            if u.recover_in <= 0.0 {
+                u.hp = (u.hp + dt).min(max_health(u.kind));
+            }
             continue;
         };
+        s.units[id].recover_in = 8.0;
         if !s.units[id].fighting {
             let u = &mut s.units[id];
             remember_order(u, usize::MAX);

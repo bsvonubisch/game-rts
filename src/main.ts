@@ -1,4 +1,5 @@
 import { CombatView } from "./combat-view";
+import { RallyView } from "./rally-view";
 import { ConstructionView } from "./construction-view";
 import { bridgeDeck } from "./clay-bridge";
 import { decorateHUD } from "./hud-icons";
@@ -110,6 +111,19 @@ const unitTemplates = new Map<number, ClayUnits>();
 const buildingName = (kind: number) =>
   settlementAge && kind === 0 ? "Adobe house" : BUILDINGS[kind].name;
 let placementKind: number | null = null;
+let rallyPlacement: number | null = null;
+let rallies = new Float32Array(0);
+let rallyView: RallyView;
+function cancelRally() {
+  rallyPlacement = null;
+  $("set-rally").setAttribute("aria-pressed", "false");
+  canvas.classList.remove("moving-cursor");
+}
+function requestRally(x: number, z: number) {
+  const b = selectedBuilding ? getBuildingInfo(selectedBuilding) : null;
+  if (b && (b.kind === 1 || b.kind === 2))
+    worker.postMessage({ type: "setRally", building: b.id, x, z });
+}
 let placementRotation = 0;
 let gridPlacement = true;
 let rawPlacementPoint: { x: number; z: number } | null = null;
@@ -203,7 +217,7 @@ function cycleWorker(activity: string) {
 const debug = {
   artStyle: "clay-diorama",
   inspectTerrain: () => clayWorld.inspectFoundations(),
-  inspectRoads: () => clayWorld.roads.stats(),
+  inspectRoads: () => clayWorld.inspectRoads(),
   inspectCombat: () => ({
     enemies: Array.from(enemies),
     units: Array.from(combatState),
@@ -277,6 +291,8 @@ const debug = {
     available: 0,
   },
   training: [] as number[],
+  rallies: [] as number[],
+  rallyVisible: false,
   workerCounts: { idle: 3, wood: 0, stone: 0, bronze: 0 },
   selectableBuildings: [] as {
     key: string;
@@ -448,6 +464,7 @@ async function setup() {
   targetMarker.isPickable = false;
   targetMarker.setEnabled(false);
   combatView = new CombatView(scene, shadows);
+  rallyView = new RallyView(scene);
   const workerURL = new URL("./sim.worker.js", import.meta.url);
   workerURL.search = location.search;
   worker = new Worker(workerURL, {
@@ -488,6 +505,8 @@ async function setup() {
       remaining = m.remaining;
       growth = m.growth;
       training = m.training;
+      rallies = m.rallies;
+      debug.rallies = Array.from(rallies);
       debug.training = Array.from(training);
       blocked.set(m.navigation);
       resourceView.update(remaining, growth);
@@ -495,6 +514,7 @@ async function setup() {
       debug.stock = [...stock];
       const ageChanged = settlementAge !== m.age;
       settlementAge = m.age;
+      clayWorld.setAge(settlementAge);
       ageProgress = m.ageProgress;
       ageHall = m.ageHall;
       debug.age = settlementAge;
@@ -558,6 +578,17 @@ async function setup() {
               } as Record<string, string>
             )[String(m.result)] || "Already in the latest playable age.",
       );
+    if (m.type === "rallyResult") {
+      if (m.accepted) {
+        cancelRally();
+        toast(
+          m.clear
+            ? "Rally point cleared. New units will wait at the exit."
+            : "Rally point set. New recruits will walk there.",
+        );
+      } else toast("Choose open ground reachable from this building’s exit.");
+      updateTraining();
+    }
     if (m.type === "trainingResult") {
       toast(
         m.result > 0
@@ -703,6 +734,8 @@ function rebuildUnits(count: number) {
 function updateSelection() {
   closeEconomyInfo();
   if (selected.size) selectedBuilding = null;
+  if (rallyPlacement !== null && selectedBuilding !== `built:${rallyPlacement}`)
+    cancelRally();
   const building = selectedBuilding ? getBuildingInfo(selectedBuilding) : null;
   if (selectedBuilding && !building) selectedBuilding = null;
   debug.selected = [...selected];
@@ -886,6 +919,11 @@ function updateBuildingStats() {
           : "Waiting for workers";
   $("building-health").textContent =
     `${Math.ceil(buildingHealth[b.id * 2] ?? 0)} / ${buildingHealth[b.id * 2 + 1] ?? 0} HP`;
+  const repairing = Array.from(details).filter(
+    (value, i) => i % 5 === 1 && value === 9 && details[i + 3] === b.id,
+  ).length;
+  if (repairing)
+    $("building-health").textContent += ` · ${repairing} repairing`;
   $("building-size").textContent =
     b.kind === 3 ? "12 × 5" : `${b.half * 2} × ${b.half * 2}`;
   $("building-storage").classList.toggle("hidden", b.kind !== 1);
@@ -1161,6 +1199,14 @@ function updateAgeUI() {
 function updateTraining() {
   const b = selectedBuilding ? getBuildingInfo(selectedBuilding) : null;
   if (!b || (b.kind !== 1 && b.kind !== 2)) return;
+  const hasRally = rallies[b.id * 3] === 1;
+  $("rally-status").textContent =
+    rallyPlacement === b.id
+      ? "Click open ground to set a destination. Escape cancels."
+      : hasRally
+        ? `Rally point set · ${Math.round(rallies[b.id * 3 + 1])}, ${Math.round(rallies[b.id * 3 + 2])}`
+        : "New units wait at the exit.";
+  $<HTMLButtonElement>("clear-rally").disabled = !hasRally;
   const at = b.id * 7,
     count = training[at] || 0,
     kind = training[at + 2],
@@ -1217,6 +1263,8 @@ function workerDescription(ids: number[]) {
     "Going to build",
     "Building",
     "Defending",
+    "Going to repair",
+    "Repairing",
   ];
   if (ids.length === 1) {
     const id = ids[0],
@@ -1230,14 +1278,19 @@ function workerDescription(ids: number[]) {
     building = ids.filter(
       (id) => details[id * 5 + 1] === 5 || details[id * 5 + 1] === 6,
     ).length,
+    repairing = ids.filter(
+      (id) => details[id * 5 + 1] === 8 || details[id * 5 + 1] === 9,
+    ).length,
     moving = ids.filter((id) => current[id * 4 + 3]).length;
-  return building
-    ? `${building} building · ${ids.length - building} other workers`
-    : gathering || hauling
-      ? `${gathering} gathering · ${hauling} hauling · ${ids.length - gathering - hauling} moving / idle`
-      : moving
-        ? `${moving} workers on the move`
-        : "Workers ready · Right-click a gatherable resource";
+  return repairing
+    ? `${repairing} repairing · ${ids.length - repairing} other workers`
+    : building
+      ? `${building} building · ${ids.length - building} other workers`
+      : gathering || hauling
+        ? `${gathering} gathering · ${hauling} hauling · ${ids.length - gathering - hauling} moving / idle`
+        : moving
+          ? `${moving} workers on the move`
+          : "Workers ready · Right-click a gatherable resource";
 }
 function cancelPlacement() {
   placementKind = null;
@@ -1600,6 +1653,8 @@ function pause() {
   updateBuildingStats();
 }
 function reset(count = STARTING_WARRIORS) {
+  cancelRally();
+  rallies = new Float32Array(0);
   // Reset replaces unit identities, unlike recruitment which only appends them.
   for (const n of unitNodes) n.dispose();
   for (const r of rings) r.dispose();
@@ -1720,6 +1775,16 @@ function setupControls() {
     if (canvas.hasPointerCapture(e.pointerId))
       canvas.releasePointerCapture(e.pointerId);
     if (start.button === 1) return;
+    if (rallyPlacement !== null) {
+      if (start.button === 2) {
+        cancelRally();
+        updateTraining();
+        return;
+      }
+      const p = cursorGround(e.clientX, e.clientY);
+      if (p) requestRally(p.x, p.z);
+      return;
+    }
     if (placementKind !== null) {
       if (start.button === 2) {
         cancelPlacement();
@@ -1744,6 +1809,14 @@ function setupControls() {
       return;
     }
     if (start.button === 2 || (start.button === 0 && moveMode)) {
+      if (start.button === 2 && selectedBuilding) {
+        const b = getBuildingInfo(selectedBuilding);
+        if (b && (b.kind === 1 || b.kind === 2)) {
+          const p = cursorGround(e.clientX, e.clientY);
+          if (p) requestRally(p.x, p.z);
+          return;
+        }
+      }
       if (start.button === 2 && !moveMode) {
         const hit = scene.pick(
           e.clientX,
@@ -1752,7 +1825,8 @@ function setupControls() {
             m.isEnabled() &&
             m.isVisible &&
             (m.metadata?.resourceId !== undefined ||
-              m.metadata?.buildingId !== undefined),
+              m.metadata?.buildingId !== undefined ||
+              m.metadata?.enemyId !== undefined),
         );
         if (hit?.hit) {
           const data = hit.pickedMesh!.metadata;
@@ -1787,6 +1861,20 @@ function setupControls() {
                 ids,
                 node: data.resourceId,
               });
+            return;
+          }
+          if (
+            data.buildingId !== undefined &&
+            buildingState[data.buildingId * 4 + 3] >= 1 &&
+            buildingHealth[data.buildingId * 2] <
+              buildingHealth[data.buildingId * 2 + 1] &&
+            workerIds().length
+          ) {
+            worker.postMessage({
+              type: "repair",
+              ids: workerIds(),
+              building: data.buildingId,
+            });
             return;
           }
           if (
@@ -1917,6 +2005,11 @@ function setupControls() {
     if (k === "f2") selectAll();
     if (k === "f1") selectWorkers();
     if (k === "escape") {
+      if (rallyPlacement !== null) {
+        cancelRally();
+        updateTraining();
+        return;
+      }
       if (placementKind !== null) {
         cancelPlacement();
         return;
@@ -2001,6 +2094,7 @@ function setupControls() {
     "task-wood",
     "task-stone",
     "task-bronze",
+    "task-repair",
   ].entries())
     $(id).onclick = () => {
       cancelPlacement();
@@ -2010,6 +2104,23 @@ function setupControls() {
   $("train-worker").onclick = () => requestTraining(1);
   $("train-rider").onclick = () => requestTraining(2);
   $("train-ranged").onclick = () => requestTraining(3);
+  $("set-rally").onclick = () => {
+    const b = selectedBuilding ? getBuildingInfo(selectedBuilding) : null;
+    if (!b) return;
+    cancelPlacement();
+    rallyPlacement = b.id;
+    $("set-rally").setAttribute("aria-pressed", "true");
+    canvas.classList.add("moving-cursor");
+    updateTraining();
+    toast("Click a destination for new recruits. Escape cancels.");
+  };
+  $("clear-rally").onclick = () => {
+    const b = selectedBuilding ? getBuildingInfo(selectedBuilding) : null;
+    if (b) {
+      cancelRally();
+      worker.postMessage({ type: "clearRally", building: b.id });
+    }
+  };
   $("dev-raids").onclick = () =>
     worker.postMessage({ type: "raids", enabled: !battle[3] });
   $("dev-enemy").onclick = () => worker.postMessage({ type: "spawnEnemy" });
@@ -2299,6 +2410,15 @@ function render() {
         ? exitPoint(exitBuilding.x, exitBuilding.z, exitBuilding.rotation)
         : null;
   const exitLabel = $("building-exit-label");
+  const rallyTarget =
+    exitBuilding && rallies[exitBuilding.id * 3] === 1
+      ? {
+          x: rallies[exitBuilding.id * 3 + 1],
+          z: rallies[exitBuilding.id * 3 + 2],
+        }
+      : null;
+  rallyView.update(shownExit, rallyTarget, unitSurface);
+  debug.rallyVisible = rallyView.visible();
   exitLabel.hidden = !shownExit;
   debug.exitVisible = !!shownExit;
   if (shownExit) {

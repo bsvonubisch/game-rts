@@ -8,6 +8,8 @@ use economy::*;
 mod training;
 use training::*;
 mod combat;
+mod rally;
+mod repairs;
 mod traffic;
 mod workers;
 use combat::*;
@@ -27,6 +29,7 @@ struct Unit {
     cargo: usize,
     interrupted: Option<InterruptedOrder>,
     hp: f32,
+    recover_in: f32,
     cooldown: f32,
     grace: f32,
     repath: f32,
@@ -54,6 +57,7 @@ struct Simulation {
     rotation_output: Vec<f32>,
     building_flags: Vec<u8>,
     training_output: Vec<f32>,
+    rally_output: Vec<f32>,
 }
 thread_local! { static SIM: RefCell<Option<Simulation>> = const { RefCell::new(None) }; }
 fn cell(x: f32, z: f32) -> usize {
@@ -190,6 +194,7 @@ pub extern "C" fn init() {
             rotation_output: Vec::new(),
             building_flags: Vec::new(),
             training_output: Vec::new(),
+            rally_output: Vec::new(),
         })
     });
 }
@@ -218,6 +223,7 @@ fn make_unit(kind: u32, x: f32, z: f32, angle: f32) -> Unit {
         cargo: 0,
         interrupted: None,
         hp: max_health(kind),
+        recover_in: 0.0,
         cooldown: 0.0,
         grace: 0.0,
         repath: 0.0,

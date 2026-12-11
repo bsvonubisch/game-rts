@@ -22,6 +22,10 @@ type API = {
   spawn: (x: number, z: number) => number;
   can_place: (kind: number, x: number, z: number) => number;
   work_nearest: (id: number, task: number) => number;
+  assign_repair: (id: number, building: number) => number;
+  set_rally: (building: number, x: number, z: number) => number;
+  clear_rally: (building: number) => number;
+  rally_ptr: () => number;
   spawn_kind: (kind: number, x: number, z: number) => number;
   unit_combat_ptr: () => number;
   enemies_ptr: () => number;
@@ -79,6 +83,11 @@ let paused = false;
 let tick = 0;
 function snapshot() {
   const n = api.unit_count();
+  const rallies = new Float32Array(
+    api.memory.buffer,
+    api.rally_ptr(),
+    api.building_count() * 3,
+  ).slice();
   const combat = new Float32Array(
     api.memory.buffer,
     api.unit_combat_ptr(),
@@ -147,6 +156,7 @@ function snapshot() {
   postMessage(
     {
       type: "state",
+      rallies,
       combat,
       enemies,
       health,
@@ -168,6 +178,7 @@ function snapshot() {
     },
     [
       state.buffer,
+      rallies.buffer,
       combat.buffer,
       enemies.buffer,
       health.buffer,
@@ -259,10 +270,37 @@ onmessage = (e: MessageEvent) => {
     postMessage({
       type: "devResult",
       message: accepted
-        ? `${accepted} workers assigned to nearest ${["construction", "wood", "stone", "bronze"][m.task]}`
+        ? `${accepted} workers assigned to nearest ${["construction", "wood", "stone", "bronze", "repair"][m.task]}`
         : m.task === 3 && api.age() === 0
           ? "Bronze mining requires the Bronze Age."
-          : "No reachable work of this type.",
+          : m.task === 4
+            ? "No reachable damaged buildings to repair."
+            : "No reachable work of this type.",
+    });
+  }
+  if (m.type === "repair") {
+    let accepted = 0;
+    for (const id of m.ids) accepted += api.assign_repair(id, m.building);
+    api.step(0);
+    snapshot();
+    postMessage({
+      type: "devResult",
+      message: accepted
+        ? `${accepted} workers assigned to repair`
+        : "Choose a damaged, completed building that workers can reach.",
+    });
+  }
+  if (m.type === "setRally" || m.type === "clearRally") {
+    const accepted =
+      m.type === "setRally"
+        ? api.set_rally(m.building, m.x, m.z)
+        : api.clear_rally(m.building);
+    api.step(0);
+    snapshot();
+    postMessage({
+      type: "rallyResult",
+      accepted,
+      clear: m.type === "clearRally",
     });
   }
   if (m.type === "train" || m.type === "cancelTraining") {

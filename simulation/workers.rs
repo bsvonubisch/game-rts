@@ -42,7 +42,7 @@ pub(crate) fn continue_construction(s: &mut Simulation, id: usize, finished: usi
     false
 }
 
-// 0 construction, 1 wood, 2 stone, 3 bronze. Check reachability before replacing an order.
+// 0 construction, 1 wood, 2 stone, 3 bronze, 4 repair. Validate before replacing an order.
 #[no_mangle]
 pub extern "C" fn work_nearest(id: u32, task: u32) -> i32 {
     let target = SIM.with(|store| {
@@ -53,17 +53,23 @@ pub extern "C" fn work_nearest(id: u32, task: u32) -> i32 {
             .get(id as usize)
             .filter(|u| u.kind == 1 && u.hp > 0.0)
             .ok_or(-1)?;
-        if task > 3 {
+        if task > 4 {
             return Err(-1);
         }
         if task == 3 && s.age == 0 {
             return Err(-3);
         }
-        let mut candidates: Vec<(f32, usize, f32, f32, f32)> = if task == 0 {
+        let mut candidates: Vec<(f32, usize, f32, f32, f32)> = if task == 0 || task == 4 {
             s.buildings
                 .iter()
                 .enumerate()
-                .filter(|(_, b)| b.active && b.progress < 1.0)
+                .filter(|(_, b)| {
+                    if task == 4 {
+                        repairs::repairable(b)
+                    } else {
+                        b.active && b.progress < 1.0
+                    }
+                })
                 .map(|(i, b)| {
                     (
                         (u.x - b.x).hypot(u.z - b.z),
@@ -94,6 +100,8 @@ pub extern "C" fn work_nearest(id: u32, task: u32) -> i32 {
         Ok(index) => {
             if task == 0 {
                 assign_build(id, index as u32) as i32
+            } else if task == 4 {
+                repairs::assign_repair(id, index as u32) as i32
             } else {
                 gather(id, index as u32) as i32
             }

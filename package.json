@@ -7,7 +7,7 @@
     "build": "node scripts/build.mjs",
     "dev": "node scripts/serve.mjs",
     "typecheck": "tsc --noEmit",
-    "test": "node --test tests/simulation.test.mjs tests/economy.test.mjs tests/combat.test.mjs",
+    "test": "node --test tests/simulation.test.mjs tests/economy.test.mjs tests/combat.test.mjs tests/repairs-rally.test.mjs",
     "test:browser": "node tests/browser-check.mjs",
     "test:economy-browser": "node tests/economy-browser.mjs",
     "test:building-browser": "node tests/building-browser.mjs",
@@ -20,7 +20,8 @@
     "test:age-browser": "node tests/age-browser.mjs",
     "test:foundation-browser": "node tests/foundation-browser.mjs",
     "test:combat-browser": "node tests/combat-browser.mjs",
-    "test:construction-browser": "node tests/construction-browser.mjs"
+    "test:construction-browser": "node tests/construction-browser.mjs",
+    "test:maintenance-browser": "node tests/maintenance-browser.mjs"
   },
   "dependencies": {
     "@babylonjs/core": "^8.0.0"

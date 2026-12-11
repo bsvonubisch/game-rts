@@ -18,6 +18,7 @@ import {
   type BuildingSite,
 } from "./building-ground";
 import { Roads } from "./roads";
+import { roadStyle } from "./road-style";
 
 export function createClayWorld(scene: Scene, shadows: ShadowGenerator) {
   const ground = MeshBuilder.CreateGround(
@@ -32,18 +33,9 @@ export function createClayWorld(scene: Scene, shadows: ShadowGenerator) {
     const x = p[i],
       z = p[i + 2];
     p[i + 1] = height(x, z);
-    const bank = Math.abs(x - riverX(z)),
-      path =
-        Math.exp(-(((z - 3.5 - Math.sin(x * 0.15) * 1.5) / 1.35) ** 2)) *
-        Math.exp(-(((x + 8) / 24) ** 4));
-    const trail =
-      Math.exp(-(((x + 9 + Math.sin(z * 0.12) * 4) / 1.1) ** 2)) *
-      Math.exp(-(((z - 6) / 35) ** 4));
-    const dirt = Math.max(
-      path,
-      trail,
-      bank < 4.2 ? Math.max(0, 1 - Math.abs(bank - 3.3) / 1.1) : 0,
-    );
+    const bank = Math.abs(x - riverX(z));
+    // Only the riverbank starts with exposed soil. Roads are painted from live routes below.
+    const dirt = bank < 4.2 ? Math.max(0, 1 - Math.abs(bank - 3.3) / 1.1) : 0;
     const n =
       Math.sin(x * 1.17 + z * 0.71) * Math.cos(z * 1.83 - x * 0.32) * 0.025;
     const a = Color3.FromHexString(C.grass),
@@ -334,12 +326,28 @@ export function createClayWorld(scene: Scene, shadows: ShadowGenerator) {
   let sites: BuildingSite[] = [],
     siteKey = "";
   const roads = new Roads(),
-    baseColors = colors.slice(),
-    dirtColor = Color3.FromHexString("#b59b6c");
-  let roadTime = 0;
+    baseColors = colors.slice();
+  let style = roadStyle(0),
+    dirtColor = Color3.FromHexString(style.color),
+    repaintRoads = true;
+  let roadTime = 0,
+    paintedVertices = 0;
   return {
     ground,
     roads,
+    setAge: (age: number) => {
+      const next = roadStyle(age);
+      if (next === style) return;
+      style = next;
+      dirtColor = Color3.FromHexString(style.color);
+      repaintRoads = true;
+    },
+    inspectRoads: () => ({
+      ...roads.stats(),
+      style: style.name,
+      spread: style.spread,
+      paintedVertices,
+    }),
     updateTraffic: (units: Float32Array) => roads.track(units),
     groundAt: (x: number, z: number) => settledGround(x, z, sites),
     updateBuildings: (
@@ -393,16 +401,41 @@ export function createClayWorld(scene: Scene, shadows: ShadowGenerator) {
       ),
     }),
     animate: (time: number) => {
-      if (time - roadTime > 0.7 && roads.consumeDirty()) {
+      if (repaintRoads || (time - roadTime > 0.7 && roads.consumeDirty())) {
+        repaintRoads = false;
         roadTime = time;
+        paintedVertices = 0;
         for (let i = 0; i < p.length; i += 3) {
+          const x = p[i],
+            z = p[i + 2],
+            spread = style.spread;
+          let strength = roads.strength(x, z);
+          if (spread)
+            strength = Math.max(
+              strength,
+              roads.strength(x + spread, z),
+              roads.strength(x - spread, z),
+              roads.strength(x, z + spread),
+              roads.strength(x, z - spread),
+            );
           const at = (i / 3) * 4,
-            w = roads.strength(p[i], p[i + 2]) * 0.8;
-          colors[at] = baseColors[at] + (dirtColor.r - baseColors[at]) * w;
+            w = strength * style.opacity;
+          if (w > 0.05) paintedVertices++;
+          const grain =
+            Math.sin(x * 5.7 + z * 2.9) * Math.cos(z * 4.3 - x) * style.grain;
+          const joint =
+            style.pavers &&
+            (x / style.pavers - Math.floor(x / style.pavers) < 0.055 ||
+              z / style.pavers - Math.floor(z / style.pavers) < 0.055)
+              ? -0.035
+              : 0;
+          const shade = grain + joint;
+          colors[at] =
+            baseColors[at] + (dirtColor.r + shade - baseColors[at]) * w;
           colors[at + 1] =
-            baseColors[at + 1] + (dirtColor.g - baseColors[at + 1]) * w;
+            baseColors[at + 1] + (dirtColor.g + shade - baseColors[at + 1]) * w;
           colors[at + 2] =
-            baseColors[at + 2] + (dirtColor.b - baseColors[at + 2]) * w;
+            baseColors[at + 2] + (dirtColor.b + shade - baseColors[at + 2]) * w;
         }
         ground.updateVerticesData(VertexBuffer.ColorKind, colors);
       }

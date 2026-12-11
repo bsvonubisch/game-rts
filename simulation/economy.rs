@@ -4,6 +4,7 @@ pub enum Job {
     None,
     Gather(usize),
     Build(usize),
+    Repair(usize),
 }
 pub struct InterruptedOrder {
     job: Job,
@@ -67,6 +68,19 @@ pub(crate) fn resume_order(s: &mut Simulation, id: usize) {
                 }
             }
         }
+        Job::Repair(building) => {
+            if let Some(b) = s
+                .buildings
+                .get(building)
+                .filter(|b| b.active && b.progress >= 1.0)
+            {
+                if repairs::repairable(b) {
+                    repairs::travel_to_repair(s, id, building);
+                } else {
+                    repairs::continue_repair(s, id, building);
+                }
+            }
+        }
         Job::None => {
             let mut start = (s.units[id].x, s.units[id].z);
             let mut path = Vec::new();
@@ -95,6 +109,7 @@ pub struct Resource {
     pub cleared: bool,
 }
 pub struct Building {
+    pub rally: Option<(f32, f32)>,
     pub kind: u32,
     pub hp: f32,
     pub x: f32,
@@ -393,6 +408,12 @@ pub fn advance_economy(s: &mut Simulation, dt: f32) {
         if s.units[id].hp <= 0.0 || s.units[id].fighting {
             continue;
         }
+        if let Job::Repair(building) = s.units[id].job {
+            if s.units[id].interrupted.is_none() {
+                repairs::advance_repair(s, id, building, dt);
+                continue;
+            }
+        }
         if !s.units[id].path.is_empty() {
             continue;
         }
@@ -470,6 +491,7 @@ pub fn advance_economy(s: &mut Simulation, dt: f32) {
                     navigation_changed = true;
                 }
             }
+            Job::Repair(_) => {} // Handled before the travel check, including invalidated targets.
         }
     }
     if navigation_changed {
@@ -478,6 +500,12 @@ pub fn advance_economy(s: &mut Simulation, dt: f32) {
     }
 }
 pub fn snapshot_economy(s: &mut Simulation) {
+    s.rally_output.clear();
+    for b in &s.buildings {
+        let p = if b.active { b.rally } else { None };
+        s.rally_output
+            .extend_from_slice(&p.map_or([0.0, 0.0, 0.0], |(x, z)| [1.0, x, z]));
+    }
     s.details.clear();
     for u in &s.units {
         s.details.extend_from_slice(&[
@@ -487,7 +515,7 @@ pub fn snapshot_economy(s: &mut Simulation) {
             u.cargo as f32,
             match u.job {
                 Job::None => -1.0,
-                Job::Gather(i) | Job::Build(i) => i as f32,
+                Job::Gather(i) | Job::Build(i) | Job::Repair(i) => i as f32,
             },
         ]);
     }
@@ -795,6 +823,7 @@ pub extern "C" fn build_rotated(id: u32, kind: u32, x: f32, z: f32, rotation: f3
             .position(|b| !b.active)
             .unwrap_or(s.buildings.len());
         let building = Building {
+            rally: None,
             kind,
             x,
             z,
@@ -962,6 +991,7 @@ pub extern "C" fn add_starting_building(kind: u32, x: f32, z: f32, rotation: f32
         }
         let id = s.buildings.len();
         s.buildings.push(Building {
+            rally: None,
             kind,
             x,
             z,
@@ -1028,13 +1058,12 @@ pub extern "C" fn demolish(building: u32) -> u32 {
         b.training = 0.0;
         b.active = false;
         for u in &mut s.units {
-            if u.interrupted
-                .as_ref()
-                .is_some_and(|order| matches!(order.job,Job::Build(id) if id==index))
-            {
+            if u.interrupted.as_ref().is_some_and(
+                |order| matches!(order.job,Job::Build(id)|Job::Repair(id) if id==index),
+            ) {
                 u.interrupted = None;
             }
-            if matches!(u.job,Job::Build(id) if id==index) {
+            if matches!(u.job,Job::Build(id)|Job::Repair(id) if id==index) {
                 u.job = Job::None;
                 u.phase = 0;
                 u.path.clear();
@@ -1191,6 +1220,7 @@ fn build_bridge(s: &mut Simulation, id: usize, x: f32, z: f32, a: f32) -> i32 {
         .position(|b| !b.active)
         .unwrap_or(s.buildings.len());
     let b = Building {
+        rally: None,
         kind: 3,
         x,
         z,

@@ -114,10 +114,11 @@
 }
 .worker-tasks {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 6px;
 }
 .worker-tasks button {
+  grid-column: span 2;
   display: flex;
   align-items: center;
   gap: 7px;
@@ -135,6 +136,44 @@
 .worker-tasks .hud-icon {
   width: 19px;
   height: 19px;
+}
+.worker-tasks #task-build,
+.worker-tasks #task-repair {
+  grid-column: span 3;
+}
+.rally-controls {
+  padding: 12px 14px;
+  border-top: 1px solid var(--line);
+}
+.rally-controls p {
+  font-size: 12px;
+  line-height: 1.5;
+  margin: 0 0 10px;
+  color: var(--muted);
+}
+.rally-controls > div:not(.dock-heading) {
+  display: flex;
+  gap: 8px;
+}
+.rally-controls button {
+  border: 1px solid var(--line);
+  padding: 8px 10px;
+  border-radius: 4px;
+  font-size: 12px;
+}
+.rally-controls #set-rally {
+  flex: 1;
+}
+.rally-controls #set-rally[aria-pressed="true"] {
+  border-color: var(--gold);
+  color: var(--gold);
+}
+.rally-controls small {
+  display: block;
+  margin-top: 8px;
+  font-size: 10px;
+  line-height: 1.5;
+  color: var(--muted);
 }
 .hud .placement-mode {
   padding: 10px 14px;

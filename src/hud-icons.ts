@@ -1,5 +1,7 @@
 // One lightweight SVG vocabulary, shared by stocks, worker roles and dev grants.
 const shapes: Record<string, string> = {
+  repair:
+    '<path fill="#d5c9ab" d="M16 2a6 6 0 0 0-5 8L2 19l3 3 9-9a6 6 0 0 0 8-7l-4 4-4-4 4-4z"/><circle cx="5" cy="19" r="1" fill="#617c6a"/>',
   house:
     '<path fill="#d5b278" d="M4 11h16v11H4z"/><path fill="#d6a64c" d="m2 12 10-10 10 10z"/><path fill="#574633" d="M10 15h5v7h-5z"/>',
   store:
@@ -54,6 +56,7 @@ export function decorateHUD() {
   dock.append(document.getElementById("resource-hint")!);
   for (const [id, icon] of [
     ["task-build", "construction"],
+    ["task-repair", "repair"],
     ["task-wood", "wood"],
     ["task-stone", "stone"],
     ["task-bronze", "bronze"],

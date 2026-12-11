@@ -365,7 +365,8 @@ export class ClayUnits {
         : Math.sin(t * 2 + id) * 0.012;
     r.torso.position.y = (r.kind === 2 ? 1.12 : 0) + bob;
     r.torso.rotation.z = walking ? Math.sin(cycle) * 0.035 : 0;
-    const working = r.kind === 1 && !walking && (phase === 3 || phase === 6),
+    const working =
+        r.kind === 1 && !walking && (phase === 3 || phase === 6 || phase === 9),
       loaded = r.kind === 1 && carry > 0.01 && !working;
     r.torso.rotation.x = working ? 0.07 + Math.sin(t * 7 + id) * 0.09 : 0;
     for (let j = 0; j < r.legs.length; j++)

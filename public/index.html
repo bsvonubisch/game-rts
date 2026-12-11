@@ -354,6 +354,18 @@
         <div class="training-progress"><i id="training-fill"></i></div>
         <p id="training-queue"></p>
         <button id="cancel-training">Cancel last recruit · Refund</button>
+        <div class="rally-controls">
+          <div class="dock-heading">Unit destination</div>
+          <p id="rally-status">New units wait at the exit.</p>
+          <div>
+            <button id="set-rally">Set rally point</button
+            ><button id="clear-rally" disabled>Clear</button>
+          </div>
+          <small
+            >Select a building, then right-click open ground to set its
+            destination.</small
+          >
+        </div>
       </section>
 
       <section id="worker-panel" class="glass worker-panel hidden">
@@ -368,6 +380,12 @@
               title="Work on the nearest reachable unfinished building"
             >
               Construction
+            </button>
+            <button
+              id="task-repair"
+              title="Repair the nearest reachable damaged, completed building. Restores 12 HP/s per worker with no resource cost."
+            >
+              Repair
             </button>
             <button
               id="task-wood"
