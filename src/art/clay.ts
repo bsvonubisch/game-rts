@@ -4,7 +4,7 @@ import { Mesh } from "@babylonjs/core/Meshes/mesh";
 import { MeshBuilder } from "@babylonjs/core/Meshes/meshBuilder";
 import { VertexBuffer } from "@babylonjs/core/Buffers/buffer";
 import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial";
-import { DynamicTexture } from "@babylonjs/core/Materials/Textures/dynamicTexture";
+import { clayTexture, claySurface } from "./clay-texture";
 import { Color3 } from "@babylonjs/core/Maths/math.color";
 import { Vector3, Quaternion } from "@babylonjs/core/Maths/math.vector";
 
@@ -33,24 +33,7 @@ export function clayMaterial(scene: Scene) {
   m = new StandardMaterial("matte sculpted clay", scene);
   m.diffuseColor = Color3.White();
   m.specularColor = Color3.Black();
-  const tex = new DynamicTexture(
-    "fine clay grain",
-    { width: 128, height: 128 },
-    scene,
-    false,
-  );
-  const ctx = tex.getContext() as CanvasRenderingContext2D,
-    data = ctx.createImageData(128, 128);
-  let seed = 713;
-  for (let i = 0; i < data.data.length; i += 4) {
-    seed = (Math.imul(seed, 1664525) + 1013904223) | 0;
-    const v = 239 + (seed >>> 28);
-    data.data[i] = data.data[i + 1] = data.data[i + 2] = v;
-    data.data[i + 3] = 255;
-  }
-  ctx.putImageData(data, 0, 0);
-  tex.update(false);
-  m.diffuseTexture = tex;
+  m.diffuseTexture = clayTexture(scene);
   materials.set(scene, m);
   return m;
 }
@@ -63,6 +46,15 @@ export function paint(mesh: Mesh, color: string, scene: Scene) {
     colors.push(c.r * n, c.g * n, c.b * n, 1);
   }
   mesh.setVerticesData(VertexBuffer.ColorKind, colors);
+  const uv = mesh.getVerticesData(VertexBuffer.UVKind),
+    tile = claySurface(color);
+  if (uv) {
+    for (let i = 0; i < uv.length; i += 2) {
+      uv[i] = 0.01 + (tile % 2) * 0.5 + uv[i] * 0.48;
+      uv[i + 1] = 0.01 + Math.floor(tile / 2) * 0.5 + uv[i + 1] * 0.48;
+    }
+    mesh.setVerticesData(VertexBuffer.UVKind, uv);
+  }
   mesh.material = clayMaterial(scene);
   mesh.isPickable = false;
   return mesh;

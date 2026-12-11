@@ -119,20 +119,12 @@ export class ResourceView {
         const growing = depleted && g >= 0.2 && !cleared;
         const scale = growing ? 0.12 + Math.max(0, (g - 0.2) / 0.8) * 0.83 : 1;
         for (const part of record.originals) {
-          const crown = !!part.mesh.metadata?.crown;
-          const crownIndex = crown
-            ? record.originals
-                .filter((p) => p.mesh.metadata?.crown)
-                .indexOf(part)
-            : -1;
+          part.mesh.unfreezeWorldMatrix();
+          const stage = depleted || ratio > 0.67 ? 0 : ratio > 0.33 ? 1 : 2;
           const visible =
             !cleared &&
             (!depleted || growing) &&
-            (!crown ||
-              depleted ||
-              ratio > 0.67 ||
-              (ratio > 0.33 && crownIndex < 2) ||
-              (ratio <= 0.33 && crownIndex === 0));
+            part.mesh.metadata?.treeStage === stage;
           part.mesh.setEnabled(visible);
           part.mesh.isPickable = visible;
           part.mesh.scaling.copyFrom(part.scale.scale(scale));
@@ -141,6 +133,7 @@ export class ResourceView {
               part.position.subtract(record.origin).scale(scale),
             ),
           );
+          part.mesh.freezeWorldMatrix();
         }
         for (const stump of record.extras) {
           stump.setEnabled(depleted && !cleared);
@@ -150,6 +143,7 @@ export class ResourceView {
         const visible = amount > 0.001 && !cleared;
         const scale = ratio > 0.67 ? 1 : ratio > 0.33 ? 0.7 : 0.38;
         for (const part of record.originals) {
+          part.mesh.unfreezeWorldMatrix();
           part.mesh.setEnabled(visible);
           part.mesh.isPickable = visible;
           part.mesh.scaling.copyFrom(part.scale.scale(scale));
@@ -158,6 +152,7 @@ export class ResourceView {
               part.position.subtract(record.origin).scale(scale),
             ),
           );
+          part.mesh.freezeWorldMatrix();
         }
         record.extras.forEach((chip, k) => {
           const show = visible && ratio <= 0.67 && (ratio > 0.33 || k < 2);

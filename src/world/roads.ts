@@ -48,6 +48,7 @@ function path(start: number, end: number, blocked: Uint8Array) {
   return result;
 }
 export class Roads {
+  navigation = new Uint8Array(COUNT);
   links = new Float32Array(COUNT);
   wear = new Float32Array(COUNT);
   private last = new Map<number, number>();
@@ -58,6 +59,7 @@ export class Roads {
   private lastDecay = 0;
   private routingDirty = true;
   update(data: Float32Array, rotations: Float32Array, blocked: Uint8Array) {
+    this.navigation.set(blocked);
     const key =
       Array.from(data, (v, i) => (i % 4 === 3 ? Number(v >= 1) : v)).join(",") +
       Array.from(rotations).join(",");

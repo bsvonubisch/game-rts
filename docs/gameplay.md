@@ -145,3 +145,6 @@ Select a building and choose Move building to preview a new location, using the 
 Activity (≡) in the top bar opens the latest 100 settlement events with simulation timestamps. It records unit creation/loss and building completion/destruction/demolition without popups. Its small badge counts unread entries. Initial entities and age upgrades are not creation events. A new match resets the log.
 
 Combat units engage nearby enemies during travel, including on the way to a rally point, then resume their queued destination when combat ends.
+
+
+The landscape mixes oak, alder and pine groves, layered stone and ore outcrops, and a flowing river with shallow margins, reeds and gravel. Tree appearance changes as wood is harvested; all three species leave stumps and regrow. Streets bend smoothly around obstacles, with foundations remaining visually distinct in every age.

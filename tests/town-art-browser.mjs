@@ -1,0 +1,81 @@
+import { build } from "esbuild";
+import fs from "node:fs/promises";
+import path from "node:path";
+import { chromium } from "playwright";
+import assert from "node:assert/strict";
+import { browserExecutable } from "./support/browser.mjs";
+const source = (await fs.readFile("src/sim.worker.ts", "utf8")).replace(
+  "const positions = spawnPositions(count);",
+  `for (const [x,z] of [[-28,-1],[-1,-1],[7,1],[-27,13],[-9,15],[-1,15],[7,29]]) {if(api.can_place(0,x,z))api.add_starting_building(0,x,z,0);}\n const positions = spawnPositions(count);`,
+);
+const fixture = await build({
+  stdin: {
+    contents: source,
+    resolveDir: path.join(process.cwd(), "src"),
+    loader: "ts",
+  },
+  bundle: true,
+  format: "esm",
+  write: false,
+  target: "es2022",
+});
+const browser = await chromium.launch({
+  executablePath: browserExecutable,
+  headless: true,
+});
+try {
+  for (const fallback of [false, true]) {
+    const p = await browser.newPage({ viewport: { width: 1440, height: 960 } }),
+      errors = [];
+    p.on("pageerror", (e) => errors.push(String(e)));
+    if (fallback)
+      await p.addInitScript(() =>
+        Object.defineProperty(navigator, "gpu", { value: undefined }),
+      );
+    await p.route("**/sim.worker.js*", (r) =>
+      r.fulfill({
+        contentType: "text/javascript",
+        body: fixture.outputFiles[0].text,
+      }),
+    );
+    await p.goto("http://127.0.0.1:4173/?raids=off");
+    await p.waitForFunction(
+      () => window.__rts?.ready && window.__rts.buildings.length >= 6,
+    );
+    const b = await p.locator("#minimap").boundingBox();
+    await p.mouse.click(
+      b.x + (44 / 112) * b.width,
+      b.y + (48 / 112) * b.height,
+    );
+    await p.mouse.move(650, 500);
+    await p.mouse.down({ button: "middle" });
+    await p.mouse.move(1220, 500, { steps: 20 });
+    await p.mouse.up({ button: "middle" });
+    await p.mouse.wheel(0, -500);
+    for (let age = 0; age < 3; age++) {
+      if (age) await p.locator("#dev-advance").click();
+      await p.waitForFunction((a) => window.__rts.age === a, age);
+      await p.mouse.move(20, 500);
+      await p.waitForTimeout(3200);
+      await p.screenshot({
+        path:
+          "test-results/screenshots/town-road-" +
+          age +
+          "-" +
+          (fallback ? "webgl" : "webgpu") +
+          ".png",
+      });
+      const f = await p.evaluate(() => window.__rts.inspectTerrain());
+      assert.equal(f.visibleGrassInside, 0);
+      assert.equal(f.visibleGrassOnRoad, 0);
+      assert.ok(f.maxGroundError < 0.01);
+    }
+    assert.deepEqual(errors, []);
+    await p.close();
+  }
+  console.log(
+    "Town streets and foundations rendered in all ages and both renderers.",
+  );
+} finally {
+  await browser.close();
+}

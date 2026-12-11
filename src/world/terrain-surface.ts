@@ -1,3 +1,4 @@
+import { smoothRoadNodes } from "./road-curves";
 import { Scene } from "@babylonjs/core/scene";
 import { DynamicTexture } from "@babylonjs/core/Materials/Textures/dynamicTexture";
 import { Texture } from "@babylonjs/core/Materials/Textures/texture";
@@ -7,8 +8,7 @@ import { FoundationSurface, FOUNDATION_STYLES } from "./foundation-surface";
 import type { BuildingSite } from "./building-ground";
 
 const SIZE = 2048,
-  SCALE = SIZE / 112,
-  GRID = 56;
+  SCALE = SIZE / 112;
 const pixel = (v: number) => (v + 56) * SCALE;
 const canvas = (size: number) => {
   const c = document.createElement("canvas");
@@ -27,6 +27,8 @@ function random(seed: number) {
 export class TerrainSurface {
   readonly texture: DynamicTexture;
   private base = canvas(SIZE);
+  private grassMask = canvas(SIZE / 4);
+  private grassPixels = new Uint8ClampedArray(0);
   private patterns: HTMLCanvasElement[] = [];
   private age = 0;
   private lastPaintMs = 0;
@@ -52,6 +54,18 @@ export class TerrainSurface {
   setSites(sites: readonly BuildingSite[]) {
     this.sites = sites;
   }
+  hidesGrass(x: number, z: number) {
+    const px = Math.floor(pixel(x) / 4),
+      py = Math.floor(pixel(z) / 4),
+      size = SIZE / 4;
+    return (
+      px >= 0 &&
+      py >= 0 &&
+      px < size &&
+      py < size &&
+      this.grassPixels[(py * size + px) * 4 + 3] > 0
+    );
+  }
   private paintMeadow() {
     const c = this.base.getContext("2d")!,
       rand = random(942);
@@ -65,29 +79,85 @@ export class TerrainSurface {
       const g = c.createRadialGradient(x, y, 0, x, y, r);
       g.addColorStop(
         0,
-        ["#617c3d55", "#b0ac7055", "#a5ad6044", "#768d4544"][i % 4],
+        ["#55733e66", "#b0aa7066", "#a5ad6044", "#768d4544"][i % 4],
       );
       g.addColorStop(1, "#8b9b5400");
       c.fillStyle = g;
       c.fillRect(x - r, y - r, r * 2, r * 2);
     }
-    // Exposed silty bank follows the real river, not an arbitrary painted route.
-    c.lineJoin = c.lineCap = "round";
+    // Broken silt shoulders follow the same river centerline as the water.
     for (const [width, color] of [
-      [8.0, "#a69267"],
-      [7.2, "#ba9b6b"],
-      [6.5, "#967a59"],
+      [4.5, "#92916a"],
+      [4.12, "#b4a17b"],
+      [3.72, "#817d65"],
     ] as const) {
       c.beginPath();
-      for (let z = -56; z <= 56; z += 0.4) {
-        const x = pixel(riverX(z)),
-          y = pixel(z);
-        if (z === -56) c.moveTo(x, y);
-        else c.lineTo(x, y);
-      }
-      c.lineWidth = width * SCALE;
-      c.strokeStyle = color;
-      c.stroke();
+      for (const side of [-1, 1])
+        for (let i = 0; i <= 280; i++) {
+          const z = side === -1 ? -56 + i * 0.4 : 56 - i * 0.4;
+          const edge =
+            width + 0.13 * Math.sin(z * 1.6) + 0.11 * Math.sin(z * 3.1 + side);
+          const x = pixel(riverX(z) + side * edge),
+            y = pixel(z);
+          if (side === -1 && i === 0) c.moveTo(x, y);
+          else c.lineTo(x, y);
+        }
+      c.closePath();
+      c.fillStyle = color;
+      c.fill();
+    }
+    for (let i = 0; i < 6500; i++) {
+      const z = rand() * 112 - 56,
+        side = rand() < 0.5 ? -1 : 1,
+        x = riverX(z) + side * (3.52 + rand() * 0.95);
+      c.fillStyle = ["#ded1aa60", "#6d725240", "#bbaa7f60"][i % 3];
+      c.beginPath();
+      c.ellipse(
+        pixel(x),
+        pixel(z),
+        0.5 + rand() * 2,
+        0.4 + rand(),
+        rand() * 3,
+        0,
+        Math.PI * 2,
+      );
+      c.fill();
+    }
+    for (const node of resources) {
+      const x = pixel(node.x),
+        y = pixel(node.z),
+        r = (node.kind === "tree" ? 2.4 : node.radius * 1.6) * SCALE,
+        g = c.createRadialGradient(x, y, 0, x, y, r);
+      const color =
+        node.kind === "tree"
+          ? "#685f3740"
+          : node.kind === "bronze"
+            ? "#a3876299"
+            : node.kind === "iron"
+              ? "#82827199"
+              : "#aaa68d99";
+      g.addColorStop(0, color);
+      g.addColorStop(0.55, color);
+      g.addColorStop(1, "#8b9b5400");
+      c.fillStyle = g;
+      c.fillRect(x - r, y - r, r * 2, r * 2);
+      if (node.kind !== "tree")
+        for (let j = 0; j < 90; j++) {
+          const a = rand() * 6.28,
+            rr = Math.sqrt(rand()) * r;
+          c.fillStyle = j % 2 ? "#c6c0a49a" : "#6e746480";
+          c.beginPath();
+          c.ellipse(
+            x + Math.cos(a) * rr,
+            y + Math.sin(a) * rr,
+            0.8 + rand() * 2,
+            0.5 + rand(),
+            a,
+            0,
+            Math.PI * 2,
+          );
+          c.fill();
+        }
     }
     // Short, hand-marked blades and clay flecks are texture, not extra geometry.
     for (let i = 0; i < 100000; i++) {
@@ -183,6 +253,11 @@ export class TerrainSurface {
   paint(roads: Roads) {
     const start = performance.now(),
       c = this.texture.getContext() as CanvasRenderingContext2D;
+    const mask = this.grassMask.getContext("2d")!;
+    mask.setTransform(0.25, 0, 0, 0.25, 0, 0);
+    mask.clearRect(0, 0, SIZE, SIZE);
+    mask.strokeStyle = "#fff";
+    mask.lineCap = mask.lineJoin = "round";
     c.globalAlpha = 1;
     c.drawImage(this.base, 0, 0);
     c.lineCap = c.lineJoin = "round";
@@ -190,10 +265,11 @@ export class TerrainSurface {
     let roadNodes = 0;
     const drawNetwork = (values: Float32Array, linked: boolean) => {
       const threshold = linked ? 0.1 : 0.12;
-      const position = (id: number) => ({
-        x: pixel((id % GRID) * 2 - 55),
-        y: pixel(Math.floor(id / GRID) * 2 - 55),
-      });
+      const nodes = smoothRoadNodes(values, roads.navigation, threshold);
+      const position = (id: number) => {
+        const p = nodes.get(id)!;
+        return { x: pixel(p.x), y: pixel(p.z) };
+      };
       const shapes: {
         path: Path2D;
         width: number;
@@ -202,36 +278,11 @@ export class TerrainSurface {
         neighbors: number[];
         id: number;
       }[] = [];
-      for (let id = 0; id < values.length; id++) {
-        if (values[id] < threshold) continue;
+      for (const [id, node] of nodes) {
         const strength = linked ? 1 : Math.min(1, (values[id] - 0.08) / 0.65),
           p = position(id),
-          neighbors: number[] = [];
+          neighbors = node.neighbors;
         roadNodes++;
-        for (const [dx, dz] of [
-          [-1, 0],
-          [1, 0],
-          [0, -1],
-          [0, 1],
-          [-1, -1],
-          [1, -1],
-          [-1, 1],
-          [1, 1],
-        ]) {
-          const x = (id % GRID) + dx,
-            z = Math.floor(id / GRID) + dz,
-            n = z * GRID + x;
-          if (x < 0 || x >= GRID || z < 0 || z >= GRID || values[n] < threshold)
-            continue;
-          if (
-            dx &&
-            dz &&
-            (values[id + dx] >= threshold ||
-              values[id + dz * GRID] >= threshold)
-          )
-            continue;
-          neighbors.push(n);
-        }
         const path = new Path2D();
         if (neighbors.length === 2) {
           const a = position(neighbors[0]),
@@ -252,6 +303,10 @@ export class TerrainSurface {
           (linked ? [2.05, 2.4, 2.7][this.age] : 0.55 + strength * 1.25) *
           SCALE;
         shapes.push({ path, width, strength, p, neighbors, id });
+        if (linked || strength > 0.2) {
+          mask.lineWidth = width + 0.8 * SCALE;
+          mask.stroke(path);
+        }
       }
       // Stroke the whole connected road in one pass so individual grid cells
       // never leave circular end-cap seams across the finished surface.
@@ -346,6 +401,7 @@ export class TerrainSurface {
     c.globalAlpha = 1;
     this.foundations.paint(c, this.sites, this.age, SCALE);
     this.texture.update(false);
+    this.grassPixels = mask.getImageData(0, 0, SIZE / 4, SIZE / 4).data;
     this.roadNodes = roadNodes;
     this.lastPaintMs = performance.now() - start;
   }

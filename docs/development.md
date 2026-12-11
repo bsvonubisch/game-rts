@@ -48,6 +48,12 @@ Start the preview first. Browser tests use local Edge on Windows when available;
 
 Additional focused checks are listed in `package.json`. Run the suites affected by the change; repeat only after new edits or a failure. Browser tests may accelerate simulation time, as documented in each test. Performance checks must run alone at normal speed.
 
+## Artwork checks
+
+- `npm run test:world-art`: river, groves, minerals and settlement screenshots in WebGPU and WebGL.
+- `npm run test:town-art`: connected town streets and foundations in all three ages, with grass clearance checks.
+- `npm run test:resource-art`: all tree harvest stages, stumps, regrowth, clearing and mineral depletion.
+
 ## Generated files
 
 Use `npm run test:foundation-materials` for all three foundation styles, rotated construction, demolition, and pixel-level checks that foundations cover roads and restore them after removal, in both renderers. The fast raider-navigation tests use the real river/resource layout and check that blocked shots cause ranged enemies to continue toward a clear firing position.

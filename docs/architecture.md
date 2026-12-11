@@ -73,6 +73,12 @@ Road strengths originate from visible building connections/traffic and are sent 
 
 ## Assets and performance
 
+`world/resource-models.ts` builds oak, alder and pine groves plus layered mineral outcrops. Each tree species has three shared harvest-stage meshes; only one stage per tree is active. `render/resource-view.ts` switches stages and handles stumps, regrowth and depletion. Deposits share one mesh per resource and vary by transform.
+
+`world/clay-river.ts` owns depth-colored water, scrolling flow/normal textures and instanced gravel/reeds. `art/clay-texture.ts` supplies a single atlas for clay, plaster, timber and stone surfaces. Neither changes navigation.
+
+`world/road-curves.ts` relaxes road centerlines while fixing endpoints/junctions and checking obstacle clearance. `terrain-surface.ts` paints these curves and caches a small mask so grass follows the actual painted roads.
+
 Foundations are composed by `world/foundation-surface.ts` as the final opaque layer in the terrain atlas, after both generated roads and traffic trails. Their sites come from the same rotated footprints used for terrain leveling, including unfinished buildings. Age changes repaint the material; demolition removes the site and repaints underlying roads. This adds no mesh or draw call per building.
 
 Models are code-generated; no external model pipeline is required. Shared meshes, instances, materials and baked geometry reduce draw calls. The terrain uses one 2048px opaque atlas and repaints on relevant changes rather than every frame. Portraits are generated offline from the same unit models.

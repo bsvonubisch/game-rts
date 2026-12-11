@@ -253,6 +253,10 @@
 #activity-entries time { color:#7f9587; font:10px monospace; padding-top:1px; }
 #activity-entries .loss span { color:#cfaa8f; }
 #activity-entries p { color:#7f9587; font-size:11px; }
+.hud:has(> #activity-log:not(.hidden)):not(:has(> section:not(#activity-log):not(.hidden))) { bottom:auto; max-height:calc(100vh - 164px); }
+#age-name { white-space:nowrap; }
+.topbar .age { flex-shrink:0; }
+@media (max-width:1500px) { .topbar .brand h1 { font-size:18px; letter-spacing:3px; } }
 .world-badge.research {
   width: 174px;
   height: auto;
