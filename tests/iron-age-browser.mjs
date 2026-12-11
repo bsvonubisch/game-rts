@@ -99,7 +99,7 @@ try {
       5,
     );
     await page.waitForTimeout(300);
-    assert.ok((await page.locator(".world-badge.idle").count()) >= 8);
+    assert.equal(await page.locator(".world-badge.idle").count(), 3);
     for (let i = 0; i < 4; i++) {
       await page.locator("#dev-wood").click();
       await page.locator("#dev-stone").click();

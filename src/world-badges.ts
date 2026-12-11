@@ -4,7 +4,13 @@ export class WorldBadges {
   private badges = new Map<string, { el: HTMLDivElement; point: Point }>();
   private lastUpdate = -1000;
   update(
-    units: { position: Point; task: number; alive: boolean; tower: boolean }[],
+    units: {
+      position: Point;
+      task: number;
+      worker: boolean;
+      alive: boolean;
+      tower: boolean;
+    }[],
     halls: { id: number; point: Point }[],
     nextAge: string | null,
   ) {
@@ -33,7 +39,7 @@ export class WorldBadges {
     };
     units.forEach((u, id) => {
       if (!u.alive || u.tower) return;
-      if (u.task === 0)
+      if (u.worker && u.task === 0)
         show("idle:" + id, u.position, "idle", "Idle · awaiting orders");
       else if (u.task === 9)
         show("repair:" + id, u.position, "repairing", "Repairing building");

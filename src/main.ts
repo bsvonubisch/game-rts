@@ -2750,6 +2750,7 @@ function render() {
         z: r.root.position.z,
       },
       task: details[id * 5 + 1],
+      worker: r.kind === 1,
       alive: alive(id),
       tower: garrison[id * 2 + 1] === 1,
     })),
