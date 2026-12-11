@@ -98,6 +98,7 @@ let economy: EconomyView;
 let resourceView: ResourceView;
 let growth = new Float32Array(0);
 let training = new Float32Array(0);
+let trainingIds = new Uint32Array(0);
 let clayUnits: ClayUnits;
 let clayRigs: ClayRig[] = [];
 let combatView: CombatView;
@@ -349,6 +350,7 @@ const debug = {
     available: 0,
   },
   training: [] as number[],
+  trainingIds: [] as number[],
   rallies: [] as number[],
   rallyVisible: false,
   workerCounts: { idle: 3, wood: 0, stone: 0, bronze: 0, iron: 0 },
@@ -557,9 +559,11 @@ async function setup() {
       remaining = m.remaining;
       growth = m.growth;
       training = m.training;
+      trainingIds = m.trainingIds;
       rallies = m.rallies;
       debug.rallies = Array.from(rallies);
       debug.training = Array.from(training);
+      debug.trainingIds = Array.from(trainingIds);
       blocked.set(m.navigation);
       resourceView.update(remaining, growth);
       stock = m.stock;
@@ -1394,6 +1398,8 @@ function updateTraining() {
     Array.from({ length: count }, (_, i) => training[at + 2 + i]),
     settlementAge,
     unitName,
+    Array.from(trainingIds.slice(b.id * 5, b.id * 5 + count)),
+    paused,
   );
   $("training-queue").closest(".recruit-queue")!.classList.remove("hidden");
   $("queue-count").textContent = `${count} / 5`;
@@ -2422,6 +2428,18 @@ function setupControls() {
     const b = selectedBuilding ? getBuildingInfo(selectedBuilding) : null;
     if (b && (b.kind === 1 || b.kind === 2 || b.kind === 6))
       worker.postMessage({ type: "cancelTraining", building: b.id });
+  };
+  $("training-queue").onclick = (event) => {
+    const slot = (event.target as HTMLElement).closest<HTMLButtonElement>(
+      "button[data-recruit]",
+    );
+    const b = selectedBuilding ? getBuildingInfo(selectedBuilding) : null;
+    if (slot && !slot.disabled && b && !paused)
+      worker.postMessage({
+        type: "cancelTraining",
+        building: b.id,
+        recruit: Number(slot.dataset.recruit),
+      });
   };
   $("stop").onclick = stopSelection;
   $("focus").onclick = focusSelection;

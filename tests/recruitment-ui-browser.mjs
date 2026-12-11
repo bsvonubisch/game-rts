@@ -183,7 +183,11 @@ try {
         before.map((v, i) => v - cost[i]),
       );
       assert.equal(await page.locator("#training-queue .occupied").count(), 1);
-      await page.locator("#cancel-training").click();
+      const queued = page.locator("#training-queue button.occupied");
+      if (kind === 3) {
+        await queued.focus();
+        await page.keyboard.press("Enter");
+      } else await queued.click();
       await page.waitForFunction(
         (id) => window.__rts.training[id * 7] === 0,
         producer[kind],
@@ -199,6 +203,13 @@ try {
     assert.equal(await page.locator("#queue-count").innerText(), "5 / 5");
     assert.equal(await page.locator("#training-queue .occupied").count(), 5);
     const progress = (await state()).training[army * 7 + 1];
+    const queuedIds = (await state()).trainingIds.slice(army * 5, army * 5 + 5);
+    assert.ok(
+      await page
+        .locator("#training-queue button.occupied")
+        .first()
+        .isDisabled(),
+    );
     await page.waitForTimeout(300);
     assert.equal((await state()).training[army * 7 + 1], progress);
     assert.ok(await page.locator("#train-warrior").isDisabled());
@@ -218,7 +229,19 @@ try {
       path: `.test-artifacts/recruitment-queue-${fallback ? "webgl" : "webgpu"}.png`,
     });
     await page.locator("#pause").click();
-    for (let i = 0; i < 4; i++) await page.locator("#cancel-training").click();
+    for (const i of [2, 4, 1, 3]) {
+      await page
+        .locator(`#training-queue button[data-recruit="${queuedIds[i]}"]`)
+        .click();
+      await page.waitForFunction(
+        (id) => !window.__rts.trainingIds.includes(id),
+        queuedIds[i],
+      );
+    }
+    assert.ok(
+      (await state()).training[army * 7 + 1] >= progress,
+      "active progress survives cancellation of waiting recruits",
+    );
     await page.waitForFunction(
       (id) => window.__rts.training[id * 7] === 0,
       army,

@@ -9,6 +9,26 @@ async function setup() {
   return instance.exports;
 }
 const stock = (s) => [0, 1, 2, 3].map((k) => s.stock(k));
+const queueIds = (s, b) => {
+  s.step(0);
+  return Array.from(
+    new Uint32Array(
+      s.memory.buffer,
+      s.training_ids_ptr(),
+      s.building_count() * 5,
+    ),
+  )
+    .slice(b * 5, b * 5 + 5)
+    .filter(Boolean);
+};
+const trainingTime = (s, b) => {
+  s.step(0);
+  return new Float32Array(
+    s.memory.buffer,
+    s.training_ptr(),
+    s.building_count() * 7,
+  )[b * 7 + 1];
+};
 const step = (s, t) => {
   for (let i = 0; i < t * 30; i++) s.step(1 / 30);
 };
@@ -111,4 +131,60 @@ test("government uniqueness includes foundations and scenario setup, and demolit
     -9,
     "replacement reserves the slot immediately",
   );
+});
+
+test("targeted cancellation preserves waiting recruits and active progress, refunds original costs, and ignores stale clicks", async () => {
+  const s = await setup();
+  s.add_starting_building(0, -20, -20, 0);
+  const b = s.add_starting_building(2, 0, 0, 0);
+  for (let i = 0; i < 4; i++) s.dev_grant(i, 500);
+  s.train(b, 0);
+  s.dev_advance();
+  s.train(b, 3);
+  s.dev_advance();
+  s.train(b, 0);
+  const [stone, bronze, iron] = queueIds(s, b);
+  step(s, 2);
+  const time = trainingTime(s, b),
+    before = stock(s);
+  assert.equal(s.cancel_recruit(b, bronze), 1);
+  assert.deepEqual(queueIds(s, b), [stone, iron]);
+  assert.equal(
+    trainingTime(s, b),
+    time,
+    "removing a waiting recruit must not reset active progress",
+  );
+  assert.deepEqual(
+    stock(s),
+    before.map((v, i) => v + [30, 20, 10, 0][i]),
+  );
+  const refunded = stock(s);
+  assert.equal(s.cancel_recruit(b, bronze), 0);
+  assert.deepEqual(stock(s), refunded);
+  assert.equal(s.cancel_recruit(b, stone), 1);
+  assert.equal(
+    trainingTime(s, b),
+    0,
+    "next recruit starts from zero after cancelling the active recruit",
+  );
+  assert.deepEqual(queueIds(s, b), [iron]);
+  s.train(b, 3);
+  const next = queueIds(s, b)[1];
+  step(s, 9);
+  assert.equal(s.unit_count(), 1);
+  assert.equal(
+    s.cancel_recruit(b, iron),
+    0,
+    "a completed recruit's stale button cannot cancel its replacement",
+  );
+  assert.deepEqual(queueIds(s, b), [next]);
+  assert.equal(s.cancel_recruit(b, next), 1);
+  assert.equal(trainingTime(s, b), 0);
+  assert.deepEqual(
+    stock(s),
+    [480, 490, 500, 490],
+    "only the completed Iron warrior remains paid",
+  );
+  assert.equal(s.cancel_recruit(b, 0), 0);
+  assert.equal(s.cancel_recruit(999, next), 0);
 });

@@ -17,6 +17,7 @@ pub(crate) fn reserved_population(s: &Simulation) -> usize {
 }
 
 pub struct Recruit {
+    pub id: u32,
     pub kind: u32,
     pub paid: [f32; 4],
 }
@@ -144,14 +145,25 @@ pub extern "C" fn train(building: u32, kind: u32) -> i32 {
         for i in 0..4 {
             s.stock[i] = (s.stock[i] - c[i]).max(0.0);
         }
+        let id = s.next_recruit_id;
         s.buildings[building as usize]
             .queue
-            .push(Recruit { kind, paid: c });
+            .push(Recruit { id, kind, paid: c });
+        s.next_recruit_id = s.next_recruit_id.wrapping_add(1).max(1);
         1
     })
 }
 #[no_mangle]
 pub extern "C" fn cancel_training(building: u32) -> u32 {
+    cancel_queued(building, None)
+}
+// Match the recruit itself, rather than a slot that may shift when training
+// finishes between the displayed snapshot and the player's click.
+#[no_mangle]
+pub extern "C" fn cancel_recruit(building: u32, recruit: u32) -> u32 {
+    cancel_queued(building, Some(recruit))
+}
+fn cancel_queued(building: u32, id: Option<u32>) -> u32 {
     SIM.with(|store| {
         let mut borrow = store.borrow_mut();
         let Some(s) = borrow.as_mut() else {
@@ -160,16 +172,32 @@ pub extern "C" fn cancel_training(building: u32) -> u32 {
         let Some(b) = s.buildings.get_mut(building as usize) else {
             return 0;
         };
-        let Some(recruit) = b.queue.pop() else {
+        if !b.active {
+            return 0;
+        }
+        let index = match id {
+            Some(id) => b.queue.iter().position(|r| r.id == id),
+            None => b.queue.len().checked_sub(1),
+        };
+        let Some(index) = index else {
             return 0;
         };
-        if b.queue.is_empty() {
+        let recruit = b.queue.remove(index);
+        if index == 0 {
             b.training = 0.0;
         }
         for i in 0..4 {
             s.stock[i] += recruit.paid[i];
         }
         1
+    })
+}
+#[no_mangle]
+pub extern "C" fn training_ids_ptr() -> *const u32 {
+    SIM.with(|s| {
+        s.borrow()
+            .as_ref()
+            .map_or(std::ptr::null(), |s| s.training_ids.as_ptr())
     })
 }
 #[no_mangle]

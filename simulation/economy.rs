@@ -559,6 +559,7 @@ pub fn snapshot_economy(s: &mut Simulation) {
     s.rotation_output.clear();
     s.building_flags.clear();
     s.training_output.clear();
+    s.training_ids.clear();
     for b in &s.buildings {
         s.building_flags
             .push((if b.starting { 1 } else { 0 }) | (if b.clearing { 2 } else { 0 }));
@@ -572,6 +573,7 @@ pub fn snapshot_economy(s: &mut Simulation) {
         s.training_output
             .extend_from_slice(&[b.queue.len() as f32, b.training]);
         for i in 0..5 {
+            s.training_ids.push(b.queue.get(i).map_or(0, |r| r.id));
             s.training_output
                 .push(b.queue.get(i).map_or(-1.0, |r| r.kind as f32));
         }

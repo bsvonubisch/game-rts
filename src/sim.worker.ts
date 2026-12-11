@@ -93,6 +93,8 @@ type API = {
   growth_ptr: () => number;
   navigation_ptr: () => number;
   training_ptr: () => number;
+  training_ids_ptr: () => number;
+  cancel_recruit: (building: number, recruit: number) => number;
   train: (building: number, kind: number) => number;
   cancel_training: (building: number) => number;
 };
@@ -200,6 +202,11 @@ function snapshot(forceRoutes = false) {
     api.training_ptr(),
     api.building_count() * 7,
   ).slice();
+  const trainingIds = new Uint32Array(
+    api.memory.buffer,
+    api.training_ids_ptr(),
+    api.building_count() * 5,
+  ).slice();
   postMessage(
     {
       type: "state",
@@ -219,6 +226,7 @@ function snapshot(forceRoutes = false) {
       growth,
       navigation,
       training,
+      trainingIds,
       buildings,
       rotations,
       buildingFlags,
@@ -248,6 +256,7 @@ function snapshot(forceRoutes = false) {
       growth.buffer,
       navigation.buffer,
       training.buffer,
+      trainingIds.buffer,
     ],
   );
 }
@@ -402,7 +411,9 @@ onmessage = (e: MessageEvent) => {
       ? -6
       : m.type === "train"
         ? api.train(m.building, m.kind)
-        : api.cancel_training(m.building);
+        : m.recruit !== undefined
+          ? api.cancel_recruit(m.building, m.recruit)
+          : api.cancel_training(m.building);
     api.step(0);
     snapshot();
     postMessage({

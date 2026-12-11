@@ -48,13 +48,15 @@ export function updateRecruitQueue(
   kinds: number[],
   age: number,
   name: (kind: number) => string,
+  ids: number[],
+  paused: boolean,
 ) {
-  const key = `${age}:${kinds.join()}`;
+  const key = `${age}:${kinds.join()}:${ids.join()}:${paused}`;
   if (container.dataset.queue === key) return;
   container.dataset.queue = key;
   container.innerHTML = Array.from({ length: 5 }, (_, i) =>
     i < kinds.length
-      ? `<span class="queue-slot occupied" title="${i === 0 ? "Training" : "Queued"}: ${name(kinds[i])}"><img src="${portrait(age, kinds[i])}" alt="${name(kinds[i])}"><b>${i + 1}</b></span>`
+      ? `<button type="button" class="queue-slot occupied" data-recruit="${ids[i]}" ${paused ? "disabled" : ""} title="${paused ? "Resume to cancel" : "Cancel"} ${name(kinds[i]).toLowerCase()} · Full refund${i === 0 ? " · Currently training" : ""}" aria-label="Cancel ${name(kinds[i]).toLowerCase()} in slot ${i + 1}, full refund"><img src="${portrait(age, kinds[i])}" alt=""><b>${i + 1}</b></button>`
       : '<span class="queue-slot" aria-hidden="true"></span>',
   ).join("");
   container.setAttribute(
