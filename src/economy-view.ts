@@ -20,7 +20,7 @@ export const BUILDINGS = [
     wood: 60,
     stone: 30,
     half: 4,
-    description: "Workers can drop off wood and stone here.",
+    description: "Drop off resources and train new workers.",
   },
   {
     name: "Training grounds",
@@ -572,7 +572,7 @@ export class EconomyView {
     preview.setEnabled(true);
     preview.position.set(x, height(x, z), z);
     preview.rotation.y = rotation;
-    this.showExit(x, z, rotation, kind === 2);
+    this.showExit(x, z, rotation, kind !== 0);
     this.ghost.setEnabled(true);
     this.ghost.rotation.y = rotation;
     this.ghost.scaling.set(

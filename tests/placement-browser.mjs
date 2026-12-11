@@ -58,7 +58,7 @@ try {
     available: 0,
   });
   assert.equal(await page.locator("#housed-count").innerText(), "8");
-  assert.equal(await page.locator("#housing-needed").innerText(), "0");
+  assert.equal((await state()).housing.needed, 0);
   const hut = (await state()).selectableBuildings.find(
     (b) => b.key === "built:0",
   );
@@ -110,7 +110,7 @@ try {
     const p = (await state()).placement;
     assert.equal(p.kind, kind);
     assert.ok(p.visible && p.meshes >= 4, "finished geometry is present");
-    assert.equal((await state()).exitVisible, kind === 2);
+    assert.equal((await state()).exitVisible, kind !== 0);
     await page.screenshot({ path: `.test-artifacts/preview-${kind}.png` });
     await page.keyboard.press("Escape");
     assert.equal((await state()).placement, null);
@@ -231,7 +231,7 @@ try {
     needed: 0,
     available: 7,
   });
-  assert.equal(await page.locator("#housing-needed").innerText(), "0");
+  assert.equal((await state()).housing.needed, 0);
   assert.equal(
     await page.locator("#house-availability").innerText(),
     "7 places available",

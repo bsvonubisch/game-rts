@@ -72,8 +72,14 @@ try {
     s.buildings.map((b) => b.kind),
     [0, 1],
   );
-  assert.ok(s.buildings.every((b) => b.x % 2 === 0 && b.z % 2 === 0));
-  assert.equal(s.buildings[0].z, s.buildings[1].z);
+  assert.ok(
+    s.buildings.every(
+      (b) =>
+        (b.x - (b.kind === 0 ? 3 : 4)) % 2 === 0 &&
+        (b.z - (b.kind === 0 ? 3 : 4)) % 2 === 0,
+    ),
+  );
+  assert.equal(s.buildings[0].z + 3, s.buildings[1].z + 4);
   assert.deepEqual(s.housing, {
     population: 8,
     capacity: 8,
@@ -90,6 +96,12 @@ try {
     await page.locator("#" + id).click();
     assert.equal(await page.locator("#economy-info-title").innerText(), title);
     assert.ok(await page.locator("#economy-info").isVisible());
+    const info = await page.locator("#economy-info").boundingBox(),
+      top = await page.locator(".topbar").boundingBox();
+    assert.ok(
+      info.y >= top.height && info.y < top.height + 32,
+      "top-bar details sit immediately below it",
+    );
     assert.equal(await page.locator("#selection-panel").isVisible(), false);
     assert.equal(
       await page.locator("#" + id).getAttribute("aria-expanded"),
@@ -99,6 +111,9 @@ try {
   await page.keyboard.press("Escape");
   assert.equal(await page.locator("#economy-info").isVisible(), false);
   assert.equal(await page.locator(".topbar #fps").count(), 0);
+  assert.ok(
+    !/need housing/i.test(await page.locator("#housing-summary").innerText()),
+  );
   assert.equal(await page.locator(".dev-bar #fps").count(), 1);
   assert.ok(
     !/WASD|Rotate|Zoom/.test(await page.locator(".dev-bar").innerText()),
@@ -154,6 +169,25 @@ try {
   checks.push(
     "workers, warriors and horse riders walk through the starting-building lane",
   );
+  await selectBuilding(1);
+  assert.ok(await page.locator("#train-worker").isVisible());
+  assert.equal(await page.locator("#train-warrior").isVisible(), false);
+  const beforeTraining = (await state()).stock[0];
+  await page.locator("#train-worker").click();
+  await page.waitForFunction(() => window.__rts.training[7] === 1);
+  await page.locator("#cancel-training").click();
+  await page.waitForFunction(() => window.__rts.training[7] === 0);
+  assert.equal((await state()).stock[0], beforeTraining);
+  await page.locator("#train-worker").click();
+  await page.waitForFunction(() => window.__rts.units.length === 12);
+  assert.equal((await state()).units[11].kind, 1);
+  assert.equal((await state()).stock[0], beforeTraining - 30);
+  assert.equal(await page.locator("#housed-count").innerText(), "12");
+  await page.keyboard.press("F1");
+  assert.equal((await state()).selected.length, 6);
+  checks.push(
+    "storehouse worker recruitment, refund, population and worker selection",
+  );
   checks.push(
     "small grid-aligned start, clickable economy details, FPS developer bar, grants and all unit types",
   );
@@ -204,8 +238,8 @@ try {
   s = await state();
   assert.equal(s.placement.mode, "grid");
   assert.ok(s.placement.gridVisible);
-  assert.equal(s.placement.x % 2, 0);
-  assert.equal(s.placement.z % 2, 0);
+  assert.equal((s.placement.x - 3) % 2, 0);
+  assert.equal((s.placement.z - 3) % 2, 0);
   await page.locator("#placement-free").click();
   s = await state();
   assert.equal(s.placement.mode, "free");
@@ -248,7 +282,7 @@ try {
   await page.keyboard.press("F1");
   await page.locator("#placement-grid").click();
   await page.locator("#build-hut").click();
-  p = await point(-20, -2);
+  p = await point(-19, -1);
   assert.ok((await state()).placement.valid);
   await page.mouse.click(p.x, p.y);
   await page.waitForFunction(
@@ -292,6 +326,77 @@ try {
   assert.ok(await page.locator("#demolish-building").isDisabled());
   checks.push(
     "original storehouse protected until replacement works; remaining storehouse stays protected",
+  );
+  // Player-built huts on both sides of a storehouse use the same grid edges and walkable gaps.
+  await page.locator("#reset").click();
+  await page.waitForFunction(
+    () =>
+      window.__rts.stock[0] === 0 &&
+      window.__rts.buildings.length === 2 &&
+      window.__rts.buildings.every((b) => b.starting),
+  );
+  await page.locator("#dev-wood").click();
+  await page.locator("#dev-stone").click();
+  await page.waitForFunction(() => window.__rts.stock[0] === 500);
+  for (const [button, x, z, id] of [
+    ["build-storehouse", -4, 26, 2],
+    ["build-hut", -13, 27, 3],
+    ["build-hut", 5, 27, 4],
+  ]) {
+    await page.keyboard.press("F1");
+    await page.locator("#placement-grid").click();
+    await page.locator("#" + button).click();
+    const p = await point(x, z);
+    assert.ok((await state()).placement.valid);
+    await page.mouse.click(p.x, p.y);
+    await page.waitForFunction(
+      (id) => window.__rts.buildings.find((b) => b.id === id)?.progress === 1,
+      id,
+      { timeout: 15000 },
+    );
+  }
+  const built = (await state()).buildings.slice(2);
+  assert.ok(
+    built.every((b) => b.z + (b.kind === 0 ? 3 : 4) === 30),
+    "front edges align",
+  );
+  await page.keyboard.press("Escape");
+  const warrior = (await state()).units[0];
+  await page.mouse.click(warrior.screenX, warrior.screenY);
+  assert.deepEqual((await state()).selected, [0]);
+  for (const lane of [-9, 1]) {
+    await page.keyboard.press("m");
+    let p = await point(lane, 35);
+    await page.mouse.click(p.x, p.y);
+    await page.waitForFunction((x) => {
+      const u = window.__rts.units[0];
+      return !u.moving && Math.hypot(u.x - x, u.z - 35) < 0.4;
+    }, lane);
+    await page.evaluate(() => {
+      window.__laneId = 0;
+      window.__laneTrace = [];
+    });
+    await page.keyboard.press("m");
+    p = await point(lane, 18);
+    await page.mouse.click(p.x, p.y);
+    await page.waitForFunction((x) => {
+      const u = window.__rts.units[0];
+      return !u.moving && Math.hypot(u.x - x, u.z - 18) < 0.4;
+    }, lane);
+    const crossed = await page.evaluate(() => {
+      window.__laneId = -1;
+      return window.__laneTrace.filter((p) => p[1] > 24 && p[1] < 29);
+    });
+    assert.ok(
+      crossed.length > 0 && crossed.every((p) => Math.abs(p[0] - lane) < 1),
+      "player-built corridor is traversable",
+    );
+  }
+  await page.screenshot({
+    path: ".test-artifacts/aligned-building-passages.png",
+  });
+  checks.push(
+    "player-built huts align with both sides of a storehouse and both gaps admit units",
   );
   await page.locator("#reset").click();
   await page.waitForFunction(

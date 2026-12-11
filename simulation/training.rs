@@ -1,8 +1,10 @@
 use super::*;
 
-fn recruit_cost(kind: u32) -> [f32; 2] {
+pub(crate) fn recruit_cost(kind: u32) -> [f32; 2] {
     if kind == 2 {
         [40.0, 20.0]
+    } else if kind == 1 {
+        [30.0, 0.0]
     } else {
         [20.0, 10.0]
     }
@@ -57,6 +59,7 @@ pub fn advance_training(s: &mut Simulation, dt: f32) {
                 phase: 0,
                 carry: 0.0,
                 cargo: 0,
+                interrupted: None,
             });
             b.queue.remove(0);
             b.training = 0.0;
@@ -70,13 +73,13 @@ pub extern "C" fn train(building: u32, kind: u32) -> i32 {
         let Some(s) = borrow.as_mut() else {
             return -1;
         };
-        if kind != 0 && kind != 2 {
+        if kind > 2 {
             return -1;
         }
         let Some(b) = s.buildings.get(building as usize) else {
             return -1;
         };
-        if !b.active || b.kind != 2 || b.progress < 1.0 {
+        if !b.active || b.kind != (if kind == 1 { 1 } else { 2 }) || b.progress < 1.0 {
             return -2;
         }
         if b.queue.len() >= 5 {

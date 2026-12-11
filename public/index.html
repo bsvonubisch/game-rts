@@ -89,10 +89,7 @@
             <strong id="housed-count">8</strong><span> / </span
             ><strong id="housing-capacity">8</strong>
           </div>
-          <small>Housed</small
-          ><span id="housing-shortage"
-            ><strong id="housing-needed">0</strong> need housing</span
-          >
+          <small>Housing</small>
         </button>
         <button
           id="help-toggle"
@@ -309,9 +306,13 @@
       </section>
       <section id="training-panel" class="glass worker-panel hidden">
         <div class="panel-title">
-          <span>RECRUITMENT</span><span>TRAINING GROUNDS</span>
+          <span>RECRUITMENT</span
+          ><span id="training-building">TRAINING GROUNDS</span>
         </div>
         <div class="training-buttons">
+          <button id="train-worker" class="hidden">
+            <strong>Train worker</strong><small>30 wood · 8s</small>
+          </button>
           <button id="train-warrior">
             <strong>Train warrior</strong><small>20 wood · 10 stone · 8s</small>
           </button>
@@ -391,7 +392,7 @@
       </button>
       <button id="benchmark" title="Reset the battlefield with 200 warriors">
         Test 200 units</button
-      ><span class="prototype">PROTOTYPE 0.5.1</span>
+      ><span class="prototype">PROTOTYPE 0.6</span>
     </div>
     <script type="module" src="./main.js"></script>
   </body>

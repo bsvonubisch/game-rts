@@ -78,8 +78,12 @@ let gridPlacement = true;
 let rawPlacementPoint: { x: number; z: number } | null = null;
 function setPlacementPoint(p: { x: number; z: number }) {
   rawPlacementPoint = { x: p.x, z: p.z };
+  const half = BUILDINGS[placementKind ?? 0].half;
   placementPoint = gridPlacement
-    ? { x: Math.round(p.x / 2) * 2, z: Math.round(p.z / 2) * 2 }
+    ? {
+        x: Math.round((p.x - half) / 2) * 2 + half,
+        z: Math.round((p.z - half) / 2) * 2 + half,
+      }
     : { ...rawPlacementPoint };
 }
 function setGridPlacement(value: boolean) {
@@ -937,7 +941,15 @@ function updateSelection() {
   const workers = workerIds().length;
   const combat = [...selected].filter((id) => details[id * 5] !== 1).length;
   const riders = [...selected].filter((id) => details[id * 5] === 2).length;
-  $("training-panel").classList.toggle("hidden", building?.kind !== 2);
+  $("training-panel").classList.toggle(
+    "hidden",
+    !building || building.kind === 0,
+  );
+  $("training-building").textContent =
+    building?.kind === 1 ? "STOREHOUSE" : "TRAINING GROUNDS";
+  $("train-worker").classList.toggle("hidden", building?.kind !== 1);
+  for (const id of ["train-warrior", "train-rider"])
+    $(id).classList.toggle("hidden", building?.kind !== 2);
   $("orders-panel").classList.toggle("hidden", combat === 0);
   $("worker-panel").classList.toggle("hidden", workers === 0 || combat > 0);
   $("unit-title").textContent = selected.size
@@ -1054,7 +1066,7 @@ function updateBuildingStats() {
       : b.kind === 0
         ? "Houses up to 8 people when complete."
         : complete
-          ? "Workers deliver wood and stone here."
+          ? "Workers deliver wood and stone here. Train new workers for your settlement."
           : "Resource drop-off becomes available when construction is complete.";
   $("building-origin").textContent = b.starting
     ? "Starting settlement"
@@ -1243,12 +1255,11 @@ function updateEconomyHUD() {
   updateEconomyInfo();
   const housing = housingTotals();
   debug.housing = housing;
-  $("housed-count").textContent = String(housing.housed);
+  $("housed-count").textContent = String(housing.population);
   $("housing-capacity").textContent = String(housing.capacity);
-  $("housing-needed").textContent = String(housing.needed);
   $("housing-summary").title =
     `${housing.housed} of ${housing.population} people housed · ${housing.available} places available · 8 places per completed hut`;
-  $("housing-shortage").classList.toggle("shortage", housing.needed > 0);
+  $("housing-summary").classList.toggle("shortage", housing.needed > 0);
   for (const [activity, counter] of [
     ["idle", "idle-count"],
     ["wood", "wood-worker-count"],
@@ -1277,7 +1288,7 @@ function updateEconomyHUD() {
 }
 function updateTraining() {
   const b = selectedBuilding ? getBuildingInfo(selectedBuilding) : null;
-  if (!b || b.kind !== 2) return;
+  if (!b || b.kind === 0) return;
   const at = b.id * 7,
     count = training[at] || 0,
     kind = training[at + 2],
@@ -1287,15 +1298,17 @@ function updateTraining() {
     b.progress < 1
       ? "Complete construction to recruit."
       : count
-        ? `${paused ? "Paused · " : ""}${kind === 2 ? "Horse rider" : "Warrior"} · ${Math.floor((time / duration) * 100)}%${time >= duration ? " · Clear the exit" : ""}`
+        ? `${paused ? "Paused · " : ""}${["Warrior", "Worker", "Horse rider"][kind]} · ${Math.floor((time / duration) * 100)}%${time >= duration ? " · Clear the exit" : ""}`
         : "Ready to train";
   $("training-fill").style.width = (count ? (time / duration) * 100 : 0) + "%";
   $("training-queue").textContent = count
-    ? Array.from({ length: count }, (_, i) =>
-        training[at + 2 + i] === 2 ? "Horse rider" : "Warrior",
+    ? Array.from(
+        { length: count },
+        (_, i) => ["Warrior", "Worker", "Horse rider"][training[at + 2 + i]],
       ).join(" → ")
     : "Queue empty · 5 slots";
   for (const [id, w, s] of [
+    ["train-worker", 30, 0],
     ["train-warrior", 20, 10],
     ["train-rider", 40, 20],
   ] as const)
@@ -1314,7 +1327,7 @@ function updateTraining() {
 }
 function requestTraining(kind: number) {
   const b = selectedBuilding ? getBuildingInfo(selectedBuilding) : null;
-  if (b?.kind === 2)
+  if (b && b.kind !== 0)
     worker.postMessage({ type: "train", building: b.id, kind });
 }
 function workerDescription(ids: number[]) {
@@ -1452,7 +1465,7 @@ function validPlacement(
         rotatedInside(gx * 2 - 55, gz * 2 - 55, x, z, rotation, h)
       )
         return false;
-  if (kind === 2) {
+  if (kind !== 0) {
     const p = exitPoint(x, z, rotation);
     if (isBlocked(p.x, p.z)) return false;
   }
@@ -1484,7 +1497,7 @@ function refreshPlacement() {
     meshes: economy.preview.meshes,
     visible: economy.preview.visible,
     gridVisible: economy.preview.gridVisible,
-    exit: placementKind === 2 ? exitPoint(x, z, placementRotation) : null,
+    exit: placementKind !== 0 ? exitPoint(x, z, placementRotation) : null,
   };
 }
 function rotatePlacement(delta: number) {
@@ -2014,10 +2027,11 @@ function setupControls() {
   $("build-storehouse").onclick = () => beginPlacement(1);
   $("build-training").onclick = () => beginPlacement(2);
   $("train-warrior").onclick = () => requestTraining(0);
+  $("train-worker").onclick = () => requestTraining(1);
   $("train-rider").onclick = () => requestTraining(2);
   $("cancel-training").onclick = () => {
     const b = selectedBuilding ? getBuildingInfo(selectedBuilding) : null;
-    if (b?.kind === 2)
+    if (b && b.kind !== 0)
       worker.postMessage({ type: "cancelTraining", building: b.id });
   };
   $("stop").onclick = stopSelection;
@@ -2246,14 +2260,14 @@ function render() {
     ? getBuildingInfo(selectedBuilding)
     : null;
   if (placementKind === null) {
-    if (exitBuilding?.kind === 2)
+    if (exitBuilding && exitBuilding.kind !== 0)
       economy.showExit(exitBuilding.x, exitBuilding.z, exitBuilding.rotation);
     else economy.hideExit();
   }
   const shownExit =
-    placementKind === 2 && placementPoint
+    placementKind !== null && placementKind !== 0 && placementPoint
       ? exitPoint(placementPoint.x, placementPoint.z, placementRotation)
-      : exitBuilding?.kind === 2
+      : exitBuilding && exitBuilding.kind !== 0
         ? exitPoint(exitBuilding.x, exitBuilding.z, exitBuilding.rotation)
         : null;
   const exitLabel = $("building-exit-label");
@@ -2362,7 +2376,7 @@ function render() {
         rotation: buildingRotations[id] ?? 0,
         starting: (buildingFlags[id] & 1) !== 0,
         exit:
-          buildingState[id * 4] === 2
+          buildingState[id * 4] !== 0
             ? exitPoint(
                 buildingState[id * 4 + 1],
                 buildingState[id * 4 + 2],

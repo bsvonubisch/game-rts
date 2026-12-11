@@ -19,6 +19,7 @@ struct Unit {
     phase: u32,
     carry: f32,
     cargo: usize,
+    interrupted: Option<InterruptedOrder>,
 }
 struct Simulation {
     terrain: [bool; CELLS],
@@ -203,6 +204,7 @@ pub extern "C" fn spawn(x: f32, z: f32) -> i32 {
             phase: 0,
             carry: 0.0,
             cargo: 0,
+            interrupted: None,
         });
         (s.units.len() - 1) as i32
     })
@@ -226,6 +228,7 @@ pub extern "C" fn move_unit(id: u32, x: f32, z: f32, append: u32) -> u32 {
             (u.x, u.z)
         };
         if let Some(p) = route(&s.blocked, from, (x, z)) {
+            u.interrupted = None;
             u.job = Job::None;
             u.phase = 1;
             if append != 0 {
@@ -248,6 +251,7 @@ pub extern "C" fn stop_unit(id: u32) {
             .as_mut()
             .and_then(|s| s.units.get_mut(id as usize))
         {
+            u.interrupted = None;
             u.path.clear();
             u.cursor = 0;
             u.job = Job::None;

@@ -63,7 +63,7 @@ for (const [x, z, r] of [
   obstacles.push({ x, z, radius: r, kind: "rock" });
 export const STARTING_WARRIORS = 4;
 export const startingBuildings = [
-  { kind: 0, x: -20, z: -2, rotation: 0 },
+  { kind: 0, x: -19, z: -1, rotation: 0 },
   { kind: 1, x: -10, z: -2, rotation: 0 },
 ];
 // Extra groves and quarry clusters keep the central settlement and crossing open.

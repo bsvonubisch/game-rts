@@ -1755,3 +1755,25 @@ kbd {
     gap: 8px;
   }
 }
+
+#economy-info {
+  position: fixed;
+  top: 110px;
+  right: 24px;
+  width: 330px;
+  max-height: calc(100vh - 170px);
+  overflow: auto;
+}
+#housing-summary.shortage {
+  border-color: var(--gold);
+}
+#train-worker {
+  grid-column: 1/-1;
+}
+@media (max-width: 800px) {
+  #economy-info {
+    top: 94px;
+    right: 16px;
+    width: min(330px, calc(100vw - 32px));
+  }
+}

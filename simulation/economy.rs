@@ -5,6 +5,85 @@ pub enum Job {
     Gather(usize),
     Build(usize),
 }
+pub struct InterruptedOrder {
+    job: Job,
+    phase: u32,
+    goals: Vec<(f32, f32)>,
+    sites: Vec<usize>,
+}
+fn remember_order(u: &mut Unit, site: usize) {
+    if let Some(order) = &mut u.interrupted {
+        if !order.sites.contains(&site) {
+            order.sites.push(site);
+        }
+    } else {
+        u.interrupted = Some(InterruptedOrder {
+            job: u.job,
+            phase: u.phase,
+            goals: u.path[u.cursor..]
+                .iter()
+                .filter(|p| p.2)
+                .map(|p| (p.0, p.1))
+                .collect(),
+            sites: vec![site],
+        });
+    }
+}
+fn resume_order(s: &mut Simulation, id: usize) {
+    let order = s.units[id].interrupted.take().unwrap();
+    s.units[id].job = Job::None;
+    s.units[id].phase = 0;
+    match order.job {
+        Job::Gather(node) => {
+            if node >= s.resources.len() {
+                return;
+            }
+            if s.units[id].carry > 0.001
+                && (order.phase == 4
+                    || s.units[id].carry >= 9.999
+                    || s.resources[node].remaining <= 0.001)
+            {
+                s.units[id].job = Job::Gather(node);
+                if !return_load(s, id) {
+                    s.units[id].job = Job::None;
+                    s.units[id].phase = 0;
+                }
+            } else if !travel_to_resource(s, id, node) {
+                next_resource(s, id, node);
+            }
+        }
+        Job::Build(building) => {
+            if let Some(b) = s
+                .buildings
+                .get(building)
+                .filter(|b| b.active && b.progress < 1.0)
+            {
+                if let Some(path) = access_path(s, id, b.x, b.z, half(b.kind) + 0.6) {
+                    let u = &mut s.units[id];
+                    u.path = path;
+                    u.cursor = 0;
+                    u.job = Job::Build(building);
+                    u.phase = 5;
+                }
+            }
+        }
+        Job::None => {
+            let mut start = (s.units[id].x, s.units[id].z);
+            let mut path = Vec::new();
+            for goal in order.goals {
+                let Some(segment) = route(&s.blocked, start, goal) else {
+                    return;
+                };
+                start = segment.last().map(|p| (p.0, p.1)).unwrap_or(start);
+                path.extend(segment);
+            }
+            let u = &mut s.units[id];
+            u.phase = if path.is_empty() { 0 } else { 1 };
+            u.path = path;
+            u.cursor = 0;
+        }
+    }
+}
 pub struct Resource {
     pub kind: usize,
     pub x: f32,
@@ -252,6 +331,9 @@ pub fn advance_economy(s: &mut Simulation, dt: f32) {
                 if needs_exit {
                     if let Some(path) = clearing_path(s, &future, id, x, z, rotation, h) {
                         let u = &mut s.units[id];
+                        if !matches!(u.job,Job::Build(i) if i==building) {
+                            remember_order(u, building);
+                        }
                         u.path = path;
                         u.cursor = 0;
                         if !matches!(u.job,Job::Build(i) if i==building) {
@@ -285,6 +367,17 @@ pub fn advance_economy(s: &mut Simulation, dt: f32) {
     }
     for id in 0..s.units.len() {
         if !s.units[id].path.is_empty() {
+            continue;
+        }
+        if let Some(order) = &s.units[id].interrupted {
+            if order.sites.iter().any(|&site| {
+                s.buildings
+                    .get(site)
+                    .is_some_and(|b| b.active && b.clearing)
+            }) {
+                continue;
+            }
+            resume_order(s, id);
             continue;
         }
         match s.units[id].job {
@@ -458,9 +551,14 @@ pub extern "C" fn gather(id: u32, node: u32) -> u32 {
                 return 0;
             }
             s.units[id].job = Job::Gather(node);
+            s.units[id].interrupted = None;
             return 1;
         }
-        travel_to_resource(s, id, node) as u32
+        let accepted = travel_to_resource(s, id, node);
+        if accepted {
+            s.units[id].interrupted = None;
+        }
+        accepted as u32
     })
 }
 fn placement(s: &Simulation, kind: u32, x: f32, z: f32, rotation: f32) -> bool {
@@ -494,7 +592,7 @@ fn placement(s: &Simulation, kind: u32, x: f32, z: f32, rotation: f32) -> bool {
             return false;
         }
     }
-    if kind == 2 {
+    if kind != 0 {
         let p = building_exit(x, z, rotation);
         if !free(&s.blocked, p.0, p.1) {
             return false;
@@ -670,6 +768,7 @@ pub extern "C" fn build_rotated(id: u32, kind: u32, x: f32, z: f32, rotation: f3
         // Move occupants out at normal speed. Their cargo is retained.
         for (unit, path) in exits {
             let u = &mut s.units[unit];
+            remember_order(u, index);
             u.path = path;
             u.cursor = 0;
             u.job = Job::None;
@@ -689,6 +788,7 @@ pub extern "C" fn build_rotated(id: u32, kind: u32, x: f32, z: f32, rotation: f3
             }
         }
         let u = &mut s.units[id];
+        u.interrupted = None;
         u.path = path;
         u.cursor = 0;
         u.job = Job::Build(index);
@@ -716,6 +816,7 @@ pub extern "C" fn assign_build(id: u32, building: u32) -> u32 {
         }
         if b.clearing && site_contains(&s.units[id], b.x, b.z, b.rotation, half(b.kind) + 0.6) {
             let u = &mut s.units[id];
+            u.interrupted = None;
             u.job = Job::Build(index);
             u.phase = 5;
             return 1;
@@ -724,6 +825,7 @@ pub extern "C" fn assign_build(id: u32, building: u32) -> u32 {
             return 0;
         };
         let u = &mut s.units[id];
+        u.interrupted = None;
         u.path = path;
         u.cursor = 0;
         u.job = Job::Build(index);
@@ -840,17 +942,19 @@ pub extern "C" fn demolish(building: u32) -> u32 {
             return 0;
         }
         for kind in b.queue.drain(..) {
-            let cost = if kind == 2 {
-                [40.0, 20.0]
-            } else {
-                [20.0, 10.0]
-            };
+            let cost = recruit_cost(kind);
             s.stock[0] += cost[0];
             s.stock[1] += cost[1];
         }
         b.training = 0.0;
         b.active = false;
         for u in &mut s.units {
+            if u.interrupted
+                .as_ref()
+                .is_some_and(|order| matches!(order.job,Job::Build(id) if id==index))
+            {
+                u.interrupted = None;
+            }
             if matches!(u.job,Job::Build(id) if id==index) {
                 u.job = Job::None;
                 u.phase = 0;

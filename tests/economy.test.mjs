@@ -33,6 +33,153 @@ async function funded() {
   return s;
 }
 
+function unitPosition(s, id) {
+  s.step(0);
+  const v = new Float32Array(s.memory.buffer, s.state_ptr() + id * 16, 4);
+  return [v[0], v[1]];
+}
+function placeOverUnit(s, id, builder) {
+  const [x, z] = unitPosition(s, id);
+  for (let dx = -4; dx <= 4; dx++)
+    for (let dz = -4; dz <= 4; dz++)
+      if (s.can_place(0, x + dx, z + dz)) {
+        const building = s.build(builder, 0, x + dx, z + dz);
+        if (building >= 0) return building;
+      }
+  assert.fail("expected a clear build site over the test unit");
+}
+
+test("displaced wood and stone workers resume travel, harvesting and cargo delivery without inventing stock", async () => {
+  for (const resource of [0, 1])
+    for (const phase of [2, 3, 4]) {
+      const s = await setup();
+      s.dev_grant(0, 1000);
+      s.dev_grant(1, 1000);
+      s.spawn_worker(-3, 0);
+      s.spawn_worker(-20, -15);
+      assert.equal(s.gather(0, resource), 1);
+      for (
+        let n = 0;
+        n < 1000 &&
+        !(details(s, 0)[1] === phase && (phase !== 3 || details(s, 0)[2] > 2));
+        n++
+      )
+        s.step(1 / 30);
+      assert.equal(details(s, 0)[1], phase);
+      const carried = details(s, 0)[2],
+        remaining = new Float32Array(s.memory.buffer, s.resources_ptr(), 2)[
+          resource
+        ];
+      placeOverUnit(s, 0, 1);
+      const stock = s.stock(resource);
+      assert.equal(s.stock(resource), stock);
+      let lastStock = stock;
+      for (let n = 0; n < 1800; n++) {
+        s.step(1 / 30);
+        if (s.stock(resource) > lastStock + 0.001) {
+          const p = unitPosition(s, 0);
+          assert.ok(
+            Math.hypot(p[0] + 9, p[1]) < 9,
+            "cargo is credited only at a real depot",
+          );
+          lastStock = s.stock(resource);
+        }
+      }
+      assert.equal(details(s, 0)[4], resource);
+      assert.ok(s.stock(resource) > stock, "worker resumes delivering");
+      const left = new Float32Array(s.memory.buffer, s.resources_ptr(), 2)[
+        resource
+      ];
+      assert.ok(
+        Math.abs(
+          remaining -
+            left +
+            carried -
+            details(s, 0)[2] -
+            (s.stock(resource) - stock),
+        ) < 0.1,
+        "resource and cargo conservation",
+      );
+    }
+});
+
+test("clearing preserves queued movement while fresh stop and move orders replace the interrupted order", async () => {
+  for (const command of ["resume", "stop", "move"]) {
+    const s = await setup();
+    s.dev_grant(0, 100);
+    s.dev_grant(1, 100);
+    s.spawn(20, 0);
+    s.spawn_worker(-20, -15);
+    s.move_unit(0, 20, 14, 0);
+    s.move_unit(0, 34, 14, 1);
+    assert.equal(s.build(1, 0, 20, 0), 1);
+    if (command === "stop") s.stop_unit(0);
+    if (command === "move") assert.equal(s.move_unit(0, 10, -16, 0), 1);
+    let visited = false;
+    for (let n = 0; n < 1200; n++) {
+      s.step(1 / 30);
+      const p = unitPosition(s, 0);
+      if (Math.hypot(p[0] - 20, p[1] - 14) < 0.3) visited = true;
+    }
+    const p = unitPosition(s, 0);
+    if (command === "resume") {
+      assert.ok(visited, "first queued waypoint is retained");
+      assert.ok(Math.hypot(p[0] - 34, p[1] - 14) < 0.1);
+    } else if (command === "move") {
+      assert.ok(Math.hypot(p[0] - 10, p[1] + 16) < 0.1);
+    } else {
+      assert.equal(visited, false);
+      assert.equal(details(s, 0)[1], 0);
+    }
+  }
+});
+
+test("displaced builders resume their original building, but demolition invalidates that saved job", async () => {
+  for (const remove of [false, true]) {
+    const s = await setup();
+    s.dev_grant(0, 500);
+    s.dev_grant(1, 500);
+    s.spawn_worker(20, 0);
+    s.spawn_worker(-20, -15);
+    const original = s.build(0, 0, 20, 20);
+    assert.equal(original, 1);
+    assert.equal(s.build(1, 0, 20, 0), 2);
+    if (remove) assert.equal(s.demolish(original), 1);
+    run(s, 60);
+    if (remove) assert.equal(details(s, 0)[1], 0);
+    else
+      assert.equal(
+        new Float32Array(s.memory.buffer, s.buildings_ptr(), 12)[7],
+        1,
+      );
+  }
+});
+
+test("storehouses train workers with wood, refund them correctly and produce useful gatherers", async () => {
+  const s = await setup();
+  s.dev_grant(0, 120);
+  assert.equal(s.train(0, 0), -2);
+  assert.equal(s.train(0, 1), 1);
+  assert.equal(s.stock(0), 90);
+  assert.equal(s.stock(1), 0);
+  assert.equal(s.cancel_training(0), 1);
+  assert.equal(s.stock(0), 120);
+  assert.equal(s.train(0, 1), 1);
+  run(s, 9);
+  assert.equal(s.unit_count(), 1);
+  assert.equal(details(s, 0)[0], 1);
+  assert.equal(s.gather(0, 0), 1);
+  run(s, 25);
+  assert.ok(s.stock(0) > 90);
+  const b = s.add_starting_building(1, 20, 0, Math.PI / 2);
+  const before = s.stock(0);
+  assert.equal(s.train(b, 1), 1);
+  assert.equal(s.demolish(b), 1);
+  assert.equal(s.stock(0), before);
+  run(s, 12);
+  assert.equal(s.unit_count(), 1);
+});
+
 test("occupied building sites clear at normal movement speed before construction, including rotated sites and builders", async () => {
   for (const [kind, angle] of [
     [0, 0],
@@ -331,7 +478,7 @@ test("completed training grounds queue paid recruits, cancel with refunds, and p
   const s = await trainingGrounds(),
     wood = s.stock(0),
     stone = s.stock(1);
-  assert.equal(s.train(1, 1), -1);
+  assert.equal(s.train(1, 1), -2);
   assert.equal(s.train(999, 0), -1);
   assert.equal(s.train(1, 0), 1);
   assert.equal(s.train(1, 2), 1);
