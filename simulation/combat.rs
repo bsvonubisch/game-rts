@@ -83,7 +83,7 @@ pub fn living(s: &Simulation) -> usize {
     s.units.iter().filter(|u| u.hp > 0.0).count()
 }
 fn alert(s: &mut Simulation, x: f32, z: f32) {
-    s.battle.alert = 7.0;
+    s.battle.alert = 2.0;
     s.battle.x = x;
     s.battle.z = z;
 }
@@ -150,7 +150,7 @@ pub extern "C" fn spawn_raid() -> u32 {
 pub extern "C" fn raid_wave() -> u32 {
     SIM.with(|store| store.borrow().as_ref().map_or(0, |s| s.battle.wave))
 }
-fn move_raider(e: &mut Raider, grid: &[bool; CELLS], dt: f32) {
+fn move_raider(e: &mut Raider, grid: &Navigation, dt: f32) {
     let mut travel = dt * 3.4;
     while travel > 0.0 && e.cursor < e.path.len() {
         let p = e.path[e.cursor];
@@ -164,7 +164,7 @@ fn move_raider(e: &mut Raider, grid: &[bool; CELLS], dt: f32) {
         let amount = travel.min(d);
         let x = e.x + dx / d * amount;
         let z = e.z + dz / d * amount;
-        if !free(grid, x, z) {
+        if !valid_step(grid, (e.x, e.z), (x, z)) {
             e.path.clear();
             e.cursor = 0;
             break;
@@ -300,6 +300,13 @@ pub fn advance_combat(s: &mut Simulation, dt: f32) {
             continue;
         };
         s.units[id].recover_in = 8.0;
+        // Warn at engagement, before the first hit (or a ranged volley ends it).
+        if (s.units[id].x - s.battle.enemies[enemy].x)
+            .hypot(s.units[id].z - s.battle.enemies[enemy].z)
+            <= 18.0
+        {
+            alert(s, s.units[id].x, s.units[id].z);
+        }
         if !s.units[id].fighting {
             let u = &mut s.units[id];
             if !u.garrisoned {
@@ -416,6 +423,11 @@ pub fn advance_combat(s: &mut Simulation, dt: f32) {
             continue;
         };
         let distance = (x - ex).hypot(z - ez);
+        if distance <= range + 4.0 {
+            s.battle.alert = 2.0;
+            s.battle.x = x;
+            s.battle.z = z;
+        }
         let close = distance < range
             && (unit.is_none()
                 || (ranged && s.units[target].garrisoned)
@@ -464,6 +476,9 @@ pub fn advance_combat(s: &mut Simulation, dt: f32) {
             }
             move_raider(&mut s.battle.enemies[id], &s.blocked, dt);
         }
+    }
+    if s.battle.enemies.iter().all(|e| e.hp <= 0.0) {
+        s.battle.alert = 0.0;
     }
     if destroyed {
         rebuild_navigation(s);

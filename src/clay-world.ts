@@ -11,7 +11,7 @@ import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial";
 import { DynamicTexture } from "@babylonjs/core/Materials/Textures/dynamicTexture";
 import { ShadowGenerator } from "@babylonjs/core/Lights/Shadows/shadowGenerator";
 import { C, Sculpt, clayMaterial } from "./clay";
-import { createClayBridge } from "./clay-bridge";
+import { createClayBridge, fitBridge } from "./clay-bridge";
 import { height, riverX, resources, isBlocked } from "./world";
 import {
   buildingSites,
@@ -127,6 +127,7 @@ export function createClayWorld(scene: Scene, shadows: ShadowGenerator) {
   let crossing = createClayBridge(scene);
   crossing.position.set(riverX(13), 0, 13);
   crossing.scaling.z = 1.25;
+  fitBridge(crossing, riverX(13), 13, 0, 0, 1.25);
   shadows.addShadowCaster(crossing);
   // Reuse a trunk and three independent crown clusters across every tree. Harvesting removes crowns.
   const trunk = new Sculpt(scene);
@@ -318,6 +319,7 @@ export function createClayWorld(scene: Scene, shadows: ShadowGenerator) {
       crossing = createClayBridge(scene, age);
       crossing.position.copyFrom(position);
       crossing.scaling.copyFrom(scale);
+      fitBridge(crossing, position.x, position.z, 0, age, scale.z);
       crossing.freezeWorldMatrix();
       shadows.addShadowCaster(crossing);
       style = next;
@@ -386,6 +388,7 @@ export function createClayWorld(scene: Scene, shadows: ShadowGenerator) {
       ),
     }),
     animate: (time: number) => {
+      roads.advance(time);
       if (repaintRoads || (time - roadTime > 0.7 && roads.consumeDirty())) {
         repaintRoads = false;
         roadTime = time;

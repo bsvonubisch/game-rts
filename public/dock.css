@@ -467,6 +467,11 @@
 #attack-alert[hidden] {
   display: none;
 }
+#attack-notice { position: fixed; top: 108px; left: 50%; transform: translateX(-50%); z-index: 25; padding: 10px 24px; border: 1px solid #e29b71; border-radius: 5px; background: #80392df2; box-shadow: 0 3px 18px #30190c40; color: #ffebcf; text-align: center; cursor: pointer; }
+#attack-notice strong { display: block; font-size: 15px; }
+#attack-notice small { display: block; margin-top: 3px; font-size: 10px; }
+#attack-notice[hidden] { display: none; }
+body:has(#attack-notice:not([hidden])) #toast { visibility: hidden; }
 .hud .hidden {
   display: none !important;
 }

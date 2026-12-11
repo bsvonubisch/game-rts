@@ -54,11 +54,23 @@ function room(
   w: number,
   d: number,
   h: number,
+  opening?: { x: number; width: number },
 ) {
   s.box(plaster, x, h / 2, z, w, h, d);
   for (const side of [-1, 1]) {
     for (let row = 0; row < 2; row++) {
-      for (let i = 0; i < Math.ceil(w / 0.8); i++)
+      for (let i = 0; i < Math.ceil(w / 0.8); i++) {
+        const stoneX =
+          x -
+          w / 2 +
+          0.4 +
+          (i * (w - 0.8)) / Math.max(1, Math.ceil(w / 0.8) - 1);
+        if (
+          side === 1 &&
+          opening &&
+          Math.abs(stoneX - opening.x) < opening.width / 2 + 0.43
+        )
+          continue;
         s.rock(
           stone,
           x -
@@ -72,6 +84,7 @@ function room(
           0.32,
           i,
         );
+      }
       for (let i = 0; i < Math.ceil(d / 0.8); i++)
         s.rock(
           stone,
@@ -126,7 +139,7 @@ export function createIronBuilding(scene: Scene, kind: number) {
   const s = new Sculpt(scene);
   if (kind === 0) {
     // Compact domestic cottage: steep tiled gable, chimney and a small porch.
-    room(s, 0, -0.3, 4.3, 3.8, 2.75);
+    room(s, 0, -0.3, 4.3, 3.8, 2.75, { x: 0.6, width: 1.2 });
     tiledRoof(s, 0, -0.3, 5.2, 4.7, 2.7);
     door(s, 0.6, 1.65);
     s.box(C.dark, -1.2, 1.7, 1.63, 0.65, 0.8, 0.09);
@@ -139,7 +152,7 @@ export function createIronBuilding(scene: Scene, kind: number) {
     barrel(s, -1.65, 2.15);
   } else if (kind === 1) {
     // Raised, long granary with broad loading doors and side storage bays.
-    room(s, 0, -0.6, 6.2, 5, 3.05);
+    room(s, 0, -0.6, 6.2, 5, 3.05, { x: 0, width: 2.3 });
     tiledRoof(s, 0, -0.6, 7.1, 5.9, 3);
     door(s, 0, 1.95, 2.3, 2.3);
     s.box(stone, 0, 0.12, 2.8, 5.7, 0.24, 1.8);
@@ -150,7 +163,7 @@ export function createIronBuilding(scene: Scene, kind: number) {
     s.box(C.amber, 0, 2.8, 2, 1.1, 0.35, 0.1);
   } else if (kind === 2) {
     // An L-shaped barracks around a drill court, with iron weapon racks.
-    room(s, 0, -2.35, 6.2, 1.7, 2.7);
+    room(s, 0, -2.35, 6.2, 1.7, 2.7, { x: 0, width: 1.2 });
     tiledRoof(s, 0, -2.35, 7, 2.6, 2.65);
     room(s, -2.4, 0.4, 1.6, 3.7, 2.15);
     tiledRoof(s, -2.4, 0.4, 2.2, 4.3, 2.1, 0.65);
@@ -169,7 +182,7 @@ export function createIronBuilding(scene: Scene, kind: number) {
     s.box(C.cloth, 2, 2.1, -1.45, 0.65, 1.1, 0.1);
   } else if (kind === 4) {
     // Civic landmark: broad tiled hall, entry portico and raised central lantern.
-    room(s, 0, -0.65, 6.25, 4.6, 3.25);
+    room(s, 0, -0.65, 6.25, 4.6, 3.25, { x: 0, width: 1.65 });
     tiledRoof(s, 0, -0.65, 7.15, 5.5, 3.2, 1.35);
     s.box(plaster, 0, 4.9, -0.8, 1.85, 1.65, 1.85);
     for (const z of [-1.74, 0.14]) s.box(C.dark, 0, 4.98, z, 0.6, 0.8, 0.08);
@@ -192,7 +205,7 @@ export function createIronBuilding(scene: Scene, kind: number) {
       );
   } else if (kind === 5) {
     // Low stone shaft and open timber lookout; the four firing corners stay clear.
-    room(s, 0, 0, 3.65, 3.65, 3.75);
+    room(s, 0, 0, 3.65, 3.65, 3.75, { x: 0, width: 0.95 });
     s.box(C.woodLight, 0, 3.9, 0, 4, 0.22, 4);
     door(s, 0, 1.86, 0.95, 1.85);
     for (const side of [-1, 1]) {

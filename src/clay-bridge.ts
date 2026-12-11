@@ -1,10 +1,83 @@
 import { Scene } from "@babylonjs/core/scene";
 import { C, Sculpt } from "./clay";
-export function bridgeDeck(x: number) {
-  return 0.48 + 0.26 * Math.cos((Math.min(6, Math.abs(x)) * Math.PI) / 12);
+import { Mesh } from "@babylonjs/core/Meshes/mesh";
+import { TransformNode } from "@babylonjs/core/Meshes/transformNode";
+import { VertexBuffer } from "@babylonjs/core/Buffers/buffer";
+import { VertexData } from "@babylonjs/core/Meshes/mesh.vertexData";
+import { bridgeDeck, bridgeTop, bridgeSurface } from "./bridge-profile";
+export { bridgeDeck, bridgeSurface } from "./bridge-profile";
+const originals = new WeakMap<Mesh, number[]>();
+const fitted = new WeakMap<TransformNode, string>();
+export function fitBridge(
+  root: TransformNode,
+  x: number,
+  z: number,
+  angle: number,
+  age: number,
+  scaleZ = 1,
+) {
+  const key = [x, z, angle, age, scaleZ].join();
+  if (fitted.get(root) === key) return;
+  fitted.set(root, key);
+  for (const mesh of (root instanceof Mesh
+    ? [root]
+    : root.getChildMeshes()) as Mesh[]) {
+    let original = originals.get(mesh);
+    if (!original) {
+      original = Array.from(
+        mesh.getVerticesData(VertexBuffer.PositionKind) || [],
+      );
+      originals.set(mesh, original);
+    }
+    if (!original.length) continue;
+    const p = original.slice(),
+      normals: number[] = [];
+    for (let i = 0; i < p.length; i += 3)
+      p[i + 1] +=
+        bridgeSurface(p[i], p[i + 2] * scaleZ, x, z, angle, age) -
+        bridgeTop(p[i], age);
+    mesh.setVerticesData(VertexBuffer.PositionKind, p, true);
+    VertexData.ComputeNormals(p, mesh.getIndices()!, normals);
+    mesh.setVerticesData(VertexBuffer.NormalKind, normals, true);
+    mesh.refreshBoundingInfo();
+  }
 }
 export function createClayBridge(scene: Scene, age = 0) {
   const s = new Sculpt(scene);
+  if (age === 0) {
+    // A compacted-earth causeway, edged with low clay berms and river stones.
+    for (let i = 0; i < 24; i++) {
+      const x = -5.75 + i * 0.5,
+        y = bridgeTop(x, 0);
+      s.box(i % 3 ? "#a98c5c" : "#af9464", x, y - 0.55, 0, 0.52, 1.1, 5);
+      for (const side of [-1, 1]) {
+        s.rock(
+          i % 2 ? "#9c885f" : "#a28c62",
+          x,
+          y - 0.18,
+          side * 2.35,
+          0.67,
+          0.5,
+          0.5,
+          i,
+        );
+        if (i % 4 === 0)
+          s.rock("#b5a587", x, y + 0.03, side * 2.32, 0.27, 0.15, 0.25, i);
+      }
+      if (i % 2 === 0)
+        s.rock(
+          "#c0ab7c",
+          x,
+          y + 0.015,
+          Math.sin(i * 2.4) * 1.5,
+          0.15,
+          0.05,
+          0.18,
+          i,
+        );
+    }
+    return s.finish("Stone Age earthen causeway");
+  }
   if (age >= 2) {
     for (let i = 0; i < 16; i++) {
       const x = -5.7 + i * 0.76,

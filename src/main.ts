@@ -9,7 +9,7 @@ import { SelectionHealth } from "./selection-health";
 import { MoveOverlay } from "./move-overlay";
 import { RallyView } from "./rally-view";
 import { ConstructionView } from "./construction-view";
-import { bridgeDeck } from "./clay-bridge";
+import { bridgeSurface } from "./clay-bridge";
 import { decorateHUD } from "./hud-icons";
 import { Engine } from "@babylonjs/core/Engines/engine";
 import { WebGPUEngine } from "@babylonjs/core/Engines/webgpuEngine";
@@ -129,7 +129,6 @@ const unitName = (kind: number) =>
     ["Horse rider", "Armored horse rider", "Chariot"][settlementAge],
     settlementAge ? "Crossbow unit" : "Archer",
   ][kind];
-let lastAttackToast = -100;
 let animateWorld: (time: number) => void = () => {};
 let artTime = 0;
 let previousDrawCalls = 0;
@@ -143,15 +142,17 @@ let settlementAge = 0,
 const ageName = () => AGES[settlementAge].name;
 const unitTemplates = new Map<number, ClayUnits>();
 const buildingName = (kind: number) =>
-  settlementAge >= 2
-    ? kind === 6
-      ? "Chariot workshop"
-      : IRON_BUILDINGS[kind]
-    : settlementAge && kind === 0
-      ? "Adobe house"
-      : kind === 6 && settlementAge === 1
-        ? "Cavalry stable"
-        : BUILDINGS[kind].name;
+  kind === 3
+    ? ["Earthen causeway", "Timber bridge", "Stone bridge"][settlementAge]
+    : settlementAge >= 2
+      ? kind === 6
+        ? "Chariot workshop"
+        : IRON_BUILDINGS[kind]
+      : settlementAge && kind === 0
+        ? "Adobe house"
+        : kind === 6 && settlementAge === 1
+          ? "Cavalry stable"
+          : BUILDINGS[kind].name;
 let placementKind: number | null = null;
 let rallyPlacement: number | null = null;
 let rallies = new Float32Array(0);
@@ -551,11 +552,8 @@ async function setup() {
       for (const [key, ids] of groups) groups.set(key, ids.filter(commandable));
       if (selected.size !== oldSelected) updateSelection();
       $("attack-alert").hidden = battle[0] <= 0;
+      $("attack-notice").hidden = battle[0] <= 0;
       $("dev-raids").textContent = battle[3] ? "Raids on" : "Raids off";
-      if (battle[0] > 0 && elapsed - lastAttackToast > 12) {
-        toast("Under attack! Your settlement is being raided.");
-        lastAttackToast = elapsed;
-      }
       remaining = m.remaining;
       growth = m.growth;
       training = m.training;
@@ -971,7 +969,9 @@ function updateBuildingStats() {
           ? complete
             ? settlementAge >= 2
               ? "A paved stone crossing between the river banks."
-              : "A walkable timber crossing between the river banks."
+              : settlementAge === 0
+                ? "A packed-earth crossing between the river banks."
+                : "A walkable timber crossing between the river banks."
             : "Workers assemble the bridge from the bank. Opens when complete."
           : b.kind === 6
             ? "Train mounted units here. Riders become armored riders, then chariots as you advance."
@@ -2424,6 +2424,7 @@ function setupControls() {
       kind: Number($<HTMLSelectElement>("dev-enemy-kind").value),
     });
   $("attack-alert").onclick = () => camera.target.set(battle[1], 0, battle[2]);
+  $("attack-notice").onclick = $("attack-alert").onclick;
   $("cancel-training").onclick = () => {
     const b = selectedBuilding ? getBuildingInfo(selectedBuilding) : null;
     if (b && (b.kind === 1 || b.kind === 2 || b.kind === 6))
@@ -2591,7 +2592,15 @@ function drawMinimap() {
 let miniTime = 0;
 function unitSurface(x: number, z: number) {
   if (Math.abs(x - riverX(13)) < 6.2 && Math.abs(z - 13) < 3.15)
-    return bridgeDeck(x - riverX(13)) + 0.23;
+    return bridgeSurface(
+      x - riverX(13),
+      z - 13,
+      riverX(13),
+      13,
+      0,
+      settlementAge,
+      clayWorld.groundAt,
+    );
   for (let i = 0; i < buildingState.length; i += 4) {
     if (buildingState[i] !== 3 || buildingState[i + 3] < 1) continue;
     const a = buildingRotations[i / 4] ?? 0,
@@ -2599,7 +2608,16 @@ function unitSurface(x: number, z: number) {
       dz = z - buildingState[i + 2],
       lx = dx * Math.cos(a) - dz * Math.sin(a),
       lz = dx * Math.sin(a) + dz * Math.cos(a);
-    if (Math.abs(lx) < 6.2 && Math.abs(lz) < 2.75) return bridgeDeck(lx) + 0.23;
+    if (Math.abs(lx) < 6.2 && Math.abs(lz) < 2.75)
+      return bridgeSurface(
+        lx,
+        lz,
+        buildingState[i + 1],
+        buildingState[i + 2],
+        a,
+        settlementAge,
+        clayWorld.groundAt,
+      );
   }
   return clayWorld.groundAt(x, z);
 }
@@ -2614,6 +2632,13 @@ function render() {
   elapsed += dt;
   if (!paused) artTime += dt;
   animateWorld(artTime);
+  if (ready && frames % 20 === 0) {
+    const preferences = clayWorld.roads.routingPreferences();
+    if (preferences)
+      worker.postMessage({ type: "roadPreferences", preferences }, [
+        preferences.buffer,
+      ]);
+  }
   const speed = camera.radius * 0.53 * dt;
   const forward = new Vector3(
     -Math.cos(camera.alpha),
@@ -2948,7 +2973,7 @@ function render() {
       const p = project(
         b.x,
         b.kind === 3
-          ? bridgeDeck(0) + 0.23
+          ? unitSurface(b.x, b.z)
           : clayWorld.groundAt(b.x, b.z) +
               (b.kind === 5 ? 4.01 : b.kind === 2 ? 0.12 : 2.5),
         b.z,

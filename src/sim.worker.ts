@@ -1,5 +1,6 @@
 import {
   terrainBlocked,
+  riverX,
   STARTING_WARRIORS,
   startingBuildings,
   spawnPositions,
@@ -18,6 +19,13 @@ type API = {
   dev_grant: (kind: number, amount: number) => number;
   dev_spawn: (kind: number, x: number, z: number) => number;
   init: () => void;
+  road_preferences_ptr: () => number;
+  add_terrain_bridge: (
+    x: number,
+    z: number,
+    angle: number,
+    width: number,
+  ) => number;
   set_blocked: (x: number, z: number, v: number) => void;
   spawn: (x: number, z: number) => number;
   can_place: (kind: number, x: number, z: number) => number;
@@ -265,6 +273,7 @@ function reset(count: number) {
   for (let z = 0; z < 56; z++)
     for (let x = 0; x < 56; x++)
       if (terrainBlocked[z * 56 + x]) api.set_blocked(x, z, 1);
+  api.add_terrain_bridge(riverX(13), 13, 0, 2.57 * 1.25);
   for (const r of resources)
     api.add_resource(
       resourceKind(r.kind),
@@ -422,6 +431,14 @@ onmessage = (e: MessageEvent) => {
       cancel: m.type === "cancelTraining",
     });
   }
+  if (
+    m.type === "roadPreferences" &&
+    m.preferences instanceof Uint8Array &&
+    m.preferences.length === 56 * 56
+  )
+    new Uint8Array(api.memory.buffer, api.road_preferences_ptr(), 56 * 56).set(
+      m.preferences,
+    );
   if (m.type === "advanceAge" || m.type === "devAdvance") {
     const result =
       m.type === "devAdvance"

@@ -53,6 +53,10 @@ export class Roads {
   private last = new Map<number, number>();
   private key = "";
   private dirty = true;
+  private lastUsed = new Float32Array(COUNT);
+  private clock = 0;
+  private lastDecay = 0;
+  private routingDirty = true;
   update(data: Float32Array, rotations: Float32Array, blocked: Uint8Array) {
     const key =
       Array.from(data, (v, i) => (i % 4 === 3 ? Number(v >= 1) : v)).join(",") +
@@ -100,6 +104,7 @@ export class Roads {
       for (const n of best.route) this.links[n] = 0.75;
     }
     this.dirty = true;
+    this.routingDirty = true;
   }
   track(units: Float32Array) {
     for (let i = 0; i < units.length; i += 4) {
@@ -107,16 +112,46 @@ export class Roads {
       const at = cell(units[i], units[i + 1]);
       if (this.last.get(i) !== at) {
         this.wear[at] = Math.min(1, this.wear[at] + 0.055);
+        this.lastUsed[at] = this.clock;
         this.last.set(i, at);
         this.dirty = true;
+        this.routingDirty = true;
       }
     }
   }
   reset() {
     this.wear.fill(0);
+    this.lastUsed.fill(0);
     this.last.clear();
     this.key = "";
     this.dirty = true;
+    this.routingDirty = true;
+  }
+  advance(time: number) {
+    this.clock = time;
+    const dt = time - this.lastDecay;
+    if (dt < 1) return;
+    this.lastDecay = time;
+    for (let i = 0; i < COUNT; i++) {
+      if (!this.wear[i] || time - this.lastUsed[i] <= 30) continue;
+      const before = this.wear[i];
+      // Thirty seconds without traffic, then up to ninety seconds to regrow.
+      this.wear[i] = Math.max(
+        0,
+        before - Math.min(dt, time - this.lastUsed[i] - 30) / 90,
+      );
+      if (Math.floor(before * 30) !== Math.floor(this.wear[i] * 30)) {
+        this.dirty = true;
+        this.routingDirty = true;
+      }
+    }
+  }
+  routingPreferences() {
+    if (!this.routingDirty) return null;
+    this.routingDirty = false;
+    return Uint8Array.from(this.links, (v, i) =>
+      Math.round(Math.max(v, this.wear[i]) * 255),
+    );
   }
   consumeDirty() {
     const d = this.dirty;

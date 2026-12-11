@@ -119,18 +119,18 @@ export class TerrainSurface {
     c.fillRect(0, 0, 256, 256);
     if (age === 2) {
       // Staggered clay cobbles with visible mortar and softly chipped corners.
-      const w = 20,
-        h = 15;
-      for (let row = -1; row < 19; row++)
-        for (let col = -1; col < 15; col++) {
+      const w = 8,
+        h = 6.4;
+      for (let row = -1; row < 41; row++)
+        for (let col = -1; col < 33; col++) {
           const x = col * w + ((row % 2) * w) / 2,
             y = row * h,
-            inset = 1.1;
+            inset = 0.4;
           const corners = [
-            [x + inset + rand() * 2, y + inset],
-            [x + w - inset, y + inset + rand() * 2],
-            [x + w - inset - rand() * 2, y + h - inset],
-            [x + inset, y + h - inset - rand() * 2],
+            [x + inset + rand() * 0.6, y + inset],
+            [x + w - inset, y + inset + rand() * 0.6],
+            [x + w - inset - rand() * 0.6, y + h - inset],
+            [x + inset, y + h - inset - rand() * 0.6],
           ];
           c.beginPath();
           corners.forEach(([px, py], i) =>
@@ -142,7 +142,7 @@ export class TerrainSurface {
           ];
           c.fill();
           c.strokeStyle = "#d0c7ac99";
-          c.lineWidth = 0.75;
+          c.lineWidth = 0.35;
           c.beginPath();
           c.moveTo(corners[3][0], corners[3][1]);
           c.lineTo(corners[0][0], corners[0][1]);

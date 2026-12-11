@@ -1,6 +1,8 @@
 use std::cell::RefCell;
 use std::cmp::Reverse;
 use std::collections::BinaryHeap;
+mod navigation;
+use navigation::*;
 mod ages;
 use ages::*;
 mod economy;
@@ -48,7 +50,8 @@ struct Unit {
 }
 struct Simulation {
     terrain: [bool; CELLS],
-    blocked: [bool; CELLS],
+    blocked: Navigation,
+    terrain_bridges: Vec<BridgePassage>,
     units: Vec<Unit>,
     output: Vec<f32>,
     resources: Vec<Resource>,
@@ -86,10 +89,10 @@ fn center(i: usize) -> (f32, f32) {
         (i / GRID) as f32 * 2.0 - 55.0,
     )
 }
-fn free(grid: &[bool; CELLS], x: f32, z: f32) -> bool {
-    x > -55.0 && x < 55.0 && z > -55.0 && z < 55.0 && !grid[cell(x, z)]
+fn free(grid: &Navigation, x: f32, z: f32) -> bool {
+    x > -55.0 && x < 55.0 && z > -55.0 && z < 55.0 && !grid[cell(x, z)] && grid.off_rails(x, z)
 }
-fn nearest(grid: &[bool; CELLS], x: f32, z: f32) -> (f32, f32) {
+fn nearest(grid: &Navigation, x: f32, z: f32) -> (f32, f32) {
     let x = x.clamp(-53.0, 53.0);
     let z = z.clamp(-53.0, 53.0);
     if free(grid, x, z) {
@@ -98,7 +101,7 @@ fn nearest(grid: &[bool; CELLS], x: f32, z: f32) -> (f32, f32) {
     let mut best = (0.0, 0.0);
     let mut dist = f32::MAX;
     for i in 0..CELLS {
-        if !grid[i] {
+        if !grid[i] && grid.off_rails(center(i).0, center(i).1) {
             let p = center(i);
             let d = (p.0 - x).powi(2) + (p.1 - z).powi(2);
             if d < dist {
@@ -112,9 +115,13 @@ fn nearest(grid: &[bool; CELLS], x: f32, z: f32) -> (f32, f32) {
 fn heuristic(a: usize, b: usize) -> u32 {
     let dx = (a % GRID).abs_diff(b % GRID) as u32;
     let dz = (a / GRID).abs_diff(b / GRID) as u32;
-    10 * dx.max(dz) + 4 * dx.min(dz)
+    // At most a 15% road discount: prefer a road only for a modest detour.
+    85 * dx.max(dz) + 34 * dx.min(dz)
 }
-fn clear_segment(grid: &[bool; CELLS], from: (f32, f32), to: (f32, f32)) -> bool {
+fn clear_segment(grid: &Navigation, from: (f32, f32), to: (f32, f32)) -> bool {
+    if !grid.rails_clear(from, to) {
+        return false;
+    }
     let dx = to.0 - from.0;
     let dz = to.1 - from.1;
     let steps = ((dx * dx + dz * dz).sqrt() / 0.2).ceil() as usize;
@@ -126,11 +133,11 @@ fn clear_segment(grid: &[bool; CELLS], from: (f32, f32), to: (f32, f32)) -> bool
     }
     true
 }
-fn route(grid: &[bool; CELLS], from: (f32, f32), to: (f32, f32)) -> Option<Vec<(f32, f32, bool)>> {
+fn route(grid: &Navigation, from: (f32, f32), to: (f32, f32)) -> Option<Vec<(f32, f32, bool)>> {
     let goal = nearest(grid, to.0, to.1);
-    let start = cell(from.0, from.1);
-    let end = cell(goal.0, goal.1);
-    if start == end {
+    let start = anchor(grid, from);
+    let end = anchor(grid, goal);
+    if start == end && clear_segment(grid, from, goal) {
         return Some(vec![(goal.0, goal.1, true)]);
     }
     let mut costs = [u32::MAX; CELLS];
@@ -151,6 +158,12 @@ fn route(grid: &[bool; CELLS], from: (f32, f32), to: (f32, f32)) -> Option<Vec<(
                 p = parents[p];
             }
             path.reverse();
+            if let Some(first) = path.first() {
+                if !clear_segment(grid, from, (first.0, first.1)) {
+                    let p = center(start);
+                    path.insert(0, (p.0, p.1, false));
+                }
+            }
             return Some(path);
         }
         let ax = (at % GRID) as i32;
@@ -166,7 +179,17 @@ fn route(grid: &[bool; CELLS], from: (f32, f32), to: (f32, f32)) -> Option<Vec<(
                     continue;
                 }
                 let next = nz as usize * GRID + nx as usize;
-                if grid[next] {
+                if grid[next]
+                    || !grid.off_rails(center(next).0, center(next).1)
+                    || !grid.rails_clear(
+                        if at == start && start == cell(from.0, from.1) {
+                            from
+                        } else {
+                            center(at)
+                        },
+                        center(next),
+                    )
+                {
                     continue;
                 }
                 if dx != 0
@@ -176,7 +199,9 @@ fn route(grid: &[bool; CELLS], from: (f32, f32), to: (f32, f32)) -> Option<Vec<(
                 {
                     continue;
                 }
-                let g = costs[at] + if dx != 0 && dz != 0 { 14 } else { 10 };
+                let base = if dx != 0 && dz != 0 { 140 } else { 100 };
+                let preference = (grid.roads[at] as u32 + grid.roads[next] as u32) / 2;
+                let g = costs[at] + base - base * 15 * preference / (100 * 255);
                 if g < costs[next] {
                     costs[next] = g;
                     parents[next] = at;
@@ -192,7 +217,8 @@ pub extern "C" fn init() {
     SIM.with(|store| {
         *store.borrow_mut() = Some(Simulation {
             terrain: [false; CELLS],
-            blocked: [false; CELLS],
+            blocked: Navigation::new([false; CELLS]),
+            terrain_bridges: Vec::new(),
             units: Vec::new(),
             output: Vec::with_capacity(MAX_UNITS * 4),
             resources: Vec::new(),
@@ -377,7 +403,7 @@ pub extern "C" fn step(dt: f32) {
                 continue;
             }
             let (ax, az) = avoidance[id];
-            if free(&s.blocked, u.x + ax, u.z + az) {
+            if valid_step(&s.blocked, (u.x, u.z), (u.x + ax, u.z + az)) {
                 u.x += ax;
                 u.z += az;
             }
@@ -400,7 +426,7 @@ pub extern "C" fn step(dt: f32) {
                 let m = travel.min(d);
                 let nx = u.x + dx / d * m;
                 let nz = u.z + dz / d * m;
-                if free(&s.blocked, nx, nz) {
+                if valid_step(&s.blocked, (u.x, u.z), (nx, nz)) {
                     u.x = nx;
                     u.z = nz;
                 } else {
@@ -437,11 +463,11 @@ pub extern "C" fn step(dt: f32) {
                         let push = (separation - d) * 0.45;
                         let px = dx / d * push;
                         let pz = dz / d * push;
-                        if free(&s.blocked, u.x + px, u.z + pz) {
+                        if valid_step(&s.blocked, (u.x, u.z), (u.x + px, u.z + pz)) {
                             u.x += px;
                             u.z += pz;
                         }
-                        if free(&s.blocked, v.x - px, v.z - pz) {
+                        if valid_step(&s.blocked, (v.x, v.z), (v.x - px, v.z - pz)) {
                             v.x -= px;
                             v.z -= pz;
                         }

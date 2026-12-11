@@ -165,7 +165,7 @@ for (let gz = 0; gz < GRID_SIZE; gz++) {
   for (let gx = 0; gx < GRID_SIZE; gx++) {
     const x = gx * 2 - 55,
       z = gz * 2 - 55;
-    const water = Math.abs(x - riverX(z)) < 3.6 && (z < 10 || z > 16);
+    const water = Math.abs(x - riverX(z)) < 3.6;
     terrainBlocked[gz * GRID_SIZE + gx] = Number(water);
     blocked[gz * GRID_SIZE + gx] = Number(
       water ||

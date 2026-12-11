@@ -1,5 +1,7 @@
 # First Dawn — RTS prototype
 
+Prototype 0.13 fixes bridge access and smooth bank approaches, adds earthen → timber → stone bridge progression, reduces Iron Age paver size, clears masonry from doorways, fades unused traffic trails after a 30-second grace period, gives nearby roads a modest navigation preference, and displays attack warnings as combat begins. Building connection roads remain. The regression suite now contains 89 tests; `npm run test:bridge-approaches` checks crossings in both renderers.
+
 Play now: **https://bsvonubisch.github.io/game-rts/** (desktop browser).
 
 A playable 3D Stone-to-Iron Age settlement in the Clay Diorama art direction. Milestone 0.10 adds the Iron Age, distinct tiled-roof buildings and leather-apron builders, iron deposits, stables, mounted-unit progression, tower range displays and compact status badges. Start with **3 workers, 2 melee warriors, 2 ranged units and 1 horse rider**, plus one hut and one storehouse.

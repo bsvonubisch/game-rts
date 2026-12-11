@@ -173,7 +173,7 @@ fn cost(kind: u32) -> [f32; 2] {
     }
 }
 const TREE_REGROW_SECONDS: f32 = 60.0;
-fn block_resource(grid: &mut [bool; CELLS], r: &Resource) {
+fn block_resource(grid: &mut Navigation, r: &Resource) {
     if r.remaining <= 0.001 {
         return;
     }
@@ -186,15 +186,16 @@ fn block_resource(grid: &mut [bool; CELLS], r: &Resource) {
     }
 }
 pub(crate) fn rebuild_navigation(s: &mut Simulation) {
-    s.blocked = s.terrain;
+    let roads = s.blocked.roads;
+    s.blocked = Navigation::new(s.terrain);
+    s.blocked.roads = roads;
+    for bridge in &s.terrain_bridges {
+        s.blocked.add_bridge(*bridge);
+    }
     for b in &s.buildings {
         if b.active && b.kind == 3 && b.progress >= 1.0 {
-            for i in 0..CELLS {
-                let p = center(i);
-                if bridge_inside(p.0, p.1, b.x, b.z, b.rotation, 0.0) {
-                    s.blocked[i] = false;
-                }
-            }
+            s.blocked
+                .add_bridge(BridgePassage::new(b.x, b.z, b.rotation, 2.57));
         }
     }
     for r in &s.resources {
@@ -720,7 +721,7 @@ fn footprints_overlap(x: f32, z: f32, a: f32, ha: f32, bx: f32, bz: f32, b: f32,
     }
     true
 }
-fn block_site(grid: &mut [bool; CELLS], x: f32, z: f32, rotation: f32, h: f32) {
+fn block_site(grid: &mut Navigation, x: f32, z: f32, rotation: f32, h: f32) {
     for i in 0..CELLS {
         let p = center(i);
         if inside(p.0, p.1, x, z, rotation, h) {
@@ -734,7 +735,7 @@ fn site_contains(u: &Unit, x: f32, z: f32, rotation: f32, h: f32) -> bool {
 }
 fn clearing_path(
     s: &Simulation,
-    future: &[bool; CELLS],
+    future: &Navigation,
     id: usize,
     x: f32,
     z: f32,
@@ -1236,6 +1237,12 @@ fn bridge_inside(px: f32, pz: f32, x: f32, z: f32, a: f32, pad: f32) -> bool {
     (dx * cs - dz * sn).abs() < 6.0 + pad && (dx * sn + dz * cs).abs() < 2.4 + pad
 }
 fn bridge_placement(s: &Simulation, x: f32, z: f32, a: f32) -> bool {
+    if s.terrain_bridges
+        .iter()
+        .any(|b| (b.x - x).hypot(b.z - z) < 12.0)
+    {
+        return false;
+    }
     let (sn, cs) = a.sin_cos();
     if x.abs() + 7.0 >= 54.0 || z.abs() + 7.0 >= 54.0 || !s.terrain[cell(x, z)] {
         return false;

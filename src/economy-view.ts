@@ -1,4 +1,5 @@
 import { createClayBuilding } from "./clay-buildings";
+import { fitBridge } from "./clay-bridge";
 import { Scene } from "@babylonjs/core/scene";
 import { MeshBuilder } from "@babylonjs/core/Meshes/meshBuilder";
 import { Mesh } from "@babylonjs/core/Meshes/mesh";
@@ -33,7 +34,7 @@ export const BUILDINGS = [
     description: "Train warriors and ranged units.",
   },
   {
-    name: "Timber bridge",
+    name: "Earthen causeway",
     wood: 80,
     stone: 30,
     half: 6,
@@ -247,6 +248,7 @@ export class EconomyView {
       z,
     );
     preview.rotation.y = rotation;
+    if (kind === 3) fitBridge(preview, x, z, rotation, this.age);
     this.showExit(x, z, rotation, kind === 1 || kind === 2 || kind === 6);
     this.showFootprint(kind, x, z, rotation, valid);
   }
@@ -350,6 +352,7 @@ export class EconomyView {
         this.buildings[i] = b;
       }
       b.root.rotation.y = rotations[i] ?? 0;
+      if (kind === 3) fitBridge(b.shell, x, z, b.root.rotation.y, this.age);
       b.progress = progress;
       b.shell.scaling.y = 0.12 + progress * 0.88;
       b.scaffold.setEnabled(progress < 1);
