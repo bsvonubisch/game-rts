@@ -11,7 +11,7 @@ pub struct InterruptedOrder {
     goals: Vec<(f32, f32)>,
     sites: Vec<usize>,
 }
-fn remember_order(u: &mut Unit, site: usize) {
+pub(crate) fn remember_order(u: &mut Unit, site: usize) {
     if let Some(order) = &mut u.interrupted {
         if !order.sites.contains(&site) {
             order.sites.push(site);
@@ -29,7 +29,7 @@ fn remember_order(u: &mut Unit, site: usize) {
         });
     }
 }
-fn resume_order(s: &mut Simulation, id: usize) {
+pub(crate) fn resume_order(s: &mut Simulation, id: usize) {
     let order = s.units[id].interrupted.take().unwrap();
     s.units[id].job = Job::None;
     s.units[id].phase = 0;
@@ -53,11 +53,11 @@ fn resume_order(s: &mut Simulation, id: usize) {
             }
         }
         Job::Build(building) => {
-            if let Some(b) = s
-                .buildings
-                .get(building)
-                .filter(|b| b.active && b.progress < 1.0)
-            {
+            if let Some(b) = s.buildings.get(building).filter(|b| b.active) {
+                if b.progress >= 1.0 {
+                    workers::continue_construction(s, id, building);
+                    return;
+                }
                 if let Some(path) = access_path(s, id, b.x, b.z, half(b.kind) + 0.6) {
                     let u = &mut s.units[id];
                     u.path = path;
@@ -96,6 +96,7 @@ pub struct Resource {
 }
 pub struct Building {
     pub kind: u32,
+    pub hp: f32,
     pub x: f32,
     pub z: f32,
     pub progress: f32,
@@ -116,7 +117,7 @@ fn inside(x: f32, z: f32, cx: f32, cz: f32, rotation: f32, h: f32) -> bool {
 pub fn building_exit(x: f32, z: f32, rotation: f32) -> (f32, f32) {
     (x + rotation.sin() * 7.0, z + rotation.cos() * 7.0)
 }
-fn half(kind: u32) -> f32 {
+pub(crate) fn half(kind: u32) -> f32 {
     if kind == 3 {
         return 6.0;
     }
@@ -127,6 +128,9 @@ fn half(kind: u32) -> f32 {
     }
 }
 fn cost(kind: u32) -> [f32; 2] {
+    if kind == 4 {
+        return [120.0, 80.0];
+    }
     if kind == 3 {
         return [80.0, 30.0];
     }
@@ -151,7 +155,7 @@ fn block_resource(grid: &mut [bool; CELLS], r: &Resource) {
         }
     }
 }
-fn rebuild_navigation(s: &mut Simulation) {
+pub(crate) fn rebuild_navigation(s: &mut Simulation) {
     s.blocked = s.terrain;
     for b in &s.buildings {
         if b.active && b.kind == 3 && b.progress >= 1.0 {
@@ -179,7 +183,7 @@ fn rebuild_navigation(s: &mut Simulation) {
         }
     }
 }
-fn reroute_units(s: &mut Simulation) {
+pub(crate) fn reroute_units(s: &mut Simulation) {
     for u in &mut s.units {
         if u.path.is_empty() {
             continue;
@@ -210,7 +214,7 @@ fn reroute_units(s: &mut Simulation) {
         }
     }
 }
-fn access_path(
+pub(crate) fn access_path(
     s: &Simulation,
     id: usize,
     x: f32,
@@ -253,7 +257,7 @@ fn travel_to_resource(s: &mut Simulation, id: usize, node: usize) -> bool {
     let Some(r) = s.resources.get(node) else {
         return false;
     };
-    if r.remaining <= 0.001 {
+    if r.remaining <= 0.001 || (r.kind == 2 && s.age == 0) {
         return false;
     }
     let Some(path) = access_path(s, id, r.x, r.z, r.radius) else {
@@ -303,7 +307,11 @@ fn next_resource(s: &mut Simulation, id: usize, node: usize) -> bool {
         .resources
         .iter()
         .enumerate()
-        .filter(|(_, r)| r.kind == kind && r.remaining > 0.001 && (r.x - x).hypot(r.z - z) < 20.0)
+        .filter(|(_, r)| {
+            r.kind == kind
+                && r.remaining > 0.001
+                && (r.x - x).hypot(r.z - z) <= workers::FOLLOW_UP_RADIUS
+        })
         .map(|(i, r)| ((r.x - x).hypot(r.z - z), i))
         .collect();
     nodes.sort_by(|a, b| a.0.total_cmp(&b.0));
@@ -382,6 +390,9 @@ pub fn advance_economy(s: &mut Simulation, dt: f32) {
         }
     }
     for id in 0..s.units.len() {
+        if s.units[id].hp <= 0.0 || s.units[id].fighting {
+            continue;
+        }
         if !s.units[id].path.is_empty() {
             continue;
         }
@@ -444,8 +455,12 @@ pub fn advance_economy(s: &mut Simulation, dt: f32) {
                     continue;
                 }
                 if !b.active || b.progress >= 1.0 {
-                    s.units[id].job = Job::None;
-                    s.units[id].phase = 0;
+                    if b.active {
+                        workers::continue_construction(s, id, building);
+                    } else {
+                        s.units[id].job = Job::None;
+                        s.units[id].phase = 0;
+                    }
                     continue;
                 }
                 s.units[id].phase = 6;
@@ -515,15 +530,11 @@ pub fn snapshot_economy(s: &mut Simulation) {
 }
 #[no_mangle]
 pub extern "C" fn spawn_worker(x: f32, z: f32) -> i32 {
-    let id = spawn(x, z);
-    if id >= 0 {
-        SIM.with(|store| store.borrow_mut().as_mut().unwrap().units[id as usize].kind = 1);
-    }
-    id
+    spawn_kind(1, x, z)
 }
 #[no_mangle]
 pub extern "C" fn add_resource(kind: u32, x: f32, z: f32, radius: f32, amount: f32) -> i32 {
-    if kind > 1
+    if kind > 2
         || ![x, z, radius, amount].iter().all(|v| v.is_finite())
         || radius < 0.0
         || amount <= 0.0
@@ -559,9 +570,10 @@ pub extern "C" fn gather(id: u32, node: u32) -> u32 {
         let id = id as usize;
         let node = node as usize;
         if id >= s.units.len()
-            || s.units[id].kind != 1
+            || (s.units[id].kind != 1 || s.units[id].hp <= 0.0)
             || node >= s.resources.len()
             || s.resources[node].remaining <= 0.001
+            || (s.resources[node].kind == 2 && s.age == 0)
         {
             return 0;
         }
@@ -571,18 +583,32 @@ pub extern "C" fn gather(id: u32, node: u32) -> u32 {
             }
             s.units[id].job = Job::Gather(node);
             s.units[id].interrupted = None;
+            s.units[id].fighting = false;
+            s.units[id].target = -1;
+            s.units[id].grace = 3.0;
             return 1;
         }
         let accepted = travel_to_resource(s, id, node);
         if accepted {
             s.units[id].interrupted = None;
+            s.units[id].fighting = false;
+            s.units[id].target = -1;
+            s.units[id].grace = 3.0;
         }
         accepted as u32
     })
 }
 fn placement(s: &Simulation, kind: u32, x: f32, z: f32, rotation: f32) -> bool {
-    if kind > 3 || !x.is_finite() || !z.is_finite() || !rotation.is_finite() {
+    if kind > 4 || !x.is_finite() || !z.is_finite() || !rotation.is_finite() {
         return false;
+    }
+    for b in &s.buildings {
+        if b.active && (b.kind == 1 || b.kind == 2) {
+            let p = building_exit(b.x, b.z, b.rotation);
+            if inside(p.0, p.1, x, z, rotation, half(kind) + 1.4) {
+                return false;
+            }
+        }
     }
     if kind == 3 {
         return bridge_placement(s, x, z, rotation);
@@ -614,7 +640,7 @@ fn placement(s: &Simulation, kind: u32, x: f32, z: f32, rotation: f32) -> bool {
             return false;
         }
     }
-    if kind != 0 {
+    if kind == 1 || kind == 2 {
         let p = building_exit(x, z, rotation);
         if !free(&s.blocked, p.0, p.1) {
             return false;
@@ -715,10 +741,10 @@ pub extern "C" fn build_rotated(id: u32, kind: u32, x: f32, z: f32, rotation: f3
             return -1;
         };
         let id = id as usize;
-        if kind > 3 {
+        if kind > 4 {
             return -1;
         }
-        if id >= s.units.len() || s.units[id].kind != 1 {
+        if id >= s.units.len() || (s.units[id].kind != 1 || s.units[id].hp <= 0.0) {
             return -2;
         }
         let c = cost(kind);
@@ -773,6 +799,7 @@ pub extern "C" fn build_rotated(id: u32, kind: u32, x: f32, z: f32, rotation: f3
             x,
             z,
             progress: 0.0,
+            hp: building_health(kind),
             queue: Vec::new(),
             training: 0.0,
             rotation: rotation.rem_euclid(std::f32::consts::TAU),
@@ -814,6 +841,9 @@ pub extern "C" fn build_rotated(id: u32, kind: u32, x: f32, z: f32, rotation: f3
         }
         let u = &mut s.units[id];
         u.interrupted = None;
+        u.fighting = false;
+        u.target = -1;
+        u.grace = 3.0;
         u.path = path;
         u.cursor = 0;
         u.job = Job::Build(index);
@@ -830,7 +860,7 @@ pub extern "C" fn assign_build(id: u32, building: u32) -> u32 {
         };
         let id = id as usize;
         let index = building as usize;
-        if id >= s.units.len() || s.units[id].kind != 1 {
+        if id >= s.units.len() || (s.units[id].kind != 1 || s.units[id].hp <= 0.0) {
             return 0;
         }
         let Some(b) = s.buildings.get(index) else {
@@ -842,6 +872,9 @@ pub extern "C" fn assign_build(id: u32, building: u32) -> u32 {
         if b.clearing && site_contains(&s.units[id], b.x, b.z, b.rotation, half(b.kind) + 0.6) {
             let u = &mut s.units[id];
             u.interrupted = None;
+            u.fighting = false;
+            u.target = -1;
+            u.grace = 3.0;
             u.job = Job::Build(index);
             u.phase = 5;
             return 1;
@@ -851,6 +884,9 @@ pub extern "C" fn assign_build(id: u32, building: u32) -> u32 {
         };
         let u = &mut s.units[id];
         u.interrupted = None;
+        u.fighting = false;
+        u.target = -1;
+        u.grace = 3.0;
         u.path = path;
         u.cursor = 0;
         u.job = Job::Build(index);
@@ -909,7 +945,7 @@ pub extern "C" fn building_flags_ptr() -> *const u8 {
 // Scenario setup uses exactly the same structures, navigation and production as construction.
 #[no_mangle]
 pub extern "C" fn add_starting_building(kind: u32, x: f32, z: f32, rotation: f32) -> i32 {
-    if kind > 2
+    if kind > 4
         || ![x, z, rotation].iter().all(|v| v.is_finite())
         || x.abs() > 48.0
         || z.abs() > 48.0
@@ -931,6 +967,7 @@ pub extern "C" fn add_starting_building(kind: u32, x: f32, z: f32, rotation: f32
             z,
             rotation,
             progress: 1.0,
+            hp: building_health(kind),
             queue: Vec::new(),
             training: 0.0,
             active: true,
@@ -970,6 +1007,12 @@ pub extern "C" fn demolish(building: u32) -> u32 {
             {
                 return 3;
             }
+        }
+        if s.research_hall == Some(index) {
+            s.stock[0] += BRONZE_COST[0];
+            s.stock[1] += BRONZE_COST[1];
+            s.research_hall = None;
+            s.research_time = 0.0;
         }
         let Some(b) = s.buildings.get_mut(index) else {
             return 0;
@@ -1042,7 +1085,7 @@ pub extern "C" fn navigation_ptr() -> *const u8 {
 // Explicit prototype developer actions; validate all inputs at the simulation boundary.
 #[no_mangle]
 pub extern "C" fn dev_grant(kind: u32, amount: f32) -> u32 {
-    if kind > 1 || !amount.is_finite() || amount <= 0.0 || amount > 10000.0 {
+    if kind > 2 || !amount.is_finite() || amount <= 0.0 || amount > 10000.0 {
         return 0;
     }
     SIM.with(|store| {
@@ -1056,8 +1099,16 @@ pub extern "C" fn dev_grant(kind: u32, amount: f32) -> u32 {
 }
 #[no_mangle]
 pub extern "C" fn dev_spawn(kind: u32, x: f32, z: f32) -> i32 {
-    if kind > 2 || !x.is_finite() || !z.is_finite() {
+    if kind > 3 || !x.is_finite() || !z.is_finite() {
         return -1;
+    }
+    if SIM.with(|store| {
+        store
+            .borrow()
+            .as_ref()
+            .is_some_and(|s| reserved_population(s) >= housing_capacity(s))
+    }) {
+        return -2;
     }
     let point = SIM.with(|store| {
         let b = store.borrow();
@@ -1068,7 +1119,7 @@ pub extern "C" fn dev_spawn(kind: u32, x: f32, z: f32) -> i32 {
             .filter(|b| b.active)
             .map(|b| b.queue.len())
             .sum();
-        if s.units.len() + queued >= MAX_UNITS {
+        if living(s) + queued >= MAX_UNITS {
             return None;
         }
         let mut best = None;
@@ -1092,13 +1143,7 @@ pub extern "C" fn dev_spawn(kind: u32, x: f32, z: f32) -> i32 {
     let Some(p) = point else {
         return -1;
     };
-    let id = spawn(p.0, p.1);
-    if id >= 0 {
-        SIM.with(|store| {
-            store.borrow_mut().as_mut().unwrap().units[id as usize].kind = kind;
-        });
-    }
-    id
+    spawn_kind(kind, p.0, p.1)
 }
 
 // Bridges are walkable terrain overlays, never solid building obstacles.
@@ -1151,6 +1196,7 @@ fn build_bridge(s: &mut Simulation, id: usize, x: f32, z: f32, a: f32) -> i32 {
         z,
         rotation: a.rem_euclid(std::f32::consts::TAU),
         progress: 0.0,
+        hp: building_health(3),
         queue: Vec::new(),
         training: 0.0,
         active: true,

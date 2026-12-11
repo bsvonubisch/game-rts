@@ -4,7 +4,7 @@ export type Obstacle = {
   x: number;
   z: number;
   radius: number;
-  kind: "tree" | "rock" | "hut";
+  kind: "tree" | "rock" | "bronze" | "hut";
 };
 export function height(x: number, z: number) {
   const h =
@@ -62,7 +62,7 @@ for (const [x, z, r] of [
   [-4, -27, 2.5],
 ])
   obstacles.push({ x, z, radius: r, kind: "rock" });
-export const STARTING_WARRIORS = 4;
+export const STARTING_WARRIORS = 5;
 export const startingBuildings = [
   { kind: 0, x: -19, z: -1, rotation: 0 },
   { kind: 1, x: -10, z: -2, rotation: 0 },
@@ -101,11 +101,34 @@ for (let i = obstacles.length - 1; i >= 0; i--)
     Math.abs(obstacles[i].x - riverX(obstacles[i].z)) < 5
   )
     obstacles.splice(i, 1);
-export const RESOURCE_CAPACITY = { tree: 300, rock: 800 };
+// Bronze is a deliberately simplified game resource, represented by copper-colored mineral seams.
+for (const [x, z] of [
+  [6, -18],
+  [17, 28],
+  [-28, -9],
+  [-8, 38],
+  [42, -2],
+]) {
+  for (let i = obstacles.length - 1; i >= 0; i--)
+    if (
+      obstacles[i].kind === "tree" &&
+      Math.hypot(obstacles[i].x - x, obstacles[i].z - z) < 5
+    )
+      obstacles.splice(i, 1);
+  obstacles.push({ x, z, radius: 1.8, kind: "bronze" });
+}
+export const RESOURCE_CAPACITY = { tree: 300, rock: 800, bronze: 1200 };
+export const resourceKind = (kind: string) =>
+  kind === "tree" ? 0 : kind === "rock" ? 1 : 2;
+export const resourceName = (kind: string) =>
+  kind === "tree" ? "Wood" : kind === "rock" ? "Stone" : "Bronze";
 export const resources = obstacles
   .map((o, obstacleIndex) => ({ ...o, obstacleIndex }))
-  .filter((o) => o.kind !== "hut");
-export const workerPositions = Array.from({ length: 4 }, (_, i) => ({
+  .filter(
+    (o): o is typeof o & { kind: "tree" | "rock" | "bronze" } =>
+      o.kind !== "hut",
+  );
+export const workerPositions = Array.from({ length: 3 }, (_, i) => ({
   x: -3 + (i % 3) * 2.1,
   z: -1 + Math.floor(i / 3) * 2.1,
 }));
@@ -135,8 +158,7 @@ export function isBlocked(x: number, z: number) {
 export function spawnPositions(count: number) {
   const out: { x: number; z: number }[] = [];
   if (count === STARTING_WARRIORS) {
-    for (let i = 0; i < count; i++)
-      out.push({ x: -4 + (i % 4) * 2, z: 6 + Math.floor(i / 4) * 2 });
+    for (let i = 0; i < count; i++) out.push({ x: -5 + i * 2.4, z: 6 });
   } else {
     for (let z = -20; z < 48 && out.length < count; z += 2.2) {
       for (let x = -46; x < 20 && out.length < count; x += 2.2) {

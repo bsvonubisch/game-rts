@@ -11,6 +11,13 @@ import { ShadowGenerator } from "@babylonjs/core/Lights/Shadows/shadowGenerator"
 import { C, Sculpt, clayMaterial } from "./clay";
 import { createClayBridge } from "./clay-bridge";
 import { height, riverX, resources, isBlocked } from "./world";
+import {
+  buildingSites,
+  localDistance,
+  settledGround,
+  type BuildingSite,
+} from "./building-ground";
+import { Roads } from "./roads";
 
 export function createClayWorld(scene: Scene, shadows: ShadowGenerator) {
   const ground = MeshBuilder.CreateGround(
@@ -51,7 +58,7 @@ export function createClayWorld(scene: Scene, shadows: ShadowGenerator) {
   ground.updateVerticesData(VertexBuffer.PositionKind, p);
   VertexData.ComputeNormals(p, ground.getIndices()!, normals);
   ground.updateVerticesData(VertexBuffer.NormalKind, normals);
-  ground.setVerticesData(VertexBuffer.ColorKind, colors);
+  ground.setVerticesData(VertexBuffer.ColorKind, colors, true);
   const earth = clayMaterial(scene).clone("soft mottled meadow")!;
   const grain = new DynamicTexture(
       "meadow stipple",
@@ -80,7 +87,9 @@ export function createClayWorld(scene: Scene, shadows: ShadowGenerator) {
     scene,
   );
   outside.position.y = -1;
-  outside.material = earth;
+  const distantEarth = earth.clone("distant meadow clay");
+  distantEarth.diffuseColor = Color3.FromHexString(C.grass);
+  outside.material = distantEarth;
   outside.isPickable = false;
   // Opaque water avoids transparent sorting/overdraw; two ribbons leave the existing ford dry.
   const waterMat = new StandardMaterial("blue clay water", scene);
@@ -235,8 +244,37 @@ export function createClayWorld(scene: Scene, shadows: ShadowGenerator) {
   }
   const stoneTemplate = rockS.finish("clay quarry template");
   stoneTemplate.setEnabled(false);
+  const ore = new Sculpt(scene);
+  for (let i = 0; i < 6; i++) {
+    const a = i * 2.4;
+    ore.rock(
+      i % 2 ? "#795443" : "#98735a",
+      Math.sin(a) * 0.75,
+      0.65,
+      Math.cos(a) * 0.6,
+      1.2,
+      1.6,
+      1.15,
+      i,
+    );
+    ore.rock(
+      i % 2 ? "#c78c42" : "#689886",
+      Math.sin(a) * 0.7,
+      1.42,
+      Math.cos(a) * 0.5,
+      0.65,
+      0.25,
+      0.5,
+      i,
+    );
+  }
+  const bronzeTemplate = ore.finish("copper bronze mineral seam");
+  bronzeTemplate.setEnabled(false);
   resources.forEach((r, id) => {
-    const templates = r.kind === "tree" ? treeTemplates : [stoneTemplate];
+    const templates =
+      r.kind === "tree"
+        ? treeTemplates
+        : [r.kind === "bronze" ? bronzeTemplate : stoneTemplate];
     templates.forEach((t, k) => {
       const m = t.createInstance(
         r.kind === "tree"
@@ -280,6 +318,7 @@ export function createClayWorld(scene: Scene, shadows: ShadowGenerator) {
   }
   const tuftTemplate = tuft.finish("clay grass template");
   tuftTemplate.setEnabled(false);
+  const grass: ReturnType<Mesh["createInstance"]>[] = [];
   for (let i = 0; i < 680; i++) {
     const x = Math.sin(i * 127.1) * 54,
       z = Math.sin(i * 311.7) * 54;
@@ -290,10 +329,83 @@ export function createClayWorld(scene: Scene, shadows: ShadowGenerator) {
     m.scaling.setAll(0.65 + (i % 5) * 0.11);
     m.isPickable = false;
     m.freezeWorldMatrix();
+    grass.push(m);
   }
+  let sites: BuildingSite[] = [],
+    siteKey = "";
+  const roads = new Roads(),
+    baseColors = colors.slice(),
+    dirtColor = Color3.FromHexString("#b59b6c");
+  let roadTime = 0;
   return {
     ground,
+    roads,
+    updateTraffic: (units: Float32Array) => roads.track(units),
+    groundAt: (x: number, z: number) => settledGround(x, z, sites),
+    updateBuildings: (
+      data: Float32Array,
+      rotations: Float32Array,
+      navigation: Uint8Array,
+    ) => {
+      roads.update(data, rotations, navigation);
+      const key =
+        Array.from(data, (v, i) => (i % 4 === 3 ? Number(v >= 0) : v)).join(
+          ",",
+        ) +
+        "|" +
+        Array.from(rotations).join(",");
+      if (key === siteKey) return;
+      siteKey = key;
+      sites = buildingSites(data, rotations);
+      for (let i = 0; i < p.length; i += 3)
+        p[i + 1] = settledGround(p[i], p[i + 2], sites);
+      ground.updateVerticesData(VertexBuffer.PositionKind, p, true);
+      VertexData.ComputeNormals(p, ground.getIndices()!, normals);
+      ground.updateVerticesData(VertexBuffer.NormalKind, normals);
+      for (const tuft of grass) {
+        const { x, z } = tuft.position;
+        tuft.setEnabled(
+          !sites.some((site) => localDistance(x, z, site) < site.half + 0.8),
+        );
+        tuft.unfreezeWorldMatrix();
+        tuft.position.y = settledGround(x, z, sites);
+        tuft.freezeWorldMatrix();
+      }
+    },
+    inspectFoundations: () => ({
+      sites: sites.length,
+      visibleGrassInside: grass.filter(
+        (g) =>
+          g.isEnabled() &&
+          sites.some(
+            (s) => localDistance(g.position.x, g.position.z, s) < s.half + 0.6,
+          ),
+      ).length,
+      maxGroundError: Math.max(
+        0,
+        ...sites.map((s) => {
+          let error = 0;
+          for (let i = 0; i < p.length; i += 3)
+            if (localDistance(p[i], p[i + 2], s) <= s.half)
+              error = Math.max(error, Math.abs(p[i + 1] - s.level));
+          return error;
+        }),
+      ),
+    }),
     animate: (time: number) => {
+      if (time - roadTime > 0.7 && roads.consumeDirty()) {
+        roadTime = time;
+        for (let i = 0; i < p.length; i += 3) {
+          const at = (i / 3) * 4,
+            w = roads.strength(p[i], p[i + 2]) * 0.8;
+          colors[at] = baseColors[at] + (dirtColor.r - baseColors[at]) * w;
+          colors[at + 1] =
+            baseColors[at + 1] + (dirtColor.g - baseColors[at + 1]) * w;
+          colors[at + 2] =
+            baseColors[at + 2] + (dirtColor.b - baseColors[at + 2]) * w;
+        }
+        ground.updateVerticesData(VertexBuffer.ColorKind, colors);
+      }
       flow.vOffset = -time * 0.018;
       rippleMesh.position.z = Math.sin(time * 0.6) * 0.18;
     },

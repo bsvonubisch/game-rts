@@ -1,3 +1,4 @@
+import { testHouse } from "./browser-helpers.mjs";
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
 import fs from "node:fs/promises";
@@ -30,7 +31,7 @@ await page.addInitScript(() => {
   };
 });
 await fs.mkdir(".test-artifacts", { recursive: true });
-await page.route("**/sim.worker.js", async (route) => {
+await page.route("**/sim.worker.js*", async (route) => {
   const response = await route.fetch();
   await route.fulfill({
     response,
@@ -59,15 +60,15 @@ async function point(x, z) {
   return p;
 }
 try {
-  await page.goto(process.env.BASE_URL || "http://127.0.0.1:4173", {
+  await page.goto(process.env.BASE_URL || "http://127.0.0.1:4173/?raids=off", {
     waitUntil: "networkidle",
   });
   await page.waitForFunction(
     () => window.__rts?.ready && window.__rts.units.length === 8,
   );
   let s = await state();
-  assert.equal(s.units.filter((u) => u.kind === 1).length, 4);
-  assert.equal(s.units.filter((u) => u.kind === 0).length, 4);
+  assert.equal(s.units.filter((u) => u.kind === 1).length, 3);
+  assert.equal(s.units.filter((u) => u.kind === 0).length, 2);
   assert.deepEqual(
     s.buildings.map((b) => b.kind),
     [0, 1],
@@ -123,6 +124,8 @@ try {
   await page.waitForFunction(
     () => window.__rts.stock[0] === 500 && window.__rts.stock[1] === 500,
   );
+  assert.ok(await page.locator("#dev-spawn").isDisabled());
+  await testHouse(page);
   for (const kind of [1, 0, 2]) {
     const count = (await state()).units.length;
     await page.locator("#dev-unit").selectOption(String(kind));
@@ -133,7 +136,7 @@ try {
     );
     assert.equal((await state()).units[count].kind, kind);
   }
-  assert.equal((await state()).housing.needed, 3);
+  assert.equal((await state()).housing.needed, 0);
   // Move the tall foreground horse first so it does not occlude the recruit behind it.
   for (const id of [10, 8, 9]) {
     await page.keyboard.press("Escape");
@@ -185,7 +188,7 @@ try {
   assert.equal((await state()).stock[0], beforeTraining - 30);
   assert.equal(await page.locator("#housed-count").innerText(), "12");
   await page.keyboard.press("F1");
-  assert.equal((await state()).selected.length, 6);
+  assert.equal((await state()).selected.length, 5);
   checks.push(
     "storehouse worker recruitment, refund, population and worker selection",
   );

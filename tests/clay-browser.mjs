@@ -1,3 +1,4 @@
+import { testHouse } from "./browser-helpers.mjs";
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
 import fs from "node:fs/promises";
@@ -20,9 +21,12 @@ try {
       await page.addInitScript(() =>
         Object.defineProperty(navigator, "gpu", { value: undefined }),
       );
-    await page.goto(process.env.BASE_URL || "http://127.0.0.1:4173", {
-      waitUntil: "networkidle",
-    });
+    await page.goto(
+      process.env.BASE_URL || "http://127.0.0.1:4173/?raids=off",
+      {
+        waitUntil: "networkidle",
+      },
+    );
     await page.waitForFunction(
       () => window.__rts?.ready && window.__rts.units.length === 8,
     );
@@ -50,6 +54,7 @@ try {
       "built:0",
     );
     await page.keyboard.press("Escape");
+    await testHouse(page);
     await page.locator("#dev-unit").selectOption("2");
     await page.locator("#dev-spawn").click();
     await page.waitForFunction(() =>

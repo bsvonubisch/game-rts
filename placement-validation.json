@@ -4,8 +4,7 @@
   "checks": [
     "starting settlement and individual hut housing",
     "finished-model previews for every building, correct exit visibility, free cancellation",
-    "continuous wheel, fine rotation, Q/E and middle drag; model and recruit exit retain orientation",
-    "recruits increase housing need; completed huts add capacity and show occupancy; reset and narrow layout"
+    "full housing blocks recruitment; completed houses unlock recruits and show occupancy; reset and narrow layout"
   ],
   "errors": []
 }

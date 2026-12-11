@@ -32,6 +32,40 @@ test("a warrior reaches an exact destination", async () => {
   assert.ok(Math.hypot(p[0] - 12, p[1] - 8) < 0.1);
   assert.equal(p[3], 0);
 });
+
+test("workers approaching head-on pass each other without a permanent traffic jam", async () => {
+  const s = await simulation();
+  s.spawn_worker(-12, 1);
+  s.spawn_worker(12, 1);
+  s.move_unit(0, 12, 1, 0);
+  s.move_unit(1, -12, 1, 0);
+  run(s, 12);
+  const p = state(s);
+  assert.ok(
+    p[0] > 11.8 && p[4] < -11.8,
+    "both workers pass and reach their destinations",
+  );
+  assert.equal(p[3], 0);
+  assert.equal(p[7], 0);
+});
+
+test("opposing workers can pass in a narrow corridor without crossing walls", async () => {
+  const s = await simulation();
+  for (let x = 0; x < 56; x++)
+    for (let z = 0; z < 56; z++) {
+      if (z !== 28 && z !== 29) s.set_blocked(x, z, 1);
+    }
+  s.spawn_worker(-12, 1);
+  s.spawn_worker(12, 1);
+  s.move_unit(0, 12, 1, 0);
+  s.move_unit(1, -12, 1, 0);
+  run(s, 15, (p) => {
+    assert.ok(p[1] >= 0 && p[1] < 4);
+    assert.ok(p[5] >= 0 && p[5] < 4);
+  });
+  const p = state(s);
+  assert.ok(p[0] > 11.8 && p[4] < -11.8, "both workers leave the passage");
+});
 test("pathfinding takes a gap instead of crossing a blocked wall", async () => {
   const s = await simulation();
   for (let z = 0; z < 56; z++)

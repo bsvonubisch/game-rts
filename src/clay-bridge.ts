@@ -3,7 +3,7 @@ import { C, Sculpt } from "./clay";
 export function bridgeDeck(x: number) {
   return 0.48 + 0.26 * Math.cos((Math.min(6, Math.abs(x)) * Math.PI) / 12);
 }
-export function createClayBridge(scene: Scene) {
+export function createClayBridge(scene: Scene, age = 0) {
   const s = new Sculpt(scene);
   for (let i = 0; i < 27; i++) {
     const x = -5.85 + i * 0.45,
@@ -15,7 +15,7 @@ export function createClayBridge(scene: Scene) {
       const x = -5.6 + i * 2.8,
         y = bridgeDeck(x);
       s.log(C.wood, [x, -0.55, z], [x, y + 1.05, z], 0.13);
-      s.ring(C.straw, x, y + 0.8, z, 0.29, 0.05);
+      s.ring(age ? "#b47b3d" : C.straw, x, y + 0.8, z, 0.29, 0.05);
       s.ring(C.straw, x, y + 0.68, z, 0.29, 0.05);
     }
     for (let i = 0; i < 20; i++) {

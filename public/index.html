@@ -10,6 +10,7 @@
       href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%231a3027'/%3E%3Cpath d='M10 48h44M16 45a16 16 0 0 1 32 0M32 9v12M9 22l8 7M55 22l-8 7' stroke='%23e4ba70' stroke-width='3' fill='none'/%3E%3C/svg%3E"
     />
     <link rel="stylesheet" href="./styles.css" />
+    <link rel="stylesheet" href="./dock.css" />
   </head>
   <body>
     <canvas
@@ -36,8 +37,12 @@
         </div>
       </div>
       <div class="age">
-        <span class="age-symbol">I</span>
-        <div><strong>Stone Age</strong><span>THE FIRST FRONTIER</span></div>
+        <span id="age-symbol" class="age-symbol">I</span>
+        <div>
+          <button id="attack-alert" hidden>Under attack · View</button
+          ><strong id="age-name">Stone Age</strong
+          ><span id="age-subtitle">THE FIRST FRONTIER</span>
+        </div>
       </div>
       <div
         id="worker-summary"
@@ -52,6 +57,9 @@
         </button>
         <button id="cycle-stone" title="Select and focus the next stone worker">
           <strong id="stone-worker-count">0</strong><span>Stone workers</span>
+        </button>
+        <button id="cycle-bronze" title="Cycle bronze miners">
+          <strong id="bronze-worker-count">0</strong><span>Bronze miners</span>
         </button>
       </div>
       <div class="top-actions">
@@ -70,6 +78,14 @@
           title="Stone details"
         >
           <strong id="stone-count">0</strong><small>Stone</small>
+        </button>
+        <button
+          id="info-bronze"
+          class="stat-button"
+          aria-expanded="false"
+          title="Bronze details"
+        >
+          <strong id="bronze-count">0</strong><small>Bronze</small>
         </button>
         <button
           id="info-population"
@@ -123,7 +139,7 @@
       </div>
       <div>
         <kbd>F1</kbd>
-        <p>Select your four workers in amber</p>
+        <p>Select your three workers in amber</p>
       </div>
       <div>
         <kbd>RMB</kbd>
@@ -213,6 +229,7 @@
             <strong id="building-status">Complete</strong>
           </div>
           <p id="building-purpose"></p>
+          <p id="building-health"></p>
           <div class="building-progress-label">
             <span>Construction</span
             ><strong id="building-progress-text">100%</strong>
@@ -254,9 +271,16 @@
             <div>
               <strong id="building-stored-wood">0</strong> wood
               <strong id="building-stored-stone">0</strong> stone
+              <strong id="building-stored-bronze">0</strong> bronze
             </div>
           </div>
           <p id="building-order-hint" class="hidden"></p>
+          <div id="government-controls" class="hidden">
+            <div class="build-heading">ADVANCEMENT</div>
+            <button id="advance-age">Advance to Bronze Age</button>
+            <div class="training-progress"><i id="age-progress-fill"></i></div>
+            <p id="age-status"></p>
+          </div>
           <button id="building-focus" class="building-focus">
             Focus building <kbd>Space</kbd>
           </button>
@@ -270,7 +294,9 @@
         <div class="army-footer">
           <button id="select-workers">Workers <kbd>F1</kbd></button>
           <button id="select-all">Army <kbd>F2</kbd></button
-          ><span id="army-status">4 workers · 4 warriors</span>
+          ><span id="army-status"
+            >3 workers · 2 melee · 2 ranged · 1 rider</span
+          >
         </div>
       </section>
       <section id="orders-panel" class="glass commands-panel hidden">
@@ -316,6 +342,9 @@
           <button id="train-warrior">
             <strong>Train warrior</strong><small>20 wood · 10 stone · 8s</small>
           </button>
+          <button id="train-ranged">
+            <strong>Train archer</strong><small>30 wood · 20 stone · 8s</small>
+          </button>
           <button id="train-rider">
             <strong>Train horse rider</strong
             ><small>40 wood · 20 stone · 14s</small>
@@ -329,6 +358,34 @@
 
       <section id="worker-panel" class="glass worker-panel hidden">
         <div class="panel-title"><span>WORKERS</span><span>F1</span></div>
+        <div class="task-section">
+          <div class="dock-heading">
+            Nearest task <span>Each selected worker</span>
+          </div>
+          <div class="worker-tasks">
+            <button
+              id="task-build"
+              title="Work on the nearest reachable unfinished building"
+            >
+              Construction
+            </button>
+            <button
+              id="task-wood"
+              title="Gather from the nearest reachable tree"
+            >
+              Wood
+            </button>
+            <button
+              id="task-stone"
+              title="Gather from the nearest reachable stone deposit"
+            >
+              Stone
+            </button>
+            <button id="task-bronze" title="Bronze Age workers only">
+              Bronze
+            </button>
+          </div>
+        </div>
 
         <div class="placement-mode" aria-label="Building placement mode">
           <span>Placement</span
@@ -341,13 +398,16 @@
             CONSTRUCTION <span>Workers required</span>
           </div>
           <div class="building-buttons">
+            <button id="build-government" disabled>
+              <strong>Government hall</strong><small>120 wood · 80 stone</small>
+            </button>
             <button id="build-bridge" disabled>
               <strong>Timber bridge</strong><small>80 wood · 30 stone</small>
             </button>
             <button
               id="build-training"
               disabled
-              title="Training grounds: 100 wood and 60 stone. Train warriors and horse riders."
+              title="Training grounds: 100 wood and 60 stone. Train warriors, ranged units and horse riders."
             >
               <span class="building-icon">⚑</span
               ><strong>Training grounds</strong
@@ -381,21 +441,31 @@
       <span class="dev-label">DEV</span
       ><span class="dev-fps"><b id="fps">—</b> FPS</span>
       <button id="dev-wood">+500 wood</button
-      ><button id="dev-stone">+500 stone</button>
+      ><button id="dev-stone">+500 stone</button
+      ><button id="dev-bronze">+500 bronze</button
+      ><button
+        id="dev-advance"
+        title="Instant advance without a government hall or resource cost"
+      >
+        Advance age
+      </button>
       <label for="dev-unit">Spawn</label
       ><select id="dev-unit">
         <option value="1">Worker</option>
         <option value="0">Warrior</option>
-        <option value="2">Horse rider</option></select
+        <option value="2">Horse rider</option>
+        <option value="3">Archer</option></select
       ><button
         id="dev-spawn"
         title="Spawn near the center of the camera on open ground"
       >
         + Add unit
       </button>
+      <button id="dev-raids">Raids on</button
+      ><button id="dev-enemy">Spawn raider</button>
       <button id="benchmark" title="Reset the battlefield with 200 warriors">
         Test 200 units</button
-      ><span class="prototype">PROTOTYPE 0.7</span>
+      ><span class="prototype">PROTOTYPE 0.8</span>
     </div>
     <script type="module" src="./main.js"></script>
   </body>

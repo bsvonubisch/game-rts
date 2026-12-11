@@ -1,10 +1,16 @@
 use std::cell::RefCell;
 use std::cmp::Reverse;
 use std::collections::BinaryHeap;
+mod ages;
+use ages::*;
 mod economy;
 use economy::*;
 mod training;
 use training::*;
+mod combat;
+mod traffic;
+mod workers;
+use combat::*;
 const GRID: usize = 56;
 const CELLS: usize = GRID * GRID;
 const MAX_UNITS: usize = 512;
@@ -20,6 +26,14 @@ struct Unit {
     carry: f32,
     cargo: usize,
     interrupted: Option<InterruptedOrder>,
+    hp: f32,
+    cooldown: f32,
+    grace: f32,
+    repath: f32,
+    fighting: bool,
+    target: i32,
+    last_enemy: i32,
+    shot: u32,
 }
 struct Simulation {
     terrain: [bool; CELLS],
@@ -28,7 +42,11 @@ struct Simulation {
     output: Vec<f32>,
     resources: Vec<Resource>,
     buildings: Vec<Building>,
-    stock: [f32; 2],
+    stock: [f32; 3],
+    battle: Battle,
+    age: u32,
+    research_hall: Option<usize>,
+    research_time: f32,
     details: Vec<f32>,
     resource_output: Vec<f32>,
     growth_output: Vec<f32>,
@@ -160,7 +178,11 @@ pub extern "C" fn init() {
             output: Vec::with_capacity(MAX_UNITS * 4),
             resources: Vec::new(),
             buildings: Vec::new(),
-            stock: [0.0, 0.0],
+            stock: [0.0, 0.0, 0.0],
+            battle: Battle::new(),
+            age: 0,
+            research_hall: None,
+            research_time: 0.0,
             details: Vec::new(),
             resource_output: Vec::new(),
             growth_output: Vec::new(),
@@ -182,31 +204,56 @@ pub extern "C" fn set_blocked(x: u32, z: u32, value: u32) {
         });
     }
 }
+fn make_unit(kind: u32, x: f32, z: f32, angle: f32) -> Unit {
+    Unit {
+        x,
+        z,
+        angle,
+        path: Vec::new(),
+        cursor: 0,
+        kind,
+        job: Job::None,
+        phase: 0,
+        carry: 0.0,
+        cargo: 0,
+        interrupted: None,
+        hp: max_health(kind),
+        cooldown: 0.0,
+        grace: 0.0,
+        repath: 0.0,
+        fighting: false,
+        target: -1,
+        last_enemy: -1,
+        shot: 0,
+    }
+}
+fn insert_unit(s: &mut Simulation, u: Unit) -> i32 {
+    if let Some(i) = s.units.iter().position(|u| u.hp <= 0.0) {
+        s.units[i] = u;
+        return i as i32;
+    }
+    if s.units.len() >= MAX_UNITS {
+        return -1;
+    }
+    s.units.push(u);
+    (s.units.len() - 1) as i32
+}
 #[no_mangle]
 pub extern "C" fn spawn(x: f32, z: f32) -> i32 {
+    spawn_kind(0, x, z)
+}
+#[no_mangle]
+pub extern "C" fn spawn_kind(kind: u32, x: f32, z: f32) -> i32 {
+    if kind > 3 || !x.is_finite() || !z.is_finite() {
+        return -1;
+    }
     SIM.with(|store| {
-        let mut borrow = store.borrow_mut();
-        let Some(s) = borrow.as_mut() else {
+        let mut b = store.borrow_mut();
+        let Some(s) = b.as_mut() else {
             return -1;
         };
-        if s.units.len() >= MAX_UNITS || !x.is_finite() || !z.is_finite() {
-            return -1;
-        }
         let p = nearest(&s.blocked, x, z);
-        s.units.push(Unit {
-            x: p.0,
-            z: p.1,
-            angle: 0.0,
-            path: Vec::new(),
-            cursor: 0,
-            kind: 0,
-            job: Job::None,
-            phase: 0,
-            carry: 0.0,
-            cargo: 0,
-            interrupted: None,
-        });
-        (s.units.len() - 1) as i32
+        insert_unit(s, make_unit(kind, p.0, p.1, 0.0))
     })
 }
 #[no_mangle]
@@ -222,6 +269,9 @@ pub extern "C" fn move_unit(id: u32, x: f32, z: f32, append: u32) -> u32 {
         let Some(u) = s.units.get_mut(id as usize) else {
             return 0;
         };
+        if u.hp <= 0.0 {
+            return 0;
+        }
         let from = if append != 0 {
             u.path.last().map(|p| (p.0, p.1)).unwrap_or((u.x, u.z))
         } else {
@@ -229,6 +279,9 @@ pub extern "C" fn move_unit(id: u32, x: f32, z: f32, append: u32) -> u32 {
         };
         if let Some(p) = route(&s.blocked, from, (x, z)) {
             u.interrupted = None;
+            u.fighting = false;
+            u.target = -1;
+            u.grace = 3.0;
             u.job = Job::None;
             u.phase = 1;
             if append != 0 {
@@ -252,6 +305,9 @@ pub extern "C" fn stop_unit(id: u32) {
             .and_then(|s| s.units.get_mut(id as usize))
         {
             u.interrupted = None;
+            u.fighting = false;
+            u.target = -1;
+            u.grace = 3.0;
             u.path.clear();
             u.cursor = 0;
             u.job = Job::None;
@@ -271,8 +327,17 @@ pub extern "C" fn step(dt: f32) {
         } else {
             0.0
         };
-        for u in &mut s.units {
-            let mut travel = dt * if u.kind == 2 { 8.0 } else { 5.2 };
+        let avoidance = traffic::avoidance(s, dt);
+        for (id, u) in s.units.iter_mut().enumerate() {
+            if u.hp <= 0.0 {
+                continue;
+            }
+            let (ax, az) = avoidance[id];
+            if free(&s.blocked, u.x + ax, u.z + az) {
+                u.x += ax;
+                u.z += az;
+            }
+            let mut travel = (dt * if u.kind == 2 { 8.0 } else { 5.2 } - ax.hypot(az)).max(0.0);
             while travel > 0.0 && u.cursor < u.path.len() {
                 let p = u.path[u.cursor];
                 let dx = p.0 - u.x;
@@ -307,41 +372,44 @@ pub extern "C" fn step(dt: f32) {
                 u.cursor = 0;
             }
         }
-        for i in 0..s.units.len() {
-            for j in i + 1..s.units.len() {
-                let (a, b) = s.units.split_at_mut(j);
-                let u = &mut a[i];
-                let v = &mut b[0];
-                let mut dx = u.x - v.x;
-                let dz = u.z - v.z;
-                let mut d = (dx * dx + dz * dz).sqrt();
-                let separation = if u.kind == 2 || v.kind == 2 {
-                    1.15
-                } else {
-                    0.72
-                };
-                if d < separation {
-                    if d < 0.001 {
-                        dx = 0.01;
-                        d = 0.01;
+        if dt > 0.0 {
+            for i in 0..s.units.len() {
+                for j in i + 1..s.units.len() {
+                    let (a, b) = s.units.split_at_mut(j);
+                    let u = &mut a[i];
+                    let v = &mut b[0];
+                    if u.hp <= 0.0 || v.hp <= 0.0 {
+                        continue;
                     }
-                    let push = (separation - d) * 0.45;
-                    let px = dx / d * push;
-                    let pz = dz / d * push;
-                    if free(&s.blocked, u.x + px, u.z + pz) {
-                        u.x += px;
-                        u.z += pz;
-                    }
-                    if free(&s.blocked, v.x - px, v.z - pz) {
-                        v.x -= px;
-                        v.z -= pz;
+                    let mut dx = u.x - v.x;
+                    let dz = u.z - v.z;
+                    let mut d = (dx * dx + dz * dz).sqrt();
+                    let separation = traffic::spacing(u.kind, v.kind);
+                    if d < separation {
+                        if d < 0.001 {
+                            dx = 0.01;
+                            d = 0.01;
+                        }
+                        let push = (separation - d) * 0.45;
+                        let px = dx / d * push;
+                        let pz = dz / d * push;
+                        if free(&s.blocked, u.x + px, u.z + pz) {
+                            u.x += px;
+                            u.z += pz;
+                        }
+                        if free(&s.blocked, v.x - px, v.z - pz) {
+                            v.x -= px;
+                            v.z -= pz;
+                        }
                     }
                 }
             }
         }
         if dt > 0.0 {
+            advance_research(s, dt);
             advance_economy(s, dt);
             advance_training(s, dt);
+            advance_combat(s, dt);
         }
         s.output.clear();
         for u in &s.units {
@@ -353,6 +421,7 @@ pub extern "C" fn step(dt: f32) {
             ]);
         }
         snapshot_economy(s);
+        snapshot_combat(s);
     });
 }
 // The worker copies this snapshot before making another mutating WASM call.

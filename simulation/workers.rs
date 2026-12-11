@@ -1,0 +1,103 @@
+use super::*;
+
+// Match the gatherer's local search radius; explicit commands can still reach farther.
+pub(crate) const FOLLOW_UP_RADIUS: f32 = 20.0;
+pub(crate) fn continue_construction(s: &mut Simulation, id: usize, finished: usize) -> bool {
+    let b = &s.buildings[finished];
+    let (x, z) = (b.x, b.z);
+    let u = &s.units[id];
+    let mut candidates: Vec<_> = s
+        .buildings
+        .iter()
+        .enumerate()
+        .filter(|(i, b)| {
+            *i != finished
+                && b.active
+                && b.progress < 1.0
+                && (b.x - x).hypot(b.z - z) <= FOLLOW_UP_RADIUS
+        })
+        .map(|(i, b)| {
+            (
+                (u.x - b.x).hypot(u.z - b.z),
+                i,
+                b.x,
+                b.z,
+                half(b.kind) + 0.6,
+            )
+        })
+        .collect();
+    candidates.sort_by(|a, b| a.0.total_cmp(&b.0));
+    for (_, index, x, z, radius) in candidates {
+        if let Some(path) = access_path(s, id, x, z, radius) {
+            let u = &mut s.units[id];
+            u.job = Job::Build(index);
+            u.phase = 5;
+            u.path = path;
+            u.cursor = 0;
+            return true;
+        }
+    }
+    s.units[id].job = Job::None;
+    s.units[id].phase = 0;
+    false
+}
+
+// 0 construction, 1 wood, 2 stone, 3 bronze. Check reachability before replacing an order.
+#[no_mangle]
+pub extern "C" fn work_nearest(id: u32, task: u32) -> i32 {
+    let target = SIM.with(|store| {
+        let b = store.borrow();
+        let s = b.as_ref().ok_or(-1)?;
+        let u = s
+            .units
+            .get(id as usize)
+            .filter(|u| u.kind == 1 && u.hp > 0.0)
+            .ok_or(-1)?;
+        if task > 3 {
+            return Err(-1);
+        }
+        if task == 3 && s.age == 0 {
+            return Err(-3);
+        }
+        let mut candidates: Vec<(f32, usize, f32, f32, f32)> = if task == 0 {
+            s.buildings
+                .iter()
+                .enumerate()
+                .filter(|(_, b)| b.active && b.progress < 1.0)
+                .map(|(i, b)| {
+                    (
+                        (u.x - b.x).hypot(u.z - b.z),
+                        i,
+                        b.x,
+                        b.z,
+                        half(b.kind) + 0.6,
+                    )
+                })
+                .collect()
+        } else {
+            s.resources
+                .iter()
+                .enumerate()
+                .filter(|(_, r)| r.kind == (task - 1) as usize && r.remaining > 0.001)
+                .map(|(i, r)| ((u.x - r.x).hypot(u.z - r.z), i, r.x, r.z, r.radius))
+                .collect()
+        };
+        candidates.sort_by(|a, b| a.0.total_cmp(&b.0));
+        for (_, index, x, z, radius) in candidates {
+            if access_path(s, id as usize, x, z, radius).is_some() {
+                return Ok(index);
+            }
+        }
+        Err(-2)
+    });
+    match target {
+        Ok(index) => {
+            if task == 0 {
+                assign_build(id, index as u32) as i32
+            } else {
+                gather(id, index as u32) as i32
+            }
+        }
+        Err(code) => code,
+    }
+}

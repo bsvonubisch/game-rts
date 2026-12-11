@@ -70,6 +70,152 @@ test("timber bridges require both banks, open only on completion, carry units an
 function run(s, seconds) {
   for (let i = 0; i < seconds * 30; i++) s.step(1 / 30);
 }
+
+test("busy storehouse traffic keeps every worker delivering across repeated crossing routes", async () => {
+  const { instance } = await WebAssembly.instantiate(
+    await readFile(new URL("../public/simulation.wasm", import.meta.url)),
+  );
+  const s = instance.exports;
+  s.init();
+  s.add_starting_building(1, 0, 0, 0);
+  const nodes = [
+    s.add_resource(0, -18, 0, 1.5, 5000),
+    s.add_resource(1, 18, 0, 1.5, 5000),
+  ];
+  const count = 16,
+    deliveries = Array(count).fill(0),
+    last = Array(count).fill(0);
+  for (let id = 0; id < count; id++) {
+    s.spawn_worker(-9 + (id % 8) * 2.5, 8 + Math.floor(id / 8) * 2);
+    assert.equal(s.gather(id, nodes[id % 2]), 1);
+  }
+  for (let frame = 0; frame < 180 * 30; frame++) {
+    s.step(1 / 30);
+    const data = new Float32Array(s.memory.buffer, s.details_ptr(), count * 5);
+    for (let id = 0; id < count; id++) {
+      const cargo = data[id * 5 + 2];
+      if (last[id] > 9 && cargo < 0.01) deliveries[id]++;
+      last[id] = cargo;
+    }
+  }
+  for (let id = 0; id < count; id++)
+    assert.ok(
+      deliveries[id] >= 5,
+      `worker ${id} made only ${deliveries[id]} deliveries`,
+    );
+  const stock = s.stock(0) + s.stock(1),
+    cargo = last.reduce((a, b) => a + b, 0);
+  const remaining = new Float32Array(s.memory.buffer, s.resources_ptr(), 2);
+  // f32 harvesting accumulates rounding error over thousands of transactions.
+  assert.ok(
+    Math.abs(stock + cargo + remaining[0] + remaining[1] - 10000) < 5,
+    "resources remain conserved within 0.05%",
+  );
+  const before = unitPosition(s, 0);
+  s.step(0);
+  assert.deepEqual(
+    unitPosition(s, 0),
+    before,
+    "snapshot and pause do not push units",
+  );
+});
+
+test("government advancement spends once, takes time, and unlocks bronze only for workers", async () => {
+  const s = await setup();
+  s.dev_grant(0, 1000);
+  s.dev_grant(1, 1000);
+  const builder = s.spawn_worker(15, 8),
+    miner = s.spawn_worker(0, 22),
+    soldier = s.spawn(4, 22),
+    ore = s.add_resource(2, 0, 27, 1, 37);
+  assert.equal(s.age(), 0);
+  assert.equal(s.gather(miner, ore), 0);
+  assert.equal(s.advance_age(0), -1);
+  const hall = s.build(builder, 4, 20, 0);
+  assert.ok(hall >= 0);
+  assert.equal(s.stock(0), 880);
+  assert.equal(s.stock(1), 920);
+  assert.equal(s.advance_age(hall), -2);
+  run(s, 30);
+  assert.equal(s.advance_age(hall), 1);
+  assert.equal(s.stock(0), 580);
+  assert.equal(s.stock(1), 720);
+  assert.equal(s.advance_age(hall), -3);
+  assert.equal(s.age_hall(), hall);
+  run(s, 12);
+  assert.equal(s.age(), 0);
+  assert.ok(s.age_progress() > 0.45);
+  assert.equal(s.gather(miner, ore), 0);
+  const progress = s.age_progress();
+  for (let i = 0; i < 60; i++) s.step(0);
+  assert.equal(s.age_progress(), progress);
+  run(s, 14);
+  assert.equal(s.age(), 1);
+  assert.equal(s.age_hall(), -1);
+  assert.equal(s.advance_age(hall), -5);
+  assert.equal(s.gather(soldier, ore), 0);
+  assert.equal(s.gather(miner, ore), 1);
+  run(s, 120);
+  assert.ok(Math.abs(s.stock(2) - 37) < 0.02);
+  assert.equal(
+    new Float32Array(s.memory.buffer, s.resources_ptr(), s.resource_count())[
+      ore
+    ],
+    0,
+  );
+  run(s, 70);
+  assert.equal(
+    new Float32Array(s.memory.buffer, s.resources_ptr(), s.resource_count())[
+      ore
+    ],
+    0,
+    "bronze never regrows",
+  );
+});
+
+test("government research is atomic when unaffordable and refunds when its hall is demolished", async () => {
+  const s = await setup();
+  const hall = s.add_starting_building(4, 20, 0, 0);
+  assert.equal(s.advance_age(hall), -4);
+  assert.equal(s.age_hall(), -1);
+  assert.equal(s.stock(0), 0);
+  s.dev_grant(0, 300);
+  s.dev_grant(1, 200);
+  assert.equal(s.advance_age(hall), 1);
+  run(s, 5);
+  assert.equal(s.demolish(hall), 1);
+  assert.equal(s.age_hall(), -1);
+  assert.equal(s.age_progress(), 0);
+  assert.equal(s.stock(0), 300);
+  assert.equal(s.stock(1), 200);
+  run(s, 30);
+  assert.equal(s.age(), 0);
+  assert.equal(s.advance_age(hall), -1);
+});
+
+test("developer advancement preserves units, orders and cargo, is capped, and reset restores Stone Age", async () => {
+  const s = await setup();
+  const miner = s.spawn_worker(0, 5);
+  assert.equal(s.gather(miner, 0), 1);
+  run(s, 5);
+  const before = details(s, miner),
+    stock = [s.stock(0), s.stock(1), s.stock(2)],
+    n = s.unit_count();
+  assert.equal(s.dev_advance(), 1);
+  assert.equal(s.age(), 1);
+  assert.deepEqual(details(s, miner), before);
+  assert.equal(s.unit_count(), n);
+  assert.deepEqual([s.stock(0), s.stock(1), s.stock(2)], stock);
+  assert.equal(s.dev_advance(), 0);
+  const ore = s.add_resource(2, 0, 25, 1, 40),
+    newWorker = s.spawn_worker(2, 20);
+  assert.equal(s.gather(newWorker, ore), 1);
+  s.init();
+  assert.equal(s.age(), 0);
+  assert.equal(s.age_progress(), 0);
+  assert.equal(s.age_hall(), -1);
+  assert.equal(s.stock(2), 0);
+});
 function details(s, id) {
   s.step(0);
   return Array.from(
@@ -212,6 +358,7 @@ test("displaced builders resume their original building, but demolition invalida
 
 test("storehouses train workers with wood, refund them correctly and produce useful gatherers", async () => {
   const s = await setup();
+  s.add_starting_building(0, -45, -45, 0);
   s.dev_grant(0, 120);
   assert.equal(s.train(0, 0), -2);
   assert.equal(s.train(0, 1), 1);
@@ -248,7 +395,9 @@ test("occupied building sites clear at normal movement speed before construction
     s.dev_grant(1, 500);
     s.spawn_worker(20, 0);
     s.spawn(22, 0);
+    const home = s.add_starting_building(0, -45, -45, 0);
     s.dev_spawn(2, 20, 2);
+    s.demolish(home);
     s.step(0);
     const positions = () =>
       Array.from(
@@ -527,6 +676,8 @@ async function trainingGrounds() {
   assert.equal(s.train(1, 2), -2);
   for (let i = 1; i < 6; i++) s.assign_build(i, 1);
   run(s, 30);
+  // Spare housing for these recruitment tests; individual housing rules are tested below.
+  for (let i = 0; i < 12; i++) s.add_starting_building(0, -45, -45, 0);
   return s;
 }
 test("completed training grounds queue paid recruits, cancel with refunds, and preserve existing units", async () => {
@@ -559,9 +710,12 @@ test("completed training grounds queue paid recruits, cancel with refunds, and p
     Array.from(
       new Float32Array(s.memory.buffer, s.state_ptr(), s.unit_count() * 4),
     );
+  s.move_unit(6, 30, 20, 0);
+  s.move_unit(7, 30, 26, 0);
+  run(s, 15);
   const before = state();
-  s.move_unit(6, 45, 20, 0);
-  s.move_unit(7, 45, 20, 0);
+  s.move_unit(6, 48, 20, 0);
+  s.move_unit(7, 48, 26, 0);
   run(s, 1);
   const after = state();
   assert.ok(
@@ -582,8 +736,7 @@ test("training rejects full queues, insufficient stock and reserved unit capacit
   assert.equal(s.train(1, 2), -3);
   assert.equal(s.stock(0), before);
   for (let i = 0; i < 5; i++) s.cancel_training(1);
-  while (s.unit_count() < 511) s.spawn(-30, -30);
-  assert.equal(s.train(1, 0), 1);
+  while (s.unit_count() < 512) s.spawn(-30, -30);
   const reserved = s.stock(0);
   assert.equal(s.train(1, 0), -4);
   assert.equal(s.stock(0), reserved);
@@ -658,6 +811,7 @@ test("recruits use the rotated marked exit and wait if it becomes blocked", asyn
   run(s, 30);
   for (let i = 0; i < 6; i++) s.move_unit(i, -20, -20, 0);
   run(s, 15);
+  s.add_starting_building(0, -45, -45, 0);
   assert.equal(s.train(1, 2), 1);
   s.set_blocked(41, 28, 1);
   run(s, 16);
@@ -750,11 +904,12 @@ test("developer grants validate inputs and spawning respects blocked ground, uni
   const s = await setup();
   assert.equal(s.dev_grant(0, 500), 1);
   assert.equal(s.stock(0), 500);
-  assert.equal(s.dev_grant(2, 500), 0);
+  assert.equal(s.dev_grant(3, 500), 0);
   assert.equal(s.dev_grant(0, NaN), 0);
   assert.equal(s.dev_grant(0, -1), 0);
-  assert.equal(s.dev_spawn(3, 0, 0), -1);
+  assert.equal(s.dev_spawn(4, 0, 0), -1);
   assert.equal(s.dev_spawn(0, NaN, 0), -1);
+  s.add_starting_building(0, -45, -45, 0);
   for (const kind of [0, 1, 2]) assert.ok(s.dev_spawn(kind, -9, 0) >= 0);
   s.step(0);
   const units = new Float32Array(s.memory.buffer, s.state_ptr(), 12);
@@ -770,7 +925,42 @@ test("developer grants validate inputs and spawning respects blocked ground, uni
       );
   }
   const full = await trainingGrounds();
-  while (full.unit_count() < 511) full.spawn(-30, -30);
-  assert.equal(full.train(1, 0), 1);
-  assert.equal(full.dev_spawn(2, 0, 0), -1);
+  while (full.unit_count() < 512) full.spawn(-30, -30);
+  assert.ok(full.dev_spawn(2, 0, 0) < 0);
+});
+
+test("housing is required, reserved across queues and dev spawns, refunded on cancel, and rechecked after demolition", async () => {
+  const s = await setup();
+  s.dev_grant(0, 1000);
+  s.dev_grant(1, 1000);
+  for (let i = 0; i < 7; i++) s.spawn_worker(-4 + i * 2, -8);
+  assert.equal(s.train(0, 1), -7, "no completed house");
+  assert.equal(s.dev_spawn(0, 25, 25), -2);
+  const home = s.add_starting_building(0, -25, -25, 0),
+    barracks = s.add_starting_building(2, 20, 0, 0);
+  assert.equal(s.train(0, 1), 1, "last housing place reserved");
+  const paid = s.stock(0);
+  assert.equal(s.train(barracks, 0), -7);
+  assert.equal(s.dev_spawn(2, 25, 25), -2);
+  assert.equal(s.stock(0), paid);
+  assert.equal(s.cancel_training(0), 1);
+  assert.equal(s.stock(0), paid + 30);
+  assert.equal(
+    s.train(barracks, 2),
+    1,
+    "cancel frees the place for another building",
+  );
+  assert.equal(s.demolish(home), 1);
+  run(s, 20);
+  assert.equal(s.unit_count(), 7, "no birth after housing loss");
+  const replacement = s.build(0, 0, -25, -25);
+  assert.equal(replacement, home);
+  run(s, 4);
+  assert.equal(s.unit_count(), 7, "unfinished home does not provide housing");
+  run(s, 35);
+  assert.equal(s.unit_count(), 8, "recruitment resumes after home completes");
+  assert.equal(s.train(0, 1), -7);
+  assert.equal(s.dev_spawn(1, 25, 25), -2);
+  s.add_starting_building(0, -35, -25, 0);
+  assert.ok(s.dev_spawn(1, 25, 25) >= 0);
 });

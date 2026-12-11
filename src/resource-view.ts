@@ -10,16 +10,14 @@ export function resourceStage(id: number, amount: number, growth: number) {
   const r = resources[id];
   if (growth < 0) return "cleared";
   if (amount <= 0.001)
-    return r.kind === "rock"
+    return r.kind !== "tree"
       ? "depleted"
       : growth < 0.2
         ? "stump"
         : growth < 0.55
           ? "sapling"
           : "young tree";
-  const ratio =
-    amount /
-    (r.kind === "tree" ? RESOURCE_CAPACITY.tree : RESOURCE_CAPACITY.rock);
+  const ratio = amount / RESOURCE_CAPACITY[r.kind];
   return ratio > 0.67
     ? "full"
     : ratio > 0.33
@@ -109,13 +107,9 @@ export class ResourceView {
     for (let id = 0; id < this.records.length; id++) {
       const r = resources[id],
         record = this.records[id],
-        amount =
-          remaining[id] ??
-          (r.kind === "tree" ? RESOURCE_CAPACITY.tree : RESOURCE_CAPACITY.rock),
+        amount = remaining[id] ?? RESOURCE_CAPACITY[r.kind],
         g = growth[id] ?? 1,
-        ratio =
-          amount /
-          (r.kind === "tree" ? RESOURCE_CAPACITY.tree : RESOURCE_CAPACITY.rock);
+        ratio = amount / RESOURCE_CAPACITY[r.kind];
       const cleared = g < 0;
       const state = `${cleared}:${amount <= 0.001}:${ratio > 0.67 ? 2 : ratio > 0.33 ? 1 : 0}:${amount <= 0.001 ? g : 1}`;
       if (this.lastState[id] === state) continue;

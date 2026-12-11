@@ -13,6 +13,7 @@ export type ClayRig = {
   tail?: TransformNode;
   wood: TransformNode;
   stone: TransformNode;
+  bronze: TransformNode;
   kind: number;
 };
 export class ClayUnits {
@@ -24,15 +25,26 @@ export class ClayUnits {
   private tail: Mesh;
   private wood: Mesh;
   private stone: Mesh;
+  private bronze: Mesh;
+  private rangedArms: Mesh[] = [];
+  private quiver: Mesh;
   constructor(
     private scene: Scene,
     private shadows: ShadowGenerator,
+    public age = 0,
+    enemy = false,
   ) {
     for (let kind = 0; kind < 2; kind++) {
-      const cloth = kind ? C.amber : C.cloth,
+      const cloth = kind
+          ? age
+            ? "#e5d6af"
+            : C.amber
+          : enemy
+            ? "#b74f40"
+            : C.cloth,
         s = new Sculpt(scene);
       s.ball(cloth, 0, 1.04, 0, 0.92, 1.06, 0.65, 10);
-      for (let j = 0; j < 12; j++) {
+      for (let j = 0; j < (age ? 0 : 12); j++) {
         const a = (j * Math.PI) / 6;
         s.ball(
           cloth,
@@ -54,8 +66,16 @@ export class ClayUnits {
         s.ball(C.dark, x, 1.8, 0.304, 0.065, 0.09, 0.04, 6);
         s.log(C.hair, [x - 0.055, 1.88, 0.29], [x + 0.04, 1.89, 0.31], 0.026);
       }
-      s.ball(C.hair, 0, 1.47, 0.245, 0.47, 0.29, 0.26);
-      for (let j = 0; j < 7; j++)
+      s.ball(
+        C.hair,
+        0,
+        age ? 1.51 : 1.47,
+        0.245,
+        0.47,
+        age ? 0.16 : 0.29,
+        0.26,
+      );
+      for (let j = 0; j < (age ? 0 : 7); j++)
         s.ball(
           C.hair,
           (j - 3) * 0.06,
@@ -66,7 +86,7 @@ export class ClayUnits {
           0.15,
           6,
         );
-      for (let j = 0; j < 13; j++) {
+      for (let j = 0; j < (age ? 0 : 13); j++) {
         const a = j * 2.399;
         s.ball(
           C.hair,
@@ -80,8 +100,33 @@ export class ClayUnits {
         );
       }
       s.ball(C.hair, 0, 1.79, -0.23, 0.6, 0.43, 0.2);
+      if (age) {
+        if (kind) {
+          // Linen tunic, wrap cap and a long ochre apron replace the Stone Age fur silhouette.
+          s.ball("#c88235", 0, 0.91, 0.3, 0.7, 0.92, 0.16);
+          s.log("#a56b36", [-0.27, 1.43, 0.23], [0.25, 0.73, 0.39], 0.05);
+          s.ball("#c1844d", 0, 2.01, -0.015, 0.82, 0.34, 0.73, 12);
+          for (const y of [1.95, 2.04, 2.13]) {
+            const wrap = s.ring("#ead8ae", 0, y, 0, 0.7, 0.11);
+            wrap.scaling.z = 0.88;
+          }
+          s.ball("#e7cda1", -0.24, 2.18, 0, 0.28, 0.2, 0.25);
+          s.ball("#bc915c", 0, 1.06, -0.38, 0.68, 0.73, 0.35);
+          for (const y of [0.82, 0.98, 1.14, 1.3]) {
+            const weave = s.ring("#ddbb7d", 0, y, -0.35, 0.55, 0.035);
+            weave.scaling.z = 0.55;
+          }
+        } else {
+          s.ball("#b98643", 0, 2.01, -0.015, 0.72, 0.3, 0.63, 12);
+          s.ring("#d4a450", 0, 1.94, 0, 0.65, 0.05);
+          s.ball("#b98643", 0, 1.15, 0.32, 0.6, 0.48, 0.07);
+        }
+      }
       this.bodies.push(
-        s.finish(kind ? "clay worker body" : "clay warrior body"),
+        s.finish(
+          (age ? "Bronze " : "Stone ") +
+            (kind ? "clay worker body" : "clay warrior body"),
+        ),
       );
       const arms: Mesh[] = [];
       for (const side of [-1, 1]) {
@@ -97,15 +142,27 @@ export class ClayUnits {
             kind ? 0.045 : 0.035,
           );
           if (kind) {
-            a.rock(C.stone, 0.1, 0.11, 0.15, 0.44, 0.28, 0.16);
+            if (age) {
+              a.log("#b77b35", [-0.36, 0.13, 0.15], [0.39, 0.13, 0.15], 0.07);
+              a.rock("#dfb55d", 0.32, 0.08, 0.15, 0.25, 0.39, 0.1);
+            } else a.rock(C.stone, 0.1, 0.11, 0.15, 0.44, 0.28, 0.16);
             a.log(C.straw, [-0.06, 0.05, 0.15], [0.06, 0.05, 0.15], 0.04);
           } else {
-            a.rock(C.stone, 0, 1.17, 0.15, 0.21, 0.4, 0.12);
+            a.rock(age ? "#bd8a43" : C.stone, 0, 1.17, 0.15, 0.21, 0.4, 0.12);
             for (let j = 0; j < 3; j++)
               a.ring(C.straw, 0, 0.91 + j * 0.055, 0.15, 0.09, 0.025);
           }
         } else if (!kind) {
-          a.ball(C.woodLight, -0.03, -0.31, 0.27, 0.63, 0.87, 0.13, 12);
+          a.ball(
+            age ? "#b98643" : C.woodLight,
+            -0.03,
+            -0.31,
+            0.27,
+            0.63,
+            0.87,
+            0.13,
+            12,
+          );
           for (let j = -2; j <= 2; j++)
             a.log(
               C.wood,
@@ -121,6 +178,44 @@ export class ClayUnits {
       }
       this.arms.push(arms);
     }
+    for (const side of [-1, 1]) {
+      const a = new Sculpt(scene);
+      a.ball(C.skin, 0, -0.17, 0, 0.29, 0.48, 0.31);
+      a.ball(C.skin, 0, -0.4, 0.07, 0.27, 0.24, 0.3);
+      a.ball(C.cloth, 0, 0.015, 0, 0.32, 0.2, 0.32);
+      if (side === -1) {
+        if (age) {
+          a.log(C.wood, [0, -0.4, -0.05], [0, -0.4, 0.85], 0.09);
+          a.log("#c29550", [-0.6, -0.38, 0.55], [0.6, -0.38, 0.55], 0.065);
+          a.log(C.straw, [-0.6, -0.38, 0.55], [0, -0.38, 0.2], 0.013);
+          a.log(C.straw, [0, -0.38, 0.2], [0.6, -0.38, 0.55], 0.013);
+        } else {
+          for (let i = 0; i < 8; i++) {
+            const y = -1 + i * 0.18,
+              ny = y + 0.18;
+            a.log(
+              C.woodLight,
+              [0.18 * Math.sin((i * Math.PI) / 8), y, 0.24],
+              [0.18 * Math.sin(((i + 1) * Math.PI) / 8), ny, 0.24],
+              0.045,
+            );
+          }
+          a.log("#eee0ba", [0, -1, 0.24], [0, 0.44, 0.24], 0.012);
+        }
+      } else a.log(C.woodLight, [0, -0.4, -0.2], [0, -0.4, 0.7], 0.018);
+      const mesh = a.finish(age ? "sculpted crossbow arm" : "sculpted bow arm");
+      mesh.setEnabled(false);
+      this.rangedArms.push(mesh);
+    }
+    const q = new Sculpt(scene);
+    q.ball(C.leather, 0.24, 1.1, -0.38, 0.35, 0.8, 0.25);
+    for (let i = 0; i < 4; i++) {
+      const x = 0.13 + i * 0.08;
+      q.log(C.woodLight, [x, 1.2, -0.4], [x, 1.9, -0.4], 0.014);
+      q.ball(C.straw, x, 1.88, -0.4, 0.08, 0.2, 0.04);
+    }
+    this.quiver = q.finish("archer arrow quiver");
+    this.quiver.setEnabled(false);
     const f = new Sculpt(scene);
     f.ball(C.skin, 0, -0.18, 0, 0.27, 0.45, 0.28);
     f.ball(C.leather, 0, -0.43, 0.09, 0.34, 0.26, 0.48);
@@ -145,6 +240,11 @@ export class ClayUnits {
     h.ball(C.leather, 0, 1.77, -0.23, 0.66, 0.2, 0.63);
     for (const x of [-0.26, 0.26])
       h.log(C.leather, [x, 2.05, 1.12], [x, 1.81, -0.04], 0.025);
+    if (age) {
+      h.ball("#b98643", 0, 2.27, 0.99, 0.38, 0.35, 0.35);
+      for (const x of [-0.5, 0.5])
+        h.ball("#c29550", x, 1.52, -0.23, 0.04, 0.12, 0.55);
+    }
     this.horse = h.finish("rounded chestnut horse");
     const tail = new Sculpt(scene);
     tail.log(C.hair, [0, 0, 0], [0, -0.65, -0.2], 0.14);
@@ -159,6 +259,10 @@ export class ClayUnits {
     for (let j = 0; j < 3; j++)
       st.rock(C.stone, (j - 1) * 0.19, 0, 0, 0.33, 0.32, 0.3, j);
     this.stone = st.finish("carried stone");
+    const bronze = new Sculpt(scene);
+    for (let j = 0; j < 3; j++)
+      bronze.rock("#bf8c49", (j - 1) * 0.19, 0, 0, 0.33, 0.32, 0.3, j);
+    this.bronze = bronze.finish("carried bronze");
     [
       ...this.bodies,
       ...this.arms.flat(),
@@ -168,6 +272,7 @@ export class ClayUnits {
       this.tail,
       this.wood,
       this.stone,
+      this.bronze,
     ].forEach((m) => {
       m.isPickable = false;
       m.setEnabled(false);
@@ -188,13 +293,17 @@ export class ClayUnits {
     const worker = kind === 1,
       rider = kind === 2;
     instance(this.bodies[worker ? 1 : 0], torso);
+    if (kind === 3) instance(this.quiver, torso);
     const arms: TransformNode[] = [],
       legs: TransformNode[] = [];
     for (let j = 0; j < 2; j++) {
       const a = new TransformNode("shoulder " + j, this.scene);
       a.parent = torso;
       a.position.set(j ? 0.49 : -0.49, 1.38, 0.03);
-      instance(this.arms[worker ? 1 : 0][j], a);
+      instance(
+        kind === 3 ? this.rangedArms[j] : this.arms[worker ? 1 : 0][j],
+        a,
+      );
       arms.push(a);
       const l = new TransformNode("hip " + j, this.scene);
       l.parent = rider ? torso : root;
@@ -228,10 +337,14 @@ export class ClayUnits {
       stone = instance(this.stone, torso);
     wood.position.set(0, 1.04, 0.5);
     stone.position.copyFrom(wood.position);
+    const bronze = instance(this.bronze, torso);
+    bronze.position.copyFrom(wood.position);
+    bronze.setEnabled(false);
+    bronze.isPickable = false;
     wood.setEnabled(false);
     stone.setEnabled(false);
     wood.isPickable = stone.isPickable = false;
-    return { root, torso, arms, legs, horse, tail, wood, stone, kind };
+    return { root, torso, arms, legs, horse, tail, wood, stone, bronze, kind };
   }
   animate(
     r: ClayRig,
@@ -261,18 +374,26 @@ export class ClayUnits {
           (r.kind === 2 ? 0.55 : 0.48)
         : 0;
     r.arms.forEach((a, j) => {
-      a.rotation.x = loaded
-        ? -1.03
-        : working
-          ? j
-            ? -0.65 - Math.sin(t * 7 + id) * 0.9
-            : -0.2
-          : walking
-            ? Math.sin(cycle + j * Math.PI) * 0.3
-            : 0;
+      a.rotation.x =
+        phase === 7
+          ? r.kind === 3
+            ? -1.3 + (j ? Math.sin(t * 7) * 0.15 : 0)
+            : j
+              ? -0.6 - Math.sin(t * 8) * 0.8
+              : -0.3
+          : loaded
+            ? -1.03
+            : working
+              ? j
+                ? -0.65 - Math.sin(t * 7 + id) * 0.9
+                : -0.2
+              : walking
+                ? Math.sin(cycle + j * Math.PI) * 0.3
+                : 0;
     });
     r.wood.setEnabled(loaded && cargoKind === 0);
     r.stone.setEnabled(loaded && cargoKind === 1);
+    r.bronze.setEnabled(loaded && cargoKind === 2);
     if (r.horse) r.horse.position.y = bob * 0.65;
     if (r.tail) r.tail.rotation.z = Math.sin(t * 3 + id) * 0.16;
   }

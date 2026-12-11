@@ -1,0 +1,179 @@
+import { chromium } from "playwright";
+import assert from "node:assert/strict";
+import fs from "node:fs/promises";
+const browser = await chromium.launch({
+  executablePath:
+    process.env.BROWSER_EXECUTABLE ||
+    "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe",
+  headless: true,
+});
+const page = await browser.newPage({ viewport: { width: 1440, height: 960 } }),
+  errors = [];
+page.on("pageerror", (e) => errors.push(String(e)));
+await fs.mkdir(".test-artifacts", { recursive: true });
+const state = () => page.evaluate(() => window.__rts);
+const combat = () => page.evaluate(() => window.__rts.inspectCombat());
+const pan = async (x, z) => {
+  const b = await page.locator("#minimap").boundingBox();
+  await page.mouse.click(
+    b.x + ((x + 56) / 112) * b.width,
+    b.y + ((56 - z) / 112) * b.height,
+  );
+  await page.waitForTimeout(750);
+};
+try {
+  await page.route("**/sim.worker.js*", async (route) => {
+    const r = await route.fetch();
+    await route.fulfill({
+      response: r,
+      body:
+        "const interval=globalThis.setInterval;globalThis.setInterval=(cb,ms)=>interval(()=>{for(let i=0;i<4;i++)cb()},ms);\n" +
+        (await r.text()),
+    });
+  });
+  await page.goto(process.env.BASE_URL || "http://127.0.0.1:4173/?raids=off", {
+    waitUntil: "networkidle",
+  });
+  await page.waitForFunction(
+    () => window.__rts.ready && window.__rts.units.length === 8,
+  );
+  assert.deepEqual(
+    (await state()).units.map((u) => u.kind),
+    [0, 0, 3, 3, 2, 1, 1, 1],
+  );
+  assert.equal((await state()).housing.population, 8);
+  assert.equal((await state()).housing.capacity, 8);
+  await page.keyboard.press("F1");
+  assert.equal((await state()).selected.length, 3);
+  assert.ok(await page.locator("#task-bronze").isDisabled());
+  await page.screenshot({ path: ".test-artifacts/worker-dock.png" });
+  await page.locator("#task-wood").click();
+  await page.waitForFunction(() => window.__rts.workerCounts.wood === 3);
+  await page.waitForFunction(() => window.__rts.stock[0] >= 30);
+  await page.locator("#task-stone").click();
+  await page.waitForFunction(() => window.__rts.workerCounts.stone === 3);
+  await page.waitForFunction(() => window.__rts.stock[1] >= 10);
+  assert.ok(
+    (await page.evaluate(() => window.__rts.inspectRoads())).wornCells > 0,
+  );
+  assert.ok(
+    (await page.evaluate(() => window.__rts.inspectRoads())).linkedCells > 0,
+  );
+  await page.locator("#worker-stop").click();
+  await page.keyboard.press("Escape");
+  await page.locator("#dev-enemy").click();
+  await page.waitForFunction(
+    () => window.__rts.inspectCombat().enemies.length > 0,
+  );
+  assert.ok((await combat()).enemies[0] > 35);
+  // Put the army near the crossing so the raid reaches them before the workers.
+  await pan(10, 13);
+  await page.keyboard.press("F2");
+  assert.equal((await state()).selected.length, 5);
+  const p = await page.evaluate(() => window.__rts.project(12, 13));
+  await page.mouse.click(p.x, p.y, { button: "right" });
+  await page.waitForFunction(
+    () =>
+      window.__rts.inspectCombat().units.some((x, i) => i % 4 === 3 && x > 0),
+    null,
+    { timeout: 30000 },
+  );
+  await page.waitForFunction(
+    () => !document.querySelector("#attack-alert").hidden,
+    null,
+    { timeout: 15000 },
+  );
+  assert.match(await page.locator("#toast").innerText(), /Under attack/);
+  await page.screenshot({ path: ".test-artifacts/combat.png" });
+  await page.waitForFunction(
+    () => window.__rts.inspectCombat().battle[4] > 0,
+    null,
+    { timeout: 30000 },
+  );
+  assert.ok(
+    (await combat()).units[2 * 4 + 3] > 0 ||
+      (await combat()).units[3 * 4 + 3] > 0,
+    "ranged units fired",
+  );
+  await page.locator("#dev-advance").click();
+  await page.waitForFunction(() => window.__rts.age === 1);
+  await page.keyboard.press("F1");
+  assert.ok(await page.locator("#task-bronze").isEnabled());
+  await page.locator("#task-bronze").click();
+  await page.waitForFunction(() => window.__rts.workerCounts.bronze === 3);
+  await page.keyboard.press("Escape");
+  await pan(-2, 4);
+  await page.screenshot({ path: ".test-artifacts/roads.png" });
+  await page.locator("#reset").click();
+  await page.waitForFunction(
+    () =>
+      window.__rts.age === 0 &&
+      window.__rts.inspectCombat().enemies.length === 0,
+  );
+  await page.waitForTimeout(700);
+  assert.deepEqual(
+    (await state()).units.map((u) => u.kind),
+    [0, 0, 3, 3, 2, 1, 1, 1],
+  );
+  for (const viewport of [
+    { width: 1440, height: 960 },
+    { width: 1280, height: 720 },
+  ]) {
+    await page.setViewportSize(viewport);
+    await page.keyboard.press("F1");
+    await page.mouse.move(300, 600);
+    await page.screenshot({
+      path: `.test-artifacts/dock-${viewport.width}.png`,
+    });
+    const bounds = await page.locator(".hud").boundingBox();
+    assert.ok(bounds.y < 115 && bounds.height > viewport.height - 180);
+    assert.ok(bounds.x > viewport.width - 370);
+    assert.ok(await page.locator("#worker-panel").isVisible());
+    assert.ok(await page.locator("#orders-panel").isHidden());
+    assert.ok(
+      await page
+        .locator(".topbar")
+        .evaluate((el) => el.scrollWidth <= el.clientWidth),
+    );
+    assert.ok(
+      await page
+        .locator(".dev-bar")
+        .evaluate((el) => el.scrollWidth <= el.clientWidth),
+    );
+  }
+  assert.deepEqual(errors, []);
+  assert.deepEqual((await state()).errors, []);
+  const result = {
+    passed: true,
+    starting: { melee: 2, ranged: 2, horse: 1, workers: 3 },
+    checks: [
+      "full starting housing",
+      "nearest wood/stone/bronze",
+      "roads and traffic wear",
+      "cross-river raid",
+      "automatic ranged and melee defense",
+      "under attack alert",
+      "Bronze upgrade",
+      "reset",
+      "vertical dock at 1440 and 1280",
+    ],
+    fps: (await state()).fps,
+  };
+  await fs.writeFile(
+    "combat-validation.json",
+    JSON.stringify(result, null, 2) + "\n",
+  );
+  console.log(result);
+} catch (e) {
+  await page.screenshot({ path: ".test-artifacts/combat-failure.png" });
+  console.log(
+    JSON.stringify(
+      { errors, state: await state(), combat: await combat() },
+      null,
+      2,
+    ).slice(0, 12000),
+  );
+  throw e;
+} finally {
+  await browser.close();
+}

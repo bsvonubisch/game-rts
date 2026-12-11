@@ -1,7 +1,7 @@
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
 import fs from "node:fs/promises";
-const baseUrl = process.env.BASE_URL || "http://127.0.0.1:4173";
+const baseUrl = process.env.BASE_URL || "http://127.0.0.1:4173/?raids=off";
 await fs.mkdir(".test-artifacts", { recursive: true });
 (async () => {
   const browser = await chromium.launch({
@@ -29,7 +29,7 @@ await fs.mkdir(".test-artifacts", { recursive: true });
     const get = () =>
       page.evaluate(() => ({
         selected: window.__rts.selected,
-        units: window.__rts.units.filter((u) => u.kind === 0),
+        units: window.__rts.units.filter((u) => u.kind !== 1),
         camera: window.__rts.camera,
         fps: window.__rts.fps,
         simMs: window.__rts.simMs,
@@ -57,12 +57,12 @@ await fs.mkdir(".test-artifacts", { recursive: true });
       steps: 10,
     });
     await page.mouse.up();
-    assert.equal((await get()).selected.length, 4);
+    assert.equal((await get()).selected.length, 5);
     results.push("drag selection");
     await page.keyboard.press("Control+1");
     await page.keyboard.press("Escape");
     await page.keyboard.press("1");
-    assert.equal((await get()).selected.length, 4);
+    assert.equal((await get()).selected.length, 5);
     results.push("control groups");
     let target = await page.evaluate(() => window.__rts.project(5, 22));
     await page.mouse.click(target.x, target.y, { button: "right" });
@@ -74,7 +74,7 @@ await fs.mkdir(".test-artifacts", { recursive: true });
     );
     state = await get();
     const center = state.units.reduce(
-      (p, u) => ({ x: p.x + u.x / 4, z: p.z + u.z / 4 }),
+      (p, u) => ({ x: p.x + u.x / 5, z: p.z + u.z / 5 }),
       { x: 0, z: 0 },
     );
     assert.ok(
@@ -105,7 +105,7 @@ await fs.mkdir(".test-artifacts", { recursive: true });
     await page.locator("#reset").click();
     await page.waitForTimeout(800);
     await page.keyboard.press("F2");
-    assert.equal((await get()).selected.length, 4);
+    assert.equal((await get()).selected.length, 5);
     await page.locator("#formation").selectOption("wedge");
     await page.locator("#move-mode").click();
     target = await page.evaluate(() => window.__rts.project(8, 20));

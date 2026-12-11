@@ -1,7 +1,25 @@
 use super::*;
 
+pub(crate) fn housing_capacity(s: &Simulation) -> usize {
+    s.buildings
+        .iter()
+        .filter(|b| b.active && b.kind == 0 && b.progress >= 1.0)
+        .count()
+        * 8
+}
+pub(crate) fn reserved_population(s: &Simulation) -> usize {
+    living(s)
+        + s.buildings
+            .iter()
+            .filter(|b| b.active)
+            .map(|b| b.queue.len())
+            .sum::<usize>()
+}
+
 pub(crate) fn recruit_cost(kind: u32) -> [f32; 2] {
-    if kind == 2 {
+    if kind == 3 {
+        [30.0, 20.0]
+    } else if kind == 2 {
         [40.0, 20.0]
     } else if kind == 1 {
         [30.0, 0.0]
@@ -10,18 +28,25 @@ pub(crate) fn recruit_cost(kind: u32) -> [f32; 2] {
     }
 }
 pub fn advance_training(s: &mut Simulation, dt: f32) {
-    for b in &mut s.buildings {
+    let capacity = housing_capacity(s);
+    for index in 0..s.buildings.len() {
+        let b = &s.buildings[index];
         if !b.active {
             continue;
         }
         let Some(&kind) = b.queue.first() else {
             continue;
         };
-        let duration = if kind == 2 { 14.0 } else { 8.0 };
-        b.training = (b.training + dt).min(duration);
-        if b.training < duration || s.units.len() >= MAX_UNITS {
+        if living(s) >= capacity {
             continue;
         }
+        let duration = if kind == 2 { 14.0 } else { 8.0 };
+        s.buildings[index].training = (b.training + dt).min(duration);
+        if s.buildings[index].training < duration || living(s) >= MAX_UNITS {
+            continue;
+        }
+        traffic::clear_exit(s, index);
+        let b = &s.buildings[index];
         // Only use the marked area in front of this building. A blocked exit waits.
         let exit = building_exit(b.x, b.z, b.rotation);
         let spawn = std::iter::once(exit)
@@ -48,21 +73,10 @@ pub fn advance_training(s: &mut Simulation, dt: f32) {
                     .total_cmp(&(bp.0 - exit.0).hypot(bp.1 - exit.1))
             });
         if let Some((x, z)) = spawn {
-            s.units.push(Unit {
-                x,
-                z,
-                angle: b.rotation,
-                path: Vec::new(),
-                cursor: 0,
-                kind,
-                job: Job::None,
-                phase: 0,
-                carry: 0.0,
-                cargo: 0,
-                interrupted: None,
-            });
-            b.queue.remove(0);
-            b.training = 0.0;
+            let rotation = b.rotation;
+            insert_unit(s, make_unit(kind, x, z, rotation));
+            s.buildings[index].queue.remove(0);
+            s.buildings[index].training = 0.0;
         }
     }
 }
@@ -73,7 +87,7 @@ pub extern "C" fn train(building: u32, kind: u32) -> i32 {
         let Some(s) = borrow.as_mut() else {
             return -1;
         };
-        if kind > 2 {
+        if kind > 3 {
             return -1;
         }
         let Some(b) = s.buildings.get(building as usize) else {
@@ -85,12 +99,15 @@ pub extern "C" fn train(building: u32, kind: u32) -> i32 {
         if b.queue.len() >= 5 {
             return -3;
         }
-        if s.units.len() + s.buildings.iter().map(|b| b.queue.len()).sum::<usize>() >= MAX_UNITS {
+        if living(s) + s.buildings.iter().map(|b| b.queue.len()).sum::<usize>() >= MAX_UNITS {
             return -4;
         }
         let c = recruit_cost(kind);
         if s.stock[0] + 0.001 < c[0] || s.stock[1] + 0.001 < c[1] {
             return -5;
+        }
+        if reserved_population(s) >= housing_capacity(s) {
+            return -7;
         }
         s.stock[0] = (s.stock[0] - c[0]).max(0.0);
         s.stock[1] = (s.stock[1] - c[1]).max(0.0);

@@ -8,6 +8,7 @@ import { Color3 } from "@babylonjs/core/Maths/math.color";
 import { ShadowGenerator } from "@babylonjs/core/Lights/Shadows/shadowGenerator";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector";
 import { height } from "./world";
+import { foundationLevel } from "./building-ground";
 export const BUILDINGS = [
   {
     name: "Hut",
@@ -28,7 +29,7 @@ export const BUILDINGS = [
     wood: 100,
     stone: 60,
     half: 4,
-    description: "Train warriors and horse riders.",
+    description: "Train warriors, ranged units and horse riders.",
   },
   {
     name: "Timber bridge",
@@ -37,8 +38,23 @@ export const BUILDINGS = [
     half: 6,
     description: "Connect both river banks. Opens when construction finishes.",
   },
+  {
+    name: "Government hall",
+    wood: 120,
+    stone: 80,
+    half: 4,
+    description: "Lead your settlement and research the next age.",
+  },
 ];
 export class EconomyView {
+  private age = 0;
+  setAge(age: number) {
+    if (age === this.age) return;
+    this.clear();
+    for (const p of this.previews.values()) p.dispose();
+    this.previews.clear();
+    this.age = age;
+  }
   ghost: Mesh;
   private previews = new Map<number, TransformNode>();
   private exitMarker: TransformNode;
@@ -107,7 +123,7 @@ export class EconomyView {
     this.exitMarker.setEnabled(false);
   }
   private createBuildingModel(kind: number) {
-    return createClayBuilding(this.scene, this.shadows, kind);
+    return createClayBuilding(this.scene, this.shadows, kind, this.age);
   }
   private showGrid(show: boolean, x: number, z: number) {
     if (!show) {
@@ -202,7 +218,11 @@ export class EconomyView {
     }
     this.previewKind = kind;
     preview.setEnabled(true);
-    preview.position.set(x, kind === 3 ? 0 : height(x, z), z);
+    preview.position.set(
+      x,
+      kind === 3 ? 0 : foundationLevel(kind, x, z, rotation),
+      z,
+    );
     preview.rotation.y = rotation;
     this.showExit(x, z, rotation, kind === 1 || kind === 2);
     this.ghost.setEnabled(true);
@@ -241,7 +261,11 @@ export class EconomyView {
       }
       if (!b) {
         const { root, shell, scaffold } = this.createBuildingModel(kind);
-        root.position.set(x, kind === 3 ? 0 : height(x, z), z);
+        root.position.set(
+          x,
+          kind === 3 ? 0 : foundationLevel(kind, x, z, rotations[i] || 0),
+          z,
+        );
         for (const m of root.getChildMeshes()) {
           m.metadata = { buildingId: i, buildingKey: `built:${i}` };
           m.isPickable = true;

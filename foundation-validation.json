@@ -1,0 +1,19 @@
+{
+  "passed": true,
+  "checks": [
+    "distinct Stone and Bronze models",
+    "rotated foundations level",
+    "grass removed under all buildings",
+    "demolition restores ground",
+    "housing gates recruitment and dev spawn",
+    "resource icons and ordering",
+    "200-unit Bronze benchmark has housing"
+  ],
+  "performance": {
+    "fps": 60,
+    "simulationMs": 0.09999990463256836,
+    "meshes": 3458,
+    "vertices": 5720375,
+    "drawCalls": 79
+  }
+}

@@ -11,33 +11,33 @@
     "samples": [
       {
         "fps": 60,
-        "meshes": 2974,
-        "vertices": 6277205,
-        "drawCalls": 31
+        "meshes": 3443,
+        "vertices": 6717933,
+        "drawCalls": 80
       },
       {
         "fps": 60,
-        "meshes": 2974,
-        "vertices": 6277205,
-        "drawCalls": 31
+        "meshes": 3443,
+        "vertices": 6717933,
+        "drawCalls": 80
       },
       {
         "fps": 60,
-        "meshes": 2974,
-        "vertices": 6277205,
-        "drawCalls": 31
+        "meshes": 3443,
+        "vertices": 6717933,
+        "drawCalls": 80
       },
       {
         "fps": 60,
-        "meshes": 2974,
-        "vertices": 6277205,
-        "drawCalls": 31
+        "meshes": 3443,
+        "vertices": 6717933,
+        "drawCalls": 80
       },
       {
         "fps": 60,
-        "meshes": 2974,
-        "vertices": 6277205,
-        "drawCalls": 31
+        "meshes": 3443,
+        "vertices": 6717933,
+        "drawCalls": 80
       }
     ]
   },
@@ -53,33 +53,33 @@
     "samples": [
       {
         "fps": 60,
-        "meshes": 2974,
-        "vertices": 6277205,
-        "drawCalls": 31
+        "meshes": 3443,
+        "vertices": 6717933,
+        "drawCalls": 80
       },
       {
         "fps": 60,
-        "meshes": 2974,
-        "vertices": 6277205,
-        "drawCalls": 31
+        "meshes": 3443,
+        "vertices": 6717933,
+        "drawCalls": 80
       },
       {
         "fps": 60,
-        "meshes": 2974,
-        "vertices": 6277205,
-        "drawCalls": 31
+        "meshes": 3443,
+        "vertices": 6717933,
+        "drawCalls": 80
       },
       {
         "fps": 60,
-        "meshes": 2974,
-        "vertices": 6277205,
-        "drawCalls": 31
+        "meshes": 3443,
+        "vertices": 6717933,
+        "drawCalls": 80
       },
       {
         "fps": 60,
-        "meshes": 2974,
-        "vertices": 6277205,
-        "drawCalls": 31
+        "meshes": 3443,
+        "vertices": 6717933,
+        "drawCalls": 80
       }
     ]
   }

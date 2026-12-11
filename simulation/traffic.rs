@@ -1,0 +1,129 @@
+use super::*;
+
+pub fn clear_exit(s: &mut Simulation, building: usize) {
+    let b = &s.buildings[building];
+    let exit = building_exit(b.x, b.z, b.rotation);
+    if !free(&s.blocked, exit.0, exit.1) {
+        return;
+    }
+    for id in 0..s.units.len() {
+        let u = &s.units[id];
+        if (u.x - exit.0).hypot(u.z - exit.1) > 2.8 {
+            continue;
+        }
+        if u.path
+            .last()
+            .is_some_and(|p| (p.0 - exit.0).hypot(p.1 - exit.1) > 3.6)
+        {
+            continue;
+        }
+        let mut candidates: Vec<_> = (0..CELLS)
+            .filter(|i| !s.blocked[*i])
+            .map(center)
+            .filter(|p| {
+                let d = (p.0 - exit.0).hypot(p.1 - exit.1);
+                d > 3.8
+                    && d < 7.0
+                    && !s.units.iter().enumerate().any(|(i, v)| {
+                        i != id && {
+                            let goal = v.path.last().map_or((v.x, v.z), |p| (p.0, p.1));
+                            (goal.0 - p.0).hypot(goal.1 - p.1) < 1.8
+                        }
+                    })
+            })
+            .collect();
+        candidates.sort_by(|a, b| {
+            (a.0 - u.x)
+                .hypot(a.1 - u.z)
+                .total_cmp(&(b.0 - u.x).hypot(b.1 - u.z))
+        });
+        for p in candidates {
+            if let Some(path) = route(&s.blocked, (s.units[id].x, s.units[id].z), p) {
+                let u = &mut s.units[id];
+                remember_order(u, usize::MAX);
+                u.job = Job::None;
+                u.phase = 1;
+                u.path = path;
+                u.cursor = 0;
+                break;
+            }
+        }
+    }
+}
+
+pub fn spacing(a: u32, b: u32) -> f32 {
+    if a == 2 || b == 2 {
+        1.55
+    } else {
+        1.05
+    }
+}
+
+// Pick a passing lane before contact. Opposing travellers both keep to their
+// right, rather than cancelling each other's forward movement with repulsion.
+// Work from one snapshot so unit iteration order does not decide who can pass.
+pub fn avoidance(s: &Simulation, dt: f32) -> Vec<(f32, f32)> {
+    let mut offsets = vec![(0.0, 0.0); s.units.len()];
+    if dt <= 0.0 {
+        return offsets;
+    }
+    for (id, u) in s.units.iter().enumerate() {
+        let Some(p) = u.path.get(u.cursor) else {
+            continue;
+        };
+        let dx = p.0 - u.x;
+        let dz = p.1 - u.z;
+        let length = dx.hypot(dz);
+        if length < 0.06 {
+            continue;
+        }
+        let (fx, fz) = (dx / length, dz / length);
+        let (rx, rz) = (fz, -fx);
+        let mut strength: f32 = 0.0;
+        let mut sign = 1.0;
+        for (other_id, v) in s.units.iter().enumerate() {
+            if id == other_id {
+                continue;
+            }
+            let (vx, vz) = (v.x - u.x, v.z - u.z);
+            let ahead = vx * fx + vz * fz;
+            let side = vx * rx + vz * rz;
+            let clearance = spacing(u.kind, v.kind) + 0.15;
+            if ahead < -0.1 || ahead > clearance + 0.9 || side.abs() > clearance {
+                continue;
+            }
+            // Travellers already going in the same direction need no passing lane.
+            if let Some(q) = v.path.get(v.cursor) {
+                let (qx, qz) = (q.0 - v.x, q.1 - v.z);
+                if qx * fx + qz * fz > qx.hypot(qz) * 0.65 && ahead > clearance {
+                    continue;
+                }
+            }
+            let weight =
+                (1.0 - side.abs() / clearance) * (1.0 - ahead.max(0.0) / (clearance + 0.9));
+            if weight > strength {
+                strength = weight;
+                // Keep the side already chosen as the gap opens; do not zigzag.
+                sign = if side > 0.12 { -1.0 } else { 1.0 };
+            }
+        }
+        if strength == 0.0 {
+            continue;
+        }
+        let distance = dt * 5.2 * strength * 1.5;
+        for direction in [sign, -sign] {
+            let (ax, az) = (rx * distance * direction, rz * distance * direction);
+            // Also check a short lookahead so a passing lane does not lead into a wall.
+            if free(
+                &s.blocked,
+                u.x + rx * 0.6 * direction,
+                u.z + rz * 0.6 * direction,
+            ) && free(&s.blocked, u.x + ax, u.z + az)
+            {
+                offsets[id] = (ax, az);
+                break;
+            }
+        }
+    }
+    offsets
+}

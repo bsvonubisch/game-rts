@@ -6,14 +6,31 @@ import {
   resources,
   workerPositions,
   RESOURCE_CAPACITY,
+  resourceKind,
 } from "./world";
 type API = {
   memory: WebAssembly.Memory;
+  age: () => number;
+  age_progress: () => number;
+  age_hall: () => number;
+  advance_age: (building: number) => number;
+  dev_advance: () => number;
   dev_grant: (kind: number, amount: number) => number;
   dev_spawn: (kind: number, x: number, z: number) => number;
   init: () => void;
   set_blocked: (x: number, z: number, v: number) => void;
   spawn: (x: number, z: number) => number;
+  can_place: (kind: number, x: number, z: number) => number;
+  work_nearest: (id: number, task: number) => number;
+  spawn_kind: (kind: number, x: number, z: number) => number;
+  unit_combat_ptr: () => number;
+  enemies_ptr: () => number;
+  enemy_count: () => number;
+  building_health_ptr: () => number;
+  battle_ptr: () => number;
+  enable_raids: (enabled: number) => void;
+  spawn_enemy: (x: number, z: number) => number;
+  attack_enemy: (id: number, enemy: number) => number;
   move_unit: (id: number, x: number, z: number, append: number) => number;
   stop_unit: (id: number) => void;
   step: (dt: number) => void;
@@ -62,6 +79,26 @@ let paused = false;
 let tick = 0;
 function snapshot() {
   const n = api.unit_count();
+  const combat = new Float32Array(
+    api.memory.buffer,
+    api.unit_combat_ptr(),
+    n * 4,
+  ).slice();
+  const enemies = new Float32Array(
+    api.memory.buffer,
+    api.enemies_ptr(),
+    api.enemy_count() * 8,
+  ).slice();
+  const health = new Float32Array(
+    api.memory.buffer,
+    api.building_health_ptr(),
+    api.building_count() * 2,
+  ).slice();
+  const battle = new Float32Array(
+    api.memory.buffer,
+    api.battle_ptr(),
+    5,
+  ).slice();
   const state = new Float32Array(
     api.memory.buffer,
     api.state_ptr(),
@@ -110,6 +147,10 @@ function snapshot() {
   postMessage(
     {
       type: "state",
+      combat,
+      enemies,
+      health,
+      battle,
       state,
       details,
       remaining,
@@ -119,11 +160,18 @@ function snapshot() {
       buildings,
       rotations,
       buildingFlags,
-      stock: [api.stock(0), api.stock(1)],
+      stock: [api.stock(0), api.stock(1), api.stock(2)],
+      age: api.age(),
+      ageProgress: api.age_progress(),
+      ageHall: api.age_hall(),
       tick,
     },
     [
       state.buffer,
+      combat.buffer,
+      enemies.buffer,
+      health.buffer,
+      battle.buffer,
       details.buffer,
       remaining.buffer,
       buildings.buffer,
@@ -142,17 +190,44 @@ function reset(count: number) {
       if (terrainBlocked[z * 56 + x]) api.set_blocked(x, z, 1);
   for (const r of resources)
     api.add_resource(
-      r.kind === "tree" ? 0 : 1,
+      resourceKind(r.kind),
       r.x,
       r.z,
       r.radius,
-      r.kind === "tree" ? RESOURCE_CAPACITY.tree : RESOURCE_CAPACITY.rock,
+      RESOURCE_CAPACITY[r.kind],
     );
   for (const b of startingBuildings)
     api.add_starting_building(b.kind, b.x, b.z, b.rotation);
-  for (const p of spawnPositions(count)) api.spawn(p.x, p.z);
+  const positions = spawnPositions(count);
+  for (const [i, p] of positions.entries())
+    api.spawn_kind(
+      count === STARTING_WARRIORS ? [0, 0, 3, 3, 2][i] : 0,
+      p.x,
+      p.z,
+    );
+  // The army benchmark gets actual completed houses too; it never creates an unhoused army.
+  if (count !== STARTING_WARRIORS) {
+    let capacity = 8;
+    for (let z = 49; z >= -49 && capacity < count; z -= 8)
+      for (let x = 49; x >= -49 && capacity < count; x -= 8) {
+        if (
+          positions.some(
+            (p) => Math.abs(p.x - x) < 5 && Math.abs(p.z - z) < 5,
+          ) ||
+          !api.can_place(0, x, z)
+        )
+          continue;
+        if (api.add_starting_building(0, x, z, 0) >= 0) capacity += 8;
+      }
+  }
   if (count === STARTING_WARRIORS)
     for (const p of workerPositions) api.spawn_worker(p.x, p.z);
+  api.enable_raids(
+    Number(
+      count === STARTING_WARRIORS &&
+        new URL(self.location.href).searchParams.get("raids") !== "off",
+    ),
+  );
   tick = 0;
   api.step(0);
   snapshot();
@@ -160,6 +235,36 @@ function reset(count: number) {
 onmessage = (e: MessageEvent) => {
   if (!api) return;
   const m = e.data;
+  if (m.type === "raids") {
+    api.enable_raids(Number(m.enabled));
+    api.step(0);
+    snapshot();
+  }
+  if (m.type === "spawnEnemy") {
+    api.spawn_enemy(43, 13);
+    api.step(0);
+    snapshot();
+  }
+  if (m.type === "attack") {
+    for (const id of m.ids) api.attack_enemy(id, m.enemy);
+    api.step(0);
+    snapshot();
+  }
+  if (m.type === "nearestTask") {
+    let accepted = 0;
+    for (const id of m.ids)
+      accepted += Number(api.work_nearest(id, m.task) > 0);
+    api.step(0);
+    snapshot();
+    postMessage({
+      type: "devResult",
+      message: accepted
+        ? `${accepted} workers assigned to nearest ${["construction", "wood", "stone", "bronze"][m.task]}`
+        : m.task === 3 && api.age() === 0
+          ? "Bronze mining requires the Bronze Age."
+          : "No reachable work of this type.",
+    });
+  }
   if (m.type === "train" || m.type === "cancelTraining") {
     const result = paused
       ? -6
@@ -174,6 +279,17 @@ onmessage = (e: MessageEvent) => {
       cancel: m.type === "cancelTraining",
     });
   }
+  if (m.type === "advanceAge" || m.type === "devAdvance") {
+    const result =
+      m.type === "devAdvance"
+        ? api.dev_advance()
+        : paused
+          ? -6
+          : api.advance_age(m.building);
+    api.step(0);
+    snapshot();
+    postMessage({ type: "ageResult", result, dev: m.type === "devAdvance" });
+  }
   if (m.type === "devGrant") {
     const result = api.dev_grant(m.kind, 500);
     api.step(0);
@@ -181,7 +297,7 @@ onmessage = (e: MessageEvent) => {
     postMessage({
       type: "devResult",
       message: result
-        ? "Added 500 " + (m.kind === 0 ? "wood" : "stone")
+        ? "Added 500 " + ["wood", "stone", "bronze"][m.kind]
         : "Resource grant failed",
     });
   }
@@ -193,8 +309,16 @@ onmessage = (e: MessageEvent) => {
       type: "devResult",
       message:
         id >= 0
-          ? "Spawned " + ["warrior", "worker", "horse rider"][m.kind]
-          : "No room to spawn, or unit limit reached",
+          ? "Spawned " +
+            [
+              "warrior",
+              "worker",
+              "horse rider",
+              api.age() ? "crossbow unit" : "archer",
+            ][m.kind]
+          : id === -2
+            ? "No housing available. Complete another house first."
+            : "No room to spawn, or unit limit reached",
     });
   }
   if (m.type === "demolish") {

@@ -1,0 +1,82 @@
+// One lightweight SVG vocabulary, shared by stocks, worker roles and dev grants.
+const shapes: Record<string, string> = {
+  house:
+    '<path fill="#d5b278" d="M4 11h16v11H4z"/><path fill="#d6a64c" d="m2 12 10-10 10 10z"/><path fill="#574633" d="M10 15h5v7h-5z"/>',
+  store:
+    '<path fill="#b58c5b" d="M3 9h18v13H3z"/><path fill="#e2b15a" d="m1 9 11-7 11 7z"/><path fill="#514435" d="M8 13h8v9H8z"/><path stroke="#efd4a2" d="M4 12h3m10 0h3M4 16h3m10 0h3"/>',
+  training:
+    '<path stroke="#ba8c58" stroke-width="2" d="M5 22V2m15 20V4"/><path fill="#5aaf9a" d="M6 3h12l-3 5 3 4H6z"/><path stroke="#dfc38d" d="m18 5 2-3 2 3"/>',
+  bridge:
+    '<path fill="none" stroke="#b8905c" stroke-width="3" d="M2 14q10-14 20 0M3 8v12m18-12v12M8 6v12m8-12v12"/><path stroke="#71b8b2" stroke-width="2" d="M1 22h22"/>',
+  government:
+    '<path fill="#d6b17c" d="M3 14h18v8H3zM6 8h12v6H6zM9 2h6v6H9z"/><path fill="#4c8f82" d="M10 15h4v7h-4z"/>',
+  construction:
+    '<path fill="#c79a5e" d="m4 21-2-2L14 7l3 3z"/><path fill="#d3cbc0" d="m9 6 5-5 9 9-5 5z"/>',
+  wood: '<path fill="#a77849" d="m4 8 12-4 5 4v10l-12 4-5-4z"/><path fill="#d5b17b" d="m4 8 5 4v10l-5-4z"/><path fill="none" stroke="#64472f" d="m9 12 12-4M7 10v9m6-10v9m4-10v9"/>',
+  stone:
+    '<path fill="#a8aaa4" d="m3 17 3-10 10-3 6 9-5 8H8z"/><path fill="#d7d2be" d="m6 7 10-3-3 10-10 4z"/><path fill="#797d78" d="m13 14 9-1-5 8H8z"/>',
+  bronze:
+    '<path fill="#bc7d3e" d="m3 14 4-8h11l4 8-3 6H5z"/><path fill="#e2b86b" d="m7 6 11 0 2 7H5z"/><path fill="#875a32" d="m5 13 14 0 3 1-3 6H5z"/><path fill="none" stroke="#f1cd83" d="M8 9h8"/>',
+  population:
+    '<g fill="#d8c49b"><circle cx="9" cy="7" r="3"/><path d="M3 20v-6a6 6 0 0 1 12 0v6z"/></g><g fill="#7fb7a5"><circle cx="18" cy="8" r="2.5"/><path d="M16 12a5 5 0 0 1 7 5v3h-7z"/></g>',
+  housing:
+    '<path fill="#d7ba84" d="M4 10h16v12H4z"/><path fill="#bc8150" d="m2 11 10-9 10 9z"/><path fill="#534b35" d="M10 15h5v7h-5z"/><path fill="#eee0bf" d="M6 13h3v3H6z"/>',
+  idle: '<circle cx="12" cy="12" r="9" fill="none" stroke="#d5bd85" stroke-width="2"/><path d="M12 6v7l4 2" fill="none" stroke="#d5bd85" stroke-width="2" stroke-linecap="round"/>',
+};
+export function hudIcon(kind: string) {
+  return `<svg class="hud-icon icon-${kind}" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${shapes[kind] || ""}</svg>`;
+}
+export function decorateHUD() {
+  for (const kind of [
+    "wood",
+    "stone",
+    "bronze",
+    "population",
+    "housing",
+    "idle",
+  ]) {
+    for (const id of [
+      `info-${kind}`,
+      `cycle-${kind}`,
+      `dev-${kind}`,
+      kind === "housing" ? "housing-summary" : "",
+    ]) {
+      const el = document.getElementById(id);
+      if (el) el.insertAdjacentHTML("afterbegin", hudIcon(kind));
+    }
+    const stock = document.getElementById(`building-stored-${kind}`);
+    stock?.insertAdjacentHTML("beforebegin", hudIcon(kind));
+  }
+  const workers = document.getElementById("worker-summary")!;
+  document.getElementById("help-toggle")!.before(workers);
+  const dock = document.querySelector(".hud")!;
+  dock.prepend(document.getElementById("guide")!);
+  dock.append(document.getElementById("resource-hint")!);
+  for (const [id, icon] of [
+    ["task-build", "construction"],
+    ["task-wood", "wood"],
+    ["task-stone", "stone"],
+    ["task-bronze", "bronze"],
+  ])
+    document
+      .getElementById(id)!
+      .insertAdjacentHTML("afterbegin", hudIcon(icon));
+  const buildings = document.querySelector(".building-buttons")!;
+  for (const [id, icon, wood, stone] of [
+    ["hut", "house", 40, 20],
+    ["storehouse", "store", 60, 30],
+    ["training", "training", 100, 60],
+    ["bridge", "bridge", 80, 30],
+    ["government", "government", 120, 80],
+  ] as const) {
+    const button = document.getElementById("build-" + id)!;
+    button.querySelector(".building-icon")?.remove();
+    button.insertAdjacentHTML("afterbegin", hudIcon(icon));
+    button.querySelector("small")!.innerHTML =
+      `<span>${hudIcon("wood")}${wood}</span><span>${hudIcon("stone")}${stone}</span>`;
+    button
+      .querySelector("small")!
+      .setAttribute("aria-label", `${wood} wood, ${stone} stone`);
+    buildings.append(button);
+  }
+}

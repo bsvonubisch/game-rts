@@ -16,7 +16,16 @@ const results = [];
 page.on("pageerror", (e) => errors.push(String(e)));
 await fs.mkdir(".test-artifacts", { recursive: true });
 try {
-  await page.goto(process.env.BASE_URL || "http://127.0.0.1:4173", {
+  await page.route("**/sim.worker.js*", async (route) => {
+    const response = await route.fetch();
+    await route.fulfill({
+      response,
+      body:
+        "const interval=globalThis.setInterval;globalThis.setInterval=(cb,ms)=>interval(()=>{for(let i=0;i<6;i++)cb()},ms);\n" +
+        (await response.text()),
+    });
+  });
+  await page.goto(process.env.BASE_URL || "http://127.0.0.1:4173/?raids=off", {
     waitUntil: "networkidle",
   });
   await page.waitForFunction(
@@ -25,9 +34,9 @@ try {
   if (await page.locator("#begin").isVisible())
     await page.locator("#begin").click();
   await page.keyboard.press("F1");
-  assert.equal(await page.evaluate(() => window.__rts.selected.length), 4);
+  assert.equal(await page.evaluate(() => window.__rts.selected.length), 3);
   assert.ok(await page.locator("#build-hut").isDisabled());
-  results.push("four separate workers and unaffordable building controls");
+  results.push("three separate workers and unaffordable building controls");
   const choose = async (ids) => {
     await page.keyboard.press("Escape");
     for (let i = 0; i < ids.length; i++) {
@@ -66,7 +75,7 @@ try {
   await page.waitForTimeout(500);
   assert.match(await page.locator("#toast").innerText(), /Only workers/);
   results.push("combat units cannot gather");
-  await choose([4, 5]);
+  await choose([5]);
   await page.mouse.click(wood.screenX, wood.screenY, { button: "right" });
   await choose([6, 7]);
   await page.mouse.click(stone.screenX, stone.screenY, { button: "right" });

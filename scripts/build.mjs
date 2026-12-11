@@ -65,7 +65,7 @@ await build({
   logLevel: "info",
 });
 await Promise.all(
-  ["index.html", "styles.css", "simulation.wasm"].map((file) =>
+  ["index.html", "styles.css", "dock.css", "simulation.wasm"].map((file) =>
     copyFile(`public/${file}`, `dist/${file}`),
   ),
 );

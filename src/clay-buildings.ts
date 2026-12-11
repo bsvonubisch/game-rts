@@ -1,3 +1,5 @@
+import { createBronzeBuilding } from "./bronze-buildings";
+import { createStoneCivic } from "./stone-civic";
 import { Scene } from "@babylonjs/core/scene";
 import { TransformNode } from "@babylonjs/core/Meshes/transformNode";
 import { ShadowGenerator } from "@babylonjs/core/Lights/Shadows/shadowGenerator";
@@ -8,6 +10,7 @@ export function createClayBuilding(
   scene: Scene,
   shadows: ShadowGenerator,
   kind: number,
+  age = 0,
 ) {
   const root = new TransformNode("clay building " + kind, scene),
     shell = new TransformNode("building shell", scene),
@@ -15,7 +18,7 @@ export function createClayBuilding(
   shell.parent = root;
   scaffold.parent = root;
   if (kind === 3) {
-    const mesh = createClayBridge(scene);
+    const mesh = createClayBridge(scene, age);
     mesh.parent = shell;
     shadows.addShadowCaster(mesh);
     return { root, shell, scaffold };
@@ -23,7 +26,15 @@ export function createClayBuilding(
   const s = new Sculpt(scene),
     h = kind === 0 ? 3 : 4;
   // Foundations follow the existing collision footprint, without a concrete slab.
-  if (kind === 0) {
+  if (age === 0 && (kind === 2 || kind === 4)) {
+    const mesh = createStoneCivic(scene, kind);
+    mesh.parent = shell;
+    shadows.addShadowCaster(mesh);
+  } else if (age > 0) {
+    const mesh = createBronzeBuilding(scene, kind, age);
+    mesh.parent = shell;
+    shadows.addShadowCaster(mesh);
+  } else if (kind === 0) {
     s.ball(C.wall, 0, 1.3, 0, 4.55, 2.7, 4.55, 16);
     for (let i = 0; i < 16; i++) {
       const a = (i * Math.PI) / 8,
@@ -220,11 +231,13 @@ export function createClayBuilding(
         i,
       );
   }
-  const mesh = s.finish(
-    "sculpted " + ["hut", "storehouse", "training lodge"][kind],
-  );
-  mesh.parent = shell;
-  shadows.addShadowCaster(mesh);
+  const mesh = s.parts.length
+    ? s.finish("sculpted " + ["hut", "storehouse", "training lodge"][kind])
+    : null;
+  if (mesh) {
+    mesh.parent = shell;
+    shadows.addShadowCaster(mesh);
+  }
   const frame = new Sculpt(scene);
   for (const x of [-h + 0.2, h - 0.2])
     for (const z of [-h + 0.2, h - 0.2])

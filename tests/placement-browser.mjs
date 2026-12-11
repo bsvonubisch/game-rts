@@ -14,7 +14,7 @@ const page = await browser.newPage({ viewport: { width: 1440, height: 960 } }),
   checks = [];
 page.on("pageerror", (e) => errors.push(String(e)));
 await fs.mkdir(".test-artifacts", { recursive: true });
-await page.route("**/sim.worker.js", async (route) => {
+await page.route("**/sim.worker.js*", async (route) => {
   const response = await route.fetch();
   await route.fulfill({
     response,
@@ -44,7 +44,7 @@ const choose = async (ids) => {
   );
 };
 try {
-  await page.goto(process.env.BASE_URL || "http://127.0.0.1:4173", {
+  await page.goto(process.env.BASE_URL || "http://127.0.0.1:4173/?raids=off", {
     waitUntil: "networkidle",
   });
   await page.waitForFunction(
@@ -69,12 +69,12 @@ try {
   );
   assert.equal(
     await page.locator("#house-availability").innerText(),
-    "0 places available",
+    "0 places available · 0 recruits reserved settlement-wide",
   );
   checks.push("starting settlement and individual hut housing");
   await page.locator("#pause").click();
   for (const [ids, kind] of [
-    [[4, 5], "tree"],
+    [[5], "tree"],
     [[6, 7], "rock"],
   ]) {
     await choose(ids);
@@ -182,17 +182,9 @@ try {
   );
   await page.mouse.click(built.screenX, built.screenY);
   await page.waitForFunction(() => window.__rts.exitVisible);
-  await page.locator("#train-rider").click();
-  await page.waitForFunction(() => window.__rts.units.length === 9, null, {
-    timeout: 15000,
-  });
-  const rider = (await state()).units[8];
-  assert.ok(Math.hypot(rider.x - exit.x, rider.z - exit.z) <= 2.7);
-  assert.equal((await state()).housing.needed, 1);
-  assert.equal((await state()).housing.capacity, 8);
-  await page.screenshot({ path: ".test-artifacts/rotated-building-exit.png" });
-  checks.push(
-    "continuous wheel, fine rotation, Q/E and middle drag; model and recruit exit retain orientation",
+  assert.ok(
+    await page.locator("#train-rider").isDisabled(),
+    "full housing blocks recruitment",
   );
   await page.keyboard.press("F1");
   await page.locator("#build-hut").click();
@@ -223,6 +215,20 @@ try {
     null,
     { timeout: 15000 },
   );
+  const trainer = (await state()).selectableBuildings.find(
+    (b) => b.key === "built:2",
+  );
+  await page.mouse.click(trainer.screenX, trainer.screenY);
+  await page.locator("#train-rider").click();
+  await page.waitForFunction(() => window.__rts.units.length === 9, null, {
+    timeout: 15000,
+  });
+  const rider = (await state()).units[8];
+  assert.ok(Math.hypot(rider.x - exit.x, rider.z - exit.z) <= 2.7);
+  const completed = (await state()).selectableBuildings.find(
+    (b) => b.key === "built:3",
+  );
+  await page.mouse.click(completed.screenX, completed.screenY);
   await page.waitForFunction(
     () =>
       document.getElementById("house-occupancy").textContent === "1 / 8 housed",
@@ -237,7 +243,7 @@ try {
   assert.equal((await state()).housing.needed, 0);
   assert.equal(
     await page.locator("#house-availability").innerText(),
-    "7 places available",
+    "7 places available · 0 recruits reserved settlement-wide",
   );
   await page.screenshot({ path: ".test-artifacts/housing-completed.png" });
   await page.setViewportSize({ width: 1280, height: 720 });
@@ -253,7 +259,7 @@ try {
       window.__rts.housing.needed === 0 && window.__rts.housing.capacity === 8,
   );
   checks.push(
-    "recruits increase housing need; completed huts add capacity and show occupancy; reset and narrow layout",
+    "full housing blocks recruitment; completed houses unlock recruits and show occupancy; reset and narrow layout",
   );
   assert.deepEqual(errors, []);
   assert.deepEqual((await state()).errors, []);

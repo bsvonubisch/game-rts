@@ -1,62 +1,74 @@
 # First Dawn — RTS prototype
 
-A playable 3D Stone Age settlement in the Clay Diorama art direction. Milestone 0.7 replaces the buildings, terrain, riverbanks, resources and all three unit types with sculpted clay forms. Workers animate gathering and carrying; warriors walk, and riders have a horse gait. Timber bridges can be built across the river for 80 wood and 30 stone. Bridges become walkable on completion and cannot be demolished while occupied. Start with four workers, four warriors, one hut and one storehouse.
+A playable 3D Stone-to-Bronze Age settlement in the Clay Diorama art direction. Milestone 0.8 adds settlement-wide age advancement, bronze mining, distinct models, basic raider combat, ranged units, automatic roads and a consolidated interface. Start with **3 workers, 2 melee warriors, 2 ranged units and 1 horse rider**, plus one hut and one storehouse.
+
+Build a government hall for **120 wood + 80 stone**, select it, then research the Bronze Age for **300 wood + 200 stone** over **25 simulation seconds**. Existing buildings and units upgrade together, preserving their positions, orders and cargo. Bronze deposits hold 1,200 resources; only Bronze Age workers can mine them. Bronze is currently stockpiled for future upgrades.
 
 ![First Dawn battlefield](docs/preview.png)
 
 Explore the [four Stone Age art directions](docs/art-directions/README.md). Option 2 is the chosen visual direction; its procedural 3D interpretation is now in the game. Concept images remain visual targets, not pixel-exact screenshots.
 
-See the [seven-age progression proposal](docs/age-progression.md) and [age artwork](docs/age-art/README.md). Later ages are planning only.
+See the [seven-age progression proposal](docs/age-progression.md) and [age artwork](docs/age-art/README.md). Iron Age onward remains planning only.
 
 ## Play
 
 Use a desktop browser with hardware acceleration enabled. WebGPU is preferred; WebGL is the fallback.
 
-| Action                             | Control                                                            |
-| ---------------------------------- | ------------------------------------------------------------------ |
-| Select a unit or building          | Left click                                                         |
-| Select a group                     | Drag with the left mouse button                                    |
-| Add/remove a warrior               | Shift + click                                                      |
-| Add to a selection                 | Shift + drag                                                       |
-| Select all workers                 | F1 or Workers                                                      |
-| Select all combat units            | F2 or Army (includes horse riders)                                 |
-| Gather wood / stone                | Select workers, then right-click a tree / stone deposit            |
-| Place a building                   | Select workers, choose a building, then click clear ground         |
-| Rotate a building preview          | Hold Q / E, scroll the wheel, or drag with the middle mouse button |
-| Fine preview rotation              | Hold Shift while using Q / E or the wheel                          |
-| Train a unit                       | Select a completed Storehouse for workers or Training grounds for combat units |
-| Cycle workers by activity          | Click Idle workers, Woodcutters, or Stone workers in the top bar   |
-| Cancel building placement          | Escape or right click                                              |
-| Resume or help construction        | Select workers, then right-click an unfinished building            |
-| Move                               | Right click on the terrain, or M then left click                   |
-| Queue another destination          | Shift + right click                                                |
-| Stop selected units                | X                                                                  |
-| Focus the camera on the selection  | Space                                                              |
-| Pan                                | WASD or arrow keys                                                 |
-| Rotate                             | Q / E, or drag with the middle mouse button                        |
-| Tilt                               | Drag vertically with the middle mouse button                       |
-| Zoom                               | Mouse wheel                                                        |
-| Move camera on the map             | Click the minimap                                                  |
-| Save / recall a group              | Ctrl + 1–9 / 1–9                                                   |
-| Pause or resume movement           | P                                                                  |
-| Clear selection / cancel move mode | Escape                                                             |
-| Show controls                      | H or the question-mark button                                      |
+| Action                             | Control                                                                           |
+| ---------------------------------- | --------------------------------------------------------------------------------- |
+| Select a unit or building          | Left click                                                                        |
+| Select a group                     | Drag with the left mouse button                                                   |
+| Add/remove a warrior               | Shift + click                                                                     |
+| Add to a selection                 | Shift + drag                                                                      |
+| Select all workers                 | F1 or Workers                                                                     |
+| Select all combat units            | F2 or Army (includes horse riders)                                                |
+| Gather resources                   | Select workers, then right-click a tree, stone deposit or unlocked bronze deposit |
+| Place a building                   | Select workers, choose a building, then click clear ground                        |
+| Rotate a building preview          | Hold Q / E, scroll the wheel, or drag with the middle mouse button                |
+| Fine preview rotation              | Hold Shift while using Q / E or the wheel                                         |
+| Train a unit                       | Select a completed Storehouse for workers or Training grounds for combat units    |
+| Cycle workers by activity          | Click Idle workers, Woodcutters, Stone workers, or Bronze miners in the top bar   |
+| Cancel building placement          | Escape or right click                                                             |
+| Resume or help construction        | Select workers, then right-click an unfinished building                           |
+| Move                               | Right click on the terrain, or M then left click                                  |
+| Queue another destination          | Shift + right click                                                               |
+| Stop selected units                | X                                                                                 |
+| Focus the camera on the selection  | Space                                                                             |
+| Pan                                | WASD or arrow keys                                                                |
+| Rotate                             | Q / E, or drag with the middle mouse button                                       |
+| Tilt                               | Drag vertically with the middle mouse button                                      |
+| Zoom                               | Mouse wheel                                                                       |
+| Move camera on the map             | Click the minimap                                                                 |
+| Save / recall a group              | Ctrl + 1–9 / 1–9                                                                  |
+| Pause or resume movement           | P                                                                                 |
+| Clear selection / cancel move mode | Escape                                                                            |
+| Show controls                      | H or the question-mark button                                                     |
 
-Choose Grid, Line, or Wedge in the Orders panel. A gold ground ring marks each selected unit. Workers wear amber clothing and carry axes; warriors wear teal and carry spears and shields. The 200-unit button resets the battlefield into an army test; Reset restores the settlement with four workers, four warriors, one hut, one storehouse, and empty resource stocks.
+Choose Grid, Line, or Wedge in the Orders panel. A gold ground ring marks each selected unit. Stone Age workers wear amber clothing and carry stone axes; Bronze Age workers wear linen tunics, wrapped caps, ochre aprons and carry bronze tools; warriors wear teal and carry spears and shields. The 200-unit button resets the battlefield into an army test; Reset restores the settlement with three workers, two melee warriors, two ranged units, and one horse rider, one hut, one storehouse, and empty resource stocks.
 
-The minimap stays at the top left. Resource totals and worker activity counts are in the top bar. Click Wood, Stone, People, or Housed for live details directly beneath the top bar, and use Escape or the close button to dismiss them. Worker counters still cycle through the matching workers. Selection details and contextual controls appear on the right only when something is selected: Orders for combat units, construction for workers, and recruitment for training grounds. Starting and newly built buildings show their name above the model only when selected. The introductory help panel stays closed until opened with Help.
+The minimap stays at the top left. Resource totals and worker activity counts are in the top bar. Click Wood, Stone, Bronze, People, or Housing for live details directly beneath the top bar, and use Escape or the close button to dismiss them. Worker counters still cycle through the matching workers. Selection details and contextual controls appear on the right only when something is selected: Orders for combat units, construction for workers, and recruitment for training grounds. Starting and newly built buildings show their name above the model only when selected. The introductory help panel stays closed until opened with Help.
 
-The bottom developer bar shows FPS, grants +500 wood or stone, and spawns a worker, warrior, or horse rider near the camera center on open ground. These are free prototype testing controls, available while paused too. Spawning respects occupied ground and the 512-unit limit including queued recruits. Test 200 units resets into a performance scenario; Reset in the top bar restores the small settlement and empty stocks. Camera instructions remain available through Help.
+The bottom developer bar shows FPS, grants +500 wood, stone or bronze, advances immediately to the Bronze Age, and spawns a worker, warrior, or horse rider near the camera center on open ground. These are free prototype testing controls, available while paused too. Spawning respects housing, occupied ground and the 512-unit limit including queued recruits. The 200-unit test creates enough completed houses for its army. Test 200 units resets into a performance scenario; Reset in the top bar restores the small settlement and empty stocks. Camera instructions remain available through Help.
 
 ## Gather and build
 
 Start with zero resources. Assign some workers to trees and others to stone deposits. Workers carry up to ten resources per trip and automatically deliver them to a reachable completed storehouse before returning to work. Only delivered resources can be spent. Nearby deposits of the same kind are sought when a node is exhausted. Stop or move orders interrupt work; any carried resources remain with the worker until a later gathering order sends them to deliver.
 
-| Building         | Cost                | Purpose                                                                         |
-| ---------------- | ------------------- | ------------------------------------------------------------------------------- |
-| Hut              | 40 wood + 20 stone  | Housing for eight people once construction is complete                          |
+| Building         | Cost                | Purpose                                                                                     |
+| ---------------- | ------------------- | ------------------------------------------------------------------------------------------- |
+| Hut              | 40 wood + 20 stone  | Housing for eight people once construction is complete                                      |
 | Storehouse       | 60 wood + 30 stone  | Resource drop-off and worker recruitment; workers choose a nearby reachable completed depot |
-| Training grounds | 100 wood + 60 stone | Trains warriors and horse riders after construction completes                   |
+| Training grounds | 100 wood + 60 stone | Trains warriors and horse riders after construction completes                               |
+| Government hall  | 120 wood + 80 stone | Researches the Bronze Age                                                                   |
+| Timber bridge    | 80 wood + 30 stone  | Opens a walkable crossing once both banks are connected                                     |
+
+Stone Age huts have round thatched roofs, storehouses are rectangular storage lodges, training grounds are open practice rings, and government halls are tall hide pavilions with standing-stone entrances. Bronze Age homes have L-shaped courtyards, storehouses have paired silos, training grounds have open adobe yards, and government halls have three stepped terraces.
+
+![Distinct Stone Age buildings](docs/stone-age-buildings.png)
+
+![The same settlement in the Bronze Age](docs/bronze-age-buildings.png)
+
+Building sites level the terrain across the rotated footprint, blend into the surrounding slope, and remove decorative grass beneath them. Demolition restores the original terrain and grass. Terrain is rebuilt only when sites change.
 
 Select workers to see the construction buttons. A green footprint marks a valid site, while red indicates blocked terrain, existing buildings, or unavailable resources. Costs are deducted once when a foundation is accepted. Workers must reach the site to build, and additional workers speed up construction. Buildings can be placed over units. Occupants walk clear at their normal speed; the reserved foundation shows Clearing site and construction waits until everyone is outside before blocking movement. Selected builders then construct it; other displaced units resume gathering, delivery, construction, or queued movement after the site clears. Carried resources are retained and credited only at a reachable storehouse. New player orders override the interrupted task. If no escape route exists, placement is rejected without spending resources. Empty foundations block movement immediately. If construction is interrupted, right-click the foundation with workers selected to resume. Escape cancels an unplaced preview. Select a foundation or completed building and choose Demolish building to remove it. Construction costs are not refunded; queued recruits are refunded. Workers assigned to the demolished structure stop, delivery routes are recalculated, and the space can be rebuilt. At least one functioning storehouse must remain: finish its replacement before demolishing the existing drop-off.
 
@@ -68,19 +80,34 @@ Storehouses and training grounds show a directional arrow and a circular unit-ex
 
 Click any building to see its purpose, construction progress, cost, builders, build time, and footprint. Storehouse stats also show the shared settlement stock. Selecting a building leaves its workers' jobs running.
 
-The top bar shows total people / completed housing capacity. Click Housing for housed, unhoused, and vacant-place counts; there is no separate shortage line in the counter. Each worker, warrior, and horse rider counts as one person. The starting hut provides eight places for all eight starting people. Each completed new hut adds eight places; foundations add none. Select a hut to see its assigned residents, capacity, and available places. Residents are assigned to completed huts in order. Housing currently tracks shelter availability and does not block recruitment or physically move units inside houses.
+The top bar shows total people / completed housing capacity. Click Housing for housed, unhoused, and vacant-place counts; there is no separate shortage line in the counter. Each worker, warrior, ranged unit, and horse rider counts as one person. The starting hut provides eight places for all eight starting people. Each completed new hut adds eight places; foundations add none. Select a hut to see its assigned residents, capacity, and available places. Residents are assigned to completed huts in order. Housing is required for recruitment and dev spawning. Queued recruits reserve places immediately across all production buildings; cancelling a recruit releases its place. If houses are demolished, existing people remain and training waits for housing before producing more units. Incomplete houses provide no capacity. People do not physically move inside houses.
 
-Each tree holds 300 wood and each stone deposit holds 800 stone. Extra groves and quarry clusters provide more resources across the map. Trees lose foliage while harvested; stone deposits shrink and break into smaller pieces. Exhausted stone disappears permanently. Depleted trees leave a stump, then grow through sapling and young-tree stages over 60 simulation seconds before restoring their wood. Regrowth waits if a unit occupies the tree's footprint. Building over a stump clears it permanently. Navigation and the minimap update with depletion and regrowth.
+Each tree holds 300 wood and each stone deposit holds 800 stone. Extra groves and quarry clusters provide more resources across the map. Trees lose foliage while harvested; stone deposits shrink and break into smaller pieces. Exhausted stone and bronze disappear permanently. Depleted trees leave a stump, then grow through sapling and young-tree stages over 60 simulation seconds before restoring their wood. Regrowth waits if a unit occupies the tree's footprint. Building over a stump clears it permanently. Navigation and the minimap update with depletion and regrowth.
 
 ## Train units
 
-| Recruit     | Cost               | Training time | Movement speed         |
-| ----------- | ------------------ | ------------- | ---------------------- |
-| Worker      | 30 wood           | 8 seconds     | 5.2 world units/second |
-| Warrior     | 20 wood + 10 stone | 8 seconds     | 5.2 world units/second |
-| Horse rider | 40 wood + 20 stone | 14 seconds    | 8 world units/second   |
+| Recruit                | Cost               | Training time | Movement speed         |
+| ---------------------- | ------------------ | ------------- | ---------------------- |
+| Worker                 | 30 wood            | 8 seconds     | 5.2 world units/second |
+| Warrior                | 20 wood + 10 stone | 8 seconds     | 5.2 world units/second |
+| Archer / Crossbow unit | 30 wood + 20 stone | 8 seconds     | 5.2 world units/second |
+| Horse rider            | 40 wood + 20 stone | 14 seconds    | 8 world units/second   |
 
-Storehouses train workers; training grounds train warriors and riders. Each accepts up to five queued recruits. Costs are paid on enqueue; Cancel last recruit refunds its full cost. Training pauses with the game. A finished recruit waits for a clear exit before spawning, and new units join the army without interrupting existing selections, control groups, or worker jobs. The shared unit limit is 512, including reserved queue slots. Horse riders have distinct mounted models, four animated horse legs, and wider separation. They follow combat-unit selection and movement controls; combat itself is still a future milestone.
+Storehouses train workers; training grounds train warriors, ranged units and riders. Each accepts up to five queued recruits. Costs are paid on enqueue; Cancel last recruit refunds its full cost. Training pauses with the game. A finished recruit moves friendly blockers aside before spawning; displaced workers resume their jobs. Placement protects existing production exits, and new units join the army without interrupting existing selections, control groups, or worker jobs. The shared unit limit is 512, including reserved queue slots. Horse riders have distinct mounted models, four animated horse legs, and wider separation. They follow combat-unit selection and movement controls; they defend automatically when enemies approach.
+
+## Combat, roads and worker commands
+
+New games start with **2 melee, 2 ranged, 1 horse rider and 3 workers**, housed in the starting hut. Ranged units use bows in the Stone Age and crossbows in the Bronze Age. Train them at the training grounds for 30 wood + 20 stone. Bows have range 8 and deal 14 damage every 1.25 seconds; crossbows have range 10 and deal 22 damage every 1.6 seconds. Arrows and bolts have lightweight flight animations; damage resolves on release.
+
+A raider appears beyond the river after 25 seconds, with further raids every 35–55 seconds (up to three active raiders). Raiders approach the settlement, attack nearby people or buildings, and can destroy them. Combat units automatically defend; right-click an enemy to order an attack. Workers fight back only at close range. Health bars show damage, and a top-bar **Under attack** button focuses the latest attack. The developer bar can toggle raids or spawn a raider. A ?raids=off URL disables automatic raids for peaceful testing.
+
+The right-side context dock combines selection, orders, construction, recruitment and hover information. Worker buttons assign each selected worker the nearest reachable **construction, wood, stone or bronze** task. Bronze remains locked until advancement. After completing a job, workers search within 20 world units of the previous site for reachable work of the same type. Builders continue other unfinished buildings; gatherers deliver their cargo and continue matching resources. If none are available, they become idle. Stop and new orders override this behavior.
+
+Unfinished buildings show a floating percentage, progress bar and construction status (working, approaching, clearing, paused, or needs builders). These disappear on completion or demolition.
+
+The minimap stays top left and resource/worker counts stay in the top bar.
+
+Completed buildings automatically connect with dirt roads that follow walkable ground. Frequently travelled unit routes gradually wear into paths. Road color updates are batched and reuse the terrain mesh. Building foundations flatten local terrain and hide grass beneath their rotated footprints.
 
 ## Run locally
 
@@ -102,12 +129,12 @@ On Windows, you can also open `Play First Dawn.cmd`. It installs dependencies an
 - A Rust simulation compiled to WebAssembly runs in a dedicated Web Worker at 30 updates per second.
 - The worker copies compact position snapshots to the renderer. The renderer interpolates between snapshots.
 - Grid-based A\* routes around buildings, rocks, trees, and the river. Diagonal corner-cutting is forbidden, and the ford is traversable.
-- Unit separation reduces overlap; destination assignment reduces crossing within formations.
+- Predictive passing lanes let opposing workers pass each other; wider spacing matches the clay models. Worker jobs and cargo survive avoidance. Destination assignment reduces crossing within formations.
 - Units use shared mesh instances. Scene geometry is procedural, with no external model or image assets.
 - Resource inventories, regrowth, gathering, delivery, construction, recruitment queues, and costs are authoritative in the Rust simulation.
-- Commands are separated from rendering so future combat, AI, and multiplayer can reuse the simulation.
+- Commands are separated from rendering so more advanced AI and multiplayer can reuse the simulation.
 
-Source locations: `src/main.ts` (scene and controls), `src/world.ts` (terrain and resource rules), `src/clay*.ts` (shared clay materials, environment, buildings, bridges, units and animation), `src/economy-view.ts` (building presentation and previews), `src/resource-view.ts` (harvest and growth stages), `src/sim.worker.ts` (simulation bridge), `simulation/lib.rs` (movement), `simulation/economy.rs` (economy and construction), `simulation/training.rs` (recruitment), and `public/` (interface and precompiled WebAssembly).
+Source locations: `src/main.ts` (scene and controls), `src/world.ts` (terrain and resource rules), `src/clay*.ts` (shared clay materials, environment, buildings, bridges, units and animation), `src/economy-view.ts` (building presentation and previews), `src/resource-view.ts` (harvest and growth stages), `src/sim.worker.ts` (simulation bridge), `simulation/lib.rs` (movement), `simulation/economy.rs` (economy and construction), `simulation/training.rs` (recruitment and housing), `simulation/ages.rs` (advancement), `simulation/traffic.rs` (local avoidance), `src/building-ground.ts` (terrain leveling), and `public/` (interface and precompiled WebAssembly).
 
 ## Rebuild Rust
 
@@ -130,12 +157,14 @@ npm test
 
 With the local preview running, use `npm run test:browser` for army/camera checks, `npm run test:economy-browser` for the gather-and-build loop, `npm run test:building-browser` for building selection, `npm run test:hud-browser` for panel positioning and visibility, `npm run test:recruitment-browser` for training, riders, worker counters, and tree stages, `npm run test:settlement-browser` for developer tools, economy details, free/grid placement, demolition, slot reuse, storehouse protection, occupied placement, and movement through the starting-building lane, and `npm run test:placement-browser` for full-model previews, rotation controls, oriented exits, and housing updates. Recruitment, placement, and settlement browser tests accelerate the simulation clock sixfold only inside the test browser. The browser tests use installed Microsoft Edge on Windows. On other platforms, run `npx playwright install chromium` first, or set `BROWSER_EXECUTABLE` to an installed Chromium-based browser. Set `BASE_URL` to test a different preview address. Test screenshots are written to `.test-artifacts/`.
 
-The 34 simulation tests cover movement, routing, worker-only harvesting, resource conservation, placement and spending, rotated footprint collisions, oriented recruit exits and blockage, construction, tree regrowth and safe navigation, permanent stone depletion, recruitment costs/refunds, queue and unit limits, faster mounted movement, demolition and delivery rerouting, storehouse protection, validated developer actions, clearing occupied or rotated building sites, preserving cargo during clearance, resuming interrupted orders, manual order overrides, storehouse worker recruitment, and bridge construction, crossing and occupied demolition protection. The `*-validation.json` files and `validation.json` record browser checks. Browser performance measurements are specific to the test environment, not a guarantee for other hardware.
+The 53 simulation tests cover movement and collision avoidance, resource conservation, construction and demolition, bridges, recruitment and housing reservations, government advancement, bronze restrictions, clearing occupied sites and exits, restoring interrupted jobs, nearby task continuation, ranged combat, building defense, casualties and raids. The `*-validation.json` files and `validation.json` record browser checks. Browser performance measurements are specific to the test environment, not a guarantee for other hardware.
 
-Use `npm run test:clay-browser` for WebGPU/WebGL startup, picking, rider animation, pause and 200-unit rendering checks. Use `npm run test:bridge-browser` for bridge preview, construction, selection and raised-deck movement. The bridge test accelerates time fourfold. The clay test uses real time. Its vertex counter includes geometry referenced by instances; the draw-call counter is measured per frame. Models, limbs, trees, grass and selection rings share geometry/materials; a 200-unit selected army measured about 60 FPS and 31 draw calls per frame in the local test scene.
+Use `npm run test:combat-browser` for starting composition, nearest tasks, roads, raids, defense, ranged fire, attack alerts, upgrades and the vertical dock. Use `npm run test:construction-browser` for construction labels, pause, camera tracking, unattended sites, completion and demolition. Use `npm run test:clay-browser` for WebGPU/WebGL startup, picking, rider animation, pause and 200-unit rendering checks. Use `npm run test:bridge-browser` for bridge preview, construction, selection and raised-deck movement. Economy and recruitment checks accelerate time sixfold; bridge and combat checks use fourfold speed. The clay test uses real time. Its vertex counter includes geometry referenced by instances; the draw-call counter is measured per frame. Models, limbs, trees, grass and selection rings share geometry/materials; see `clay-validation.json` and `foundation-validation.json` for measured army performance in the current scene.
 
 ## Scope and next milestone
 
-This is a settlement and recruitment sandbox. Combat, fog of war, opponents, age advancement, saved games, and multiplayer are future milestones. Movement is ground-based; formations may temporarily break around obstacles. State is not saved across reloads. Horse riders are available in the prototype's Stone Age for testing; progression requirements can be added with the age system.
+This prototype has settlement management and basic raider combat. Strategic enemy AI, fog of war, later ages, saved games, and multiplayer are future milestones. Movement is ground-based; formations may temporarily break around obstacles. State is not saved across reloads. Horse riders are available in the prototype's Stone Age for testing; their final unlock rules remain to be designed.
 
 The interface requests optional fonts from Google Fonts and has local system-font fallbacks. All gameplay logic and models are served with the game.
+
+Use `npm run test:age-browser` for paid advancement, pause, whole-settlement model replacement, bronze mining, dev advance and reset on WebGPU and WebGL. Use `npm run test:foundation-browser` for distinct models, rotated terrain leveling, grass clearance, housing controls, icon ordering and a housed 200-unit Bronze Age benchmark. These tests run a sixfold simulation clock.

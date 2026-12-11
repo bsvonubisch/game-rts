@@ -26,9 +26,12 @@ try {
       await page.addInitScript(() =>
         Object.defineProperty(navigator, "gpu", { value: undefined }),
       );
-    await page.goto(process.env.BASE_URL || "http://127.0.0.1:4173", {
-      waitUntil: "networkidle",
-    });
+    await page.goto(
+      process.env.BASE_URL || "http://127.0.0.1:4173/?raids=off",
+      {
+        waitUntil: "networkidle",
+      },
+    );
     await page.waitForFunction(
       () =>
         window.__rts?.ready && window.__rts.selectableBuildings.length === 2,
@@ -93,7 +96,7 @@ try {
       await page.evaluate(() => window.__rts.selectedBuilding),
       null,
     );
-    assert.equal(await page.evaluate(() => window.__rts.selected.length), 4);
+    assert.equal(await page.evaluate(() => window.__rts.selected.length), 3);
     assert.equal(await page.locator("#building-details").isVisible(), false);
     assert.equal(await page.locator("#unit-summary").isVisible(), true);
     const campAgain = await page.evaluate(() =>

@@ -1,3 +1,4 @@
+import { testHouse } from "./browser-helpers.mjs";
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
 import fs from "node:fs/promises";
@@ -15,7 +16,7 @@ const page = await browser.newPage({ viewport: { width: 1440, height: 960 } }),
 page.on("pageerror", (e) => errors.push(String(e)));
 await fs.mkdir(".test-artifacts", { recursive: true });
 // Test-only clock acceleration. All commands still use the real UI, economy and WASM.
-await page.route("**/sim.worker.js", async (route) => {
+await page.route("**/sim.worker.js*", async (route) => {
   const response = await route.fetch();
   await route.fulfill({
     response,
@@ -54,7 +55,7 @@ const resource = (kind) =>
     kind,
   );
 try {
-  await page.goto(process.env.BASE_URL || "http://127.0.0.1:4173", {
+  await page.goto(process.env.BASE_URL || "http://127.0.0.1:4173/?raids=off", {
     waitUntil: "networkidle",
   });
   await page.waitForFunction(
@@ -66,11 +67,11 @@ try {
     await page.locator("#selected-building-label").isVisible(),
     false,
   );
-  assert.equal(await page.locator("#idle-count").innerText(), "4");
-  await page.locator("#cycle-idle").click();
-  assert.deepEqual((await debug()).selected, [4]);
+  assert.equal(await page.locator("#idle-count").innerText(), "3");
   await page.locator("#cycle-idle").click();
   assert.deepEqual((await debug()).selected, [5]);
+  await page.locator("#cycle-idle").click();
+  assert.deepEqual((await debug()).selected, [6]);
   assert.equal(await page.locator("#worker-panel").isVisible(), true);
   assert.equal(await page.locator("#orders-panel").isVisible(), false);
   await page.locator("#reset").click();
@@ -80,14 +81,14 @@ try {
   assert.equal(wood.capacity, 300);
   assert.equal(stone.capacity, 800);
   await page.locator("#pause").click();
-  await choose([4, 5]);
+  await choose([5]);
   await page.mouse.click(wood.screenX, wood.screenY, { button: "right" });
   await choose([6, 7]);
   await page.mouse.click(stone.screenX, stone.screenY, { button: "right" });
   await page.locator("#pause").click();
   await page.waitForFunction(
     () =>
-      window.__rts.workerCounts.wood === 2 &&
+      window.__rts.workerCounts.wood === 1 &&
       window.__rts.workerCounts.stone === 2,
   );
   assert.equal(await page.locator("#idle-count").innerText(), "0");
@@ -115,6 +116,7 @@ try {
     null,
     { timeout: 15000 },
   );
+  await testHouse(page);
   const b = (await debug()).selectableBuildings.find(
     (b) => b.key === "built:2",
   );
@@ -162,7 +164,7 @@ try {
     "build training grounds, recruit both types, refund, pause and preserve selection",
   );
   await page.keyboard.press("F2");
-  assert.equal((await debug()).selected.length, 6);
+  assert.equal((await debug()).selected.length, 7);
   assert.equal(await page.locator("#orders-panel").isVisible(), true);
   assert.equal(await page.locator("#training-panel").isVisible(), false);
   assert.equal(
@@ -173,6 +175,12 @@ try {
   await page.keyboard.press("Space");
   await page.waitForTimeout(700);
   await page.screenshot({ path: ".test-artifacts/horse-rider.png" });
+  const map = await page.locator("#minimap").boundingBox();
+  await page.mouse.click(
+    map.x + (61 / 112) * map.width,
+    map.y + (40 / 112) * map.height,
+  );
+  await page.waitForTimeout(750);
   const rider = (await debug()).units[8],
     dest = await page.evaluate(() => window.__rts.project(5, 16));
   await page.mouse.click(dest.x, dest.y, { button: "right" });

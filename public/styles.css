@@ -1770,6 +1770,145 @@ kbd {
 #train-worker {
   grid-column: 1/-1;
 }
+.hud-icon {
+  width: 23px;
+  height: 23px;
+  flex: 0 0 auto;
+  vertical-align: middle;
+}
+.topbar {
+  gap: 12px;
+}
+.top-actions {
+  gap: 5px;
+}
+.topbar .stat-button,
+#worker-summary button {
+  display: grid;
+  grid-template-columns: 23px auto;
+  grid-template-rows: 24px 12px;
+  column-gap: 5px;
+  row-gap: 3px;
+  align-content: center;
+  justify-content: center;
+  min-width: 67px;
+  padding: 5px 7px;
+}
+.stat-button > small,
+#worker-summary button > span {
+  grid-column: 1 / -1;
+  white-space: nowrap;
+}
+#housing-summary {
+  min-width: 95px;
+}
+#worker-summary {
+  gap: 4px;
+  margin-left: 6px;
+  padding-left: 10px;
+  border-left: 1px solid var(--line);
+}
+#worker-summary button {
+  min-width: 69px;
+}
+#worker-summary button:last-child {
+  border: 1px solid var(--line);
+}
+.dev-bar button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.dev-bar .hud-icon,
+#building-storage .hud-icon {
+  width: 18px;
+  height: 18px;
+}
+#building-storage > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+#building-storage strong {
+  margin-left: 0;
+}
+#government-controls {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+#government-controls .build-heading {
+  padding: 0 0 10px;
+}
+#advance-age {
+  width: 100%;
+  padding: 10px;
+  border: 1px solid #e4ba7066;
+  background: #e4ba7012;
+  border-radius: 4px;
+  color: var(--gold);
+}
+#age-status {
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.5;
+}
+#government-controls .training-progress {
+  margin: 10px 0;
+}
+@media (max-width: 1350px) {
+  .brand > svg,
+  .brand > div > span,
+  .age div > span {
+    display: none;
+  }
+  .brand h1 {
+    font-size: 22px;
+  }
+  .age {
+    padding-left: 10px;
+  }
+  .topbar {
+    padding: 0 16px;
+    gap: 10px;
+  }
+  .topbar .stat-button,
+  #worker-summary button {
+    padding: 5px;
+    min-width: 64px;
+  }
+  #worker-summary {
+    padding-left: 6px;
+    margin-left: 2px;
+  }
+  #housing-summary {
+    min-width: 84px;
+  }
+}
+@media (max-width: 1100px) {
+  .brand {
+    display: none;
+  }
+  .topbar .age {
+    display: flex;
+    padding: 0;
+    border: 0;
+  }
+  .age strong {
+    font-size: 13px;
+  }
+  #worker-summary button {
+    min-width: 58px;
+  }
+  #worker-summary button > span {
+    font-size: 9px;
+  }
+  .bottom-strip.dev-bar {
+    gap: 6px;
+    padding: 0 12px;
+  }
+}
 @media (max-width: 800px) {
   #economy-info {
     top: 94px;

@@ -1,0 +1,437 @@
+/* One context dock, from the top bar to the developer bar. */
+.hud {
+  position: fixed;
+  top: 108px;
+  right: 20px;
+  bottom: 56px;
+  left: auto;
+  width: 340px;
+  max-height: none;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  align-items: stretch;
+  gap: 0;
+  overflow: auto;
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+  border-radius: 8px;
+  pointer-events: none;
+}
+.hud:has(> section:not(.hidden)),
+.hud:has(> #guide:not(.hidden)),
+.hud:has(> #resource-hint:not([hidden])) {
+  background: #192b25f5;
+  border: 1px solid #d5c29340;
+  box-shadow: 0 8px 26px #071a1740;
+  pointer-events: auto;
+}
+.hud > section,
+.hud > #guide {
+  width: 100%;
+  flex: 0 0 auto;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+.hud > section + section:not(.hidden) {
+  border-top: 1px solid var(--line);
+}
+.hud #selection-panel {
+  border-top: 0;
+}
+.hud .panel-title {
+  padding: 12px 14px;
+  font-size: 10px;
+  letter-spacing: 1.2px;
+}
+.hud #selection-panel > .panel-title {
+  background: #ffffff04;
+}
+.hud .army-body {
+  min-height: 0;
+  padding: 12px 14px;
+  gap: 10px;
+}
+.hud .unit-emblem {
+  width: 38px;
+  min-width: 38px;
+  height: 45px;
+  border: 0;
+  background: none;
+}
+.hud .unit-emblem svg {
+  width: 32px;
+  height: 42px;
+}
+.hud .unit-info h3 {
+  font-size: 16px;
+  margin: 0 0 4px;
+}
+.hud .unit-info p {
+  font-size: 12px;
+  line-height: 1.5;
+  margin: 0;
+}
+.hud #unit-dots {
+  display: none;
+}
+.hud .army-footer {
+  padding: 7px 14px;
+  gap: 8px;
+  border-top: 0;
+}
+.hud .army-footer button {
+  font-size: 11px;
+  color: var(--muted);
+}
+.hud #worker-panel {
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+}
+.hud #worker-panel > .panel-title {
+  display: none;
+}
+.task-section {
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--line);
+}
+.dock-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 12px;
+  font-weight: 600;
+  margin-bottom: 9px;
+}
+.dock-heading span {
+  font-size: 10px;
+  font-weight: 400;
+  color: var(--muted);
+}
+.worker-tasks {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+.worker-tasks button {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  font-size: 12px;
+  text-align: left;
+  background: #ffffff03;
+}
+.worker-tasks button:hover:enabled {
+  border-color: var(--gold);
+  background: #d3b27612;
+}
+.worker-tasks .hud-icon {
+  width: 19px;
+  height: 19px;
+}
+.hud .placement-mode {
+  padding: 10px 14px;
+  margin: 0;
+  border: 0;
+  gap: 6px;
+}
+.hud .placement-mode > span {
+  margin-right: auto;
+  font-size: 12px;
+}
+.hud .placement-mode button {
+  padding: 5px 10px;
+  font-size: 11px;
+}
+.hud #worker-panel .build-heading {
+  display: flex;
+  padding: 4px 14px;
+  font-size: 10px;
+  letter-spacing: 1px;
+  color: var(--muted);
+}
+.hud #worker-panel .build-heading span {
+  display: none;
+}
+.hud #worker-panel .building-buttons {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 8px 14px 14px;
+}
+.hud #worker-panel .building-buttons button {
+  display: grid;
+  width: 100%;
+  grid-template-columns: 28px minmax(0, 1fr) 83px;
+  align-items: center;
+  text-align: left;
+  min-height: 47px;
+  height: auto;
+  padding: 8px;
+  gap: 8px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: #ffffff03;
+}
+.hud .building-buttons strong {
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.3;
+}
+.hud .building-buttons small {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  font-size: 10px;
+  color: #d4d7c8;
+}
+.hud .building-buttons small > span {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+.hud .building-buttons small .hud-icon {
+  width: 15px;
+  height: 15px;
+}
+.hud #worker-panel .worker-actions {
+  margin-top: auto;
+  padding: 12px 14px;
+  background: #ffffff03;
+}
+.hud #resource-hint {
+  position: static !important;
+  left: auto !important;
+  top: auto !important;
+  width: auto;
+  max-width: none;
+  margin: auto 0 0;
+  padding: 12px 14px;
+  white-space: normal;
+  font-size: 12px;
+  line-height: 1.6;
+  border: 0;
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+  color: #d9dece;
+  background: #ffffff04;
+  box-shadow: none;
+}
+.hud #resource-hint::before {
+  content: "UNDER POINTER";
+  display: block;
+  font-size: 9px;
+  letter-spacing: 1.3px;
+  color: var(--gold);
+  margin-bottom: 5px;
+}
+.hud #economy-info,
+.hud #guide {
+  position: static;
+  inset: auto;
+  width: 100%;
+  max-height: none;
+}
+.hud:has(#guide:not(.hidden)) > section,
+.hud:has(#guide:not(.hidden)) > #resource-hint {
+  display: none;
+}
+.hud .building-details {
+  padding: 12px 14px;
+}
+.hud .building-stat-grid {
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+.hud .building-details #building-order-hint {
+  display: none;
+}
+.hud .training-buttons {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 12px 14px;
+}
+.hud .training-buttons button {
+  padding: 10px 12px;
+  text-align: left;
+  min-height: 0;
+}
+.hud .training-buttons strong {
+  font-size: 13px;
+}
+.hud .training-buttons small {
+  font-size: 11px;
+  margin-top: 5px;
+}
+.hud #training-status,
+.hud #training-queue {
+  padding: 0 14px;
+  font-size: 12px;
+  line-height: 1.6;
+}
+.hud #government-controls .training-progress {
+  margin: 10px 0;
+}
+.hud #cancel-training {
+  margin: 5px 14px 16px;
+  width: calc(100% - 28px);
+}
+.hud .command-buttons button {
+  min-width: 0;
+  height: 66px;
+}
+.hud #demolish-building {
+  margin-top: 10px;
+  font-size: 12px;
+}
+.hud #building-storage {
+  display: block;
+}
+.hud #building-storage > span {
+  max-width: none;
+}
+.hud #building-storage > div {
+  margin-top: 7px;
+  gap: 5px;
+}
+.hud #building-storage strong {
+  margin-left: 2px;
+}
+@media (max-width: 1350px) {
+  .hud {
+    width: 320px;
+    right: 16px;
+    top: 106px;
+  }
+  .hud #worker-panel .building-buttons button {
+    grid-template-columns: 25px minmax(0, 1fr) 79px;
+    padding: 7px;
+    gap: 6px;
+  }
+}
+@media (max-width: 800px) {
+  .hud {
+    top: 94px;
+    width: 290px;
+    right: 12px;
+    bottom: 52px;
+  }
+}
+
+#attack-alert {
+  color: #ffe2cc;
+  background: #8b352d;
+  border: 1px solid #d87c57;
+  border-radius: 4px;
+  padding: 5px 8px;
+  font-size: 11px;
+  margin-right: 12px;
+}
+#attack-alert[hidden] {
+  display: none;
+}
+.hud .hidden {
+  display: none !important;
+}
+#building-health {
+  font-size: 12px;
+  color: #9cc8b0;
+}
+.dev-bar {
+  gap: 8px;
+  font-size: 10px;
+}
+.dev-bar button {
+  font-size: 10px;
+  padding: 5px 7px;
+}
+.dev-bar .prototype {
+  display: none;
+}
+.construction-label {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: 150px;
+  padding: 8px 10px;
+  background: #23352bea;
+  border: 1px solid #d5b67b80;
+  border-radius: 5px;
+  pointer-events: none;
+  z-index: 4;
+  text-align: center;
+  box-shadow: 0 3px 12px #17231e30;
+}
+.construction-label strong {
+  display: block;
+  font-size: 11px;
+  font-weight: 600;
+  color: #f1ddba;
+}
+.construction-label small {
+  display: block;
+  font-size: 10px;
+  color: #c5cfc4;
+  margin-top: 5px;
+}
+.construction-label.waiting {
+  border-color: #e3a15e;
+}
+.construction-meter {
+  height: 4px;
+  background: #0e2019;
+  border-radius: 3px;
+  overflow: hidden;
+  margin-top: 6px;
+}
+.construction-meter i {
+  display: block;
+  height: 100%;
+  background: #dfb66c;
+}
+@media (max-height: 800px) {
+  .hud .panel-title {
+    padding: 9px 14px;
+  }
+  .hud .army-body {
+    padding: 8px 14px;
+  }
+  .hud .army-footer {
+    padding: 5px 14px;
+  }
+  .hud .unit-info p {
+    font-size: 11px;
+    line-height: 1.35;
+  }
+  .task-section {
+    padding: 9px 14px;
+  }
+  .worker-tasks button {
+    padding: 5px 8px;
+  }
+  .hud .placement-mode {
+    padding: 8px 14px;
+  }
+  .hud #worker-panel .build-heading {
+    margin-bottom: 0;
+  }
+  .hud #worker-panel .building-buttons {
+    padding: 6px 14px;
+    gap: 4px;
+  }
+  .hud #worker-panel .building-buttons button {
+    min-height: 35px;
+    padding: 5px 7px;
+  }
+  .hud #worker-panel .worker-actions {
+    padding: 8px 14px;
+  }
+}

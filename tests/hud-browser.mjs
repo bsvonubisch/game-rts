@@ -22,9 +22,12 @@ try {
       await page.addInitScript(() =>
         Object.defineProperty(navigator, "gpu", { value: undefined }),
       );
-    await page.goto(process.env.BASE_URL || "http://127.0.0.1:4173", {
-      waitUntil: "networkidle",
-    });
+    await page.goto(
+      process.env.BASE_URL || "http://127.0.0.1:4173/?raids=off",
+      {
+        waitUntil: "networkidle",
+      },
+    );
     await page.waitForFunction(
       () => window.__rts?.ready && window.__rts.units.length === 8,
     );
