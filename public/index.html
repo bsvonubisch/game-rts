@@ -40,6 +40,14 @@
         <div><strong>Stone Age</strong><span>THE FIRST FRONTIER</span></div>
       </div>
       <div class="top-actions">
+        <div class="resource-counter wood">
+          <span class="resource-symbol">▥</span
+          ><strong id="wood-count">0</strong><small>WOOD</small>
+        </div>
+        <div class="resource-counter stone">
+          <span class="resource-symbol">⬡</span
+          ><strong id="stone-count">0</strong><small>STONE</small>
+        </div>
         <div class="performance"><span id="fps">—</span><small>FPS</small></div>
         <div class="population">
           <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -72,42 +80,45 @@
       </div>
     </header>
     <div class="scenario">
-      <span class="eyebrow">SANDBOX · 01</span>
-      <h2>The first frontier</h2>
-      <p>A new land. A small tribe. Your first command.</p>
+      <span class="eyebrow">SETTLEMENT · 02</span>
+      <h2>Roots of a civilization</h2>
+      <p id="economy-tip">Select workers with F1 to gather and build.</p>
     </div>
     <aside id="guide" class="glass guide">
       <div class="panel-title">
-        <span>TAKE COMMAND</span
+        <span>BUILD YOUR SETTLEMENT</span
         ><button id="close-guide" aria-label="Dismiss controls">×</button>
       </div>
       <div>
-        <kbd>LMB</kbd>
-        <p>Click a warrior or drag to select</p>
+        <kbd>F1</kbd>
+        <p>Select your six workers in amber</p>
       </div>
       <div>
         <kbd>RMB</kbd>
-        <p>Command your selection to move</p>
+        <p>Right-click trees or stone to gather</p>
       </div>
       <div>
-        <kbd>W A S D</kbd>
-        <p>Explore the battlefield</p>
+        <kbd>CAMP</kbd>
+        <p>Workers deliver loads automatically</p>
       </div>
       <div>
-        <kbd>SCROLL</kbd>
-        <p>Zoom in for a closer look</p>
+        <kbd>BUILD</kbd>
+        <p>Spend wood and stone on buildings</p>
       </div>
       <div>
-        <kbd>Q / E</kbd>
-        <p>Rotate the camera</p>
+        <kbd>F2</kbd>
+        <p>Select your warriors separately</p>
       </div>
       <p class="guide-note">
-        Hold Shift to add units or queue moves.<br />Ctrl + 1–9 saves a group.
-        1–9 recalls it.
+        Drag to select. Shift adds to your selection.<br />WASD pans · Q/E
+        rotates · Scroll zooms.<br />Storehouses shorten workers' delivery
+        trips.
       </p>
-      <button id="begin" class="accent-button">Explore the frontier</button>
+      <button id="begin" class="accent-button">Begin your settlement</button>
     </aside>
     <div id="toast" role="status" aria-live="polite"></div>
+    <div id="resource-hint" hidden></div>
+    <div id="placement-banner" class="hidden"></div>
     <div id="paused-banner" hidden>
       SIMULATION PAUSED <span>Press P to resume</span>
     </div>
@@ -149,8 +160,9 @@
           </div>
         </div>
         <div class="army-footer">
-          <button id="select-all">Select all <kbd>F2</kbd></button
-          ><span id="army-status">24 warriors ready</span>
+          <button id="select-workers">Workers <kbd>F1</kbd></button>
+          <button id="select-all">Army <kbd>F2</kbd></button
+          ><span id="army-status">6 workers · 24 warriors</span>
         </div>
       </section>
       <section class="glass commands-panel">
@@ -175,6 +187,29 @@
             ><span>Focus</span><kbd>␣</kbd>
           </button>
         </div>
+        <div id="construction-controls" class="hidden">
+          <div class="build-heading">
+            CONSTRUCTION <span>Workers required</span>
+          </div>
+          <div class="building-buttons">
+            <button
+              id="build-hut"
+              disabled
+              title="Hut: 40 wood and 20 stone. A new home for your settlement."
+            >
+              <span class="building-icon">⌂</span><strong>Hut</strong
+              ><small>40 wood · 20 stone</small>
+            </button>
+            <button
+              id="build-storehouse"
+              disabled
+              title="Storehouse: 60 wood and 30 stone. A closer resource drop-off point."
+            >
+              <span class="building-icon">▤</span><strong>Storehouse</strong
+              ><small>60 wood · 30 stone</small>
+            </button>
+          </div>
+        </div>
         <div class="command-footer">
           <label for="formation">Formation</label
           ><select id="formation">
@@ -193,7 +228,7 @@
       <div>
         <button id="benchmark" title="Reset the battlefield with 200 warriors">
           Test 200 units</button
-        ><span class="prototype">PROTOTYPE 0.1</span>
+        ><span class="prototype">PROTOTYPE 0.2</span>
       </div>
     </div>
     <script type="module" src="./main.js"></script>

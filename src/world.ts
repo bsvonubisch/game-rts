@@ -42,7 +42,17 @@ for (const [cx, cz, n] of groves) {
     });
   }
 }
+for (const [x, z] of [
+  [-18, 7],
+  [-20, 11],
+  [-16, 14],
+  [-21, 17],
+  [-15, 8],
+  [-22, 5],
+])
+  obstacles.push({ x, z, radius: 1.25, kind: "tree" });
 for (const [x, z, r] of [
+  [8, 17, 1.8],
   [10, -9, 2.4],
   [13, -7, 1.8],
   [-18, 20, 2],
@@ -57,6 +67,13 @@ for (const [x, z] of [
   [-20, -9],
 ])
   obstacles.push({ x, z, radius: 2.5, kind: "hut" });
+export const resources = obstacles
+  .map((o, obstacleIndex) => ({ ...o, obstacleIndex }))
+  .filter((o) => o.kind !== "hut");
+export const workerPositions = Array.from({ length: 6 }, (_, i) => ({
+  x: -5 + (i % 3) * 2.1,
+  z: -1 + Math.floor(i / 3) * 2.1,
+}));
 export const blocked = new Uint8Array(GRID_SIZE * GRID_SIZE);
 for (let gz = 0; gz < GRID_SIZE; gz++) {
   for (let gx = 0; gx < GRID_SIZE; gx++) {

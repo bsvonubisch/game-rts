@@ -22,13 +22,13 @@ await fs.mkdir(".test-artifacts", { recursive: true });
   try {
     await page.goto(baseUrl, { waitUntil: "networkidle" });
     await page.waitForFunction(
-      () => window.__rts?.ready && window.__rts.units.length === 24,
+      () => window.__rts?.ready && window.__rts.units.length === 30,
     );
     await page.locator("#begin").click();
     const get = () =>
       page.evaluate(() => ({
         selected: window.__rts.selected,
-        units: window.__rts.units,
+        units: window.__rts.units.filter((u) => u.kind === 0),
         camera: window.__rts.camera,
         fps: window.__rts.fps,
         simMs: window.__rts.simMs,
@@ -146,7 +146,7 @@ await fs.mkdir(".test-artifacts", { recursive: true });
     assert.equal(state.errors.length, 0);
     await page.screenshot({ path: ".test-artifacts/battlefield-200.png" });
     await page.locator("#reset").click();
-    await page.waitForFunction(() => window.__rts.units.length === 24);
+    await page.waitForFunction(() => window.__rts.units.length === 30);
     await page.keyboard.press("F2");
     await page.waitForTimeout(800);
     await page.screenshot({ path: ".test-artifacts/battlefield.png" });
@@ -157,7 +157,7 @@ await fs.mkdir(".test-artifacts", { recursive: true });
     });
     await hi.goto(baseUrl, { waitUntil: "networkidle" });
     await hi.waitForFunction(
-      () => window.__rts?.ready && window.__rts.units.length === 24,
+      () => window.__rts?.ready && window.__rts.units.length === 30,
     );
     await hi.locator("#begin").click();
     p = await hi.evaluate(() => window.__rts.units[0]);

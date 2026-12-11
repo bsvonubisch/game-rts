@@ -29,6 +29,8 @@ if (compilerAvailable) {
       "opt-level=3",
       "-C",
       "panic=abort",
+      "-C",
+      "strip=symbols",
       "simulation/lib.rs",
       "-o",
       "public/simulation.wasm",

@@ -1,0 +1,445 @@
+use super::*;
+#[derive(Clone, Copy)]
+pub enum Job {
+    None,
+    Gather(usize),
+    Build(usize),
+}
+pub struct Resource {
+    pub kind: usize,
+    pub x: f32,
+    pub z: f32,
+    pub radius: f32,
+    pub remaining: f32,
+}
+pub struct Building {
+    pub kind: u32,
+    pub x: f32,
+    pub z: f32,
+    pub progress: f32,
+}
+fn half(kind: u32) -> f32 {
+    if kind == 0 {
+        3.0
+    } else {
+        4.0
+    }
+}
+fn cost(kind: u32) -> [f32; 2] {
+    if kind == 0 {
+        [40.0, 20.0]
+    } else {
+        [60.0, 30.0]
+    }
+}
+fn access_path(
+    s: &Simulation,
+    id: usize,
+    x: f32,
+    z: f32,
+    radius: f32,
+) -> Option<Vec<(f32, f32, bool)>> {
+    let u = s.units.get(id)?;
+    let mut candidates = Vec::new();
+    for cell_id in 0..CELLS {
+        if s.blocked[cell_id] {
+            continue;
+        }
+        let (px, pz) = center(cell_id);
+        let d = ((px - x).powi(2) + (pz - z).powi(2)).sqrt();
+        if d < radius + 0.6 || d > radius + 4.4 {
+            continue;
+        }
+        let occupied = s.units.iter().enumerate().any(|(i, other)| {
+            i != id
+                && other.path.last().map_or_else(
+                    || (other.x - px).hypot(other.z - pz) < 1.0,
+                    |p| (p.0 - px).hypot(p.1 - pz) < 1.0,
+                )
+        });
+        if occupied {
+            continue;
+        }
+        let score = (u.x - px).hypot(u.z - pz) + d * 0.4;
+        candidates.push((score, px, pz));
+    }
+    candidates.sort_by(|a, b| a.0.total_cmp(&b.0));
+    for (_, px, pz) in candidates {
+        if let Some(path) = route(&s.blocked, (u.x, u.z), (px, pz)) {
+            return Some(path);
+        }
+    }
+    None
+}
+fn travel_to_resource(s: &mut Simulation, id: usize, node: usize) -> bool {
+    let Some(r) = s.resources.get(node) else {
+        return false;
+    };
+    if r.remaining <= 0.001 {
+        return false;
+    }
+    let Some(path) = access_path(s, id, r.x, r.z, r.radius) else {
+        return false;
+    };
+    let u = &mut s.units[id];
+    u.path = path;
+    u.cursor = 0;
+    u.job = Job::Gather(node);
+    u.phase = 2;
+    true
+}
+fn return_load(s: &mut Simulation, id: usize) -> bool {
+    let u = &s.units[id];
+    let mut depots = vec![(-9.0, 0.0, 1.3)];
+    depots.extend(
+        s.buildings
+            .iter()
+            .filter(|b| b.kind == 1 && b.progress >= 1.0)
+            .map(|b| (b.x, b.z, half(b.kind) + 0.5)),
+    );
+    depots.sort_by(|a, b| {
+        (u.x - a.0)
+            .hypot(u.z - a.1)
+            .total_cmp(&(u.x - b.0).hypot(u.z - b.1))
+    });
+    for (x, z, r) in depots {
+        if let Some(path) = access_path(s, id, x, z, r) {
+            s.units[id].path = path;
+            s.units[id].cursor = 0;
+            s.units[id].phase = 4;
+            return true;
+        }
+    }
+    false
+}
+fn next_resource(s: &mut Simulation, id: usize, node: usize) -> bool {
+    if travel_to_resource(s, id, node) {
+        return true;
+    }
+    let Some(r) = s.resources.get(node) else {
+        return false;
+    };
+    let kind = r.kind;
+    let x = r.x;
+    let z = r.z;
+    let mut nodes: Vec<_> = s
+        .resources
+        .iter()
+        .enumerate()
+        .filter(|(_, r)| r.kind == kind && r.remaining > 0.001 && (r.x - x).hypot(r.z - z) < 20.0)
+        .map(|(i, r)| ((r.x - x).hypot(r.z - z), i))
+        .collect();
+    nodes.sort_by(|a, b| a.0.total_cmp(&b.0));
+    for (_, other) in nodes {
+        if travel_to_resource(s, id, other) {
+            return true;
+        }
+    }
+    s.units[id].job = Job::None;
+    s.units[id].phase = 0;
+    false
+}
+pub fn advance_economy(s: &mut Simulation, dt: f32) {
+    for id in 0..s.units.len() {
+        if !s.units[id].path.is_empty() {
+            continue;
+        }
+        match s.units[id].job {
+            Job::None => {
+                s.units[id].phase = 0;
+            }
+            Job::Gather(node) => {
+                if s.units[id].phase == 4 {
+                    let kind = s.units[id].cargo;
+                    s.stock[kind] += s.units[id].carry;
+                    s.units[id].carry = 0.0;
+                    next_resource(s, id, node);
+                    continue;
+                }
+                if s.units[id].phase == 2 {
+                    s.units[id].phase = 3;
+                }
+                if s.units[id].phase == 3 {
+                    let r = &mut s.resources[node];
+                    let amount = (dt * 4.0)
+                        .min(10.0 - s.units[id].carry)
+                        .min(r.remaining)
+                        .max(0.0);
+                    r.remaining -= amount;
+                    s.units[id].carry += amount;
+                    s.units[id].cargo = r.kind;
+                    s.units[id].angle = (r.x - s.units[id].x).atan2(r.z - s.units[id].z);
+                    if s.units[id].carry >= 9.999 || r.remaining <= 0.001 {
+                        if s.units[id].carry > 0.001 {
+                            if !return_load(s, id) {
+                                s.units[id].job = Job::None;
+                                s.units[id].phase = 0;
+                            }
+                        } else {
+                            next_resource(s, id, node);
+                        }
+                    }
+                }
+            }
+            Job::Build(building) => {
+                let b = &mut s.buildings[building];
+                if b.progress >= 1.0 {
+                    s.units[id].job = Job::None;
+                    s.units[id].phase = 0;
+                    continue;
+                }
+                s.units[id].phase = 6;
+                s.units[id].angle = (b.x - s.units[id].x).atan2(b.z - s.units[id].z);
+                b.progress = (b.progress + dt / 18.0).min(1.0);
+            }
+        }
+    }
+}
+pub fn snapshot_economy(s: &mut Simulation) {
+    s.details.clear();
+    for u in &s.units {
+        s.details.extend_from_slice(&[
+            u.kind as f32,
+            u.phase as f32,
+            u.carry,
+            u.cargo as f32,
+            match u.job {
+                Job::None => -1.0,
+                Job::Gather(i) | Job::Build(i) => i as f32,
+            },
+        ]);
+    }
+    s.resource_output.clear();
+    s.resource_output
+        .extend(s.resources.iter().map(|r| r.remaining));
+    s.building_output.clear();
+    for b in &s.buildings {
+        s.building_output
+            .extend_from_slice(&[b.kind as f32, b.x, b.z, b.progress]);
+    }
+}
+#[no_mangle]
+pub extern "C" fn spawn_worker(x: f32, z: f32) -> i32 {
+    let id = spawn(x, z);
+    if id >= 0 {
+        SIM.with(|store| store.borrow_mut().as_mut().unwrap().units[id as usize].kind = 1);
+    }
+    id
+}
+#[no_mangle]
+pub extern "C" fn add_resource(kind: u32, x: f32, z: f32, radius: f32, amount: f32) -> i32 {
+    if kind > 1
+        || ![x, z, radius, amount].iter().all(|v| v.is_finite())
+        || radius < 0.0
+        || amount <= 0.0
+    {
+        return -1;
+    }
+    SIM.with(|store| {
+        let mut b = store.borrow_mut();
+        let Some(s) = b.as_mut() else {
+            return -1;
+        };
+        s.resources.push(Resource {
+            kind: kind as usize,
+            x,
+            z,
+            radius,
+            remaining: amount,
+        });
+        (s.resources.len() - 1) as i32
+    })
+}
+#[no_mangle]
+pub extern "C" fn gather(id: u32, node: u32) -> u32 {
+    SIM.with(|store| {
+        let mut b = store.borrow_mut();
+        let Some(s) = b.as_mut() else {
+            return 0;
+        };
+        let id = id as usize;
+        let node = node as usize;
+        if id >= s.units.len()
+            || s.units[id].kind != 1
+            || node >= s.resources.len()
+            || s.resources[node].remaining <= 0.001
+        {
+            return 0;
+        }
+        if s.units[id].carry > 0.001 {
+            if !return_load(s, id) {
+                return 0;
+            }
+            s.units[id].job = Job::Gather(node);
+            return 1;
+        }
+        travel_to_resource(s, id, node) as u32
+    })
+}
+fn placement(s: &Simulation, kind: u32, x: f32, z: f32) -> bool {
+    if kind > 1 || !x.is_finite() || !z.is_finite() {
+        return false;
+    }
+    let h = half(kind) + 0.6;
+    if x.abs() + h >= 54.0 || z.abs() + h >= 54.0 || (x + 9.0).abs() < h + 2.5 && z.abs() < h + 2.5
+    {
+        return false;
+    }
+    if s.units
+        .iter()
+        .any(|u| (u.x - x).abs() < h + 0.5 && (u.z - z).abs() < h + 0.5)
+    {
+        return false;
+    }
+    for i in 0..CELLS {
+        let p = center(i);
+        if (p.0 - x).abs() < h && (p.1 - z).abs() < h && s.blocked[i] {
+            return false;
+        }
+    }
+    true
+}
+#[no_mangle]
+pub extern "C" fn can_place(kind: u32, x: f32, z: f32) -> u32 {
+    SIM.with(|store| {
+        store
+            .borrow()
+            .as_ref()
+            .is_some_and(|s| placement(s, kind, x, z)) as u32
+    })
+}
+#[no_mangle]
+pub extern "C" fn build(id: u32, kind: u32, x: f32, z: f32) -> i32 {
+    SIM.with(|store| {
+        let mut b = store.borrow_mut();
+        let Some(s) = b.as_mut() else {
+            return -1;
+        };
+        let id = id as usize;
+        if kind > 1 {
+            return -1;
+        }
+        if id >= s.units.len() || s.units[id].kind != 1 {
+            return -2;
+        }
+        let c = cost(kind);
+        if s.stock[0] + 0.001 < c[0] || s.stock[1] + 0.001 < c[1] {
+            return -3;
+        }
+        if !placement(s, kind, x, z) {
+            return -4;
+        }
+        if s.buildings.len() >= 64 {
+            return -6;
+        }
+        let old = s.blocked;
+        let h = half(kind) + 0.6;
+        for i in 0..CELLS {
+            let p = center(i);
+            if (p.0 - x).abs() < h && (p.1 - z).abs() < h {
+                s.blocked[i] = true;
+            }
+        }
+        let Some(path) = access_path(s, id, x, z, h) else {
+            s.blocked = old;
+            return -5;
+        };
+        s.stock[0] = (s.stock[0] - c[0]).max(0.0);
+        s.stock[1] = (s.stock[1] - c[1]).max(0.0);
+        let index = s.buildings.len();
+        s.buildings.push(Building {
+            kind,
+            x,
+            z,
+            progress: 0.0,
+        });
+        // Re-route in-flight orders around the new foundation before assigning its builder.
+        for u in &mut s.units {
+            if let Some(last) = u.path.last().copied() {
+                if let Some(p) = route(&s.blocked, (u.x, u.z), (last.0, last.1)) {
+                    u.path = p;
+                    u.cursor = 0;
+                } else {
+                    u.path.clear();
+                    u.job = Job::None;
+                    u.phase = 0;
+                }
+            }
+        }
+        let u = &mut s.units[id];
+        u.path = path;
+        u.cursor = 0;
+        u.job = Job::Build(index);
+        u.phase = 5;
+        index as i32
+    })
+}
+#[no_mangle]
+pub extern "C" fn assign_build(id: u32, building: u32) -> u32 {
+    SIM.with(|store| {
+        let mut b = store.borrow_mut();
+        let Some(s) = b.as_mut() else {
+            return 0;
+        };
+        let id = id as usize;
+        let index = building as usize;
+        if id >= s.units.len() || s.units[id].kind != 1 {
+            return 0;
+        }
+        let Some(b) = s.buildings.get(index) else {
+            return 0;
+        };
+        if b.progress >= 1.0 {
+            return 0;
+        }
+        let Some(path) = access_path(s, id, b.x, b.z, half(b.kind) + 0.6) else {
+            return 0;
+        };
+        let u = &mut s.units[id];
+        u.path = path;
+        u.cursor = 0;
+        u.job = Job::Build(index);
+        u.phase = 5;
+        1
+    })
+}
+#[no_mangle]
+pub extern "C" fn stock(kind: u32) -> f32 {
+    SIM.with(|s| {
+        s.borrow()
+            .as_ref()
+            .map_or(0.0, |s| *s.stock.get(kind as usize).unwrap_or(&0.0))
+    })
+}
+#[no_mangle]
+pub extern "C" fn details_ptr() -> *const f32 {
+    SIM.with(|s| {
+        s.borrow()
+            .as_ref()
+            .map_or(std::ptr::null(), |s| s.details.as_ptr())
+    })
+}
+#[no_mangle]
+pub extern "C" fn resources_ptr() -> *const f32 {
+    SIM.with(|s| {
+        s.borrow()
+            .as_ref()
+            .map_or(std::ptr::null(), |s| s.resource_output.as_ptr())
+    })
+}
+#[no_mangle]
+pub extern "C" fn buildings_ptr() -> *const f32 {
+    SIM.with(|s| {
+        s.borrow()
+            .as_ref()
+            .map_or(std::ptr::null(), |s| s.building_output.as_ptr())
+    })
+}
+#[no_mangle]
+pub extern "C" fn resource_count() -> u32 {
+    SIM.with(|s| s.borrow().as_ref().map_or(0, |s| s.resources.len() as u32))
+}
+#[no_mangle]
+pub extern "C" fn building_count() -> u32 {
+    SIM.with(|s| s.borrow().as_ref().map_or(0, |s| s.buildings.len() as u32))
+}

@@ -1,6 +1,8 @@
 use std::cell::RefCell;
 use std::cmp::Reverse;
 use std::collections::BinaryHeap;
+mod economy;
+use economy::*;
 const GRID: usize = 56;
 const CELLS: usize = GRID * GRID;
 const MAX_UNITS: usize = 512;
@@ -10,11 +12,22 @@ struct Unit {
     angle: f32,
     path: Vec<(f32, f32, bool)>,
     cursor: usize,
+    kind: u32,
+    job: Job,
+    phase: u32,
+    carry: f32,
+    cargo: usize,
 }
 struct Simulation {
     blocked: [bool; CELLS],
     units: Vec<Unit>,
     output: Vec<f32>,
+    resources: Vec<Resource>,
+    buildings: Vec<Building>,
+    stock: [f32; 2],
+    details: Vec<f32>,
+    resource_output: Vec<f32>,
+    building_output: Vec<f32>,
 }
 thread_local! { static SIM: RefCell<Option<Simulation>> = const { RefCell::new(None) }; }
 fn cell(x: f32, z: f32) -> usize {
@@ -136,6 +149,12 @@ pub extern "C" fn init() {
             blocked: [false; CELLS],
             units: Vec::new(),
             output: Vec::with_capacity(MAX_UNITS * 4),
+            resources: Vec::new(),
+            buildings: Vec::new(),
+            stock: [0.0, 0.0],
+            details: Vec::new(),
+            resource_output: Vec::new(),
+            building_output: Vec::new(),
         })
     });
 }
@@ -166,6 +185,11 @@ pub extern "C" fn spawn(x: f32, z: f32) -> i32 {
             angle: 0.0,
             path: Vec::new(),
             cursor: 0,
+            kind: 0,
+            job: Job::None,
+            phase: 0,
+            carry: 0.0,
+            cargo: 0,
         });
         (s.units.len() - 1) as i32
     })
@@ -189,6 +213,8 @@ pub extern "C" fn move_unit(id: u32, x: f32, z: f32, append: u32) -> u32 {
             (u.x, u.z)
         };
         if let Some(p) = route(&s.blocked, from, (x, z)) {
+            u.job = Job::None;
+            u.phase = 1;
             if append != 0 {
                 u.path.extend(p);
             } else {
@@ -211,6 +237,8 @@ pub extern "C" fn stop_unit(id: u32) {
         {
             u.path.clear();
             u.cursor = 0;
+            u.job = Job::None;
+            u.phase = 0;
         }
     });
 }
@@ -289,6 +317,9 @@ pub extern "C" fn step(dt: f32) {
                 }
             }
         }
+        if dt > 0.0 {
+            advance_economy(s, dt);
+        }
         s.output.clear();
         for u in &s.units {
             s.output.extend_from_slice(&[
@@ -298,6 +329,7 @@ pub extern "C" fn step(dt: f32) {
                 if u.path.is_empty() { 0.0 } else { 1.0 },
             ]);
         }
+        snapshot_economy(s);
     });
 }
 // The worker copies this snapshot before making another mutating WASM call.

@@ -1,4 +1,4 @@
-import { blocked, spawnPositions } from "./world";
+import { blocked, spawnPositions, resources, workerPositions } from "./world";
 type API = {
   memory: WebAssembly.Memory;
   init: () => void;
@@ -9,6 +9,23 @@ type API = {
   step: (dt: number) => void;
   state_ptr: () => number;
   unit_count: () => number;
+  spawn_worker: (x: number, z: number) => number;
+  add_resource: (
+    kind: number,
+    x: number,
+    z: number,
+    radius: number,
+    amount: number,
+  ) => number;
+  gather: (id: number, node: number) => number;
+  build: (id: number, kind: number, x: number, z: number) => number;
+  assign_build: (id: number, building: number) => number;
+  stock: (kind: number) => number;
+  details_ptr: () => number;
+  resources_ptr: () => number;
+  buildings_ptr: () => number;
+  resource_count: () => number;
+  building_count: () => number;
 };
 let api: API;
 let paused = false;
@@ -20,7 +37,33 @@ function snapshot() {
     api.state_ptr(),
     n * 4,
   ).slice();
-  postMessage({ type: "state", state, tick }, [state.buffer]);
+  const details = new Float32Array(
+    api.memory.buffer,
+    api.details_ptr(),
+    n * 5,
+  ).slice();
+  const remaining = new Float32Array(
+    api.memory.buffer,
+    api.resources_ptr(),
+    api.resource_count(),
+  ).slice();
+  const buildings = new Float32Array(
+    api.memory.buffer,
+    api.buildings_ptr(),
+    api.building_count() * 4,
+  ).slice();
+  postMessage(
+    {
+      type: "state",
+      state,
+      details,
+      remaining,
+      buildings,
+      stock: [api.stock(0), api.stock(1)],
+      tick,
+    },
+    [state.buffer, details.buffer, remaining.buffer, buildings.buffer],
+  );
 }
 function reset(count: number) {
   api.init();
@@ -28,6 +71,15 @@ function reset(count: number) {
     for (let x = 0; x < 56; x++)
       if (blocked[z * 56 + x]) api.set_blocked(x, z, 1);
   for (const p of spawnPositions(count)) api.spawn(p.x, p.z);
+  if (count === 24) for (const p of workerPositions) api.spawn_worker(p.x, p.z);
+  for (const r of resources)
+    api.add_resource(
+      r.kind === "tree" ? 0 : 1,
+      r.x,
+      r.z,
+      r.radius,
+      r.kind === "tree" ? 120 : 240,
+    );
   tick = 0;
   api.step(0);
   snapshot();
@@ -42,6 +94,27 @@ onmessage = (e: MessageEvent) => {
     postMessage({ type: "orders", accepted, total: m.orders.length });
   }
   if (m.type === "stop") for (const id of m.ids) api.stop_unit(id);
+  if (m.type === "gather") {
+    let accepted = 0;
+    for (const id of m.ids) accepted += api.gather(id, m.node);
+    postMessage({ type: "gathered", accepted, total: m.ids.length });
+  }
+  if (m.type === "build") {
+    if (paused) {
+      postMessage({ type: "built", id: -7 });
+      return;
+    }
+    const id = api.build(m.ids[0] ?? -1, m.kind, m.x, m.z);
+    if (id >= 0) for (const unit of m.ids.slice(1)) api.assign_build(unit, id);
+    api.step(0);
+    snapshot();
+    postMessage({ type: "built", id });
+  }
+  if (m.type === "assignBuild") {
+    let accepted = 0;
+    for (const id of m.ids) accepted += api.assign_build(id, m.building);
+    postMessage({ type: "builders", accepted });
+  }
   if (m.type === "reset") {
     paused = false;
     reset(m.count);
