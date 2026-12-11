@@ -6,33 +6,33 @@
     "samples": [
       {
         "fps": 57,
-        "meshes": 3935,
-        "vertices": 6661013,
-        "drawCalls": 85
+        "meshes": 5311,
+        "vertices": 7791053,
+        "drawCalls": 89
       },
       {
-        "fps": 57,
-        "meshes": 3935,
-        "vertices": 6661013,
-        "drawCalls": 85
+        "fps": 58,
+        "meshes": 5311,
+        "vertices": 7791053,
+        "drawCalls": 89
       },
       {
-        "fps": 57,
-        "meshes": 3935,
-        "vertices": 6661013,
-        "drawCalls": 85
+        "fps": 58,
+        "meshes": 5311,
+        "vertices": 7791053,
+        "drawCalls": 89
       },
       {
-        "fps": 57,
-        "meshes": 3935,
-        "vertices": 6661013,
-        "drawCalls": 85
+        "fps": 58,
+        "meshes": 5311,
+        "vertices": 7791053,
+        "drawCalls": 89
       },
       {
-        "fps": 55,
-        "meshes": 3935,
-        "vertices": 6661013,
-        "drawCalls": 85
+        "fps": 56,
+        "meshes": 5311,
+        "vertices": 7791053,
+        "drawCalls": 89
       }
     ]
   },
@@ -42,34 +42,34 @@
     "age": "Iron",
     "samples": [
       {
-        "fps": 55,
-        "meshes": 3935,
-        "vertices": 6661013,
-        "drawCalls": 85
+        "fps": 59,
+        "meshes": 5311,
+        "vertices": 7791053,
+        "drawCalls": 89
       },
       {
-        "fps": 55,
-        "meshes": 3935,
-        "vertices": 6661013,
-        "drawCalls": 85
+        "fps": 59,
+        "meshes": 5311,
+        "vertices": 7791053,
+        "drawCalls": 89
       },
       {
-        "fps": 56,
-        "meshes": 3935,
-        "vertices": 6661013,
-        "drawCalls": 85
+        "fps": 59,
+        "meshes": 5311,
+        "vertices": 7791053,
+        "drawCalls": 89
       },
       {
-        "fps": 58,
-        "meshes": 3935,
-        "vertices": 6661013,
-        "drawCalls": 85
+        "fps": 59,
+        "meshes": 5311,
+        "vertices": 7791053,
+        "drawCalls": 89
       },
       {
-        "fps": 58,
-        "meshes": 3935,
-        "vertices": 6661013,
-        "drawCalls": 85
+        "fps": 61,
+        "meshes": 5311,
+        "vertices": 7791053,
+        "drawCalls": 89
       }
     ]
   }

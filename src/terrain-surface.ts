@@ -1,0 +1,356 @@
+import { Scene } from "@babylonjs/core/scene";
+import { DynamicTexture } from "@babylonjs/core/Materials/Textures/dynamicTexture";
+import { Texture } from "@babylonjs/core/Materials/Textures/texture";
+import { Roads } from "./roads";
+import { riverX, resources } from "./world";
+
+const SIZE = 2048,
+  SCALE = SIZE / 112,
+  GRID = 56;
+const pixel = (v: number) => (v + 56) * SCALE;
+const canvas = (size: number) => {
+  const c = document.createElement("canvas");
+  c.width = c.height = size;
+  return c;
+};
+function random(seed: number) {
+  return () => {
+    seed = (Math.imul(seed, 1664525) + 1013904223) | 0;
+    return (seed >>> 0) / 4294967296;
+  };
+}
+
+// One opaque, mipmapped terrain atlas. Paint only when roads change, never per
+// frame. Road geometry stays on the terrain, so slopes/foundations cannot clip it.
+export class TerrainSurface {
+  readonly texture: DynamicTexture;
+  private base = canvas(SIZE);
+  private patterns: HTMLCanvasElement[] = [];
+  private age = 0;
+  private lastPaintMs = 0;
+  private roadNodes = 0;
+  constructor(scene: Scene) {
+    this.texture = new DynamicTexture(
+      "detailed clay meadow and roads",
+      { width: SIZE, height: SIZE },
+      scene,
+      true,
+      Texture.TRILINEAR_SAMPLINGMODE,
+    );
+    this.texture.anisotropicFilteringLevel = 8;
+    this.texture.wrapU = this.texture.wrapV = Texture.CLAMP_ADDRESSMODE;
+    this.paintMeadow();
+    for (let age = 0; age < 3; age++) this.patterns.push(this.roadPattern(age));
+  }
+  setAge(age: number) {
+    this.age = Math.min(2, age);
+  }
+  private paintMeadow() {
+    const c = this.base.getContext("2d")!,
+      rand = random(942);
+    c.fillStyle = "#8b9b54";
+    c.fillRect(0, 0, SIZE, SIZE);
+    // Broad, restrained patches of clover, dry meadow and darker damp ground.
+    for (let i = 0; i < 600; i++) {
+      const x = rand() * SIZE,
+        y = rand() * SIZE,
+        r = (2 + rand() * 5) * SCALE;
+      const g = c.createRadialGradient(x, y, 0, x, y, r);
+      g.addColorStop(
+        0,
+        ["#617c3d55", "#b0ac7055", "#a5ad6044", "#768d4544"][i % 4],
+      );
+      g.addColorStop(1, "#8b9b5400");
+      c.fillStyle = g;
+      c.fillRect(x - r, y - r, r * 2, r * 2);
+    }
+    // Exposed silty bank follows the real river, not an arbitrary painted route.
+    c.lineJoin = c.lineCap = "round";
+    for (const [width, color] of [
+      [8.0, "#a69267"],
+      [7.2, "#ba9b6b"],
+      [6.5, "#967a59"],
+    ] as const) {
+      c.beginPath();
+      for (let z = -56; z <= 56; z += 0.4) {
+        const x = pixel(riverX(z)),
+          y = pixel(z);
+        if (z === -56) c.moveTo(x, y);
+        else c.lineTo(x, y);
+      }
+      c.lineWidth = width * SCALE;
+      c.strokeStyle = color;
+      c.stroke();
+    }
+    // Short, hand-marked blades and clay flecks are texture, not extra geometry.
+    for (let i = 0; i < 100000; i++) {
+      const x = rand() * SIZE,
+        y = rand() * SIZE,
+        wx = x / SCALE - 56,
+        wz = y / SCALE - 56;
+      if (Math.abs(wx - riverX(wz)) < 4) continue;
+      c.strokeStyle = ["#637d3b55", "#b3bb7955", "#d0c28a44", "#71864144"][
+        i % 4
+      ];
+      c.lineWidth = 0.6 + rand() * 0.65;
+      c.beginPath();
+      c.moveTo(x, y);
+      c.quadraticCurveTo(x - 1, y - 2, x + rand() * 2 - 1, y - 2 - rand() * 3);
+      c.stroke();
+    }
+    for (const tree of resources.filter((r) => r.kind === "tree")) {
+      for (let i = 0; i < 28; i++) {
+        const a = rand() * Math.PI * 2,
+          r = Math.sqrt(rand()) * 2.7;
+        const x = pixel(tree.x + Math.cos(a) * r),
+          y = pixel(tree.z + Math.sin(a) * r);
+        c.fillStyle = ["#9c985b88", "#747e4588", "#ad9c6688"][i % 3];
+        c.beginPath();
+        c.ellipse(x, y, 2 + rand() * 2, 0.8 + rand(), a, 0, Math.PI * 2);
+        c.fill();
+      }
+    }
+  }
+  private roadPattern(age: number) {
+    const tile = canvas(256),
+      c = tile.getContext("2d")!,
+      rand = random(471 + age);
+    c.fillStyle = ["#b49a70", "#b6a080", "#817c68"][age];
+    c.fillRect(0, 0, 256, 256);
+    if (age === 2) {
+      // Staggered clay cobbles with visible mortar and softly chipped corners.
+      const w = 20,
+        h = 15;
+      for (let row = -1; row < 19; row++)
+        for (let col = -1; col < 15; col++) {
+          const x = col * w + ((row % 2) * w) / 2,
+            y = row * h,
+            inset = 1.1;
+          const corners = [
+            [x + inset + rand() * 2, y + inset],
+            [x + w - inset, y + inset + rand() * 2],
+            [x + w - inset - rand() * 2, y + h - inset],
+            [x + inset, y + h - inset - rand() * 2],
+          ];
+          c.beginPath();
+          corners.forEach(([px, py], i) =>
+            i ? c.lineTo(px, py) : c.moveTo(px, py),
+          );
+          c.closePath();
+          c.fillStyle = ["#bcb49a", "#aaa58e", "#c1bba4", "#b2ad96", "#aaa28a"][
+            Math.floor(rand() * 5)
+          ];
+          c.fill();
+          c.strokeStyle = "#d0c7ac99";
+          c.lineWidth = 0.75;
+          c.beginPath();
+          c.moveTo(corners[3][0], corners[3][1]);
+          c.lineTo(corners[0][0], corners[0][1]);
+          c.lineTo(corners[1][0], corners[1][1]);
+          c.stroke();
+        }
+    }
+    for (let i = 0; i < 4500; i++) {
+      const x = rand() * 256,
+        y = rand() * 256,
+        v = rand();
+      c.fillStyle = v < 0.5 ? "#574a3520" : "#efe1b525";
+      c.fillRect(x, y, 0.5 + rand(), 0.5 + rand());
+    }
+    for (let i = 0; i < (age === 0 ? 180 : age === 1 ? 260 : 70); i++) {
+      const x = rand() * 256,
+        y = rand() * 256,
+        r = age === 1 ? 0.4 + rand() : 0.6 + rand() * 1.7;
+      c.fillStyle = age === 2 ? "#7c795f66" : i % 3 ? "#d0bea088" : "#84766088";
+      c.beginPath();
+      c.ellipse(x, y, r, r * 0.65, rand() * 3, 0, Math.PI * 2);
+      c.fill();
+      if (age !== 1) {
+        c.strokeStyle = "#6d624e55";
+        c.lineWidth = 0.5;
+        c.stroke();
+      }
+    }
+    return tile;
+  }
+  paint(roads: Roads) {
+    const start = performance.now(),
+      c = this.texture.getContext() as CanvasRenderingContext2D;
+    c.globalAlpha = 1;
+    c.drawImage(this.base, 0, 0);
+    c.lineCap = c.lineJoin = "round";
+    const pattern = c.createPattern(this.patterns[this.age], "repeat")!;
+    let roadNodes = 0;
+    const drawNetwork = (values: Float32Array, linked: boolean) => {
+      const threshold = linked ? 0.1 : 0.12;
+      const position = (id: number) => ({
+        x: pixel((id % GRID) * 2 - 55),
+        y: pixel(Math.floor(id / GRID) * 2 - 55),
+      });
+      const shapes: {
+        path: Path2D;
+        width: number;
+        strength: number;
+        p: { x: number; y: number };
+        neighbors: number[];
+        id: number;
+      }[] = [];
+      for (let id = 0; id < values.length; id++) {
+        if (values[id] < threshold) continue;
+        const strength = linked ? 1 : Math.min(1, (values[id] - 0.08) / 0.65),
+          p = position(id),
+          neighbors: number[] = [];
+        roadNodes++;
+        for (const [dx, dz] of [
+          [-1, 0],
+          [1, 0],
+          [0, -1],
+          [0, 1],
+          [-1, -1],
+          [1, -1],
+          [-1, 1],
+          [1, 1],
+        ]) {
+          const x = (id % GRID) + dx,
+            z = Math.floor(id / GRID) + dz,
+            n = z * GRID + x;
+          if (x < 0 || x >= GRID || z < 0 || z >= GRID || values[n] < threshold)
+            continue;
+          if (
+            dx &&
+            dz &&
+            (values[id + dx] >= threshold ||
+              values[id + dz * GRID] >= threshold)
+          )
+            continue;
+          neighbors.push(n);
+        }
+        const path = new Path2D();
+        if (neighbors.length === 2) {
+          const a = position(neighbors[0]),
+            b = position(neighbors[1]);
+          path.moveTo((a.x + p.x) / 2, (a.y + p.y) / 2);
+          path.quadraticCurveTo(p.x, p.y, (b.x + p.x) / 2, (b.y + p.y) / 2);
+        } else if (neighbors.length) {
+          for (const n of neighbors) {
+            const b = position(n);
+            path.moveTo(p.x, p.y);
+            path.lineTo((b.x + p.x) / 2, (b.y + p.y) / 2);
+          }
+        } else {
+          path.moveTo(p.x - 0.15 * SCALE, p.y);
+          path.lineTo(p.x + 0.15 * SCALE, p.y);
+        }
+        const width =
+          (linked ? [2.05, 2.4, 2.7][this.age] : 0.55 + strength * 1.25) *
+          SCALE;
+        shapes.push({ path, width, strength, p, neighbors, id });
+      }
+      // Stroke the whole connected road in one pass so individual grid cells
+      // never leave circular end-cap seams across the finished surface.
+      if (linked && shapes.length) {
+        const path = new Path2D();
+        for (const shape of shapes) path.addPath(shape.path);
+        c.globalAlpha = 0.6;
+        c.strokeStyle = "#80734b";
+        c.lineWidth = shapes[0].width + 0.12 * SCALE;
+        c.stroke(path);
+        c.globalAlpha = 1;
+        c.strokeStyle = pattern;
+        c.lineWidth = shapes[0].width;
+        c.stroke(path);
+      } else
+        for (const { path, width, strength } of shapes) {
+          c.globalAlpha = strength;
+          c.strokeStyle = pattern;
+          c.lineWidth = width;
+          c.stroke(path);
+        }
+      for (const { path, width, strength, p, neighbors, id } of shapes) {
+        // Two recessed wheel tracks for Bronze roads. Stone has narrow foot wear;
+        // the Iron pattern itself supplies the paving joints and chipped edges.
+        if (this.age < 2 && neighbors.length === 2) {
+          const a = position(neighbors[0]),
+            b = position(neighbors[1]),
+            dx = b.x - a.x,
+            dy = b.y - a.y,
+            len = Math.hypot(dx, dy) || 1;
+          const offsets = this.age === 1 ? [-0.53, 0.53] : [-0.25, 0.25];
+          for (const offset of offsets) {
+            const ox = (-dy / len) * offset * SCALE,
+              oy = (dx / len) * offset * SCALE;
+            c.save();
+            c.translate(ox, oy);
+            c.globalAlpha = strength * (this.age === 1 ? 0.28 : 0.12);
+            c.strokeStyle = "#6d5e43";
+            c.lineWidth = (this.age === 1 ? 0.085 : 0.13) * SCALE;
+            c.stroke(path);
+            c.restore();
+          }
+          if (this.age === 0 && id % 2 === 0) {
+            c.save();
+            c.translate(p.x, p.y);
+            c.rotate(Math.atan2(dy, dx));
+            c.globalAlpha = strength * 0.3;
+            c.fillStyle = "#746046";
+            for (const side of [-1, 1]) {
+              c.beginPath();
+              c.ellipse(
+                side * 0.17 * SCALE,
+                side * 0.16 * SCALE,
+                0.1 * SCALE,
+                0.055 * SCALE,
+                0,
+                0,
+                Math.PI * 2,
+              );
+              c.fill();
+            }
+            c.restore();
+          }
+          // Small fragments break up the road shoulder without a blurred edge.
+          if (linked)
+            for (const side of [-1, 1])
+              for (let j = 0; j < 3; j++) {
+                const along = (j / 3 - 0.5) * SCALE,
+                  across =
+                    side * (width * 0.5 + ((id + j) % 3) * 0.035 * SCALE);
+                const px = p.x + (dx / len) * along - (dy / len) * across,
+                  py = p.y + (dy / len) * along + (dx / len) * across;
+                c.globalAlpha = 0.6;
+                c.fillStyle = (id + j) % 2 ? "#a28e6c" : "#c4b38d";
+                c.beginPath();
+                c.ellipse(
+                  px,
+                  py,
+                  1.1 + ((id + j) % 2),
+                  0.7,
+                  Math.atan2(dy, dx),
+                  0,
+                  Math.PI * 2,
+                );
+                c.fill();
+              }
+        }
+      }
+    };
+    drawNetwork(roads.wear, false);
+    drawNetwork(roads.links, true);
+    c.globalAlpha = 1;
+    this.texture.update(false);
+    this.roadNodes = roadNodes;
+    this.lastPaintMs = performance.now() - start;
+  }
+  inspect() {
+    return {
+      textureResolution: SIZE,
+      roadSurface: [
+        "Foot-worn earth",
+        "Compacted clay with wheel ruts",
+        "Irregular stone paving",
+      ][this.age],
+      detailedRoadNodes: this.roadNodes,
+      texturePaintMs: Math.round(this.lastPaintMs * 100) / 100,
+    };
+  }
+}

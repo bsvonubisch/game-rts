@@ -1,6 +1,6 @@
 {
   "name": "first-dawn-rts",
-  "version": "0.11.1",
+  "version": "0.12.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -26,7 +26,8 @@
     "test:tower-browser": "node tests/tower-browser.mjs",
     "test:health-browser": "node tests/health-bars-browser.mjs",
     "test:iron-browser": "node tests/iron-age-browser.mjs",
-    "test:recruitment-ui": "node tests/recruitment-ui-browser.mjs"
+    "test:recruitment-ui": "node tests/recruitment-ui-browser.mjs",
+    "test:terrain-browser": "node tests/terrain-browser.mjs"
   },
   "dependencies": {
     "@babylonjs/core": "^8.0.0"

@@ -226,3 +226,11 @@ Only one government building is allowed, including an unfinished foundation. Dem
 Run **npm run test:recruitment-ui** for current-age prices and portraits, metal shortages, queues, refunds, pause/completion, 720p layout, government uniqueness and world advancement bars in WebGPU and WebGL. Use **node scripts/render-portraits.mjs** to regenerate the twelve static portraits after editing unit models; portraits add no extra 3D rendering to gameplay.
 
 In 0.11.1, click any occupied queue portrait to cancel that specific recruit for a full refund of its original payment. Cancelling a waiting recruit preserves active training progress; cancelling the active recruit starts the next at zero. Queue buttons also support keyboard activation. Stale clicks cannot cancel a different recruit after the queue advances.
+
+## Prototype 0.12 terrain detail
+
+Generated roads now use a 2048 × 2048 opaque terrain texture with crisp shoulders, smooth connected curves and age-specific detail: foot-worn earth with small stones in Stone Age, compacted clay with two wheel ruts in Bronze Age, and staggered, chipped stone paving in Iron Age. Building connections and accumulated unit traffic still determine the road network; no fixed starting route is painted. The connected road is drawn as one surface, avoiding seams between navigation cells.
+
+The meadow has broad grass/soil variation, fine pressed-grass marks and leaf litter around groves, plus roughly 1,900 shared-geometry grass, clover and pebble clusters. Details clear beneath foundations and on well-used roads. Four geometry batches share the clay material, and the road atlas only repaints when traffic, buildings or age change, at most about once per 0.7 seconds during traffic.
+
+Run **npm run test:terrain-browser** for all three road styles, foundation clearance, growing road networks and an accelerated 200-unit scene in WebGPU and WebGL. The normal-speed 200-unit Iron Age benchmark measured 56–58 FPS in WebGPU and 59–61 FPS in WebGL2 on the test machine, at 89 draw calls. These are environment-specific measurements, not guarantees for other hardware. Results are in terrain-validation.json and iron-performance-validation.json.

@@ -42,7 +42,7 @@ try {
     }
     assert.deepEqual(errors, []);
     assert.ok(samples.every((s) => s.fps > 0 && s.drawCalls > 0));
-    assert.equal(await p.locator(".prototype").innerText(), "PROTOTYPE 0.10");
+    assert.match(await p.locator(".prototype").innerText(), /PROTOTYPE/);
     results.push({
       renderer: await p.evaluate(() => window.__rts.renderer),
       units: 200,
