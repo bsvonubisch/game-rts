@@ -25,6 +25,7 @@ pub struct Building {
     pub rotation: f32,
     pub active: bool,
     pub starting: bool,
+    pub clearing: bool,
 }
 // Inverse of the renderer's rotation around Y, for the actual rotated footprint.
 fn inside(x: f32, z: f32, cx: f32, cz: f32, rotation: f32, h: f32) -> bool {
@@ -71,7 +72,7 @@ fn rebuild_navigation(s: &mut Simulation) {
         block_resource(&mut s.blocked, r);
     }
     for b in &s.buildings {
-        if !b.active {
+        if !b.active || b.clearing {
             continue;
         }
         let h = half(b.kind) + 0.6;
@@ -222,6 +223,51 @@ fn next_resource(s: &mut Simulation, id: usize, node: usize) -> bool {
 }
 pub fn advance_economy(s: &mut Simulation, dt: f32) {
     let mut navigation_changed = false;
+    // Reserve the site immediately, but only close navigation once occupants have walked out.
+    for building in 0..s.buildings.len() {
+        let b = &s.buildings[building];
+        if !b.active || !b.clearing {
+            continue;
+        }
+        let (x, z, rotation, h) = (b.x, b.z, b.rotation, half(b.kind) + 0.6);
+        let occupants: Vec<_> = s
+            .units
+            .iter()
+            .enumerate()
+            .filter(|(_, u)| site_contains(u, x, z, rotation, h))
+            .map(|(id, _)| id)
+            .collect();
+        if occupants.is_empty() {
+            s.buildings[building].clearing = false;
+            navigation_changed = true;
+        } else {
+            let mut future = s.blocked;
+            block_site(&mut future, x, z, rotation, h);
+            for id in occupants {
+                // A stop order or a new order into the reserved site must not strand a unit.
+                let needs_exit = s.units[id]
+                    .path
+                    .last()
+                    .is_none_or(|p| !free(&future, p.0, p.1));
+                if needs_exit {
+                    if let Some(path) = clearing_path(s, &future, id, x, z, rotation, h) {
+                        let u = &mut s.units[id];
+                        u.path = path;
+                        u.cursor = 0;
+                        if !matches!(u.job,Job::Build(i) if i==building) {
+                            u.job = Job::None;
+                            u.phase = 1;
+                        }
+                    }
+                }
+            }
+        }
+    }
+    if navigation_changed {
+        rebuild_navigation(s);
+        reroute_units(s);
+        navigation_changed = false;
+    }
     for r in &mut s.resources {
         if r.kind == 0 && r.remaining <= 0.001 && !r.cleared {
             r.regrowth = (r.regrowth + dt).min(TREE_REGROW_SECONDS);
@@ -285,6 +331,9 @@ pub fn advance_economy(s: &mut Simulation, dt: f32) {
             }
             Job::Build(building) => {
                 let b = &mut s.buildings[building];
+                if b.clearing {
+                    continue;
+                }
                 if !b.active || b.progress >= 1.0 {
                     s.units[id].job = Job::None;
                     s.units[id].phase = 0;
@@ -335,7 +384,8 @@ pub fn snapshot_economy(s: &mut Simulation) {
     s.building_flags.clear();
     s.training_output.clear();
     for b in &s.buildings {
-        s.building_flags.push(if b.starting { 1 } else { 0 });
+        s.building_flags
+            .push((if b.starting { 1 } else { 0 }) | (if b.clearing { 2 } else { 0 }));
         s.rotation_output.push(b.rotation);
         s.building_output.extend_from_slice(&[
             b.kind as f32,
@@ -438,12 +488,6 @@ fn placement(s: &Simulation, kind: u32, x: f32, z: f32, rotation: f32) -> bool {
     if x.abs() + extent >= 54.0 || z.abs() + extent >= 54.0 {
         return false;
     }
-    if s.units
-        .iter()
-        .any(|u| inside(u.x, u.z, x, z, rotation, h + 0.5))
-    {
-        return false;
-    }
     for i in 0..CELLS {
         let p = center(i);
         if inside(p.0, p.1, x, z, rotation, h) && s.blocked[i] {
@@ -473,6 +517,58 @@ fn footprints_overlap(x: f32, z: f32, a: f32, ha: f32, bx: f32, bz: f32, b: f32,
         }
     }
     true
+}
+fn block_site(grid: &mut [bool; CELLS], x: f32, z: f32, rotation: f32, h: f32) {
+    for i in 0..CELLS {
+        let p = center(i);
+        if inside(p.0, p.1, x, z, rotation, h) {
+            grid[i] = true;
+        }
+    }
+}
+fn site_contains(u: &Unit, x: f32, z: f32, rotation: f32, h: f32) -> bool {
+    let p = center(cell(u.x, u.z));
+    inside(u.x, u.z, x, z, rotation, h + 0.5) || inside(p.0, p.1, x, z, rotation, h)
+}
+fn clearing_path(
+    s: &Simulation,
+    future: &[bool; CELLS],
+    id: usize,
+    x: f32,
+    z: f32,
+    rotation: f32,
+    h: f32,
+) -> Option<Vec<(f32, f32, bool)>> {
+    let u = &s.units[id];
+    let mut candidates: Vec<_> = (0..CELLS)
+        .filter(|&i| !future[i])
+        .map(center)
+        .filter(|p| {
+            !inside(p.0, p.1, x, z, rotation, h + 0.5)
+                && !s.buildings.iter().any(|b| {
+                    b.active
+                        && b.clearing
+                        && inside(p.0, p.1, b.x, b.z, b.rotation, half(b.kind) + 1.1)
+                })
+                && (p.0 - x).hypot(p.1 - z) <= h + 6.0
+                && !s
+                    .units
+                    .iter()
+                    .enumerate()
+                    .any(|(other, v)| other != id && (v.x - p.0).hypot(v.z - p.1) < 1.5)
+        })
+        .collect();
+    candidates.sort_by(|a, b| {
+        (u.x - a.0)
+            .hypot(u.z - a.1)
+            .total_cmp(&(u.x - b.0).hypot(u.z - b.1))
+    });
+    for p in candidates {
+        if let Some(path) = route(&s.blocked, (u.x, u.z), p) {
+            return Some(path);
+        }
+    }
+    None
 }
 #[no_mangle]
 pub extern "C" fn can_place(kind: u32, x: f32, z: f32) -> u32 {
@@ -517,16 +613,31 @@ pub extern "C" fn build_rotated(id: u32, kind: u32, x: f32, z: f32, rotation: f3
         }
         let old = s.blocked;
         let h = half(kind) + 0.6;
-        for i in 0..CELLS {
-            let p = center(i);
-            if inside(p.0, p.1, x, z, rotation, h) {
-                s.blocked[i] = true;
+        let mut future = old;
+        block_site(&mut future, x, z, rotation, h);
+        let mut exits = Vec::new();
+        for unit in 0..s.units.len() {
+            if site_contains(&s.units[unit], x, z, rotation, h) {
+                let Some(path) = clearing_path(s, &future, unit, x, z, rotation, h) else {
+                    return -8;
+                };
+                exits.push((unit, path));
             }
         }
-        let Some(path) = access_path(s, id, x, z, h) else {
+        let clearing = !exits.is_empty();
+        s.blocked = future;
+        let builder_path = exits
+            .iter()
+            .find(|(unit, _)| *unit == id)
+            .map(|(_, path)| path.clone())
+            .or_else(|| access_path(s, id, x, z, h));
+        let Some(path) = builder_path else {
             s.blocked = old;
             return -5;
         };
+        if clearing {
+            s.blocked = old;
+        }
         s.stock[0] = (s.stock[0] - c[0]).max(0.0);
         s.stock[1] = (s.stock[1] - c[1]).max(0.0);
         let index = s
@@ -544,6 +655,7 @@ pub extern "C" fn build_rotated(id: u32, kind: u32, x: f32, z: f32, rotation: f3
             rotation: rotation.rem_euclid(std::f32::consts::TAU),
             active: true,
             starting: false,
+            clearing,
         };
         if index == s.buildings.len() {
             s.buildings.push(building);
@@ -554,6 +666,14 @@ pub extern "C" fn build_rotated(id: u32, kind: u32, x: f32, z: f32, rotation: f3
             if r.remaining <= 0.001 && inside(r.x, r.z, x, z, rotation, h + r.radius) {
                 r.cleared = true;
             }
+        }
+        // Move occupants out at normal speed. Their cargo is retained.
+        for (unit, path) in exits {
+            let u = &mut s.units[unit];
+            u.path = path;
+            u.cursor = 0;
+            u.job = Job::None;
+            u.phase = 1;
         }
         // Re-route in-flight orders around the new foundation before assigning its builder.
         for u in &mut s.units {
@@ -593,6 +713,12 @@ pub extern "C" fn assign_build(id: u32, building: u32) -> u32 {
         };
         if !b.active || b.progress >= 1.0 {
             return 0;
+        }
+        if b.clearing && site_contains(&s.units[id], b.x, b.z, b.rotation, half(b.kind) + 0.6) {
+            let u = &mut s.units[id];
+            u.job = Job::Build(index);
+            u.phase = 5;
+            return 1;
         }
         let Some(path) = access_path(s, id, b.x, b.z, half(b.kind) + 0.6) else {
             return 0;
@@ -682,6 +808,7 @@ pub extern "C" fn add_starting_building(kind: u32, x: f32, z: f32, rotation: f32
             training: 0.0,
             active: true,
             starting: true,
+            clearing: false,
         });
         rebuild_navigation(s);
         id as i32

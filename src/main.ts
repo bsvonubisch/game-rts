@@ -438,7 +438,9 @@ async function setup() {
     if (m.type === "built") {
       if (m.id >= 0) {
         cancelPlacement();
-        toast("Foundation placed. Workers are building.");
+        toast(
+          "Foundation placed. Units move clear before construction begins.",
+        );
       } else
         toast(
           (
@@ -450,6 +452,7 @@ async function setup() {
               "-5": "Workers cannot reach this site.",
               "-6": "Building limit reached.",
               "-7": "Resume the simulation before building.",
+              "-8": "Units need a clear route out of this site. Leave space around it.",
             } as Record<string, string>
           )[String(m.id)] || "Unable to place building.",
         );
@@ -996,7 +999,8 @@ function getBuildingInfo(key: string) {
       half: BUILDINGS[kind].half,
       progress: buildingState[at + 3],
       rotation: buildingRotations[id] ?? 0,
-      starting: buildingFlags[id] === 1,
+      starting: (buildingFlags[id] & 1) !== 0,
+      clearing: (buildingFlags[id] & 2) !== 0,
       id,
     };
   }
@@ -1031,13 +1035,15 @@ function updateBuildingStats() {
     percent = Math.min(100, Math.floor(b.progress * 100));
   const status = complete
     ? "Complete"
-    : paused
-      ? "Paused"
-      : active
-        ? "Under construction"
-        : assigned
-          ? "Workers approaching"
-          : "Awaiting workers";
+    : b.clearing
+      ? "Clearing site"
+      : paused
+        ? "Paused"
+        : active
+          ? "Under construction"
+          : assigned
+            ? "Workers approaching"
+            : "Awaiting workers";
   $("selection-title").textContent = "SELECTED BUILDING";
   $("selection-count").textContent = "1 SELECTED";
   $("building-name").textContent = b.name;
@@ -1439,9 +1445,6 @@ function validPlacement(
     Math.abs(z) + extent >= 54
   )
     return false;
-  for (let i = 0; i < current.length; i += 4)
-    if (rotatedInside(current[i], current[i + 1], x, z, rotation, h + 0.5))
-      return false;
   for (let gz = 0; gz < 56; gz++)
     for (let gx = 0; gx < 56; gx++)
       if (
@@ -1470,7 +1473,7 @@ function refreshPlacement() {
   );
   const degrees = Math.round((placementRotation * 180) / Math.PI) % 360;
   $("placement-banner").textContent =
-    `Place ${b.name} · ${gridPlacement ? "Grid" : "Free"} (G) · ${degrees}° · Q/E or wheel: rotate · Shift: fine · Click to build · Esc: cancel${valid ? "" : " · Blocked site or exit"}`;
+    `Place ${b.name} · ${gridPlacement ? "Grid" : "Free"} (G) · ${degrees}° · Q/E or wheel: rotate · Shift: fine · Click to build · Units move clear · Esc: cancel${valid ? "" : " · Blocked site or exit"}`;
   debug.placement = {
     kind: placementKind,
     mode: gridPlacement ? "grid" : "free",
@@ -2357,7 +2360,7 @@ function render() {
         z: buildingState[id * 4 + 2],
         progress: buildingState[id * 4 + 3],
         rotation: buildingRotations[id] ?? 0,
-        starting: buildingFlags[id] === 1,
+        starting: (buildingFlags[id] & 1) !== 0,
         exit:
           buildingState[id * 4] === 2
             ? exitPoint(
@@ -2371,11 +2374,7 @@ function render() {
     const buildingKeys = debug.buildings.map((b) => `built:${b.id}`);
     debug.selectableBuildings = buildingKeys.map((key) => {
       const b = getBuildingInfo(key)!;
-      const p = project(
-        b.x,
-        height(b.x, b.z) + 2.5,
-        b.z,
-      );
+      const p = project(b.x, height(b.x, b.z) + 2.5, b.z);
       return { key, name: b.name, x: b.x, z: b.z, screenX: p.x, screenY: p.y };
     });
   }

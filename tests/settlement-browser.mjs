@@ -13,6 +13,22 @@ const page = await browser.newPage({ viewport: { width: 1440, height: 960 } }),
   errors = [],
   checks = [];
 page.on("pageerror", (e) => errors.push(String(e)));
+await page.addInitScript(() => {
+  const NativeWorker = window.Worker;
+  window.__laneId = -1;
+  window.__laneTrace = [];
+  window.Worker = class extends NativeWorker {
+    constructor(...args) {
+      super(...args);
+      this.addEventListener("message", (e) => {
+        if (e.data.type === "state" && window.__laneId >= 0) {
+          const at = window.__laneId * 4;
+          window.__laneTrace.push([e.data.state[at], e.data.state[at + 1]]);
+        }
+      });
+    }
+  };
+});
 await fs.mkdir(".test-artifacts", { recursive: true });
 await page.route("**/sim.worker.js", async (route) => {
   const response = await route.fetch();
@@ -57,6 +73,7 @@ try {
     [0, 1],
   );
   assert.ok(s.buildings.every((b) => b.x % 2 === 0 && b.z % 2 === 0));
+  assert.equal(s.buildings[0].z, s.buildings[1].z);
   assert.deepEqual(s.housing, {
     population: 8,
     capacity: 8,
@@ -102,6 +119,41 @@ try {
     assert.equal((await state()).units[count].kind, kind);
   }
   assert.equal((await state()).housing.needed, 3);
+  for (const id of [8, 9, 10]) {
+    await page.keyboard.press("Escape");
+    const unit = (await state()).units[id];
+    await page.mouse.click(unit.screenX, unit.screenY);
+    assert.deepEqual((await state()).selected, [id]);
+    await page.keyboard.press("m");
+    let target = await point(-15, 4);
+    await page.mouse.click(target.x, target.y);
+    await page.waitForFunction((id) => {
+      const u = window.__rts.units[id];
+      return !u.moving && Math.hypot(u.x + 15, u.z - 4) < 0.4;
+    }, id);
+    await page.evaluate((id) => {
+      window.__laneId = id;
+      window.__laneTrace = [];
+    }, id);
+    await page.keyboard.press("m");
+    target = await point(-15, -10 - (id - 8) * 3);
+    await page.mouse.click(target.x, target.y);
+    await page.waitForFunction((id) => {
+      const u = window.__rts.units[id];
+      return !u.moving && Math.hypot(u.x + 15, u.z + 10 + (id - 8) * 3) < 0.4;
+    }, id);
+    const crossing = await page.evaluate(() => {
+      window.__laneId = -1;
+      return window.__laneTrace.filter((p) => p[1] > -5 && p[1] < 1);
+    });
+    assert.ok(
+      crossing.length > 0 && crossing.every((p) => Math.abs(p[0] + 15) < 1),
+      "unit crosses the lane between buildings instead of detouring",
+    );
+  }
+  checks.push(
+    "workers, warriors and horse riders walk through the starting-building lane",
+  );
   checks.push(
     "small grid-aligned start, clickable economy details, FPS developer bar, grants and all unit types",
   );
@@ -118,6 +170,34 @@ try {
   await page.locator("#dev-wood").click();
   await page.locator("#dev-stone").click();
   await page.waitForFunction(() => window.__rts.stock[0] === 500);
+  // Place directly over a worker through the real preview and input flow.
+  await page.keyboard.press("F1");
+  await page.locator("#build-hut").click();
+  let occupiedPoint = await point(0, 0);
+  assert.ok(
+    (await state()).placement.valid,
+    "units do not invalidate a building preview",
+  );
+  await page.mouse.click(occupiedPoint.x, occupiedPoint.y);
+  await page.waitForFunction(
+    () =>
+      window.__rts.buildings.length === 3 &&
+      window.__rts.buildings[2].progress === 1,
+    null,
+    { timeout: 15000 },
+  );
+  assert.ok(
+    (await state()).units.every(
+      (u) => Math.abs(u.x) > 3.6 || Math.abs(u.z) > 3.6,
+    ),
+    "occupants have walked out of the completed building",
+  );
+  await selectBuilding(2);
+  await page.locator("#demolish-building").click();
+  await page.waitForFunction(() => window.__rts.buildings.length === 2);
+  checks.push(
+    "occupied previews remain valid and workers move clear before building",
+  );
   await page.keyboard.press("F1");
   await page.locator("#build-hut").click();
   await point(14.35, 3.55);
@@ -168,7 +248,7 @@ try {
   await page.keyboard.press("F1");
   await page.locator("#placement-grid").click();
   await page.locator("#build-hut").click();
-  p = await point(-14, -10);
+  p = await point(-20, -2);
   assert.ok((await state()).placement.valid);
   await page.mouse.click(p.x, p.y);
   await page.waitForFunction(
@@ -219,7 +299,7 @@ try {
       window.__rts.units.length === 8 && window.__rts.buildings.length === 2,
   );
   await page.keyboard.press("Escape");
-  await page.screenshot({ path: "docs/preview.png" });
+  await page.screenshot({ path: ".test-artifacts/settlement-overview.png" });
   await page.locator("#housing-summary").click();
   await page.screenshot({ path: ".test-artifacts/settlement-details.png" });
   await page.setViewportSize({ width: 1280, height: 720 });
@@ -249,6 +329,7 @@ try {
           selected: window.__rts.selected,
           selectedBuilding: window.__rts.selectedBuilding,
           stock: window.__rts.stock,
+          units: window.__rts.units,
         })),
       },
       null,

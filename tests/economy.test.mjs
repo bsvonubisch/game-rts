@@ -32,6 +32,125 @@ async function funded() {
   assert.ok(s.stock(0) >= 60 && s.stock(1) >= 30);
   return s;
 }
+
+test("occupied building sites clear at normal movement speed before construction, including rotated sites and builders", async () => {
+  for (const [kind, angle] of [
+    [0, 0],
+    [1, 0.62],
+    [2, 0.93],
+  ]) {
+    const s = await setup();
+    s.init();
+    s.add_starting_building(1, -20, -20, 0);
+    s.dev_grant(0, 500);
+    s.dev_grant(1, 500);
+    s.spawn_worker(20, 0);
+    s.spawn(22, 0);
+    s.dev_spawn(2, 20, 2);
+    s.step(0);
+    const positions = () =>
+      Array.from(
+        new Float32Array(s.memory.buffer, s.state_ptr(), s.unit_count() * 4),
+      );
+    const initial = positions();
+    assert.equal(s.can_place_rotated(kind, 20, 0, angle), 1);
+    assert.equal(s.build_rotated(0, kind, 20, 0, angle), 1);
+    s.step(0);
+    assert.deepEqual(
+      positions().filter((_, i) => i % 4 < 2),
+      initial.filter((_, i) => i % 4 < 2),
+      "placing a building does not teleport units",
+    );
+    assert.equal(
+      new Uint8Array(s.memory.buffer, s.building_flags_ptr(), 2)[1] & 2,
+      2,
+    );
+    assert.equal(
+      s.can_place_rotated(kind, 20, 0, angle),
+      0,
+      "clearing site is reserved",
+    );
+    s.step(1 / 30);
+    const moved = positions();
+    for (let id = 0; id < 3; id++)
+      assert.ok(
+        Math.hypot(
+          moved[id * 4] - initial[id * 4],
+          moved[id * 4 + 1] - initial[id * 4 + 1],
+        ) <=
+          8 / 30 + 0.01,
+      );
+    assert.equal(
+      new Float32Array(s.memory.buffer, s.buildings_ptr(), 8)[7],
+      0,
+      "construction waits for people to clear",
+    );
+    s.stop_unit(1);
+    run(s, 4);
+    assert.equal(
+      new Uint8Array(s.memory.buffer, s.building_flags_ptr(), 2)[1] & 2,
+      0,
+      "even a stopped occupant moves clear",
+    );
+    const nav = new Uint8Array(s.memory.buffer, s.navigation_ptr(), 3136),
+      p = positions();
+    for (let id = 0; id < 3; id++)
+      assert.equal(
+        nav[
+          Math.floor((p[id * 4 + 1] + 56) / 2) * 56 +
+            Math.floor((p[id * 4] + 56) / 2)
+        ],
+        0,
+        "no unit is stranded in the foundation",
+      );
+    run(s, 30);
+    assert.equal(new Float32Array(s.memory.buffer, s.buildings_ptr(), 8)[7], 1);
+  }
+});
+
+test("occupied sites with no escape route fail atomically without spending stock or trapping units", async () => {
+  const s = await setup();
+  s.init();
+  for (let z = 0; z < 56; z++)
+    for (let x = 0; x < 56; x++) s.set_blocked(x, z, 1);
+  for (let z = 26; z <= 29; z++)
+    for (let x = 36; x <= 39; x++) s.set_blocked(x, z, 0);
+  s.spawn_worker(20, 0);
+  s.dev_grant(0, 100);
+  s.dev_grant(1, 100);
+  s.step(0);
+  const before = Array.from(
+    new Float32Array(s.memory.buffer, s.state_ptr(), 4),
+  );
+  assert.equal(s.can_place(0, 20, 0), 1);
+  assert.equal(s.build(0, 0, 20, 0), -8);
+  s.step(0);
+  assert.equal(s.stock(0), 100);
+  assert.equal(s.stock(1), 100);
+  assert.equal(s.building_count(), 0);
+  assert.deepEqual(
+    Array.from(new Float32Array(s.memory.buffer, s.state_ptr(), 4)),
+    before,
+  );
+});
+
+test("workers retain carried resources when stepping out of a construction site", async () => {
+  const s = await setup();
+  s.spawn_worker(-3, 0);
+  s.gather(0, 0);
+  for (let n = 0; n < 600 && details(s, 0)[2] < 5; n++) s.step(1 / 30);
+  s.stop_unit(0);
+  const cargo = details(s, 0)[2];
+  assert.ok(cargo > 0);
+  s.move_unit(0, 20, 0, 0);
+  run(s, 15);
+  s.dev_grant(0, 100);
+  s.dev_grant(1, 100);
+  assert.equal(s.build(0, 0, 20, 0), 1);
+  run(s, 30);
+  assert.equal(details(s, 0)[2], cargo);
+  assert.equal(new Float32Array(s.memory.buffer, s.buildings_ptr(), 8)[7], 1);
+});
 test("only workers can harvest, with stock credited after delivery", async () => {
   const s = await setup();
   s.spawn(0, 0);
