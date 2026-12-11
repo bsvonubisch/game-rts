@@ -67,6 +67,41 @@ for (const [x, z] of [
   [-20, -9],
 ])
   obstacles.push({ x, z, radius: 2.5, kind: "hut" });
+// Extra groves and quarry clusters keep the central settlement and crossing open.
+for (const [cx, cz] of [
+  [-44, 3],
+  [-10, 44],
+  [16, -43],
+  [43, -8],
+])
+  for (const [dx, dz] of [
+    [0, 0],
+    [4, 2],
+    [-3, 4],
+    [1, -4],
+    [-4, -3],
+    [5, -4],
+    [2, 6],
+  ])
+    obstacles.push({ x: cx + dx, z: cz + dz, radius: 1.25, kind: "tree" });
+for (const [x, z] of [
+  [-39, -13],
+  [-36, -10],
+  [-40, 39],
+  [-37, 42],
+  [17, -31],
+  [20, -28],
+  [43, 19],
+  [47, 22],
+])
+  obstacles.push({ x, z, radius: 1.8, kind: "rock" });
+for (let i = obstacles.length - 1; i >= 0; i--)
+  if (
+    obstacles[i].kind === "tree" &&
+    Math.abs(obstacles[i].x - riverX(obstacles[i].z)) < 5
+  )
+    obstacles.splice(i, 1);
+export const RESOURCE_CAPACITY = { tree: 300, rock: 800 };
 export const resources = obstacles
   .map((o, obstacleIndex) => ({ ...o, obstacleIndex }))
   .filter((o) => o.kind !== "hut");
@@ -75,11 +110,19 @@ export const workerPositions = Array.from({ length: 6 }, (_, i) => ({
   z: -1 + Math.floor(i / 3) * 2.1,
 }));
 export const blocked = new Uint8Array(GRID_SIZE * GRID_SIZE);
+export const terrainBlocked = new Uint8Array(GRID_SIZE * GRID_SIZE);
 for (let gz = 0; gz < GRID_SIZE; gz++) {
   for (let gx = 0; gx < GRID_SIZE; gx++) {
     const x = gx * 2 - 55,
       z = gz * 2 - 55;
     const water = Math.abs(x - riverX(z)) < 3.6 && (z < 9 || z > 17);
+    terrainBlocked[gz * GRID_SIZE + gx] = Number(
+      water ||
+        obstacles.some(
+          (o) =>
+            o.kind === "hut" && Math.hypot(x - o.x, z - o.z) < o.radius + 1,
+        ),
+    );
     blocked[gz * GRID_SIZE + gx] = Number(
       water ||
         obstacles.some((o) => Math.hypot(x - o.x, z - o.z) < o.radius + 1),

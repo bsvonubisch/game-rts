@@ -1,0 +1,35 @@
+{
+  "passed": true,
+  "results": [
+    {
+      "viewport": {
+        "width": 1440,
+        "height": 960
+      },
+      "passed": true,
+      "checks": [
+        "no empty selection panel",
+        "minimap top left",
+        "worker counts in top bar and tools on right",
+        "selection and orders on right",
+        "deselect hides controls",
+        "optional help"
+      ]
+    },
+    {
+      "viewport": {
+        "width": 1280,
+        "height": 720
+      },
+      "passed": true,
+      "checks": [
+        "no empty selection panel",
+        "minimap top left",
+        "worker counts in top bar and tools on right",
+        "selection and orders on right",
+        "deselect hides controls",
+        "optional help"
+      ]
+    }
+  ]
+}

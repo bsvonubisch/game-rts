@@ -6,9 +6,11 @@
     "wood and stone harvested and delivered automatically",
     "invalid placement spends no resources",
     "storehouse spends 60 wood and 30 stone exactly once",
+    "selected foundation stats update through pause and completion without interrupting builders",
     "visible worker construction and pause",
     "cancel placement keeps resources",
-    "hut constructed with gathered resources"
+    "hut constructed with gathered resources",
+    "completed hut selection shows its own stats"
   ],
   "errors": []
 }

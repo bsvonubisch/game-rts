@@ -1,0 +1,35 @@
+{
+  "passed": true,
+  "results": [
+    {
+      "viewport": "1440x960",
+      "dpr": 1,
+      "renderer": "WebGPU",
+      "checks": [
+        "starting huts",
+        "camp stockpile",
+        "stats and progress",
+        "focus",
+        "unit switching",
+        "empty ground deselect",
+        "escape and reset"
+      ],
+      "passed": true
+    },
+    {
+      "viewport": "1280x720",
+      "dpr": 2,
+      "renderer": "WebGL2",
+      "checks": [
+        "starting huts",
+        "camp stockpile",
+        "stats and progress",
+        "focus",
+        "unit switching",
+        "empty ground deselect",
+        "escape and reset"
+      ],
+      "passed": true
+    }
+  ]
+}

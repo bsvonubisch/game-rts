@@ -13,8 +13,8 @@
     {
       "benchmark": {
         "units": 200,
-        "fps": 60,
-        "simMs": 0.10000014305114746,
+        "fps": 55,
+        "simMs": 0.09999990463256836,
         "renderer": "WebGPU"
       }
     },

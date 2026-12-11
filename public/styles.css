@@ -15,6 +15,243 @@
   gap: 7px;
   min-width: 85px;
 }
+#worker-summary {
+  position: absolute;
+  right: 26px;
+  top: 111px;
+  display: flex;
+  z-index: 3;
+  padding: 6px;
+}
+#worker-summary button {
+  min-width: 106px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 7px 10px;
+  border-right: 1px solid var(--line);
+}
+#worker-summary button:last-child {
+  border: 0;
+}
+#worker-summary strong {
+  font-size: 23px;
+  font-weight: 500;
+  color: var(--gold);
+  font-variant-numeric: tabular-nums;
+}
+#worker-summary span {
+  font-size: 12px;
+  color: #cbd8c8;
+}
+#worker-summary button:enabled:hover {
+  background: #e4ba7012;
+  border-radius: 3px;
+}
+.worker-panel {
+  width: 290px;
+  margin-left: auto;
+}
+.worker-panel .panel-title {
+  font-size: 11px;
+}
+.worker-hint {
+  margin: 0;
+  padding: 13px;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--muted);
+}
+.worker-actions {
+  display: flex;
+  justify-content: space-between;
+  padding: 11px 13px;
+  border-top: 1px solid var(--line);
+  font-size: 13px;
+}
+.worker-actions button {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.worker-actions kbd {
+  font-size: 10px;
+}
+.building-focus {
+  margin-top: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  border: 1px solid #e4ba7044;
+  border-radius: 3px;
+  padding: 8px 11px;
+  font-size: 13px;
+  color: var(--gold);
+}
+.building-details #building-order-hint {
+  padding: 10px 0 0;
+  margin-top: 12px;
+  font-size: 12px;
+}
+@media (max-width: 1100px) {
+  .worker-panel {
+    width: 252px;
+  }
+  #worker-summary {
+    right: 18px;
+  }
+  #worker-summary button {
+    min-width: 90px;
+    padding: 5px 7px;
+  }
+}
+@media (max-width: 800px) {
+  #worker-summary {
+    top: 90px;
+  }
+  #worker-summary button {
+    min-width: 72px;
+  }
+  #worker-summary span {
+    font-size: 10px;
+  }
+  .worker-panel {
+    width: 240px;
+  }
+}
+.building-details {
+  padding: 14px 17px 15px;
+}
+.building-detail-heading {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.building-emblem {
+  display: grid;
+  place-items: center;
+  min-width: 43px;
+  height: 43px;
+  border: 1px solid #e4ba7045;
+  background: #e4ba7009;
+  color: var(--gold);
+  font-size: 30px;
+  border-radius: 4px;
+}
+.building-detail-heading h3 {
+  margin: 0 0 4px;
+  font-size: 20px;
+  font-weight: 500;
+}
+.building-detail-heading > div > span {
+  font-size: 12px;
+  color: var(--muted);
+}
+#building-status {
+  margin-left: auto;
+  color: var(--gold);
+  font-size: 12px;
+  text-align: right;
+  font-weight: 500;
+  max-width: 95px;
+}
+#building-purpose {
+  font-size: 14px;
+  color: #c6d1c2;
+  line-height: 1.45;
+  margin: 13px 0;
+}
+.building-progress-label {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  color: var(--muted);
+}
+.building-progress-label strong {
+  font-weight: 500;
+  color: var(--gold);
+}
+#building-progress {
+  height: 5px;
+  background: #ffffff17;
+  border-radius: 3px;
+  margin: 6px 0 14px;
+  overflow: hidden;
+}
+#building-progress-fill {
+  display: block;
+  height: 100%;
+  background: #dfbf79;
+  transition: width 0.25s;
+}
+.building-stat-grid {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr;
+  gap: 13px 18px;
+  margin: 0;
+}
+.building-stat-grid dt {
+  color: var(--muted);
+  font-size: 12px;
+  margin-bottom: 4px;
+}
+.building-stat-grid dd {
+  margin: 0;
+  color: #e8e9dc;
+  font-size: 14px;
+  line-height: 1.35;
+}
+#building-storage {
+  margin-top: 14px;
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+#building-storage > span {
+  font-size: 9px;
+  letter-spacing: 1px;
+  color: var(--muted);
+  max-width: 100px;
+  line-height: 1.5;
+}
+#building-storage > div {
+  font-size: 12px;
+  color: var(--muted);
+}
+#building-storage strong {
+  font-size: 17px;
+  font-weight: 500;
+  color: var(--gold);
+  margin-left: 9px;
+  margin-right: 3px;
+}
+#building-order-hint {
+  margin: 0;
+  padding: 12px 14px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.6;
+}
+@media (max-height: 760px) {
+  .building-details {
+    padding: 11px 14px;
+  }
+  .building-stat-grid {
+    gap: 9px 14px;
+  }
+  #building-purpose {
+    margin: 9px 0;
+  }
+  .building-detail-heading h3 {
+    font-size: 18px;
+  }
+}
 .resource-counter strong {
   font-size: 21px;
   font-weight: 500;
@@ -891,4 +1128,355 @@ kbd {
   .scenario p {
     display: none;
   }
+}
+
+.training-buttons {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin: 14px 12px;
+}
+.training-buttons button {
+  padding: 12px 6px;
+  min-height: 70px;
+  border: 1px solid #72857555;
+  border-radius: 4px;
+  background: #a4bc9b0a;
+}
+.training-buttons strong,
+.training-buttons small {
+  display: block;
+}
+.training-buttons small {
+  font-size: 10px;
+  color: #b9c3aa;
+  margin-top: 8px;
+}
+#training-status,
+#training-queue {
+  font-size: 12px;
+  line-height: 1.5;
+  color: #d4d7bd;
+  margin: 10px 12px;
+}
+.training-progress {
+  height: 5px;
+  background: #ffffff16;
+  border-radius: 3px;
+  overflow: hidden;
+  margin: 0 12px;
+}
+.training-progress i {
+  display: block;
+  height: 100%;
+  background: #dfbf7d;
+  width: 0;
+}
+#cancel-training {
+  font-size: 11px;
+  color: #d4c397;
+  border: 1px solid #8a9b8044;
+  padding: 8px;
+  width: calc(100% - 24px);
+  margin: 0 12px 12px;
+  border-radius: 3px;
+}
+.building-buttons {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.building-buttons strong {
+  font-size: 11px;
+}
+.building-buttons small {
+  font-size: 9px;
+}
+
+/* Fixed map, compact top-bar economy and contextual right-hand selection dock. */
+.topbar {
+  gap: 20px;
+  padding: 0 24px;
+  z-index: 5;
+}
+.brand {
+  flex-shrink: 0;
+}
+.brand h1 {
+  font-size: 27px;
+}
+.brand > svg {
+  width: 37px;
+}
+.age {
+  margin-left: 0;
+  padding-left: 20px;
+}
+.age-symbol {
+  display: none;
+}
+.age strong {
+  font-size: 16px;
+}
+.age span:not(.age-symbol) {
+  font-size: 8px;
+}
+.top-actions {
+  margin-left: auto;
+  gap: 15px;
+}
+#worker-summary {
+  position: static;
+  display: flex;
+  align-items: center;
+  background: none;
+  border: 0;
+  box-shadow: none;
+  padding: 0;
+  margin-left: auto;
+  flex-shrink: 0;
+}
+#worker-summary button {
+  min-width: 74px;
+  padding: 5px 8px;
+  gap: 2px;
+}
+#worker-summary strong {
+  font-size: 20px;
+}
+#worker-summary span {
+  font-size: 10px;
+}
+.minimap-panel {
+  display: block;
+  position: absolute;
+  top: 110px;
+  left: 24px;
+  width: 210px;
+  z-index: 2;
+}
+#minimap {
+  width: 188px;
+  height: 151px;
+}
+.map-footer span + span {
+  display: none;
+}
+.hud {
+  left: auto;
+  right: 24px;
+  bottom: 52px;
+  top: auto;
+  width: 330px;
+  max-height: calc(100vh - 162px);
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+.hud .army-panel,
+.hud .commands-panel,
+.hud .worker-panel {
+  width: 100%;
+  max-width: none;
+  flex: none;
+  margin: 0;
+}
+.hud .panel-title {
+  padding: 10px 13px;
+}
+.hud .army-body {
+  padding: 12px;
+  gap: 12px;
+  min-height: 98px;
+}
+.hud .unit-emblem {
+  width: 52px;
+  min-width: 52px;
+  height: 65px;
+}
+.hud .unit-emblem svg {
+  width: 44px;
+  height: 57px;
+}
+.hud .unit-info h3 {
+  font-size: 16px;
+}
+.hud .army-footer {
+  padding: 9px 12px;
+}
+.hud .army-footer > span {
+  display: none;
+}
+.hud .command-buttons {
+  padding: 10px;
+}
+.hud .command-buttons button {
+  height: 61px;
+  gap: 5px;
+}
+.hud .command-buttons svg {
+  width: 22px;
+  height: 22px;
+}
+.hud .building-details {
+  padding: 10px 13px;
+}
+.hud .building-emblem {
+  display: none;
+}
+.hud .building-detail-heading h3 {
+  font-size: 18px;
+}
+.hud #building-purpose {
+  font-size: 12px;
+  margin: 9px 0;
+}
+.hud .building-stat-grid {
+  gap: 8px 12px;
+}
+.hud .building-stat-grid dd {
+  font-size: 12px;
+}
+.hud .building-details #building-order-hint {
+  margin-top: 8px;
+  padding-top: 8px;
+  font-size: 11px;
+}
+.hud #building-progress {
+  margin-bottom: 10px;
+}
+.hud .building-focus {
+  margin-top: 8px;
+  padding: 6px 9px;
+}
+.hud .training-buttons {
+  margin: 10px 12px;
+}
+.hud .training-buttons button {
+  min-height: 58px;
+  padding: 8px 5px;
+}
+.hud #training-status,
+.hud #training-queue {
+  margin: 7px 12px;
+  font-size: 11px;
+}
+@media (max-width: 1300px) {
+  .topbar {
+    gap: 12px;
+  }
+  .brand h1 {
+    font-size: 23px;
+  }
+  .brand > svg {
+    width: 30px;
+  }
+  .brand span {
+    font-size: 8px;
+  }
+  .age {
+    padding-left: 12px;
+  }
+  .age div > span {
+    display: none;
+  }
+  .top-actions {
+    gap: 11px;
+  }
+  #worker-summary button {
+    min-width: 66px;
+    padding: 4px 6px;
+  }
+  .performance {
+    display: none;
+  }
+  .resource-counter {
+    min-width: 72px;
+  }
+}
+@media (max-width: 1000px) {
+  .age {
+    display: none;
+  }
+  .topbar {
+    padding: 0 16px;
+  }
+  .brand > svg {
+    display: none;
+  }
+  .top-actions {
+    gap: 8px;
+  }
+  .population small,
+  .resource-counter small {
+    display: none;
+  }
+  .resource-counter {
+    min-width: 48px;
+  }
+  #worker-summary button {
+    min-width: 59px;
+  }
+  .hud {
+    right: 16px;
+    width: 300px;
+  }
+  .minimap-panel {
+    left: 16px;
+    width: 174px;
+  }
+  #minimap {
+    width: 152px;
+    height: 123px;
+  }
+}
+@media (max-width: 800px) {
+  .topbar {
+    height: 78px;
+    gap: 8px;
+  }
+  .brand h1 {
+    font-size: 18px;
+  }
+  .brand span {
+    display: none;
+  }
+  #worker-summary span {
+    font-size: 9px;
+  }
+  #worker-summary button {
+    min-width: 52px;
+    padding: 3px;
+  }
+  .population svg {
+    display: none;
+  }
+  .icon-button {
+    width: 28px;
+    height: 28px;
+  }
+  .minimap-panel {
+    top: 94px;
+  }
+  .hud {
+    max-height: calc(100vh - 180px);
+  }
+}
+
+.hud #worker-panel .building-buttons {
+  padding: 10px 12px;
+}
+.hud #worker-panel .building-buttons button {
+  min-height: 74px;
+  padding: 8px 4px;
+}
+.hud #worker-panel .build-heading {
+  display: none;
+}
+.hud #worker-panel #construction-controls {
+  padding: 0;
+  border: 0;
+}
+.hud #worker-panel .worker-actions {
+  padding: 9px 12px;
 }

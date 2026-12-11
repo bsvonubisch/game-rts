@@ -126,3 +126,141 @@ test("completed storehouses are used as closer drop-off points", async () => {
     "the nearby storehouse should receive a load before a trip back to camp is possible",
   );
 });
+
+test("depleted trees regrow through a timed cycle; stone remains depleted and navigation opens", async () => {
+  const s = await setup();
+  s.init();
+  s.add_resource(0, -20, 0, 1, 3);
+  s.add_resource(1, 10, 0, 1, 3);
+  s.spawn_worker(-16, 0);
+  s.spawn_worker(6, 0);
+  s.gather(0, 0);
+  s.gather(1, 1);
+  run(s, 10);
+  const amounts = () =>
+    Array.from(new Float32Array(s.memory.buffer, s.resources_ptr(), 2));
+  const growth = () =>
+    Array.from(new Float32Array(s.memory.buffer, s.growth_ptr(), 2));
+  const blocked = (x, z) =>
+    new Uint8Array(s.memory.buffer, s.navigation_ptr(), 3136)[
+      Math.floor((z + 56) / 2) * 56 + Math.floor((x + 56) / 2)
+    ];
+  assert.deepEqual(amounts(), [0, 0]);
+  assert.ok(growth()[0] > 0 && growth()[0] < 0.2);
+  assert.equal(blocked(-20, 0), 0);
+  assert.equal(blocked(10, 0), 0);
+  run(s, 25);
+  assert.ok(growth()[0] > 0.4 && growth()[0] < 0.65);
+  assert.deepEqual(amounts(), [0, 0]);
+  run(s, 35);
+  assert.deepEqual(amounts(), [3, 0]);
+  assert.equal(blocked(-20, 0), 1);
+  assert.equal(blocked(10, 0), 0);
+  assert.equal(growth()[0], 1);
+});
+
+test("tree regrowth waits for units to leave and building over a stump clears it", async () => {
+  const s = await funded();
+  s.add_resource(0, 30, 0, 1, 1);
+  s.spawn_worker(26, 0);
+  s.gather(6, 2);
+  run(s, 10);
+  s.stop_unit(6);
+  const id = s.spawn(30, 0);
+  run(s, 65);
+  assert.equal(new Float32Array(s.memory.buffer, s.resources_ptr(), 3)[2], 0);
+  s.move_unit(id, 42, 0, 0);
+  run(s, 5);
+  assert.equal(new Float32Array(s.memory.buffer, s.resources_ptr(), 3)[2], 1);
+  s.gather(6, 2);
+  run(s, 15);
+  s.stop_unit(6);
+  s.move_unit(6, 20, -10, 0);
+  run(s, 5);
+  assert.equal(s.build(0, 0, 30, 0), 0);
+  run(s, 80);
+  assert.equal(new Float32Array(s.memory.buffer, s.growth_ptr(), 3)[2], -1);
+  assert.equal(new Float32Array(s.memory.buffer, s.resources_ptr(), 3)[2], 0);
+});
+
+async function trainingGrounds() {
+  const s = await setup();
+  for (let i = 0; i < 6; i++) {
+    s.spawn_worker(-4 + i * 2, -2);
+    s.gather(i, i < 3 ? 0 : 1);
+  }
+  run(s, 180);
+  for (let i = 0; i < 6; i++) s.stop_unit(i);
+  assert.equal(s.build(0, 2, 20, 0), 0);
+  assert.equal(s.train(0, 2), -2);
+  for (let i = 1; i < 6; i++) s.assign_build(i, 0);
+  run(s, 30);
+  return s;
+}
+test("completed training grounds queue paid recruits, cancel with refunds, and preserve existing units", async () => {
+  const s = await trainingGrounds(),
+    wood = s.stock(0),
+    stone = s.stock(1);
+  assert.equal(s.train(0, 1), -1);
+  assert.equal(s.train(999, 0), -1);
+  assert.equal(s.train(0, 0), 1);
+  assert.equal(s.train(0, 2), 1);
+  assert.equal(s.stock(0), wood - 60);
+  assert.equal(s.stock(1), stone - 30);
+  assert.equal(s.cancel_training(0), 1);
+  assert.equal(s.stock(0), wood - 20);
+  assert.equal(s.stock(1), stone - 10);
+  assert.equal(s.train(0, 2), 1);
+  run(s, 7);
+  assert.equal(s.unit_count(), 6);
+  run(s, 2);
+  assert.equal(s.unit_count(), 7);
+  assert.equal(details(s, 6)[0], 0);
+  run(s, 14);
+  assert.equal(s.unit_count(), 8);
+  assert.equal(details(s, 7)[0], 2);
+  assert.equal(details(s, 0)[0], 1);
+  assert.equal(s.gather(7, 0), 0);
+  assert.equal(s.build(7, 0, -20, -20), -2);
+  assert.equal(s.cancel_training(0), 0);
+  const state = () =>
+    Array.from(
+      new Float32Array(s.memory.buffer, s.state_ptr(), s.unit_count() * 4),
+    );
+  const before = state();
+  s.move_unit(6, 45, 20, 0);
+  s.move_unit(7, 45, 20, 0);
+  run(s, 1);
+  const after = state();
+  assert.ok(
+    Math.hypot(after[28] - before[28], after[29] - before[29]) >
+      Math.hypot(after[24] - before[24], after[25] - before[25]) + 1,
+    "horse riders move faster",
+  );
+  s.init();
+  s.step(0);
+  assert.equal(s.unit_count(), 0);
+  assert.equal(s.building_count(), 0);
+  assert.equal(s.stock(0), 0);
+});
+test("training rejects full queues, insufficient stock and reserved unit capacity without spending resources", async () => {
+  const s = await trainingGrounds();
+  for (let i = 0; i < 5; i++) assert.equal(s.train(0, 0), 1);
+  const before = s.stock(0);
+  assert.equal(s.train(0, 2), -3);
+  assert.equal(s.stock(0), before);
+  for (let i = 0; i < 5; i++) s.cancel_training(0);
+  while (s.unit_count() < 511) s.spawn(-30, -30);
+  assert.equal(s.train(0, 0), 1);
+  const reserved = s.stock(0);
+  assert.equal(s.train(0, 0), -4);
+  assert.equal(s.stock(0), reserved);
+  const poor = await trainingGrounds();
+  while (poor.stock(0) >= 20 && poor.stock(1) >= 10) {
+    assert.equal(poor.train(0, 0), 1);
+    run(poor, 9);
+  }
+  const remaining = [poor.stock(0), poor.stock(1)];
+  assert.equal(poor.train(0, 0), -5);
+  assert.deepEqual([poor.stock(0), poor.stock(1)], remaining);
+});

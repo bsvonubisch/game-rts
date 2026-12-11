@@ -1,0 +1,11 @@
+{
+  "passed": true,
+  "clockMultiplier": 6,
+  "checks": [
+    "hidden startup help, contextual orders, worker counters and cycling",
+    "build training grounds, recruit both types, refund, pause and preserve selection",
+    "riders join army selection and accept movement orders",
+    "tree harvest stages, stump, sapling and mature regrowth"
+  ],
+  "errors": []
+}

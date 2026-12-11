@@ -1,6 +1,6 @@
 {
   "name": "first-dawn-rts",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -9,7 +9,10 @@
     "typecheck": "tsc --noEmit",
     "test": "node --test tests/simulation.test.mjs tests/economy.test.mjs",
     "test:browser": "node tests/browser-check.mjs",
-    "test:economy-browser": "node tests/economy-browser.mjs"
+    "test:economy-browser": "node tests/economy-browser.mjs",
+    "test:building-browser": "node tests/building-browser.mjs",
+    "test:recruitment-browser": "node tests/recruitment-browser.mjs",
+    "test:hud-browser": "node tests/hud-browser.mjs"
   },
   "dependencies": {
     "@babylonjs/core": "^8.0.0"

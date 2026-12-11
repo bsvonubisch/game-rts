@@ -23,7 +23,10 @@ import {
   isBlocked,
   spawnPositions,
   resources,
+  RESOURCE_CAPACITY,
 } from "./world";
+import { createHorseTemplate } from "./horse-view";
+import { ResourceView, resourceStage } from "./resource-view";
 import { EconomyView, BUILDINGS } from "./economy-view";
 const $ = <T extends HTMLElement = HTMLElement>(id: string) =>
   document.getElementById(id) as T;
@@ -35,6 +38,8 @@ let scene: Scene;
 let camera: ArcRotateCamera;
 let worker: Worker;
 let selected = new Set<number>();
+let selectedBuilding: string | null = null;
+let buildingSelectionRing: Mesh;
 let unitNodes: TransformNode[] = [];
 let rings: Mesh[] = [];
 let legs: TransformNode[][] = [];
@@ -59,6 +64,10 @@ let ground: Mesh;
 let bodyTemplate: Mesh, legTemplate: Mesh, ringTemplate: Mesh;
 let shadows: ShadowGenerator;
 let economy: EconomyView;
+let resourceView: ResourceView;
+let growth = new Float32Array(0);
+let training = new Float32Array(0);
+let horseTemplate: Mesh;
 let details = new Float32Array(0),
   remaining = new Float32Array(0),
   buildingState = new Float32Array(0);
@@ -68,12 +77,58 @@ let placementPoint: { x: number; z: number } | null = null;
 const baseBlocked = blocked.slice();
 let cargoNodes: Mesh[] = [];
 const workerIds = () => [...selected].filter((id) => details[id * 5] === 1);
+const lastCycledWorker: Record<string, number> = {
+  idle: -1,
+  wood: -1,
+  stone: -1,
+};
+function workersByActivity(activity: string) {
+  const ids: number[] = [];
+  for (let i = 0; i < details.length; i += 5) {
+    if (details[i] !== 1) continue;
+    const phase = details[i + 1],
+      node = resources[details[i + 4]];
+    if (
+      activity === "idle"
+        ? phase === 0
+        : phase >= 2 &&
+          phase <= 4 &&
+          node?.kind === (activity === "wood" ? "tree" : "rock")
+    )
+      ids.push(i / 5);
+  }
+  return ids;
+}
+function cycleWorker(activity: string) {
+  const ids = workersByActivity(activity);
+  if (!ids.length) return;
+  const currentId =
+    selected.size === 1 ? [...selected][0] : lastCycledWorker[activity];
+  const index = ids.indexOf(currentId);
+  const id = ids[(index + 1) % ids.length];
+  lastCycledWorker[activity] = id;
+  selectedBuilding = null;
+  selected = new Set([id]);
+  updateSelection();
+  focusSelection();
+}
 const debug = {
   ready: false,
   renderer: "",
   fps: 0,
   simMs: 0,
   selected: [] as number[],
+  selectedBuilding: null as string | null,
+  training: [] as number[],
+  workerCounts: { idle: 6, wood: 0, stone: 0 },
+  selectableBuildings: [] as {
+    key: string;
+    name: string;
+    x: number;
+    z: number;
+    screenX: number;
+    screenY: number;
+  }[],
   units: [] as {
     x: number;
     z: number;
@@ -93,6 +148,9 @@ const debug = {
     remaining: number;
     screenX: number;
     screenY: number;
+    capacity: number;
+    growth: number;
+    stage: string;
   }[],
   buildings: [] as {
     id: number;
@@ -212,8 +270,22 @@ async function setup() {
   shadows.normalBias = 0.025;
   shadows.setDarkness(0.27);
   buildWorld();
+  resourceView = new ResourceView(scene, shadows);
   buildUnitTemplates();
   economy = new EconomyView(scene, shadows);
+  buildingSelectionRing = MeshBuilder.CreateTorus(
+    "selected building",
+    { diameter: 1, thickness: 0.015, tessellation: 64 },
+    scene,
+  );
+  const buildingSelectionMaterial = material(
+    "building selection gold",
+    "#f1d49a",
+  );
+  buildingSelectionMaterial.emissiveColor = new Color3(0.5, 0.35, 0.1);
+  buildingSelectionRing.material = buildingSelectionMaterial;
+  buildingSelectionRing.isPickable = false;
+  buildingSelectionRing.setEnabled(false);
   const markerMat = material("destination", "#efd291");
   markerMat.emissiveColor = new Color3(0.38, 0.25, 0.07);
   targetMarker = MeshBuilder.CreateTorus(
@@ -234,8 +306,13 @@ async function setup() {
       current = m.state;
       details = m.details;
       remaining = m.remaining;
+      growth = m.growth;
+      training = m.training;
+      debug.training = Array.from(training);
+      blocked.set(m.navigation);
+      resourceView.update(remaining, growth);
       stock = m.stock;
-      if (buildingState.length !== m.buildings.length) {
+      if (!m.navigation && buildingState.length !== m.buildings.length) {
         blocked.set(baseBlocked);
         for (let i = 0; i < m.buildings.length; i += 4) {
           const kind = m.buildings[i],
@@ -257,6 +334,24 @@ async function setup() {
       lastSnapshot = performance.now();
       if (unitNodes.length !== current.length / 4)
         rebuildUnits(current.length / 4);
+    }
+    if (m.type === "trainingResult") {
+      toast(
+        m.result > 0
+          ? m.cancel
+            ? "Recruit cancelled. Resources refunded."
+            : "Recruit added to the training queue."
+          : (
+              {
+                "-2": "Finish construction before training.",
+                "-3": "Training queue is full.",
+                "-4": "Unit limit reached.",
+                "-5": "Not enough wood or stone.",
+                "-6": "Resume the simulation before training.",
+              } as Record<string, string>
+            )[String(m.result)] || "Unable to train this unit.",
+      );
+      updateTraining();
     }
     if (m.type === "ready") {
       ready = true;
@@ -515,6 +610,11 @@ function buildWorld() {
     if (resourceId >= 0)
       for (const mesh of scene.meshes.slice(firstMesh)) {
         mesh.metadata = { resourceId };
+        mesh.isPickable = true;
+      }
+    if (o.kind === "hut")
+      for (const mesh of scene.meshes.slice(firstMesh)) {
+        mesh.metadata = { buildingKey: `hut:${i}` };
         mesh.isPickable = true;
       }
   });
@@ -795,6 +895,7 @@ function buildUnitTemplates() {
   );
   bodyTemplate = Mesh.MergeMeshes(pieces, true, true, undefined, false, true)!;
   bodyTemplate.name = "warrior template";
+  horseTemplate = createHorseTemplate(scene);
   bodyTemplate.setEnabled(false);
   bodyTemplate.isPickable = false;
   legTemplate = MeshBuilder.CreateBox(
@@ -817,32 +918,54 @@ function buildUnitTemplates() {
   ringTemplate.isPickable = false;
 }
 function rebuildUnits(count: number) {
-  for (const n of unitNodes) n.dispose();
-  for (const r of rings) r.dispose();
-  unitNodes = [];
-  rings = [];
-  legs = [];
-  cargoNodes = [];
-  selected.clear();
-  groups.clear();
-  for (let i = 0; i < count; i++) {
+  // Recruitment appends visuals without clearing existing selection or control groups.
+  if (count < unitNodes.length) {
+    for (const n of unitNodes) n.dispose();
+    for (const r of rings) r.dispose();
+    unitNodes = [];
+    rings = [];
+    legs = [];
+    cargoNodes = [];
+    selected.clear();
+    selectedBuilding = null;
+    groups.clear();
+  }
+  for (let i = unitNodes.length; i < count; i++) {
     const root = new TransformNode("warrior " + i, scene);
     const isWorker = details[i * 5] === 1;
+    const rider = details[i * 5] === 2;
     const body = (
       isWorker ? economy.workerTemplate : bodyTemplate
     ).createInstance("unit body " + i);
     body.parent = root;
-    body.isPickable = false;
+    if (rider) {
+      body.position.y = 1.05;
+      body.scaling.setAll(0.85);
+      const horse = horseTemplate.createInstance("horse " + i);
+      horse.parent = root;
+      horse.isPickable = true;
+      horse.metadata = { unitId: i };
+      shadows.addShadowCaster(horse);
+    }
+
+    body.isPickable = true;
+    body.metadata = { unitId: i };
     shadows.addShadowCaster(body);
     const pair: TransformNode[] = [];
-    for (let side = 0; side < 2; side++) {
+    for (let side = 0; side < (rider ? 4 : 2); side++) {
       const pivot = new TransformNode("hip " + i + " " + side, scene);
       pivot.parent = root;
-      pivot.position.set(side === 0 ? -0.17 : 0.17, 0.64, 0);
+      pivot.position.set(
+        side % 2 === 0 ? (rider ? -0.32 : -0.17) : rider ? 0.32 : 0.17,
+        rider ? 0.95 : 0.64,
+        rider ? (side < 2 ? 0.53 : -0.53) : 0,
+      );
       const leg = legTemplate.createInstance("leg " + i + " " + side);
       leg.parent = pivot;
-      leg.position.y = -0.3;
-      leg.isPickable = false;
+      leg.position.y = rider ? -0.42 : -0.3;
+      if (rider) leg.scaling.y = 1.35;
+      leg.isPickable = true;
+      leg.metadata = { unitId: i };
       shadows.addShadowCaster(leg);
       pair.push(pivot);
     }
@@ -856,28 +979,57 @@ function rebuildUnits(count: number) {
     cargoNodes.push(cargo as unknown as Mesh);
     const ring = ringTemplate.clone("selection " + i)!;
     ring.setEnabled(false);
+    if (rider) ring.scaling.set(1.5, 1, 1.9);
     rings.push(ring);
   }
   $("population").textContent = String(count);
   $("army-status").textContent =
-    `${Array.from({ length: count }, (_, i) => details[i * 5]).filter((k) => k === 1).length} workers · ${Array.from({ length: count }, (_, i) => details[i * 5]).filter((k) => k === 0).length} warriors`;
+    `${Array.from({ length: count }, (_, i) => details[i * 5]).filter((k) => k === 1).length} workers · ${Array.from({ length: count }, (_, i) => details[i * 5]).filter((k) => k === 0).length} warriors · ${Array.from({ length: count }, (_, i) => details[i * 5]).filter((k) => k === 2).length} riders`;
   updateSelection();
 }
 function updateSelection() {
+  if (selected.size) selectedBuilding = null;
+  const building = selectedBuilding ? getBuildingInfo(selectedBuilding) : null;
+  if (selectedBuilding && !building) selectedBuilding = null;
   debug.selected = [...selected];
+  debug.selectedBuilding = selectedBuilding;
+  $("selected-building-label").hidden = !building;
+  $("unit-summary").classList.toggle("hidden", !!building);
+  $("building-details").classList.toggle("hidden", !building);
+  $("selection-panel").classList.toggle("building-selected", !!building);
+  $("selection-panel").classList.toggle(
+    "hidden",
+    !building && selected.size === 0,
+  );
+  $("formation-controls").classList.toggle("hidden", !!building);
+  $("building-order-hint").classList.toggle("hidden", !building);
+  $("formation-label").textContent = building
+    ? "STONE AGE"
+    : formation.toUpperCase() + " FORMATION";
   $("selection-count").textContent = `${selected.size} SELECTED`;
   const workers = workerIds().length;
+  const combat = [...selected].filter((id) => details[id * 5] !== 1).length;
+  const riders = [...selected].filter((id) => details[id * 5] === 2).length;
+  $("training-panel").classList.toggle("hidden", building?.kind !== 2);
+  $("orders-panel").classList.toggle("hidden", combat === 0);
+  $("worker-panel").classList.toggle("hidden", workers === 0 || combat > 0);
   $("unit-title").textContent = selected.size
     ? workers === selected.size
       ? `${workers} ${workers === 1 ? "worker" : "workers"}`
       : workers
-        ? `${workers} workers · ${selected.size - workers} warriors`
-        : `${selected.size} ${selected.size === 1 ? "Stone Age warrior" : "Stone Age warriors"}`
+        ? `${workers} workers · ${selected.size - workers} combat units`
+        : riders === selected.size
+          ? `${riders} ${riders === 1 ? "horse rider" : "horse riders"}`
+          : riders
+            ? `${selected.size - riders} warriors · ${riders} horse riders`
+            : `${selected.size} ${selected.size === 1 ? "Stone Age warrior" : "Stone Age warriors"}`
     : "Awaiting your command";
   $("unit-description").textContent = selected.size
     ? workers
       ? "Right-click trees or stone to gather."
-      : "Spearmen · Ready to explore"
+      : riders
+        ? "Mounted units · Faster movement"
+        : "Spearmen · Ready to explore"
     : "Select workers or warriors to begin.";
   $("selection-title").textContent = selected.size
     ? workers === selected.size
@@ -885,26 +1037,167 @@ function updateSelection() {
       : workers
         ? "SELECTED UNITS"
         : "SELECTED WARBAND"
-    : "YOUR SETTLEMENT";
+    : "SELECTED UNITS";
   $("unit-dots").innerHTML = Array.from(
     { length: Math.min(selected.size, 30) },
     () => "<i></i>",
   ).join("");
   for (const id of ["move-mode", "stop", "focus"])
     $<HTMLButtonElement>(id).disabled = selected.size === 0;
+  $<HTMLButtonElement>("focus").disabled = !selected.size && !building;
+  buildingSelectionRing?.setEnabled(!!building);
   for (let i = 0; i < rings.length; i++) rings[i].setEnabled(selected.has(i));
   if (selected.size === 0) setMoveMode(false);
   if (workers === 0) cancelPlacement();
   updateEconomyHUD();
+  updateBuildingStats();
+}
+function getBuildingInfo(key: string) {
+  if (key === "camp")
+    return {
+      name: "Camp stockpile",
+      kind: -1,
+      x: -9,
+      z: 0,
+      half: 2,
+      progress: 1,
+      starting: true,
+      id: -1,
+    };
+  const [type, rawId] = key.split(":");
+  const id = Number(rawId);
+  if (type === "hut" && Number.isInteger(id) && obstacles[id]?.kind === "hut") {
+    const o = obstacles[id];
+    return {
+      name: "Hut",
+      kind: 0,
+      x: o.x,
+      z: o.z,
+      half: 3,
+      progress: 1,
+      starting: true,
+      id: -1,
+    };
+  }
+  if (
+    type === "built" &&
+    Number.isInteger(id) &&
+    id >= 0 &&
+    id < buildingState.length / 4
+  ) {
+    const at = id * 4,
+      kind = buildingState[at];
+    return {
+      name: BUILDINGS[kind].name,
+      kind,
+      x: buildingState[at + 1],
+      z: buildingState[at + 2],
+      half: BUILDINGS[kind].half,
+      progress: buildingState[at + 3],
+      starting: false,
+      id,
+    };
+  }
+  return null;
+}
+function selectBuilding(key: string) {
+  if (!getBuildingInfo(key)) return;
+  selected.clear();
+  selectedBuilding = key;
+  setMoveMode(false);
+  cancelPlacement();
+  updateSelection();
+}
+function updateBuildingStats() {
+  if (!selectedBuilding) return;
+  const b = getBuildingInfo(selectedBuilding);
+  if (!b) return;
+  let assigned = 0,
+    active = 0;
+  if (!b.starting && b.progress < 1)
+    for (let i = 0; i < details.length; i += 5) {
+      if (
+        details[i] === 1 &&
+        details[i + 4] === b.id &&
+        (details[i + 1] === 5 || details[i + 1] === 6)
+      ) {
+        assigned++;
+        if (details[i + 1] === 6) active++;
+      }
+    }
+  const complete = b.progress >= 1,
+    percent = Math.min(100, Math.floor(b.progress * 100));
+  const status = complete
+    ? "Complete"
+    : paused
+      ? "Paused"
+      : active
+        ? "Under construction"
+        : assigned
+          ? "Workers approaching"
+          : "Awaiting workers";
+  $("selection-title").textContent = "SELECTED BUILDING";
+  $("selection-count").textContent = "1 SELECTED";
+  $("building-name").textContent = b.name;
+  $("building-status").textContent = status;
+  $("building-purpose").textContent =
+    b.kind === 2
+      ? "Train warriors and faster horse riders."
+      : b.kind === 0
+        ? "Shelter for your settlement."
+        : complete
+          ? "Workers deliver wood and stone here."
+          : "Resource drop-off becomes available when construction is complete.";
+  $("building-origin").textContent = b.starting
+    ? "Starting settlement"
+    : "Built by your workers";
+  $("building-progress-text").textContent = `${percent}%`;
+  $("selected-building-label").textContent =
+    `${b.name}${complete ? "" : ` · ${percent}%`}`;
+  $("building-progress-fill").style.width = `${b.progress * 100}%`;
+  $("building-progress").setAttribute("aria-valuenow", String(percent));
+  $("building-cost").textContent = b.starting
+    ? "Included at start"
+    : `${BUILDINGS[b.kind].wood} wood · ${BUILDINGS[b.kind].stone} stone`;
+  $("building-builders").textContent = complete
+    ? "Complete"
+    : `${active} building · ${assigned - active} approaching`;
+  $("building-time").textContent = complete
+    ? b.starting
+      ? "Already built"
+      : "18s with 1 worker"
+    : paused
+      ? "Paused"
+      : active
+        ? `~${Math.ceil(((1 - b.progress) * 18) / active)}s remaining`
+        : assigned
+          ? "Workers approaching"
+          : "Waiting for workers";
+  $("building-size").textContent =
+    b.kind === -1 ? "3 × 2.4" : `${b.half * 2} × ${b.half * 2}`;
+  $("building-storage").classList.toggle(
+    "hidden",
+    b.kind !== -1 && b.kind !== 1,
+  );
+  $("building-stored-wood").textContent = String(Math.floor(stock[0] + 0.001));
+  $("building-stored-stone").textContent = String(Math.floor(stock[1] + 0.001));
+  $("building-order-hint").textContent = complete
+    ? "Space focuses this building. Select workers with F1 to gather or build."
+    : "Select workers with F1, then right-click this foundation to help build.";
+  updateTraining();
+  buildingSelectionRing.position.set(b.x, height(b.x, b.z) + 0.18, b.z);
+  buildingSelectionRing.scaling.set((b.half + 0.7) * 2, 1, (b.half + 0.7) * 2);
 }
 function selectAll() {
+  selectedBuilding = null;
   selected = new Set(
-    unitNodes.map((_, i) => i).filter((i) => details[i * 5] === 0),
+    unitNodes.map((_, i) => i).filter((i) => details[i * 5] !== 1),
   );
   updateSelection();
-  toast(`Selected all ${selected.size} warriors`);
+  toast(`Selected all ${selected.size} combat units`);
 }
 function selectWorkers() {
+  selectedBuilding = null;
   selected = new Set(
     unitNodes.map((_, i) => i).filter((i) => details[i * 5] === 1),
   );
@@ -912,20 +1205,73 @@ function selectWorkers() {
   toast(`Selected ${selected.size} workers`);
 }
 function updateEconomyHUD() {
+  for (const [activity, counter] of [
+    ["idle", "idle-count"],
+    ["wood", "wood-worker-count"],
+    ["stone", "stone-worker-count"],
+  ]) {
+    const count = workersByActivity(activity).length;
+    $(counter).textContent = String(count);
+    $<HTMLButtonElement>(`cycle-${activity}`).disabled = count === 0;
+    debug.workerCounts[activity as "idle" | "wood" | "stone"] = count;
+  }
   $("wood-count").textContent = String(Math.floor(stock[0] + 0.001));
   $("stone-count").textContent = String(Math.floor(stock[1] + 0.001));
   const workers = workerIds().length;
   $("construction-controls").classList.toggle("hidden", workers === 0);
-  for (const [kind, id] of ["build-hut", "build-storehouse"].entries()) {
+  for (const [kind, id] of [
+    "build-hut",
+    "build-storehouse",
+    "build-training",
+  ].entries()) {
     $<HTMLButtonElement>(id).disabled =
       workers === 0 ||
       paused ||
       stock[0] + 0.001 < BUILDINGS[kind].wood ||
       stock[1] + 0.001 < BUILDINGS[kind].stone;
   }
-  $("economy-tip").textContent = workers
-    ? "Right-click a tree or stone deposit to gather."
-    : "Select workers with F1 to gather and build.";
+}
+function updateTraining() {
+  const b = selectedBuilding ? getBuildingInfo(selectedBuilding) : null;
+  if (!b || b.kind !== 2) return;
+  const at = b.id * 7,
+    count = training[at] || 0,
+    kind = training[at + 2],
+    time = training[at + 1] || 0,
+    duration = kind === 2 ? 14 : 8;
+  $("training-status").textContent =
+    b.progress < 1
+      ? "Complete construction to recruit."
+      : count
+        ? `${paused ? "Paused · " : ""}${kind === 2 ? "Horse rider" : "Warrior"} · ${Math.floor((time / duration) * 100)}%${time >= duration ? " · Clear the exit" : ""}`
+        : "Ready to train";
+  $("training-fill").style.width = (count ? (time / duration) * 100 : 0) + "%";
+  $("training-queue").textContent = count
+    ? Array.from({ length: count }, (_, i) =>
+        training[at + 2 + i] === 2 ? "Horse rider" : "Warrior",
+      ).join(" → ")
+    : "Queue empty · 5 slots";
+  for (const [id, w, s] of [
+    ["train-warrior", 20, 10],
+    ["train-rider", 40, 20],
+  ] as const)
+    $<HTMLButtonElement>(id).disabled =
+      paused ||
+      b.progress < 1 ||
+      count >= 5 ||
+      stock[0] + 0.001 < w ||
+      stock[1] + 0.001 < s ||
+      unitNodes.length +
+        Array.from(training)
+          .filter((_, i) => i % 7 === 0)
+          .reduce((a, b) => a + b, 0) >=
+        512;
+  $<HTMLButtonElement>("cancel-training").disabled = paused || !count;
+}
+function requestTraining(kind: number) {
+  const b = selectedBuilding ? getBuildingInfo(selectedBuilding) : null;
+  if (b?.kind === 2)
+    worker.postMessage({ type: "train", building: b.id, kind });
 }
 function workerDescription(ids: number[]) {
   const states = [
@@ -1022,8 +1368,10 @@ function showResourceHint(x: number, y: number) {
     x,
     y,
     (m) =>
-      m.metadata?.resourceId !== undefined ||
-      m.metadata?.buildingId !== undefined,
+      m.isEnabled() &&
+      m.isVisible &&
+      (m.metadata?.resourceId !== undefined ||
+        m.metadata?.buildingId !== undefined),
   );
   if (!hit?.hit) {
     hint.hidden = true;
@@ -1033,7 +1381,7 @@ function showResourceHint(x: number, y: number) {
   if (data.resourceId !== undefined) {
     const id = data.resourceId,
       r = resources[id];
-    hint.textContent = `${r.kind === "tree" ? "Wood" : "Stone"} · ${Math.ceil(remaining[id] ?? 0)} remaining${(remaining[id] ?? 0) > 0.001 ? " · Right-click with workers" : " · Exhausted"}`;
+    hint.textContent = `${r.kind === "tree" ? "Wood" : "Stone"} · ${Math.ceil(remaining[id] ?? 0)} remaining · ${resourceStage(id, remaining[id], growth[id])}${remaining[id] > 0.001 ? " · Right-click with workers" : r.kind === "tree" ? ` · Regrowing ${Math.floor(growth[id] * 100)}%` : ""}`;
   } else {
     const id = data.buildingId,
       progress = buildingState[id * 4 + 3];
@@ -1138,6 +1486,14 @@ function moveTo(x: number, z: number, append = false) {
   );
 }
 function focusSelection() {
+  if (selectedBuilding) {
+    const b = getBuildingInfo(selectedBuilding);
+    if (b) {
+      camera.target.x = b.x;
+      camera.target.z = b.z;
+    }
+    return;
+  }
   if (!selected.size) return;
   let x = 0,
     z = 0;
@@ -1164,8 +1520,17 @@ function pause() {
   );
   $("pause").title = paused ? "Resume simulation (P)" : "Pause simulation (P)";
   updateEconomyHUD();
+  updateBuildingStats();
 }
 function reset(count = 24) {
+  // Reset replaces unit identities, unlike recruitment which only appends them.
+  for (const n of unitNodes) n.dispose();
+  for (const r of rings) r.dispose();
+  unitNodes = [];
+  rings = [];
+  legs = [];
+  cargoNodes = [];
+  selectedBuilding = null;
   cancelPlacement();
   economy.clear();
   buildingState = new Float32Array(0);
@@ -1289,8 +1654,10 @@ function setupControls() {
           e.clientX,
           e.clientY,
           (m) =>
-            m.metadata?.resourceId !== undefined ||
-            m.metadata?.buildingId !== undefined,
+            m.isEnabled() &&
+            m.isVisible &&
+            (m.metadata?.resourceId !== undefined ||
+              m.metadata?.buildingId !== undefined),
         );
         if (hit?.hit) {
           const data = hit.pickedMesh!.metadata;
@@ -1299,7 +1666,11 @@ function setupControls() {
             if (!ids.length)
               toast("Only workers can gather. Select workers with F1.");
             else if (remaining[data.resourceId] <= 0.001)
-              toast("This deposit is exhausted. Choose another.");
+              toast(
+                resources[data.resourceId].kind === "tree"
+                  ? "This stump is regrowing. Choose a mature tree."
+                  : "This deposit is exhausted. Choose another.",
+              );
             else
               worker.postMessage({
                 type: "gather",
@@ -1327,6 +1698,23 @@ function setupControls() {
       return;
     }
     if (start.button === 0) {
+      // Pick actual unit/building geometry first, so a nearby unit does not steal a roof click.
+      if (!dragged) {
+        const hit = scene.pick(
+          e.clientX,
+          e.clientY,
+          (m) =>
+            m.isEnabled() &&
+            m.isVisible &&
+            (m.metadata?.buildingKey !== undefined ||
+              m.metadata?.unitId !== undefined),
+        );
+        if (hit?.hit && hit.pickedMesh?.metadata?.buildingKey !== undefined) {
+          selectBuilding(hit.pickedMesh.metadata.buildingKey);
+          return;
+        }
+      }
+      selectedBuilding = null;
       const hits: number[] = [];
       if (dragged) {
         const minx = Math.min(start.x, e.clientX),
@@ -1339,17 +1727,27 @@ function setupControls() {
             hits.push(i);
         });
       } else {
-        let best = -1,
-          dist = 28;
-        unitNodes.forEach((u, i) => {
-          const p = project(u.position.x, u.position.y + 0.95, u.position.z);
-          const d = Math.hypot(e.clientX - p.x, e.clientY - p.y);
-          if (d < dist) {
-            best = i;
-            dist = d;
-          }
-        });
-        if (best >= 0) hits.push(best);
+        const unitHit = scene.pick(
+          e.clientX,
+          e.clientY,
+          (m) =>
+            m.isEnabled() && m.isVisible && m.metadata?.unitId !== undefined,
+        );
+        if (unitHit?.hit) {
+          hits.push(unitHit.pickedMesh!.metadata.unitId);
+        } else {
+          let best = -1,
+            dist = 28;
+          unitNodes.forEach((u, i) => {
+            const p = project(u.position.x, u.position.y + 0.95, u.position.z);
+            const d = Math.hypot(e.clientX - p.x, e.clientY - p.y);
+            if (d < dist) {
+              best = i;
+              dist = d;
+            }
+          });
+          if (best >= 0) hits.push(best);
+        }
       }
       if (!e.shiftKey) selected.clear();
       for (const id of hits) {
@@ -1404,6 +1802,7 @@ function setupControls() {
         return;
       }
       selected.clear();
+      selectedBuilding = null;
       updateSelection();
       setMoveMode(false);
       $("guide").classList.add("hidden");
@@ -1422,6 +1821,7 @@ function setupControls() {
         groups.set(k, [...selected]);
         toast(`Group ${k} saved · ${selected.size} warriors`);
       } else if (groups.has(k)) {
+        selectedBuilding = null;
         selected = new Set(groups.get(k));
         updateSelection();
         toast(`Group ${k} selected`);
@@ -1435,8 +1835,21 @@ function setupControls() {
   $("select-workers").onclick = selectWorkers;
   $("build-hut").onclick = () => beginPlacement(0);
   $("build-storehouse").onclick = () => beginPlacement(1);
+  $("build-training").onclick = () => beginPlacement(2);
+  $("train-warrior").onclick = () => requestTraining(0);
+  $("train-rider").onclick = () => requestTraining(2);
+  $("cancel-training").onclick = () => {
+    const b = selectedBuilding ? getBuildingInfo(selectedBuilding) : null;
+    if (b?.kind === 2)
+      worker.postMessage({ type: "cancelTraining", building: b.id });
+  };
   $("stop").onclick = stopSelection;
   $("focus").onclick = focusSelection;
+  $("worker-stop").onclick = stopSelection;
+  $("worker-focus").onclick = $("building-focus").onclick = focusSelection;
+  $("cycle-idle").onclick = () => cycleWorker("idle");
+  $("cycle-wood").onclick = () => cycleWorker("wood");
+  $("cycle-stone").onclick = () => cycleWorker("stone");
   $("move-mode").onclick = () => {
     setMoveMode(!moveMode);
     if (moveMode) toast("Click a destination on the battlefield");
@@ -1484,13 +1897,28 @@ function drawMinimap() {
   ctx.fillStyle = "#c1b087";
   ctx.fillRect(px(riverX(13)) - 9, pz(13) - 4, 18, 8);
   for (const o of obstacles) {
+    const resourceId = resources.findIndex(
+      (r) => r.obstacleIndex === obstacles.indexOf(o),
+    );
+    if (
+      resourceId >= 0 &&
+      (growth[resourceId] < 0 ||
+        (o.kind === "rock" && remaining[resourceId] <= 0.001))
+    )
+      continue;
     ctx.fillStyle =
       o.kind === "tree" ? "#294837" : o.kind === "hut" ? "#c2af7b" : "#9a9c83";
     ctx.beginPath();
     ctx.arc(
       px(o.x),
       pz(o.z),
-      o.kind === "hut" ? 4 : o.kind === "tree" ? 3 : 3.5,
+      o.kind === "hut"
+        ? 4
+        : o.kind === "tree"
+          ? remaining[resourceId] <= 0.001
+            ? 1 + growth[resourceId] * 2
+            : 3
+          : 3.5,
       0,
       Math.PI * 2,
     );
@@ -1605,8 +2033,10 @@ function render() {
       Math.cos(current[at + 2] - n.rotation.y),
     );
     n.rotation.y += delta * Math.min(1, dt * 14);
-    legs[i][0].rotation.x = walking ? Math.sin(elapsed * 13 + i) * 0.45 : 0;
-    legs[i][1].rotation.x = walking ? -Math.sin(elapsed * 13 + i) * 0.45 : 0;
+    for (let j = 0; j < legs[i].length; j++)
+      legs[i][j].rotation.x = walking
+        ? Math.sin(elapsed * 13 + i + (j === 0 || j === 3 ? 0 : Math.PI)) * 0.45
+        : 0;
     const working =
       !paused && (details[i * 5 + 1] === 3 || details[i * 5 + 1] === 6);
     n.rotation.x = working ? Math.sin(elapsed * 8 + i) * 0.15 : 0;
@@ -1623,10 +2053,21 @@ function render() {
     }
   }
   scene.render();
-  economy.positionLabels(project);
+  if (selectedBuilding) {
+    const b = getBuildingInfo(selectedBuilding);
+    if (b) {
+      const p = project(b.x, height(b.x, b.z) + (b.kind === -1 ? 3 : 5), b.z);
+      const label = $("selected-building-label");
+      label.style.left = p.x + "px";
+      label.style.top = p.y + "px";
+      label.hidden =
+        p.x < 0 || p.x > innerWidth || p.y < 95 || p.y > innerHeight - 60;
+    }
+  }
   frames++;
   fpsTime += frameSeconds;
   if (fpsTime > 0.6) {
+    updateBuildingStats();
     fps = Math.round(frames / fpsTime);
     $("fps").textContent = String(fps);
     frames = 0;
@@ -1640,7 +2081,11 @@ function render() {
       alpha: camera.alpha,
     };
     debug.units = unitNodes.map((n, i) => {
-      const p = project(n.position.x, n.position.y + 0.95, n.position.z);
+      const p = project(
+        n.position.x,
+        n.position.y + (details[i * 5] === 2 ? 1.7 : 0.95),
+        n.position.z,
+      );
       return {
         x: current[i * 4],
         z: current[i * 4 + 1],
@@ -1660,8 +2105,12 @@ function render() {
         : workers.length
           ? workerDescription(workers)
           : moving
-            ? `Spearmen · ${moving} on the move`
-            : "Spearmen · Standing by";
+            ? `Combat units · ${moving} on the move`
+            : [...selected].every((id) => details[id * 5] === 2)
+              ? "Mounted units · Speed 8"
+              : [...selected].some((id) => details[id * 5] === 2)
+                ? "Riders · Speed 8 · Warriors · Speed 5.2"
+                : "Spearmen · Standing by";
     }
     debug.stock = [...stock];
     debug.resources = resources.map((r, id) => {
@@ -1676,6 +2125,10 @@ function render() {
         x: r.x,
         z: r.z,
         remaining: remaining[id],
+        capacity:
+          r.kind === "tree" ? RESOURCE_CAPACITY.tree : RESOURCE_CAPACITY.rock,
+        growth: growth[id],
+        stage: resourceStage(id, remaining[id], growth[id]),
         screenX: p.x,
         screenY: p.y,
       };
@@ -1690,6 +2143,23 @@ function render() {
         progress: buildingState[id * 4 + 3],
       }),
     );
+    const buildingKeys = [
+      "camp",
+      ...obstacles.flatMap((o, i) => (o.kind === "hut" ? [`hut:${i}`] : [])),
+      ...Array.from(
+        { length: buildingState.length / 4 },
+        (_, i) => `built:${i}`,
+      ),
+    ];
+    debug.selectableBuildings = buildingKeys.map((key) => {
+      const b = getBuildingInfo(key)!;
+      const p = project(
+        b.x,
+        height(b.x, b.z) + (b.kind === -1 ? 0.5 : 2.5),
+        b.z,
+      );
+      return { key, name: b.name, x: b.x, z: b.z, screenX: p.x, screenY: p.y };
+    });
   }
   miniTime += dt;
   if (miniTime > 0.12 && ready) {

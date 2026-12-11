@@ -22,7 +22,8 @@ try {
   await page.waitForFunction(
     () => window.__rts?.ready && window.__rts.units.length === 30,
   );
-  await page.locator("#begin").click();
+  if (await page.locator("#begin").isVisible())
+    await page.locator("#begin").click();
   await page.keyboard.press("F1");
   assert.equal(await page.evaluate(() => window.__rts.selected.length), 6);
   assert.ok(await page.locator("#build-hut").isDisabled());
@@ -77,7 +78,7 @@ try {
   results.push("wood and stone harvested and delivered automatically");
   console.log("Gathering passed. Building a storehouse.");
   await page.keyboard.press("F1");
-  await page.locator("#stop").click();
+  await page.locator("#worker-stop").click();
   await page.waitForFunction(() => window.__rts.units.every((u) => !u.moving));
   const before = await page.evaluate(() => window.__rts.stock);
   await page.locator("#build-storehouse").click();
@@ -106,6 +107,23 @@ try {
   );
   await page.locator("#pause").click();
   await page.waitForTimeout(700);
+  // Selecting a foundation must not cancel the workers already constructing it.
+  const foundation = await page.evaluate(() => window.__rts.project(-12, 26));
+  await page.mouse.click(foundation.x, foundation.y);
+  assert.equal(
+    await page.evaluate(() => window.__rts.selectedBuilding),
+    "built:0",
+  );
+  assert.equal(await page.locator("#building-name").innerText(), "Storehouse");
+  assert.equal(await page.locator("#building-status").innerText(), "Paused");
+  assert.equal(
+    await page.locator("#building-cost").innerText(),
+    "60 wood · 30 stone",
+  );
+  assert.match(
+    await page.locator("#building-builders").innerText(),
+    /building/,
+  );
   const progress = await page.evaluate(
     () => window.__rts.buildings[0].progress,
   );
@@ -120,6 +138,28 @@ try {
     null,
     { timeout: 30000 },
   );
+  await page.waitForFunction(
+    () => document.getElementById("building-status").textContent === "Complete",
+  );
+  assert.equal(
+    await page.locator("#building-progress").getAttribute("aria-valuenow"),
+    "100",
+  );
+  assert.equal(
+    await page.evaluate(() => window.__rts.selectedBuilding),
+    "built:0",
+  );
+  assert.equal(
+    await page.locator("#building-stored-wood").innerText(),
+    String(
+      Math.floor((await page.evaluate(() => window.__rts.stock[0])) + 0.001),
+    ),
+  );
+  await page.screenshot({ path: ".test-artifacts/storehouse-stats.png" });
+  results.push(
+    "selected foundation stats update through pause and completion without interrupting builders",
+  );
+  await page.keyboard.press("F1");
   results.push("visible worker construction and pause");
   await page.locator("#build-hut").click();
   await page.keyboard.press("Escape");
@@ -139,6 +179,21 @@ try {
     { timeout: 30000 },
   );
   results.push("hut constructed with gathered resources");
+  const builtHut = await page.evaluate(() =>
+    window.__rts.selectableBuildings.find((b) => b.key === "built:1"),
+  );
+  await page.mouse.click(builtHut.screenX, builtHut.screenY);
+  assert.equal(
+    await page.evaluate(() => window.__rts.selectedBuilding),
+    "built:1",
+  );
+  assert.equal(await page.locator("#building-name").innerText(), "Hut");
+  assert.equal(
+    await page.locator("#building-cost").innerText(),
+    "40 wood · 20 stone",
+  );
+  assert.equal(await page.locator("#building-storage").isVisible(), false);
+  results.push("completed hut selection shows its own stats");
   await page.screenshot({ path: ".test-artifacts/settlement.png" });
   assert.deepEqual(errors, []);
   assert.deepEqual(await page.evaluate(() => window.__rts.errors), []);

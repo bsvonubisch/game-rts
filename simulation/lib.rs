@@ -3,6 +3,8 @@ use std::cmp::Reverse;
 use std::collections::BinaryHeap;
 mod economy;
 use economy::*;
+mod training;
+use training::*;
 const GRID: usize = 56;
 const CELLS: usize = GRID * GRID;
 const MAX_UNITS: usize = 512;
@@ -19,6 +21,7 @@ struct Unit {
     cargo: usize,
 }
 struct Simulation {
+    terrain: [bool; CELLS],
     blocked: [bool; CELLS],
     units: Vec<Unit>,
     output: Vec<f32>,
@@ -27,7 +30,9 @@ struct Simulation {
     stock: [f32; 2],
     details: Vec<f32>,
     resource_output: Vec<f32>,
+    growth_output: Vec<f32>,
     building_output: Vec<f32>,
+    training_output: Vec<f32>,
 }
 thread_local! { static SIM: RefCell<Option<Simulation>> = const { RefCell::new(None) }; }
 fn cell(x: f32, z: f32) -> usize {
@@ -146,6 +151,7 @@ fn route(grid: &[bool; CELLS], from: (f32, f32), to: (f32, f32)) -> Option<Vec<(
 pub extern "C" fn init() {
     SIM.with(|store| {
         *store.borrow_mut() = Some(Simulation {
+            terrain: [false; CELLS],
             blocked: [false; CELLS],
             units: Vec::new(),
             output: Vec::with_capacity(MAX_UNITS * 4),
@@ -154,7 +160,9 @@ pub extern "C" fn init() {
             stock: [0.0, 0.0],
             details: Vec::new(),
             resource_output: Vec::new(),
+            growth_output: Vec::new(),
             building_output: Vec::new(),
+            training_output: Vec::new(),
         })
     });
 }
@@ -164,6 +172,7 @@ pub extern "C" fn set_blocked(x: u32, z: u32, value: u32) {
         SIM.with(|store| {
             if let Some(s) = store.borrow_mut().as_mut() {
                 s.blocked[z as usize * GRID + x as usize] = value != 0;
+                s.terrain[z as usize * GRID + x as usize] = value != 0;
             }
         });
     }
@@ -255,7 +264,7 @@ pub extern "C" fn step(dt: f32) {
             0.0
         };
         for u in &mut s.units {
-            let mut travel = dt * 5.2;
+            let mut travel = dt * if u.kind == 2 { 8.0 } else { 5.2 };
             while travel > 0.0 && u.cursor < u.path.len() {
                 let p = u.path[u.cursor];
                 let dx = p.0 - u.x;
@@ -298,12 +307,17 @@ pub extern "C" fn step(dt: f32) {
                 let mut dx = u.x - v.x;
                 let dz = u.z - v.z;
                 let mut d = (dx * dx + dz * dz).sqrt();
-                if d < 0.72 {
+                let separation = if u.kind == 2 || v.kind == 2 {
+                    1.15
+                } else {
+                    0.72
+                };
+                if d < separation {
                     if d < 0.001 {
                         dx = 0.01;
                         d = 0.01;
                     }
-                    let push = (0.72 - d) * 0.45;
+                    let push = (separation - d) * 0.45;
                     let px = dx / d * push;
                     let pz = dz / d * push;
                     if free(&s.blocked, u.x + px, u.z + pz) {
@@ -319,6 +333,7 @@ pub extern "C" fn step(dt: f32) {
         }
         if dt > 0.0 {
             advance_economy(s, dt);
+            advance_training(s, dt);
         }
         s.output.clear();
         for u in &s.units {

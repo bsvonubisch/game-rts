@@ -24,7 +24,7 @@ await fs.mkdir(".test-artifacts", { recursive: true });
     await page.waitForFunction(
       () => window.__rts?.ready && window.__rts.units.length === 30,
     );
-    await page.locator("#begin").click();
+    if (await page.locator("#begin").isVisible()) await page.locator("#begin").click();
     const get = () =>
       page.evaluate(() => ({
         selected: window.__rts.selected,
@@ -159,7 +159,7 @@ await fs.mkdir(".test-artifacts", { recursive: true });
     await hi.waitForFunction(
       () => window.__rts?.ready && window.__rts.units.length === 30,
     );
-    await hi.locator("#begin").click();
+    if (await hi.locator("#begin").isVisible()) await hi.locator("#begin").click();
     p = await hi.evaluate(() => window.__rts.units[0]);
     await hi.mouse.click(p.screenX, p.screenY);
     target = await hi.evaluate(() => window.__rts.project(5, 16));

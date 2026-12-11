@@ -39,6 +39,21 @@
         <span class="age-symbol">I</span>
         <div><strong>Stone Age</strong><span>THE FIRST FRONTIER</span></div>
       </div>
+      <div
+        id="worker-summary"
+        class="topbar-workers"
+        aria-label="Worker activity"
+      >
+        <button id="cycle-idle" title="Select and focus the next idle worker">
+          <strong id="idle-count">6</strong><span>Idle workers</span>
+        </button>
+        <button id="cycle-wood" title="Select and focus the next woodcutter">
+          <strong id="wood-worker-count">0</strong><span>Woodcutters</span>
+        </button>
+        <button id="cycle-stone" title="Select and focus the next stone worker">
+          <strong id="stone-worker-count">0</strong><span>Stone workers</span>
+        </button>
+      </div>
       <div class="top-actions">
         <div class="resource-counter wood">
           <span class="resource-symbol">▥</span
@@ -79,12 +94,8 @@
         </button>
       </div>
     </header>
-    <div class="scenario">
-      <span class="eyebrow">SETTLEMENT · 02</span>
-      <h2>Roots of a civilization</h2>
-      <p id="economy-tip">Select workers with F1 to gather and build.</p>
-    </div>
-    <aside id="guide" class="glass guide">
+
+    <aside id="guide" class="glass guide hidden">
       <div class="panel-title">
         <span>BUILD YOUR SETTLEMENT</span
         ><button id="close-guide" aria-label="Dismiss controls">×</button>
@@ -118,32 +129,33 @@
     </aside>
     <div id="toast" role="status" aria-live="polite"></div>
     <div id="resource-hint" hidden></div>
+    <div id="selected-building-label" class="building-label" hidden></div>
     <div id="placement-banner" class="hidden"></div>
     <div id="paused-banner" hidden>
       SIMULATION PAUSED <span>Press P to resume</span>
     </div>
+    <section class="glass minimap-panel">
+      <div class="panel-title">
+        <span>FRONTIER VALLEY</span><span class="north">N</span>
+      </div>
+      <canvas
+        id="minimap"
+        width="224"
+        height="180"
+        tabindex="0"
+        aria-label="Minimap. Click to move camera."
+      ></canvas>
+      <div class="map-footer">
+        <span>112 × 112</span><span>UNEXPLORED POSSIBILITIES</span>
+      </div>
+    </section>
     <footer class="hud">
-      <section class="glass minimap-panel">
+      <section id="selection-panel" class="glass army-panel hidden">
         <div class="panel-title">
-          <span>FRONTIER VALLEY</span><span class="north">N</span>
-        </div>
-        <canvas
-          id="minimap"
-          width="224"
-          height="180"
-          tabindex="0"
-          aria-label="Minimap. Click to move camera."
-        ></canvas>
-        <div class="map-footer">
-          <span>112 × 112</span><span>UNEXPLORED POSSIBILITIES</span>
-        </div>
-      </section>
-      <section class="glass army-panel">
-        <div class="panel-title">
-          <span id="selection-title">YOUR WARBAND</span
+          <span id="selection-title">SELECTED UNITS</span
           ><span id="selection-count">0 SELECTED</span>
         </div>
-        <div class="army-body">
+        <div id="unit-summary" class="army-body">
           <div class="unit-emblem">
             <svg viewBox="0 0 64 72" aria-hidden="true">
               <path
@@ -159,13 +171,67 @@
             <div id="unit-dots" aria-hidden="true"></div>
           </div>
         </div>
+        <div id="building-details" class="building-details hidden">
+          <div class="building-detail-heading">
+            <div class="building-emblem" aria-hidden="true">⌂</div>
+            <div>
+              <h3 id="building-name">Building</h3>
+              <span id="building-origin">Stone Age</span>
+            </div>
+            <strong id="building-status">Complete</strong>
+          </div>
+          <p id="building-purpose"></p>
+          <div class="building-progress-label">
+            <span>Construction</span
+            ><strong id="building-progress-text">100%</strong>
+          </div>
+          <div
+            id="building-progress"
+            role="progressbar"
+            aria-label="Building construction"
+            aria-valuemin="0"
+            aria-valuemax="100"
+            aria-valuenow="100"
+          >
+            <i id="building-progress-fill"></i>
+          </div>
+          <dl class="building-stat-grid">
+            <div>
+              <dt>Cost paid</dt>
+              <dd id="building-cost"></dd>
+            </div>
+            <div>
+              <dt>Builders</dt>
+              <dd id="building-builders"></dd>
+            </div>
+            <div>
+              <dt>Build time</dt>
+              <dd id="building-time"></dd>
+            </div>
+            <div>
+              <dt>Foundation</dt>
+              <dd id="building-size"></dd>
+            </div>
+          </dl>
+          <div id="building-storage">
+            <span>SHARED SETTLEMENT STOCK</span>
+            <div>
+              <strong id="building-stored-wood">0</strong> wood
+              <strong id="building-stored-stone">0</strong> stone
+            </div>
+          </div>
+          <p id="building-order-hint" class="hidden"></p>
+          <button id="building-focus" class="building-focus">
+            Focus building <kbd>Space</kbd>
+          </button>
+        </div>
         <div class="army-footer">
           <button id="select-workers">Workers <kbd>F1</kbd></button>
           <button id="select-all">Army <kbd>F2</kbd></button
           ><span id="army-status">6 workers · 24 warriors</span>
         </div>
       </section>
-      <section class="glass commands-panel">
+      <section id="orders-panel" class="glass commands-panel hidden">
         <div class="panel-title">
           <span>ORDERS</span><span id="formation-label">GRID FORMATION</span>
         </div>
@@ -187,11 +253,51 @@
             ><span>Focus</span><kbd>␣</kbd>
           </button>
         </div>
+        <div id="formation-controls" class="command-footer">
+          <label for="formation">Formation</label
+          ><select id="formation">
+            <option value="grid">Grid</option>
+            <option value="line">Line</option>
+            <option value="wedge">Wedge</option>
+          </select>
+        </div>
+      </section>
+      <section id="training-panel" class="glass worker-panel hidden">
+        <div class="panel-title">
+          <span>RECRUITMENT</span><span>TRAINING GROUNDS</span>
+        </div>
+        <div class="training-buttons">
+          <button id="train-warrior">
+            <strong>Train warrior</strong><small>20 wood · 10 stone · 8s</small>
+          </button>
+          <button id="train-rider">
+            <strong>Train horse rider</strong
+            ><small>40 wood · 20 stone · 14s</small>
+          </button>
+        </div>
+        <p id="training-status" role="status">Ready to train</p>
+        <div class="training-progress"><i id="training-fill"></i></div>
+        <p id="training-queue"></p>
+        <button id="cancel-training">Cancel last recruit · Refund</button>
+      </section>
+
+      <section id="worker-panel" class="glass worker-panel hidden">
+        <div class="panel-title"><span>WORKERS</span><span>F1</span></div>
+
         <div id="construction-controls" class="hidden">
           <div class="build-heading">
             CONSTRUCTION <span>Workers required</span>
           </div>
           <div class="building-buttons">
+            <button
+              id="build-training"
+              disabled
+              title="Training grounds: 100 wood and 60 stone. Train warriors and horse riders."
+            >
+              <span class="building-icon">⚑</span
+              ><strong>Training grounds</strong
+              ><small>100 wood · 60 stone</small>
+            </button>
             <button
               id="build-hut"
               disabled
@@ -210,13 +316,9 @@
             </button>
           </div>
         </div>
-        <div class="command-footer">
-          <label for="formation">Formation</label
-          ><select id="formation">
-            <option value="grid">Grid</option>
-            <option value="line">Line</option>
-            <option value="wedge">Wedge</option>
-          </select>
+        <div class="worker-actions">
+          <button id="worker-stop">Stop work <kbd>X</kbd></button
+          ><button id="worker-focus">Focus <kbd>Space</kbd></button>
         </div>
       </section>
     </footer>
@@ -228,7 +330,7 @@
       <div>
         <button id="benchmark" title="Reset the battlefield with 200 warriors">
           Test 200 units</button
-        ><span class="prototype">PROTOTYPE 0.2</span>
+        ><span class="prototype">PROTOTYPE 0.3</span>
       </div>
     </div>
     <script type="module" src="./main.js"></script>

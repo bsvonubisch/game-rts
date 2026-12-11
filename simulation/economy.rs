@@ -11,12 +11,17 @@ pub struct Resource {
     pub z: f32,
     pub radius: f32,
     pub remaining: f32,
+    pub capacity: f32,
+    pub regrowth: f32,
+    pub cleared: bool,
 }
 pub struct Building {
     pub kind: u32,
     pub x: f32,
     pub z: f32,
     pub progress: f32,
+    pub queue: Vec<u32>,
+    pub training: f32,
 }
 fn half(kind: u32) -> f32 {
     if kind == 0 {
@@ -26,10 +31,71 @@ fn half(kind: u32) -> f32 {
     }
 }
 fn cost(kind: u32) -> [f32; 2] {
-    if kind == 0 {
+    if kind == 2 {
+        [100.0, 60.0]
+    } else if kind == 0 {
         [40.0, 20.0]
     } else {
         [60.0, 30.0]
+    }
+}
+const TREE_REGROW_SECONDS: f32 = 60.0;
+fn block_resource(grid: &mut [bool; CELLS], r: &Resource) {
+    if r.remaining <= 0.001 {
+        return;
+    }
+    let radius = r.radius + 1.0;
+    for i in 0..CELLS {
+        let p = center(i);
+        if (p.0 - r.x).powi(2) + (p.1 - r.z).powi(2) < radius * radius {
+            grid[i] = true;
+        }
+    }
+}
+fn rebuild_navigation(s: &mut Simulation) {
+    s.blocked = s.terrain;
+    for r in &s.resources {
+        block_resource(&mut s.blocked, r);
+    }
+    for b in &s.buildings {
+        let h = half(b.kind) + 0.6;
+        for i in 0..CELLS {
+            let p = center(i);
+            if (p.0 - b.x).abs() < h && (p.1 - b.z).abs() < h {
+                s.blocked[i] = true;
+            }
+        }
+    }
+}
+fn reroute_units(s: &mut Simulation) {
+    for u in &mut s.units {
+        if u.path.is_empty() {
+            continue;
+        }
+        let goals: Vec<_> = u.path[u.cursor..]
+            .iter()
+            .filter(|p| p.2)
+            .map(|p| (p.0, p.1))
+            .collect();
+        let mut result = Vec::new();
+        let mut start = (u.x, u.z);
+        let mut valid = true;
+        for goal in goals {
+            if let Some(path) = route(&s.blocked, start, goal) {
+                start = path.last().map(|p| (p.0, p.1)).unwrap_or(start);
+                result.extend(path);
+            } else {
+                valid = false;
+                break;
+            }
+        }
+        u.path = result;
+        u.cursor = 0;
+        if !valid {
+            u.path.clear();
+            u.job = Job::None;
+            u.phase = 0;
+        }
     }
 }
 fn access_path(
@@ -140,6 +206,22 @@ fn next_resource(s: &mut Simulation, id: usize, node: usize) -> bool {
     false
 }
 pub fn advance_economy(s: &mut Simulation, dt: f32) {
+    let mut navigation_changed = false;
+    for r in &mut s.resources {
+        if r.kind == 0 && r.remaining <= 0.001 && !r.cleared {
+            r.regrowth = (r.regrowth + dt).min(TREE_REGROW_SECONDS);
+            if r.regrowth >= TREE_REGROW_SECONDS
+                && !s.units.iter().any(|u| {
+                    let p = center(cell(u.x, u.z));
+                    (u.x - r.x).hypot(u.z - r.z) < r.radius + 1.6
+                        || (p.0 - r.x).hypot(p.1 - r.z) < r.radius + 1.0
+                })
+            {
+                r.remaining = r.capacity;
+                navigation_changed = true;
+            }
+        }
+    }
     for id in 0..s.units.len() {
         if !s.units[id].path.is_empty() {
             continue;
@@ -166,6 +248,11 @@ pub fn advance_economy(s: &mut Simulation, dt: f32) {
                         .min(r.remaining)
                         .max(0.0);
                     r.remaining -= amount;
+                    if amount > 0.0 && r.remaining <= 0.001 {
+                        r.remaining = 0.0;
+                        r.regrowth = 0.0;
+                        navigation_changed = true;
+                    }
                     s.units[id].carry += amount;
                     s.units[id].cargo = r.kind;
                     s.units[id].angle = (r.x - s.units[id].x).atan2(r.z - s.units[id].z);
@@ -194,6 +281,10 @@ pub fn advance_economy(s: &mut Simulation, dt: f32) {
             }
         }
     }
+    if navigation_changed {
+        rebuild_navigation(s);
+        reroute_units(s);
+    }
 }
 pub fn snapshot_economy(s: &mut Simulation) {
     s.details.clear();
@@ -212,10 +303,29 @@ pub fn snapshot_economy(s: &mut Simulation) {
     s.resource_output.clear();
     s.resource_output
         .extend(s.resources.iter().map(|r| r.remaining));
+    s.growth_output.clear();
+    s.growth_output.extend(s.resources.iter().map(|r| {
+        if r.cleared {
+            -1.0
+        } else if r.remaining > 0.001 {
+            1.0
+        } else if r.kind == 0 {
+            r.regrowth / TREE_REGROW_SECONDS
+        } else {
+            0.0
+        }
+    }));
     s.building_output.clear();
+    s.training_output.clear();
     for b in &s.buildings {
         s.building_output
             .extend_from_slice(&[b.kind as f32, b.x, b.z, b.progress]);
+        s.training_output
+            .extend_from_slice(&[b.queue.len() as f32, b.training]);
+        for i in 0..5 {
+            s.training_output
+                .push(b.queue.get(i).map_or(-1.0, |k| *k as f32));
+        }
     }
 }
 #[no_mangle]
@@ -246,7 +356,11 @@ pub extern "C" fn add_resource(kind: u32, x: f32, z: f32, radius: f32, amount: f
             z,
             radius,
             remaining: amount,
+            capacity: amount,
+            regrowth: TREE_REGROW_SECONDS,
+            cleared: false,
         });
+        block_resource(&mut s.blocked, s.resources.last().unwrap());
         (s.resources.len() - 1) as i32
     })
 }
@@ -277,7 +391,7 @@ pub extern "C" fn gather(id: u32, node: u32) -> u32 {
     })
 }
 fn placement(s: &Simulation, kind: u32, x: f32, z: f32) -> bool {
-    if kind > 1 || !x.is_finite() || !z.is_finite() {
+    if kind > 2 || !x.is_finite() || !z.is_finite() {
         return false;
     }
     let h = half(kind) + 0.6;
@@ -316,7 +430,7 @@ pub extern "C" fn build(id: u32, kind: u32, x: f32, z: f32) -> i32 {
             return -1;
         };
         let id = id as usize;
-        if kind > 1 {
+        if kind > 2 {
             return -1;
         }
         if id >= s.units.len() || s.units[id].kind != 1 {
@@ -352,7 +466,17 @@ pub extern "C" fn build(id: u32, kind: u32, x: f32, z: f32) -> i32 {
             x,
             z,
             progress: 0.0,
+            queue: Vec::new(),
+            training: 0.0,
         });
+        for r in &mut s.resources {
+            if r.remaining <= 0.001
+                && (r.x - x).abs() < h + r.radius
+                && (r.z - z).abs() < h + r.radius
+            {
+                r.cleared = true;
+            }
+        }
         // Re-route in-flight orders around the new foundation before assigning its builder.
         for u in &mut s.units {
             if let Some(last) = u.path.last().copied() {
@@ -442,4 +566,20 @@ pub extern "C" fn resource_count() -> u32 {
 #[no_mangle]
 pub extern "C" fn building_count() -> u32 {
     SIM.with(|s| s.borrow().as_ref().map_or(0, |s| s.buildings.len() as u32))
+}
+#[no_mangle]
+pub extern "C" fn growth_ptr() -> *const f32 {
+    SIM.with(|s| {
+        s.borrow()
+            .as_ref()
+            .map_or(std::ptr::null(), |s| s.growth_output.as_ptr())
+    })
+}
+#[no_mangle]
+pub extern "C" fn navigation_ptr() -> *const u8 {
+    SIM.with(|s| {
+        s.borrow()
+            .as_ref()
+            .map_or(std::ptr::null(), |s| s.blocked.as_ptr() as *const u8)
+    })
 }

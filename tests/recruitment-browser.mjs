@@ -1,0 +1,260 @@
+import { chromium } from "playwright";
+import assert from "node:assert/strict";
+import fs from "node:fs/promises";
+const browser = await chromium.launch({
+  executablePath:
+    process.env.BROWSER_EXECUTABLE ||
+    (process.platform === "win32"
+      ? "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe"
+      : undefined),
+  headless: true,
+});
+const page = await browser.newPage({ viewport: { width: 1440, height: 960 } }),
+  errors = [],
+  checks = [];
+page.on("pageerror", (e) => errors.push(String(e)));
+await fs.mkdir(".test-artifacts", { recursive: true });
+// Test-only clock acceleration. All commands still use the real UI, economy and WASM.
+await page.route("**/sim.worker.js", async (route) => {
+  const response = await route.fetch();
+  await route.fulfill({
+    response,
+    body:
+      "const nativeInterval=globalThis.setInterval;globalThis.setInterval=(callback,delay)=>nativeInterval(()=>{for(let i=0;i<6;i++)callback();},delay);\n" +
+      (await response.text()),
+  });
+});
+const debug = () => page.evaluate(() => window.__rts);
+const choose = async (ids) => {
+  await page.keyboard.press("Escape");
+  for (let i = 0; i < ids.length; i++) {
+    const u = await page.evaluate((id) => window.__rts.units[id], ids[i]);
+    if (i) await page.keyboard.down("Shift");
+    await page.mouse.click(u.screenX, u.screenY);
+    if (i) await page.keyboard.up("Shift");
+  }
+  assert.deepEqual(
+    (await debug()).selected.sort((a, b) => a - b),
+    ids,
+  );
+};
+const resource = (kind) =>
+  page.evaluate(
+    (kind) =>
+      window.__rts.resources
+        .filter(
+          (r) =>
+            r.kind === kind &&
+            r.screenX > 250 &&
+            r.screenX < 1050 &&
+            r.screenY > 220 &&
+            r.screenY < 600,
+        )
+        .sort((a, b) => Math.hypot(a.x + 5, a.z) - Math.hypot(b.x + 5, b.z))[0],
+    kind,
+  );
+try {
+  await page.goto(process.env.BASE_URL || "http://127.0.0.1:4173", {
+    waitUntil: "networkidle",
+  });
+  await page.waitForFunction(
+    () => window.__rts?.ready && window.__rts.units.length === 30,
+  );
+  assert.equal(await page.locator("#guide").isVisible(), false);
+  assert.equal(await page.locator("#orders-panel").isVisible(), false);
+  assert.equal(
+    await page.locator("#selected-building-label").isVisible(),
+    false,
+  );
+  assert.equal(await page.locator("#idle-count").innerText(), "6");
+  await page.locator("#cycle-idle").click();
+  assert.deepEqual((await debug()).selected, [24]);
+  await page.locator("#cycle-idle").click();
+  assert.deepEqual((await debug()).selected, [25]);
+  assert.equal(await page.locator("#worker-panel").isVisible(), true);
+  assert.equal(await page.locator("#orders-panel").isVisible(), false);
+  await page.locator("#reset").click();
+  await page.waitForTimeout(800);
+  const wood = await resource("tree"),
+    stone = await resource("rock");
+  assert.equal(wood.capacity, 300);
+  assert.equal(stone.capacity, 800);
+  await page.locator("#pause").click();
+  await choose([24, 25, 26]);
+  await page.mouse.click(wood.screenX, wood.screenY, { button: "right" });
+  await choose([27, 28, 29]);
+  await page.mouse.click(stone.screenX, stone.screenY, { button: "right" });
+  await page.locator("#pause").click();
+  await page.waitForFunction(
+    () =>
+      window.__rts.workerCounts.wood === 3 &&
+      window.__rts.workerCounts.stone === 3,
+  );
+  assert.equal(await page.locator("#idle-count").innerText(), "0");
+  checks.push(
+    "hidden startup help, contextual orders, worker counters and cycling",
+  );
+  await page.waitForFunction(
+    () => window.__rts.stock[0] >= 180 && window.__rts.stock[1] >= 100,
+    null,
+    { timeout: 60000 },
+  );
+  await page.keyboard.press("F1");
+  await page.locator("#worker-stop").click();
+  await page.waitForFunction(() => window.__rts.units.every((u) => !u.moving));
+  await page.locator("#build-training").click();
+  const pos = await page.evaluate(() => window.__rts.project(-12, 26));
+  await page.mouse.click(pos.x, pos.y);
+  await page.waitForFunction(() => window.__rts.buildings.length === 1);
+  assert.equal(
+    await page.locator("#selected-building-label").isVisible(),
+    false,
+  );
+  await page.waitForFunction(
+    () => window.__rts.buildings[0].progress === 1,
+    null,
+    { timeout: 15000 },
+  );
+  const b = (await debug()).selectableBuildings.find(
+    (b) => b.key === "built:0",
+  );
+  await page.mouse.click(b.screenX, b.screenY);
+  assert.equal((await debug()).selectedBuilding, "built:0");
+  assert.equal(
+    await page.locator("#building-name").innerText(),
+    "Training grounds",
+  );
+  assert.equal(
+    await page.locator("#building-cost").innerText(),
+    "100 wood · 60 stone",
+  );
+  assert.equal(await page.locator("#training-panel").isVisible(), true);
+  assert.equal(await page.locator("#orders-panel").isVisible(), false);
+  assert.equal(
+    await page.locator("#selected-building-label").isVisible(),
+    true,
+  );
+  const before = (await debug()).stock;
+  await page.locator("#train-rider").click();
+  await page.waitForFunction(() => window.__rts.training[0] === 1);
+  await page.locator("#cancel-training").click();
+  await page.waitForFunction(() => window.__rts.training[0] === 0);
+  assert.deepEqual((await debug()).stock, before);
+  await page.locator("#train-rider").click();
+  await page.waitForFunction(() => window.__rts.training[0] === 1);
+  await page.locator("#pause").click();
+  await page.waitForTimeout(700);
+  const progress = (await debug()).training[1];
+  await page.waitForTimeout(800);
+  assert.equal((await debug()).training[1], progress);
+  assert.ok(await page.locator("#train-warrior").isDisabled());
+  await page.locator("#pause").click();
+  await page.locator("#train-warrior").click();
+  await page.screenshot({ path: ".test-artifacts/training-queue.png" });
+  await page.waitForFunction(() => window.__rts.units.length === 32, null, {
+    timeout: 15000,
+  });
+  assert.equal((await debug()).selectedBuilding, "built:0");
+  assert.equal(await page.locator("#population").innerText(), "32");
+  assert.equal((await debug()).units[30].kind, 2);
+  assert.equal((await debug()).units[31].kind, 0);
+  checks.push(
+    "build training grounds, recruit both types, refund, pause and preserve selection",
+  );
+  await page.keyboard.press("F2");
+  assert.equal((await debug()).selected.length, 26);
+  assert.equal(await page.locator("#orders-panel").isVisible(), true);
+  assert.equal(await page.locator("#training-panel").isVisible(), false);
+  assert.equal(
+    await page.locator("#selected-building-label").isVisible(),
+    false,
+  );
+  await choose([30]);
+  await page.keyboard.press("Space");
+  await page.waitForTimeout(700);
+  await page.screenshot({ path: ".test-artifacts/horse-rider.png" });
+  const rider = (await debug()).units[30],
+    dest = await page.evaluate(() => window.__rts.project(5, 16));
+  await page.mouse.click(dest.x, dest.y, { button: "right" });
+  await page.waitForFunction(
+    (p) =>
+      Math.hypot(
+        window.__rts.units[30].x - p.x,
+        window.__rts.units[30].z - p.z,
+      ) > 3,
+    rider,
+  );
+  assert.equal(await page.locator("#orders-panel").isVisible(), true);
+  checks.push("riders join army selection and accept movement orders");
+  await page.locator("#reset").click();
+  await page.waitForFunction(
+    () =>
+      window.__rts.units.length === 30 && window.__rts.buildings.length === 0,
+  );
+  assert.equal((await debug()).training.length, 0);
+  const tree = await resource("tree");
+  await page.keyboard.press("F1");
+  await page.mouse.click(tree.screenX, tree.screenY, { button: "right" });
+  await page.waitForFunction(
+    (id) => window.__rts.resources[id].stage === "partly harvested",
+    tree.id,
+    { timeout: 60000 },
+  );
+  await page.screenshot({ path: ".test-artifacts/partly-harvested-tree.png" });
+  await page.waitForFunction(
+    (id) => window.__rts.resources[id].stage === "stump",
+    tree.id,
+    { timeout: 60000 },
+  );
+  await page.locator("#pause").click();
+  await page.screenshot({ path: ".test-artifacts/tree-stump.png" });
+  await page.locator("#pause").click();
+  await page.waitForFunction(
+    (id) => window.__rts.resources[id].stage === "sapling",
+    tree.id,
+  );
+  await page.screenshot({ path: ".test-artifacts/tree-sapling.png" });
+  await page.waitForFunction(
+    (id) => window.__rts.resources[id].stage === "young tree",
+    tree.id,
+  );
+  await page.waitForFunction(
+    (id) => window.__rts.resources[id].remaining === 300,
+    tree.id,
+  );
+  checks.push("tree harvest stages, stump, sapling and mature regrowth");
+  assert.deepEqual(errors, []);
+  assert.deepEqual((await debug()).errors, []);
+  await fs.writeFile(
+    "recruitment-validation.json",
+    JSON.stringify(
+      { passed: true, clockMultiplier: 6, checks, errors },
+      null,
+      2,
+    ),
+  );
+  console.log(JSON.stringify({ passed: true, checks }, null, 2));
+} catch (error) {
+  console.error(error);
+  console.log(
+    JSON.stringify(
+      {
+        checks,
+        state: await page.evaluate(() => ({
+          selected: window.__rts.selected,
+          building: window.__rts.selectedBuilding,
+          stock: window.__rts.stock,
+          training: window.__rts.training,
+          buildings: window.__rts.buildings,
+        })),
+        errors,
+      },
+      null,
+      2,
+    ),
+  );
+  await page.screenshot({ path: ".test-artifacts/recruitment-failure.png" });
+  process.exitCode = 1;
+} finally {
+  await browser.close();
+}

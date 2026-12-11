@@ -1,4 +1,10 @@
-import { blocked, spawnPositions, resources, workerPositions } from "./world";
+import {
+  terrainBlocked,
+  spawnPositions,
+  resources,
+  workerPositions,
+  RESOURCE_CAPACITY,
+} from "./world";
 type API = {
   memory: WebAssembly.Memory;
   init: () => void;
@@ -26,6 +32,11 @@ type API = {
   buildings_ptr: () => number;
   resource_count: () => number;
   building_count: () => number;
+  growth_ptr: () => number;
+  navigation_ptr: () => number;
+  training_ptr: () => number;
+  train: (building: number, kind: number) => number;
+  cancel_training: (building: number) => number;
 };
 let api: API;
 let paused = false;
@@ -52,34 +63,60 @@ function snapshot() {
     api.buildings_ptr(),
     api.building_count() * 4,
   ).slice();
+  const growth = new Float32Array(
+    api.memory.buffer,
+    api.growth_ptr(),
+    api.resource_count(),
+  ).slice();
+  const navigation = new Uint8Array(
+    api.memory.buffer,
+    api.navigation_ptr(),
+    56 * 56,
+  ).slice();
+  const training = new Float32Array(
+    api.memory.buffer,
+    api.training_ptr(),
+    api.building_count() * 7,
+  ).slice();
   postMessage(
     {
       type: "state",
       state,
       details,
       remaining,
+      growth,
+      navigation,
+      training,
       buildings,
       stock: [api.stock(0), api.stock(1)],
       tick,
     },
-    [state.buffer, details.buffer, remaining.buffer, buildings.buffer],
+    [
+      state.buffer,
+      details.buffer,
+      remaining.buffer,
+      buildings.buffer,
+      growth.buffer,
+      navigation.buffer,
+      training.buffer,
+    ],
   );
 }
 function reset(count: number) {
   api.init();
   for (let z = 0; z < 56; z++)
     for (let x = 0; x < 56; x++)
-      if (blocked[z * 56 + x]) api.set_blocked(x, z, 1);
-  for (const p of spawnPositions(count)) api.spawn(p.x, p.z);
-  if (count === 24) for (const p of workerPositions) api.spawn_worker(p.x, p.z);
+      if (terrainBlocked[z * 56 + x]) api.set_blocked(x, z, 1);
   for (const r of resources)
     api.add_resource(
       r.kind === "tree" ? 0 : 1,
       r.x,
       r.z,
       r.radius,
-      r.kind === "tree" ? 120 : 240,
+      r.kind === "tree" ? RESOURCE_CAPACITY.tree : RESOURCE_CAPACITY.rock,
     );
+  for (const p of spawnPositions(count)) api.spawn(p.x, p.z);
+  if (count === 24) for (const p of workerPositions) api.spawn_worker(p.x, p.z);
   tick = 0;
   api.step(0);
   snapshot();
@@ -87,6 +124,20 @@ function reset(count: number) {
 onmessage = (e: MessageEvent) => {
   if (!api) return;
   const m = e.data;
+  if (m.type === "train" || m.type === "cancelTraining") {
+    const result = paused
+      ? -6
+      : m.type === "train"
+        ? api.train(m.building, m.kind)
+        : api.cancel_training(m.building);
+    api.step(0);
+    snapshot();
+    postMessage({
+      type: "trainingResult",
+      result,
+      cancel: m.type === "cancelTraining",
+    });
+  }
   if (m.type === "move") {
     let accepted = 0;
     for (const order of m.orders)

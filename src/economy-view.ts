@@ -21,6 +21,13 @@ export const BUILDINGS = [
     half: 4,
     description: "Workers can drop off wood and stone here.",
   },
+  {
+    name: "Training grounds",
+    wood: 100,
+    stone: 60,
+    half: 4,
+    description: "Train warriors and horse riders.",
+  },
 ];
 export class EconomyView {
   workerTemplate: Mesh;
@@ -31,7 +38,6 @@ export class EconomyView {
     root: TransformNode;
     shell: TransformNode;
     scaffold: TransformNode;
-    label: HTMLDivElement;
     progress: number;
   }[] = [];
   private mats: Record<string, StandardMaterial> = {};
@@ -263,6 +269,10 @@ export class EconomyView {
       2.1,
       0,
     );
+    for (const mesh of root.getChildMeshes()) {
+      mesh.metadata = { buildingKey: "camp" };
+      mesh.isPickable = true;
+    }
   }
   showGhost(kind: number, x: number, z: number, valid: boolean) {
     this.ghost.setEnabled(true);
@@ -282,7 +292,6 @@ export class EconomyView {
   clear() {
     for (const b of this.buildings) {
       b.root.dispose();
-      b.label.remove();
     }
     this.buildings = [];
     this.ghost.setEnabled(false);
@@ -345,6 +354,110 @@ export class EconomyView {
             0,
             1.05,
             2.39,
+          );
+        } else if (kind === 2) {
+          this.piece(
+            "training lodge",
+            { width: 4, height: 2.6, depth: 3.3 },
+            "construction wall",
+            shell,
+            -1.3,
+            1.4,
+            -1.5,
+          );
+          for (const side of [-1, 1]) {
+            const roof = this.piece(
+              "training roof",
+              { width: 2.5, height: 0.2, depth: 4.2 },
+              "construction trim",
+              shell,
+              -1.3 + side * 1,
+              3.2,
+              -1.5,
+            );
+            roof.rotation.z = -side * 0.4;
+          }
+          this.piece(
+            "training doorway",
+            { width: 1.2, height: 1.9, depth: 0.12 },
+            "worker leather",
+            shell,
+            -1.3,
+            1.1,
+            0.19,
+          );
+          for (const z of [-3, 0, 3]) {
+            this.piece(
+              "paddock post",
+              { width: 0.16, height: 1.6, depth: 0.16 },
+              "construction wood",
+              shell,
+              3.4,
+              0.85,
+              z,
+            );
+          }
+          for (const y of [0.65, 1.3])
+            this.piece(
+              "paddock rail",
+              { width: 0.12, height: 0.12, depth: 6.4 },
+              "construction wood",
+              shell,
+              3.4,
+              y,
+              0,
+            );
+          for (const x of [-2, 0]) {
+            this.piece(
+              "training target post",
+              { width: 0.13, height: 1.9, depth: 0.13 },
+              "construction wood",
+              shell,
+              x,
+              1,
+              2.7,
+            );
+            const target = this.piece(
+              "round training target",
+              { height: 0.18, diameter: 1.1, tessellation: 12 },
+              "construction roof",
+              shell,
+              x,
+              1.8,
+              2.7,
+              "cylinder",
+            );
+            target.rotation.x = Math.PI / 2;
+            const bullseye = this.piece(
+              "target center",
+              { height: 0.2, diameter: 0.4, tessellation: 12 },
+              "construction trim",
+              shell,
+              x,
+              1.8,
+              2.71,
+              "cylinder",
+            );
+            bullseye.rotation.x = Math.PI / 2;
+          }
+          this.piece(
+            "training flagpole",
+            { height: 4.6, diameter: 0.1, tessellation: 5 },
+            "construction wood",
+            shell,
+            2.8,
+            2.3,
+            -2.8,
+            "cylinder",
+          );
+          this.piece(
+            "training banner",
+            { width: 1.2, height: 0.8, depth: 0.05 },
+            "construction trim",
+            shell,
+            2.25,
+            4,
+            -2.8,
           );
         } else {
           this.piece(
@@ -419,34 +532,15 @@ export class EconomyView {
             z,
           );
         for (const m of root.getChildMeshes()) {
-          m.metadata = { buildingId: i };
+          m.metadata = { buildingId: i, buildingKey: `built:${i}` };
           m.isPickable = true;
         }
-        const label = document.createElement("div");
-        label.className = "building-label";
-        document.body.appendChild(label);
-        b = { root, shell, scaffold, label, progress: 0 };
+        b = { root, shell, scaffold, progress: 0 };
         this.buildings.push(b);
       }
       b.progress = progress;
       b.shell.scaling.y = 0.12 + progress * 0.88;
       b.scaffold.setEnabled(progress < 1);
-      b.label.innerHTML = `${BUILDINGS[kind].name}${progress < 1 ? ` · ${Math.floor(progress * 100)}%<div><i style="width:${progress * 100}%"></i></div>` : ""}`;
-    }
-  }
-  positionLabels(
-    project: (x: number, y: number, z: number) => { x: number; y: number },
-  ) {
-    for (const b of this.buildings) {
-      const p = project(
-        b.root.position.x,
-        b.root.position.y + 5,
-        b.root.position.z,
-      );
-      b.label.style.left = p.x + "px";
-      b.label.style.top = p.y + "px";
-      b.label.hidden =
-        p.x < 0 || p.x > innerWidth || p.y < 95 || p.y > innerHeight - 250;
     }
   }
 }
