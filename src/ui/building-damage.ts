@@ -1,4 +1,5 @@
 import { hudIcon } from "./hud-icons";
+import type { OverlayLayout } from "./overlay-layout";
 export class BuildingDamage {
   private labels = new Map<number, HTMLDivElement>();
   update(
@@ -53,6 +54,7 @@ export class BuildingDamage {
       y: number,
       z: number,
     ) => { x: number; y: number; z: number },
+    layout: OverlayLayout,
   ) {
     for (const [id, label] of this.labels) {
       const a = anchor(id);
@@ -61,14 +63,7 @@ export class BuildingDamage {
         continue;
       }
       const p = project(a.x, a.y + 0.35, a.z);
-      label.hidden =
-        p.z < 0 ||
-        p.z > 1 ||
-        p.x < 0 ||
-        p.x > innerWidth ||
-        p.y < 100 ||
-        p.y > innerHeight - 60;
-      label.style.transform = `translate(${p.x}px,${p.y}px) translate(-50%,-100%)`;
+      layout.world(label, p);
     }
   }
 }

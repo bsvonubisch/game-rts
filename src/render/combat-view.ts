@@ -42,6 +42,7 @@ export class CombatView {
     paused: boolean,
     ground: (x: number, z: number) => number,
     selected: Set<number>,
+    garrison: Float32Array,
   ) {
     while (this.enemies.length < enemies.length / 8) {
       const id = this.enemies.length,
@@ -123,7 +124,9 @@ export class CombatView {
         bar = this.friendlyBars[i],
         alive = i < units.length && combat[at] > 0;
       bar.setEnabled(
-        alive && (units[i].kind !== 1 || combat[at] < combat[at + 1]),
+        alive &&
+          garrison[i * 2 + 1] !== 1 &&
+          (units[i].kind !== 1 || combat[at] < combat[at + 1]),
       );
       if (alive) {
         bar.position.copyFrom(units[i].root.position);

@@ -1,4 +1,5 @@
 import { drawMinimap } from "./ui/minimap";
+import { OverlayLayout } from "./ui/overlay-layout";
 import { formationSlots } from "./game/formations";
 import { updateRecruitButton, updateRecruitQueue } from "./ui/recruitment";
 import { DefenseRange } from "./render/defense-range";
@@ -49,6 +50,7 @@ const $ = <T extends HTMLElement = HTMLElement>(id: string) =>
   document.getElementById(id) as T;
 const canvas = $<HTMLCanvasElement>("battlefield");
 const mini = $<HTMLCanvasElement>("minimap");
+const overlayLayout = new OverlayLayout();
 
 decorateHUD();
 let engine: Engine | WebGPUEngine;
@@ -1703,12 +1705,7 @@ function showResourceHint(x: number, y: number) {
       r = resources[id];
     hint.textContent = `${resourceName(r.kind)}${r.kind === "iron" && settlementAge < 2 ? " · Requires Iron Age workers" : r.kind === "bronze" && !settlementAge ? " · Requires Bronze Age workers" : ""} · ${Math.ceil(remaining[id] ?? 0)} remaining · ${resourceStage(id, remaining[id], growth[id])}${remaining[id] > 0.001 ? " · Right-click with workers" : r.kind === "tree" ? ` · Regrowing ${Math.floor(growth[id] * 100)}%` : ""}`;
   }
-  hint.hidden = false;
-  hint.style.left =
-    Math.max(12, Math.min(x + 15, innerWidth - hint.offsetWidth - 12)) + "px";
-  hint.style.top =
-    Math.max(100, Math.min(y + 18, innerHeight - hint.offsetHeight - 60)) +
-    "px";
+  overlayLayout.tooltip(hint, x, y);
 }
 function setMoveMode(value: boolean) {
   if (value && placementKind !== null) cancelPlacement();
@@ -2564,6 +2561,7 @@ function render() {
     paused,
     unitSurface,
     selected,
+    garrison,
   );
   if (targetMarker?.isEnabled()) {
     const age = elapsed - markerTime;
@@ -2624,6 +2622,7 @@ function render() {
   debug.rallyVisible = rallyView.visible();
   debug.exitVisible = !!shownExit;
   scene.render();
+  overlayLayout.refresh();
   if (selectedBuilding) {
     const b = getBuildingInfo(selectedBuilding);
     if (b) {
@@ -2633,18 +2632,15 @@ function render() {
         b.z,
       );
       const label = $("selected-building-label");
-      label.style.left = p.x + "px";
-      label.style.top = p.y + "px";
-      label.hidden =
-        b.progress < 1 ||
-        p.x < 0 ||
-        p.x > innerWidth ||
-        p.y < 95 ||
-        p.y > innerHeight - 60;
+      overlayLayout.world(label, p, b.progress >= 1);
     }
   }
-  constructionView.position(project, clayWorld.groundAt);
-  buildingDamage.position((id) => economy.healthAnchor(id), project);
+  constructionView.position(project, clayWorld.groundAt, overlayLayout);
+  buildingDamage.position(
+    (id) => economy.healthAnchor(id),
+    project,
+    overlayLayout,
+  );
   const nextReady =
     settlementAge < 2 &&
     ageHall < 0 &&
@@ -2687,7 +2683,7 @@ function render() {
         }
       : null,
   );
-  worldBadges.position(project);
+  worldBadges.position(project, overlayLayout);
   frames++;
   fpsTime += frameSeconds;
   if (fpsTime > 0.6) {

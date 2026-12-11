@@ -126,3 +126,24 @@ test("melee and ranged raiders from both ends of the far bank reach the settleme
       );
     }
 });
+
+test("every raider in a full mixed wave crosses instead of leaving stragglers on the far bank", async () => {
+  for (const age of [0, 1, 2]) {
+    const s = await setup(age);
+    s.add_starting_building(4, -32, -4, 0);
+    s.spawn_worker(23, 0);
+    assert.equal(s.spawn_raid(), 2);
+    assert.equal(s.spawn_raid(), 3);
+    assert.equal(s.spawn_raid(), 1);
+    assert.equal(s.enemy_count(), 6);
+    const crossed = new Set();
+    for (let i = 0; i < 60 * 30; i++) {
+      s.step(1 / 30);
+      const state = enemies(s);
+      for (let id = 0; id < 6; id++)
+        if (state[id * 8] < world.riverX(state[id * 8 + 1]) - 4.5)
+          crossed.add(id);
+    }
+    assert.equal(crossed.size, 6, `age ${age}: stranded raiders ${enemies(s)}`);
+  }
+});

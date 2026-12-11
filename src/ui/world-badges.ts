@@ -1,4 +1,5 @@
 import { hudIcon } from "./hud-icons";
+import type { OverlayLayout } from "./overlay-layout";
 type Point = { x: number; y: number; z: number };
 export class WorldBadges {
   private badges = new Map<string, { el: HTMLDivElement; point: Point }>();
@@ -95,17 +96,13 @@ export class WorldBadges {
         this.badges.delete(key);
       }
   }
-  position(project: (x: number, y: number, z: number) => Point) {
+  position(
+    project: (x: number, y: number, z: number) => Point,
+    layout: OverlayLayout,
+  ) {
     for (const { el, point } of this.badges.values()) {
       const p = project(point.x, point.y, point.z);
-      el.hidden =
-        p.z < 0 ||
-        p.z > 1 ||
-        p.x < 0 ||
-        p.x > innerWidth ||
-        p.y < 108 ||
-        p.y > innerHeight - 60;
-      el.style.transform = `translate(${p.x}px,${p.y}px) translate(-50%,-100%)`;
+      layout.world(el, p);
     }
   }
 }

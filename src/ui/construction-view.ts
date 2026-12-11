@@ -1,5 +1,6 @@
 // Lightweight screen-space labels, updated from simulation snapshots and projected
 // with the camera. Completed buildings never retain a floating construction label.
+import type { OverlayLayout } from "./overlay-layout";
 export class ConstructionView {
   private labels = new Map<number, HTMLDivElement>();
   private sites: { id: number; x: number; z: number; kind: number }[] = [];
@@ -74,6 +75,7 @@ export class ConstructionView {
       z: number,
     ) => { x: number; y: number; z: number },
     ground: (x: number, z: number) => number,
+    layout: OverlayLayout,
   ) {
     for (const s of this.sites) {
       const label = this.labels.get(s.id)!,
@@ -83,14 +85,7 @@ export class ConstructionView {
             (s.kind === 5 ? 6.8 : s.kind === 3 ? 2.3 : s.kind === 4 ? 7 : 5),
           s.z,
         );
-      label.hidden =
-        p.z < 0 ||
-        p.z > 1 ||
-        p.x < 0 ||
-        p.x > innerWidth ||
-        p.y < 100 ||
-        p.y > innerHeight - 60;
-      label.style.transform = `translate(${p.x}px,${p.y}px) translate(-50%,-100%)`;
+      layout.world(label, p);
     }
   }
 }

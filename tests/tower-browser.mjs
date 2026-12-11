@@ -110,7 +110,7 @@ try {
   assert.equal((await state()).units.length, 8);
   assert.deepEqual((await state()).stock.slice(0, 2), [340, 400]);
   await towerClick(3);
-  assert.equal(await page.locator("#building-size").innerText(), "6 × 6");
+  assert.equal(await page.locator("#building-size").textContent(), "6 × 6");
   assert.equal(await page.locator("#tower-count").innerText(), "0 / 4");
   assert.equal(await page.locator("#tower-release-all").isDisabled(), true);
   await testHouse(page);
@@ -138,6 +138,16 @@ try {
     .map((u, id) => (u.inTower ? id : -1))
     .filter((id) => id >= 0);
   assert.equal(occupants.length, 4);
+  assert.ok(
+    await page.evaluate(
+      (ids) =>
+        ids.every(
+          (id) => !window.__rts.inspectCombat().visuals.friendlyHealthBars[id],
+        ),
+      occupants,
+    ),
+    "garrison health bars are hidden",
+  );
   await page.keyboard.press("F2");
   assert.equal(
     (await state()).selected.length,
@@ -184,6 +194,10 @@ try {
     .locator('#tower-slots button[data-unit="' + released + '"]')
     .click();
   await page.waitForFunction((id) => !window.__rts.units[id].inTower, released);
+  await page.waitForFunction(
+    (id) => window.__rts.inspectCombat().visuals.friendlyHealthBars[id],
+    released,
+  );
   assert.equal((await towers()).models[0].crew, remainingCrew - 1);
   await selectUnit(released);
   await towerClick(3, true);
@@ -212,7 +226,7 @@ try {
   await page.waitForTimeout(750);
   await towerClick(3);
   assert.match(
-    await page.locator("#building-purpose").innerText(),
+    await page.locator("#building-purpose").textContent(),
     /crossbow guards.*Range 18/,
   );
   assert.equal((await towers()).models[0].crew, 4);

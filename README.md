@@ -20,11 +20,11 @@ You start with **3 workers, 2 melee warriors, 2 archers, 1 horse rider, a hut an
 
 ## Three ages to explore
 
-| Age            | What changes                                                                                                                                                       |
-| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Stone Age**  | Thatched homes, stone tools, bow archers, horse riders, dirt roads and earthen bridges. Foundations are packed dirt.                                               |
-| **Bronze Age** | Distinct adobe buildings, bronze tools, crossbows and armored riders. Bronze mining unlocks; bridges become timber, with clay-and-brick foundations for buildings. |
-| **Iron Age**   | Tiled roofs, iron tools and horse-drawn chariots. Iron mining unlocks, roads and bridges gain stonework, and foundations use fitted stone.                         |
+| Age            | What changes                                                                                                                                                 |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Stone Age**  | Thatched homes, stone tools, bow archers, horse riders, dirt roads and earthen bridges. Foundations are packed dirt.                                         |
+| **Bronze Age** | Distinct adobe buildings, bronze tools, crossbows and armored riders. Bronze mining unlocks; bridges become timber, with compacted-clay yards for buildings. |
+| **Iron Age**   | Tiled roofs, iron tools and horse-drawn chariots. Iron mining unlocks, roads and bridges gain stonework, and foundations use gravel and scattered stone.     |
 
 The government hall costs **120 wood + 80 stone**. Advancing to Bronze costs **300 wood + 200 stone**; advancing to Iron costs **500 wood + 400 stone + 200 bronze**. Later-age recruits also cost that age’s metal.
 

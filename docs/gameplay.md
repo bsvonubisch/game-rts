@@ -131,7 +131,7 @@ Only one government hall may exist, including foundations. Its research progress
 
 All bridges, including the initial river crossing, are selectable buildings. Their panel shows health, age-specific name, footprint and demolition. Demolition is blocked while living people or raiders occupy the deck. Removing a bridge also removes its navigation crossing and minimap marker; the site can be rebuilt.
 
-Foundations appear when construction starts and follow the rotated footprint. Stone Age uses packed dirt, Bronze Age uses clay with brick edging, and Iron Age uses fitted stone. Foundations take precedence over generated roads. Demolition removes the foundation and reveals the terrain or road still underneath; the edging stays flush so it does not obstruct entrances.
+Foundations appear when construction starts and follow the rotated footprint. Stone Age uses packed dirt, Bronze Age uses compacted clay, and Iron Age uses gravel and irregular stone. Foundations take precedence over generated roads. Demolition removes the foundation and reveals the terrain or road still underneath; the irregular edges stay flush so they do not obstruct entrances.
 
 Building connections and moving units generate roads. Traffic trails wait 30 seconds without use, then fade over up to 90 more seconds. Building connection roads persist while the buildings remain. Navigation gives strong roads up to a 15% route-cost reduction, allowing small detours without changing walking speed.
 

@@ -85,7 +85,7 @@ try {
     await p.mouse.move(1180, 450, { steps: 20 });
     await p.mouse.up({ button: "middle" });
     await p.mouse.wheel(0, -400);
-    const styles = ["Packed earth", "Clay with brick edging", "Fitted stone"];
+    const styles = ["Packed earth", "Compacted clay", "Gravel and stone"];
     for (let age = 0; age < 3; age++) {
       if (age) await p.locator("#dev-advance").click();
       await p.waitForFunction(

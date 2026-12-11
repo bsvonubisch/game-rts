@@ -2,67 +2,77 @@ import type { BuildingSite } from "./building-ground";
 
 export const FOUNDATION_STYLES = [
   "Packed earth",
-  "Clay with brick edging",
-  "Fitted stone",
+  "Compacted clay",
+  "Gravel and stone",
 ] as const;
+const randomFrom = (seed: number) => () => {
+  seed = (Math.imul(seed, 1664525) + 1013904223) | 0;
+  return (seed >>> 0) / 4294967296;
+};
 
-// Shares the terrain atlas: opaque foundations are painted AFTER every road.
-// The lip stays inside the flat part of building-ground's terrain treatment.
-const LIP = 0.4;
+// Yard surfaces occupy the last opaque terrain layer, over roads. There is no
+// tiled perimeter or extra geometry. Irregular edges stay outside the footprint.
 export class FoundationSurface {
-  private patterns: HTMLCanvasElement[];
-  constructor() {
-    this.patterns = FOUNDATION_STYLES.map((_, age) => this.pattern(age));
-  }
+  private patterns = FOUNDATION_STYLES.map((_, age) => this.pattern(age));
   private pattern(age: number) {
     const tile = document.createElement("canvas");
     tile.width = tile.height = 128;
-    const c = tile.getContext("2d")!;
-    let seed = 1931 + age;
-    const random = () => {
-      seed = (Math.imul(seed, 1664525) + 1013904223) | 0;
-      return (seed >>> 0) / 4294967296;
-    };
-    c.fillStyle = ["#96714c", "#c49573", "#738480"][age];
+    const c = tile.getContext("2d")!,
+      random = randomFrom(1931 + age);
+    c.fillStyle = ["#987653", "#ad8b68", "#9c9782"][age];
     c.fillRect(0, 0, 128, 128);
-    if (age === 2) {
-      // Cool square courtyard flags contrast with the warm staggered road cobbles.
-      for (let row = 0; row < 10; row++)
-        for (let col = 0; col < 10; col++) {
-          const x = col * 12.8,
-            y = row * 12.8;
-          c.fillStyle = ["#9caaa8", "#aab4af", "#8e9d9a", "#b3bdb5"][
-            Math.floor(random() * 4)
-          ];
-          c.fillRect(x + 0.45, y + 0.45, 11.9, 11.9);
-          c.fillStyle = "#d8ceb155";
-          c.fillRect(x + 0.45, y + 0.45, 11.9, 0.45);
-        }
+    // Broad hand-pressed soil variation, with denser aggregate in later ages.
+    for (let i = 0; i < 80; i++) {
+      c.fillStyle = i % 2 ? "#e5c49418" : "#65563f12";
+      c.beginPath();
+      c.ellipse(
+        random() * 128,
+        random() * 128,
+        3 + random() * 11,
+        2 + random() * 5,
+        random() * 3,
+        0,
+        Math.PI * 2,
+      );
+      c.fill();
     }
-    for (let i = 0; i < 1800; i++) {
-      c.fillStyle = i % 2 ? "#efdab026" : "#65503a20";
+    for (let i = 0; i < 2000; i++) {
+      c.fillStyle = i % 2 ? "#eddbad28" : "#65503a20";
       c.fillRect(
         random() * 128,
         random() * 128,
-        0.6 + random(),
+        0.5 + random(),
         0.5 + random(),
       );
     }
-    if (age < 2)
-      for (let i = 0; i < 55; i++) {
-        c.fillStyle = i % 3 ? "#d3ba9380" : "#806b4e60";
+    for (let i = 0; i < [90, 170, 420][age]; i++) {
+      const x = random() * 128,
+        y = random() * 128,
+        r = 0.5 + random() * (age === 2 ? 2 : 1.2);
+      c.fillStyle = ["#c6ad85", "#927858", "#b3af9a", "#827d6a"][(i + age) % 4];
+      c.globalAlpha = age === 2 ? 0.65 : 0.45;
+      c.beginPath();
+      c.ellipse(x, y, r, r * 0.65, random() * 3, 0, Math.PI * 2);
+      c.fill();
+    }
+    // A few uneven stone fragments in the Iron yard, never a paving grid.
+    if (age === 2)
+      for (let i = 0; i < 20; i++) {
+        const x = random() * 128,
+          y = random() * 128,
+          r = 2 + random() * 2.2;
+        c.globalAlpha = 0.6;
+        c.fillStyle = i % 2 ? "#bcb8a4" : "#8d8c79";
         c.beginPath();
-        c.ellipse(
-          random() * 128,
-          random() * 128,
-          0.6 + random(),
-          0.5,
-          random() * 3,
-          0,
-          Math.PI * 2,
-        );
+        c.moveTo(x - r, y - r * 0.4);
+        c.lineTo(x - r * 0.3, y - r * 0.8);
+        c.lineTo(x + r, y - r * 0.3);
+        c.lineTo(x + r * 0.7, y + r * 0.6);
+        c.lineTo(x - r * 0.5, y + r * 0.7);
+        c.closePath();
         c.fill();
       }
+    c.globalAlpha = 1;
     return tile;
   }
   paint(
@@ -74,56 +84,29 @@ export class FoundationSurface {
     const pattern = c.createPattern(this.patterns[age], "repeat")!;
     pattern.setTransform(new DOMMatrix().scale(1 / scale));
     for (const site of sites) {
-      const h = site.half + LIP;
+      const random = randomFrom(Math.round(site.x * 97 + site.z * 317) + 725),
+        h = site.half;
       c.save();
       c.globalAlpha = 1;
       c.translate((site.x + 56) * scale, (site.z + 56) * scale);
       c.rotate(-site.rotation);
       c.scale(scale, scale);
-      // Chamfered corners soften the clay patch without shrinking its footprint.
-      const corner = age === 0 ? 0.28 : 0.12;
       c.beginPath();
-      c.moveTo(-h + corner, -h);
-      c.lineTo(h - corner, -h);
-      c.lineTo(h, -h + corner);
-      c.lineTo(h, h - corner);
-      c.lineTo(h - corner, h);
-      c.lineTo(-h + corner, h);
-      c.lineTo(-h, h - corner);
-      c.lineTo(-h, -h + corner);
+      // Ragged soil shoulders remain fully opaque across every buildable tile.
+      // Small variations are stable as roads repaint and ages advance.
+      for (let side = 0; side < 4; side++)
+        for (let step = 0; step <= 8; step++) {
+          const along = -h - 0.15 + ((h * 2 + 0.3) * step) / 8,
+            across = -h - 0.2 - random() * 0.22;
+          const a = (side * Math.PI) / 2,
+            x = along * Math.cos(a) - across * Math.sin(a),
+            z = along * Math.sin(a) + across * Math.cos(a);
+          if (side === 0 && step === 0) c.moveTo(x, z);
+          else c.lineTo(x, z);
+        }
       c.closePath();
       c.fillStyle = pattern;
       c.fill();
-      if (age > 0) {
-        // Flush edging leaves the doorway and walkable approach unobstructed.
-        const step = age === 1 ? 0.52 : 0.62,
-          width = age === 1 ? 0.2 : 0.26;
-        for (let side = 0; side < 4; side++) {
-          c.save();
-          c.rotate((side * Math.PI) / 2);
-          for (let x = -h + 0.16, n = 0; x < h - 0.2; x += step, n++) {
-            c.fillStyle =
-              age === 1
-                ? n % 2
-                  ? "#995b44"
-                  : "#b47656"
-                : n % 2
-                  ? "#82948f"
-                  : "#b3bfba";
-            c.fillRect(
-              x,
-              -h + 0.04,
-              Math.min(step - 0.035, h - 0.16 - x),
-              width,
-            );
-          }
-          c.restore();
-        }
-      } else {
-        c.strokeStyle = "#876d4e60";
-        c.lineWidth = 0.055;
-        c.stroke();
-      }
       c.restore();
     }
   }
