@@ -117,6 +117,9 @@ pub fn building_exit(x: f32, z: f32, rotation: f32) -> (f32, f32) {
     (x + rotation.sin() * 7.0, z + rotation.cos() * 7.0)
 }
 fn half(kind: u32) -> f32 {
+    if kind == 3 {
+        return 6.0;
+    }
     if kind == 0 {
         3.0
     } else {
@@ -124,6 +127,9 @@ fn half(kind: u32) -> f32 {
     }
 }
 fn cost(kind: u32) -> [f32; 2] {
+    if kind == 3 {
+        return [80.0, 30.0];
+    }
     if kind == 2 {
         [100.0, 60.0]
     } else if kind == 0 {
@@ -147,11 +153,21 @@ fn block_resource(grid: &mut [bool; CELLS], r: &Resource) {
 }
 fn rebuild_navigation(s: &mut Simulation) {
     s.blocked = s.terrain;
+    for b in &s.buildings {
+        if b.active && b.kind == 3 && b.progress >= 1.0 {
+            for i in 0..CELLS {
+                let p = center(i);
+                if bridge_inside(p.0, p.1, b.x, b.z, b.rotation, 0.0) {
+                    s.blocked[i] = false;
+                }
+            }
+        }
+    }
     for r in &s.resources {
         block_resource(&mut s.blocked, r);
     }
     for b in &s.buildings {
-        if !b.active || b.clearing {
+        if !b.active || b.clearing || b.kind == 3 {
             continue;
         }
         let h = half(b.kind) + 0.6;
@@ -435,6 +451,9 @@ pub fn advance_economy(s: &mut Simulation, dt: f32) {
                 s.units[id].phase = 6;
                 s.units[id].angle = (b.x - s.units[id].x).atan2(b.z - s.units[id].z);
                 b.progress = (b.progress + dt / 18.0).min(1.0);
+                if b.kind == 3 && b.progress >= 1.0 {
+                    navigation_changed = true;
+                }
             }
         }
     }
@@ -562,8 +581,11 @@ pub extern "C" fn gather(id: u32, node: u32) -> u32 {
     })
 }
 fn placement(s: &Simulation, kind: u32, x: f32, z: f32, rotation: f32) -> bool {
-    if kind > 2 || !x.is_finite() || !z.is_finite() || !rotation.is_finite() {
+    if kind > 3 || !x.is_finite() || !z.is_finite() || !rotation.is_finite() {
         return false;
+    }
+    if kind == 3 {
+        return bridge_placement(s, x, z, rotation);
     }
     let h = half(kind) + 0.6;
     for b in &s.buildings {
@@ -693,7 +715,7 @@ pub extern "C" fn build_rotated(id: u32, kind: u32, x: f32, z: f32, rotation: f3
             return -1;
         };
         let id = id as usize;
-        if kind > 2 {
+        if kind > 3 {
             return -1;
         }
         if id >= s.units.len() || s.units[id].kind != 1 {
@@ -708,6 +730,9 @@ pub extern "C" fn build_rotated(id: u32, kind: u32, x: f32, z: f32, rotation: f3
         }
         if s.buildings.iter().filter(|b| b.active).count() >= 64 {
             return -6;
+        }
+        if kind == 3 {
+            return build_bridge(s, id, x, z, rotation);
         }
         let old = s.blocked;
         let h = half(kind) + 0.6;
@@ -935,6 +960,17 @@ pub extern "C" fn demolish(building: u32) -> u32 {
         {
             return 2;
         }
+        if let Some(b) = s.buildings.get(index) {
+            if b.active
+                && b.kind == 3
+                && b.progress >= 1.0
+                && s.units
+                    .iter()
+                    .any(|u| bridge_inside(u.x, u.z, b.x, b.z, b.rotation, 0.8))
+            {
+                return 3;
+            }
+        }
         let Some(b) = s.buildings.get_mut(index) else {
             return 0;
         };
@@ -1063,4 +1099,76 @@ pub extern "C" fn dev_spawn(kind: u32, x: f32, z: f32) -> i32 {
         });
     }
     id
+}
+
+// Bridges are walkable terrain overlays, never solid building obstacles.
+fn bridge_inside(px: f32, pz: f32, x: f32, z: f32, a: f32, pad: f32) -> bool {
+    let dx = px - x;
+    let dz = pz - z;
+    let (sn, cs) = a.sin_cos();
+    (dx * cs - dz * sn).abs() < 6.0 + pad && (dx * sn + dz * cs).abs() < 2.4 + pad
+}
+fn bridge_placement(s: &Simulation, x: f32, z: f32, a: f32) -> bool {
+    let (sn, cs) = a.sin_cos();
+    if x.abs() + 7.0 >= 54.0 || z.abs() + 7.0 >= 54.0 || !s.terrain[cell(x, z)] {
+        return false;
+    }
+    // Both full-width abutments must be on reachable, unobstructed land.
+    for side in [-1.0, 1.0] {
+        for lateral in [-2.0, 0.0, 2.0] {
+            let px = x + side * 6.0 * cs + lateral * sn;
+            let pz = z - side * 6.0 * sn + lateral * cs;
+            if !free(&s.blocked, px, pz) || s.terrain[cell(px, pz)] {
+                return false;
+            }
+        }
+    }
+    for i in 0..CELLS {
+        let p = center(i);
+        if bridge_inside(p.0, p.1, x, z, a, 0.35) && s.blocked[i] && !s.terrain[i] {
+            return false;
+        }
+    }
+    for b in &s.buildings {
+        if b.active && footprints_overlap(x, z, a, 6.1, b.x, b.z, b.rotation, half(b.kind) + 0.1) {
+            return false;
+        }
+    }
+    true
+}
+fn build_bridge(s: &mut Simulation, id: usize, x: f32, z: f32, a: f32) -> i32 {
+    let Some(path) = access_path(s, id, x, z, 6.6) else {
+        return -5;
+    };
+    let index = s
+        .buildings
+        .iter()
+        .position(|b| !b.active)
+        .unwrap_or(s.buildings.len());
+    let b = Building {
+        kind: 3,
+        x,
+        z,
+        rotation: a.rem_euclid(std::f32::consts::TAU),
+        progress: 0.0,
+        queue: Vec::new(),
+        training: 0.0,
+        active: true,
+        starting: false,
+        clearing: false,
+    };
+    if index == s.buildings.len() {
+        s.buildings.push(b);
+    } else {
+        s.buildings[index] = b;
+    }
+    s.stock[0] -= 80.0;
+    s.stock[1] -= 30.0;
+    let u = &mut s.units[id];
+    u.interrupted = None;
+    u.path = path;
+    u.cursor = 0;
+    u.job = Job::Build(index);
+    u.phase = 5;
+    index as i32
 }

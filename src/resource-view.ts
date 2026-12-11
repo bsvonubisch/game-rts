@@ -27,6 +27,7 @@ export function resourceStage(id: number, amount: number, growth: number) {
       : "nearly exhausted";
 }
 export class ResourceView {
+  private lastState: string[] = [];
   private records: {
     originals: { mesh: Mesh; position: Vector3; scale: Vector3 }[];
     extras: Mesh[];
@@ -37,10 +38,10 @@ export class ResourceView {
     wood.diffuseColor = Color3.FromHexString("#ae8753");
     wood.specularColor = Color3.Black();
     const bark = new StandardMaterial("stump bark", scene);
-    bark.diffuseColor = Color3.FromHexString("#65503a");
+    bark.diffuseColor = Color3.FromHexString("#986a43");
     bark.specularColor = Color3.Black();
     const rock = new StandardMaterial("quarry fragments", scene);
-    rock.diffuseColor = Color3.FromHexString("#929482");
+    rock.diffuseColor = Color3.FromHexString("#a49d99");
     rock.specularColor = Color3.Black();
     for (let id = 0; id < resources.length; id++) {
       const r = resources[id];
@@ -60,7 +61,7 @@ export class ResourceView {
             height: 0.4,
             diameterTop: 0.6,
             diameterBottom: 0.82,
-            tessellation: 7,
+            tessellation: 12,
           },
           scene,
         );
@@ -82,7 +83,7 @@ export class ResourceView {
           const a = (k * Math.PI) / 2 + 0.5;
           const chip = MeshBuilder.CreateIcoSphere(
             "stone fragments",
-            { radius: 0.35 + (k % 2) * 0.12, subdivisions: 1, flat: true },
+            { radius: 0.35 + (k % 2) * 0.12, subdivisions: 2, flat: false },
             scene,
           );
           chip.material = rock;
@@ -116,15 +117,18 @@ export class ResourceView {
           amount /
           (r.kind === "tree" ? RESOURCE_CAPACITY.tree : RESOURCE_CAPACITY.rock);
       const cleared = g < 0;
+      const state = `${cleared}:${amount <= 0.001}:${ratio > 0.67 ? 2 : ratio > 0.33 ? 1 : 0}:${amount <= 0.001 ? g : 1}`;
+      if (this.lastState[id] === state) continue;
+      this.lastState[id] = state;
       if (r.kind === "tree") {
         const depleted = amount <= 0.001;
         const growing = depleted && g >= 0.2 && !cleared;
         const scale = growing ? 0.12 + Math.max(0, (g - 0.2) / 0.8) * 0.83 : 1;
         for (const part of record.originals) {
-          const crown = part.mesh.name === "pine crown";
+          const crown = !!part.mesh.metadata?.crown;
           const crownIndex = crown
             ? record.originals
-                .filter((p) => p.mesh.name === "pine crown")
+                .filter((p) => p.mesh.metadata?.crown)
                 .indexOf(part)
             : -1;
           const visible =

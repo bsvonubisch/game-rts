@@ -109,7 +109,10 @@ try {
     await movePointer(-4, 26);
     const p = (await state()).placement;
     assert.equal(p.kind, kind);
-    assert.ok(p.visible && p.meshes >= 4, "finished geometry is present");
+    assert.ok(
+      p.visible && p.meshes >= 1 && p.vertices > 1000,
+      "merged finished geometry is present",
+    );
     assert.equal((await state()).exitVisible, kind !== 0);
     await page.screenshot({ path: `.test-artifacts/preview-${kind}.png` });
     await page.keyboard.press("Escape");

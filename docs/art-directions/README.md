@@ -1,6 +1,6 @@
 # Stone Age art directions
 
-Four concept sheets for First Dawn, covering terrain, buildings, workers, warriors, trees, and stone. Generated with the built-in image generation tool. These are art-direction studies, not screenshots of implemented game graphics. The playable game retains its current art until a direction is chosen.
+Four concept sheets for First Dawn, covering terrain, buildings, workers, warriors, trees, and stone. Generated with the built-in image generation tool. These are art-direction studies, not screenshots of implemented game graphics. Clay Diorama (option 2) was selected. Version 0.7 implements a procedural 3D interpretation; these sheets remain concept art rather than game screenshots.
 
 | Option | Character | Visual priorities |
 | --- | --- | --- |

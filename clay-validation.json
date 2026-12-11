@@ -1,0 +1,86 @@
+[
+  {
+    "renderer": "WebGPU",
+    "checks": [
+      "clay assets loaded",
+      "merged building picking",
+      "rider gait",
+      "pause freezes joints",
+      "200 unit moving army"
+    ],
+    "samples": [
+      {
+        "fps": 60,
+        "meshes": 2974,
+        "vertices": 6277205,
+        "drawCalls": 31
+      },
+      {
+        "fps": 60,
+        "meshes": 2974,
+        "vertices": 6277205,
+        "drawCalls": 31
+      },
+      {
+        "fps": 60,
+        "meshes": 2974,
+        "vertices": 6277205,
+        "drawCalls": 31
+      },
+      {
+        "fps": 60,
+        "meshes": 2974,
+        "vertices": 6277205,
+        "drawCalls": 31
+      },
+      {
+        "fps": 60,
+        "meshes": 2974,
+        "vertices": 6277205,
+        "drawCalls": 31
+      }
+    ]
+  },
+  {
+    "renderer": "WebGL2",
+    "checks": [
+      "clay assets loaded",
+      "merged building picking",
+      "rider gait",
+      "pause freezes joints",
+      "200 unit moving army"
+    ],
+    "samples": [
+      {
+        "fps": 60,
+        "meshes": 2974,
+        "vertices": 6277205,
+        "drawCalls": 31
+      },
+      {
+        "fps": 60,
+        "meshes": 2974,
+        "vertices": 6277205,
+        "drawCalls": 31
+      },
+      {
+        "fps": 60,
+        "meshes": 2974,
+        "vertices": 6277205,
+        "drawCalls": 31
+      },
+      {
+        "fps": 60,
+        "meshes": 2974,
+        "vertices": 6277205,
+        "drawCalls": 31
+      },
+      {
+        "fps": 60,
+        "meshes": 2974,
+        "vertices": 6277205,
+        "drawCalls": 31
+      }
+    ]
+  }
+]

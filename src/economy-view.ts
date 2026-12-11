@@ -1,3 +1,4 @@
+import { createClayBuilding } from "./clay-buildings";
 import { Scene } from "@babylonjs/core/scene";
 import { MeshBuilder } from "@babylonjs/core/Meshes/meshBuilder";
 import { Mesh } from "@babylonjs/core/Meshes/mesh";
@@ -29,10 +30,15 @@ export const BUILDINGS = [
     half: 4,
     description: "Train warriors and horse riders.",
   },
+  {
+    name: "Timber bridge",
+    wood: 80,
+    stone: 30,
+    half: 6,
+    description: "Connect both river banks. Opens when construction finishes.",
+  },
 ];
 export class EconomyView {
-  workerTemplate: Mesh;
-  cargoTemplate: Mesh;
   ghost: Mesh;
   private previews = new Map<number, TransformNode>();
   private exitMarker: TransformNode;
@@ -59,134 +65,6 @@ export class EconomyView {
       this.mats[name] = m;
       return m;
     };
-    mat("worker cloth", "#d2a34f");
-    mat("worker skin", "#c7976b");
-    mat("worker leather", "#6d5036");
-    mat("construction wood", "#8d6942");
-    mat("construction stone", "#8d978b");
-    mat("construction wall", "#b6a887");
-    mat("construction roof", "#b9a268");
-    mat("construction trim", "#63948a");
-    const parts: Mesh[] = [];
-    const part = (
-      mesh: Mesh,
-      x: number,
-      y: number,
-      z: number,
-      material: string,
-    ) => {
-      mesh.position.set(x, y, z);
-      mesh.material = this.mats[material];
-      parts.push(mesh);
-      return mesh;
-    };
-    part(
-      MeshBuilder.CreateCylinder(
-        "worker tunic",
-        {
-          height: 0.72,
-          diameterTop: 0.5,
-          diameterBottom: 0.65,
-          tessellation: 6,
-        },
-        scene,
-      ),
-      0,
-      0.95,
-      0,
-      "worker cloth",
-    );
-    part(
-      MeshBuilder.CreateSphere(
-        "worker head",
-        { diameter: 0.43, segments: 4 },
-        scene,
-      ),
-      0,
-      1.56,
-      0,
-      "worker skin",
-    );
-    part(
-      MeshBuilder.CreateCylinder(
-        "worker hat",
-        { height: 0.12, diameter: 0.64, tessellation: 8 },
-        scene,
-      ),
-      0,
-      1.76,
-      0,
-      "worker cloth",
-    );
-    part(
-      MeshBuilder.CreateCylinder(
-        "worker hat top",
-        {
-          height: 0.22,
-          diameterTop: 0.31,
-          diameterBottom: 0.45,
-          tessellation: 8,
-        },
-        scene,
-      ),
-      0,
-      1.87,
-      0,
-      "worker cloth",
-    );
-    for (const x of [-0.36, 0.36])
-      part(
-        MeshBuilder.CreateCylinder(
-          "worker arm",
-          { height: 0.55, diameter: 0.16, tessellation: 5 },
-          scene,
-        ),
-        x,
-        1.0,
-        0.08,
-        "worker skin",
-      );
-    const handle = part(
-      MeshBuilder.CreateBox(
-        "axe handle",
-        { width: 0.06, height: 0.9, depth: 0.06 },
-        scene,
-      ),
-      0.4,
-      1.12,
-      0.2,
-      "construction wood",
-    );
-    handle.rotation.z = -0.4;
-    part(
-      MeshBuilder.CreateBox(
-        "stone axe",
-        { width: 0.35, height: 0.2, depth: 0.13 },
-        scene,
-      ),
-      0.55,
-      1.48,
-      0.2,
-      "construction stone",
-    );
-    this.workerTemplate = Mesh.MergeMeshes(
-      parts,
-      true,
-      true,
-      undefined,
-      false,
-      true,
-    )!;
-    this.workerTemplate.setEnabled(false);
-    this.workerTemplate.isPickable = false;
-    this.cargoTemplate = MeshBuilder.CreateBox(
-      "cargo template",
-      { width: 0.52, height: 0.48, depth: 0.35 },
-      scene,
-    );
-    this.cargoTemplate.material = this.mats["worker leather"];
-    this.cargoTemplate.isPickable = false;
-    this.cargoTemplate.setEnabled(false);
     this.ghostMat = mat("placement ghost", "#83d2a4");
     this.ghostMat.alpha = 0.28;
     this.ghostMat.emissiveColor = new Color3(0.1, 0.3, 0.15);
@@ -228,257 +106,8 @@ export class EconomyView {
     arrow.isPickable = false;
     this.exitMarker.setEnabled(false);
   }
-  private piece(
-    name: string,
-    options: any,
-    material: string,
-    parent: TransformNode,
-    x: number,
-    y: number,
-    z: number,
-    shape = "box",
-  ) {
-    const m =
-      shape === "cylinder"
-        ? MeshBuilder.CreateCylinder(name, options, this.scene)
-        : MeshBuilder.CreateBox(name, options, this.scene);
-    m.material = this.mats[material];
-    m.parent = parent;
-    m.position.set(x, y, z);
-    m.isPickable = false;
-    this.shadows.addShadowCaster(m);
-    m.receiveShadows = true;
-    return m;
-  }
   private createBuildingModel(kind: number) {
-    const root = new TransformNode("building model " + kind, this.scene);
-    const shell = new TransformNode("building shell", this.scene);
-    shell.parent = root;
-    const scaffold = new TransformNode("building scaffold", this.scene);
-    scaffold.parent = root;
-    const h = BUILDINGS[kind].half;
-    this.piece(
-      "stone foundation",
-      { width: h * 2, height: 0.25, depth: h * 2 },
-      "construction stone",
-      root,
-      0,
-      0.12,
-      0,
-    );
-    if (kind === 0) {
-      this.piece(
-        "hut walls",
-        { height: 2.5, diameter: 4.7, tessellation: 10 },
-        "construction wall",
-        shell,
-        0,
-        1.4,
-        0,
-        "cylinder",
-      );
-      this.piece(
-        "hut roof",
-        {
-          height: 2.3,
-          diameterBottom: 5.8,
-          diameterTop: 0.1,
-          tessellation: 10,
-        },
-        "construction roof",
-        shell,
-        0,
-        3.8,
-        0,
-        "cylinder",
-      );
-      this.piece(
-        "hut doorway",
-        { width: 1, height: 1.9, depth: 0.12 },
-        "worker leather",
-        shell,
-        0,
-        1.05,
-        2.39,
-      );
-    } else if (kind === 2) {
-      this.piece(
-        "training lodge",
-        { width: 4, height: 2.6, depth: 3.3 },
-        "construction wall",
-        shell,
-        -1.3,
-        1.4,
-        -1.5,
-      );
-      for (const side of [-1, 1]) {
-        const roof = this.piece(
-          "training roof",
-          { width: 2.5, height: 0.2, depth: 4.2 },
-          "construction trim",
-          shell,
-          -1.3 + side * 1,
-          3.2,
-          -1.5,
-        );
-        roof.rotation.z = -side * 0.4;
-      }
-      this.piece(
-        "training doorway",
-        { width: 1.2, height: 1.9, depth: 0.12 },
-        "worker leather",
-        shell,
-        -1.3,
-        1.1,
-        0.19,
-      );
-      for (const z of [-3, 0, 3]) {
-        this.piece(
-          "paddock post",
-          { width: 0.16, height: 1.6, depth: 0.16 },
-          "construction wood",
-          shell,
-          3.4,
-          0.85,
-          z,
-        );
-      }
-      for (const y of [0.65, 1.3])
-        this.piece(
-          "paddock rail",
-          { width: 0.12, height: 0.12, depth: 6.4 },
-          "construction wood",
-          shell,
-          3.4,
-          y,
-          0,
-        );
-      for (const x of [-2, 0]) {
-        this.piece(
-          "training target post",
-          { width: 0.13, height: 1.9, depth: 0.13 },
-          "construction wood",
-          shell,
-          x,
-          1,
-          2.7,
-        );
-        const target = this.piece(
-          "round training target",
-          { height: 0.18, diameter: 1.1, tessellation: 12 },
-          "construction roof",
-          shell,
-          x,
-          1.8,
-          2.7,
-          "cylinder",
-        );
-        target.rotation.x = Math.PI / 2;
-        const bullseye = this.piece(
-          "target center",
-          { height: 0.2, diameter: 0.4, tessellation: 12 },
-          "construction trim",
-          shell,
-          x,
-          1.8,
-          2.71,
-          "cylinder",
-        );
-        bullseye.rotation.x = Math.PI / 2;
-      }
-      this.piece(
-        "training flagpole",
-        { height: 4.6, diameter: 0.1, tessellation: 5 },
-        "construction wood",
-        shell,
-        0.08,
-        2.3,
-        -2.8,
-        "cylinder",
-      );
-      this.piece(
-        "training banner",
-        { width: 1.2, height: 0.8, depth: 0.05 },
-        "construction trim",
-        shell,
-        2.25,
-        4,
-        -2.8,
-      );
-    } else {
-      this.piece(
-        "storehouse walls",
-        { width: 6.4, height: 3, depth: 5.5 },
-        "construction wall",
-        shell,
-        0,
-        1.65,
-        0,
-      );
-      for (const side of [-1, 1]) {
-        const roof = this.piece(
-          "storehouse roof",
-          { width: 3.85, height: 0.2, depth: 6.5 },
-          "construction roof",
-          shell,
-          side * 1.6,
-          3.9,
-          0,
-        );
-        roof.rotation.z = side * -0.38;
-      }
-      this.piece(
-        "storehouse door",
-        { width: 2.3, height: 2.3, depth: 0.14 },
-        "worker leather",
-        shell,
-        0,
-        1.4,
-        2.8,
-      );
-      this.piece(
-        "storehouse banner",
-        { width: 1.2, height: 0.7, depth: 0.16 },
-        "construction trim",
-        shell,
-        0,
-        3,
-        2.82,
-      );
-      for (let k = 0; k < 3; k++)
-        this.piece(
-          "storage crates",
-          { size: 0.7 },
-          "construction wood",
-          shell,
-          -2 + k * 0.8,
-          0.6,
-          3.1,
-        );
-    }
-    for (const dx of [-h, h])
-      for (const dz of [-h, h])
-        this.piece(
-          "scaffold post",
-          { width: 0.13, height: 4, depth: 0.13 },
-          "construction wood",
-          scaffold,
-          dx,
-          2,
-          dz,
-        );
-    for (const z of [-h, h])
-      this.piece(
-        "scaffold beam",
-        { width: h * 2, height: 0.13, depth: 0.13 },
-        "construction wood",
-        scaffold,
-        0,
-        3,
-        z,
-      );
-
-    return { root, shell, scaffold };
+    return createClayBuilding(this.scene, this.shadows, kind);
   }
   private showGrid(show: boolean, x: number, z: number) {
     if (!show) {
@@ -542,6 +171,9 @@ export class EconomyView {
       gridVisible: !!this.placementGrid?.isEnabled(),
       kind: this.previewKind,
       meshes: root?.getChildMeshes().length ?? 0,
+      vertices:
+        root?.getChildMeshes().reduce((n, m) => n + m.getTotalVertices(), 0) ??
+        0,
       rotation: root?.rotation.y ?? 0,
       exitVisible: this.exitMarker.isEnabled(),
     };
@@ -570,17 +202,17 @@ export class EconomyView {
     }
     this.previewKind = kind;
     preview.setEnabled(true);
-    preview.position.set(x, height(x, z), z);
+    preview.position.set(x, kind === 3 ? 0 : height(x, z), z);
     preview.rotation.y = rotation;
-    this.showExit(x, z, rotation, kind !== 0);
+    this.showExit(x, z, rotation, kind === 1 || kind === 2);
     this.ghost.setEnabled(true);
     this.ghost.rotation.y = rotation;
     this.ghost.scaling.set(
       (BUILDINGS[kind].half + 0.6) * 2,
       0.08,
-      (BUILDINGS[kind].half + 0.6) * 2,
+      kind === 3 ? 5.5 : (BUILDINGS[kind].half + 0.6) * 2,
     );
-    this.ghost.position.set(x, height(x, z) + 0.16, z);
+    this.ghost.position.set(x, kind === 3 ? 0.2 : height(x, z) + 0.16, z);
     this.ghostMat.diffuseColor = Color3.FromHexString(
       valid ? "#83d2a4" : "#e67c64",
     );
@@ -609,7 +241,7 @@ export class EconomyView {
       }
       if (!b) {
         const { root, shell, scaffold } = this.createBuildingModel(kind);
-        root.position.set(x, height(x, z), z);
+        root.position.set(x, kind === 3 ? 0 : height(x, z), z);
         for (const m of root.getChildMeshes()) {
           m.metadata = { buildingId: i, buildingKey: `built:${i}` };
           m.isPickable = true;

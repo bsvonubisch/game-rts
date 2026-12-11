@@ -1,6 +1,6 @@
 {
   "name": "first-dawn-rts",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -14,7 +14,9 @@
     "test:recruitment-browser": "node tests/recruitment-browser.mjs",
     "test:hud-browser": "node tests/hud-browser.mjs",
     "test:placement-browser": "node tests/placement-browser.mjs",
-    "test:settlement-browser": "node tests/settlement-browser.mjs"
+    "test:settlement-browser": "node tests/settlement-browser.mjs",
+    "test:clay-browser": "node tests/clay-browser.mjs",
+    "test:bridge-browser": "node tests/bridge-browser.mjs"
   },
   "dependencies": {
     "@babylonjs/core": "^8.0.0"

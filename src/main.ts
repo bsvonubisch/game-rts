@@ -1,3 +1,4 @@
+import { bridgeDeck } from "./clay-bridge";
 import { Engine } from "@babylonjs/core/Engines/engine";
 import { WebGPUEngine } from "@babylonjs/core/Engines/webgpuEngine";
 import { Scene } from "@babylonjs/core/scene";
@@ -9,14 +10,15 @@ import { DirectionalLight } from "@babylonjs/core/Lights/directionalLight";
 import { MeshBuilder } from "@babylonjs/core/Meshes/meshBuilder";
 import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial";
 import { Mesh } from "@babylonjs/core/Meshes/mesh";
+import type { InstancedMesh } from "@babylonjs/core/Meshes/instancedMesh";
 import { TransformNode } from "@babylonjs/core/Meshes/transformNode";
 import { VertexBuffer } from "@babylonjs/core/Buffers/buffer";
-import { VertexData } from "@babylonjs/core/Meshes/mesh.vertexData";
 import { ShadowGenerator } from "@babylonjs/core/Lights/Shadows/shadowGenerator";
 import "@babylonjs/core/Lights/Shadows/shadowGeneratorSceneComponent";
 import "@babylonjs/core/Culling/ray";
 import {
   height,
+  terrainBlocked,
   riverX,
   obstacles,
   blocked,
@@ -25,7 +27,8 @@ import {
   resources,
   RESOURCE_CAPACITY,
 } from "./world";
-import { createHorseTemplate } from "./horse-view";
+import { createClayWorld } from "./clay-world";
+import { ClayUnits, type ClayRig } from "./clay-units";
 import { ResourceView, resourceStage } from "./resource-view";
 import { EconomyView, BUILDINGS } from "./economy-view";
 const $ = <T extends HTMLElement = HTMLElement>(id: string) =>
@@ -41,8 +44,7 @@ let selected = new Set<number>();
 let selectedBuilding: string | null = null;
 let buildingSelectionRing: Mesh;
 let unitNodes: TransformNode[] = [];
-let rings: Mesh[] = [];
-let legs: TransformNode[][] = [];
+let rings: InstancedMesh[] = [];
 let current = new Float32Array(0),
   previous = new Float32Array(0);
 let lastSnapshot = 0;
@@ -61,13 +63,17 @@ let toastTimer: ReturnType<typeof setTimeout>;
 const keys = new Set<string>();
 const groups = new Map<string, number[]>();
 let ground: Mesh;
-let bodyTemplate: Mesh, legTemplate: Mesh, ringTemplate: Mesh;
+let ringTemplate: Mesh;
 let shadows: ShadowGenerator;
 let economy: EconomyView;
 let resourceView: ResourceView;
 let growth = new Float32Array(0);
 let training = new Float32Array(0);
-let horseTemplate: Mesh;
+let clayUnits: ClayUnits;
+let clayRigs: ClayRig[] = [];
+let animateWorld: (time: number) => void = () => {};
+let artTime = 0;
+let previousDrawCalls = 0;
 let details = new Float32Array(0),
   remaining = new Float32Array(0),
   buildingState = new Float32Array(0);
@@ -98,7 +104,6 @@ let buildingFlags = new Uint8Array(0);
 const placementCursor = { x: 0, y: 0, active: false };
 let placementPoint: { x: number; z: number } | null = null;
 const baseBlocked = blocked.slice();
-let cargoNodes: Mesh[] = [];
 const workerIds = () => [...selected].filter((id) => details[id * 5] === 1);
 const HOUSE_CAPACITY = 8;
 
@@ -152,6 +157,38 @@ function cycleWorker(activity: string) {
   focusSelection();
 }
 const debug = {
+  artStyle: "clay-diorama",
+  inspectArt: (id = 0) => ({
+    position: clayRigs[id]?.root.position.asArray(),
+    pick: debug.selectableBuildings.map((b) => {
+      const hit = scene.pick(
+        b.screenX,
+        b.screenY,
+        (m) => m.isEnabled() && m.metadata?.buildingKey !== undefined,
+      );
+      return { hit: hit?.hit, name: hit?.pickedMesh?.name };
+    }),
+    joints: clayRigs[id]?.legs.map((l) => l.rotation.x),
+    arms: clayRigs[id]?.arms.map((l) => l.rotation.x),
+    cargo: [clayRigs[id]?.wood.isEnabled(), clayRigs[id]?.stone.isEnabled()],
+    buildings: scene.meshes
+      .filter((m) => m.metadata?.buildingKey !== undefined)
+      .map((m) => ({
+        name: m.name,
+        enabled: m.isEnabled(),
+        pickable: m.isPickable,
+        vertices: m.getTotalVertices(),
+        bounds: [
+          m.getBoundingInfo().boundingBox.minimumWorld.asArray(),
+          m.getBoundingInfo().boundingBox.maximumWorld.asArray(),
+        ],
+      })),
+    water: scene
+      .getMeshByName("flowing clay river")
+      ?.getVerticesData(VertexBuffer.PositionKind)
+      ?.slice(0, 6),
+  }),
+  artStats: { meshes: 0, vertices: 0, drawCalls: 0 },
   ready: false,
   renderer: "",
   fps: 0,
@@ -166,6 +203,7 @@ const debug = {
     rotation: number;
     valid: boolean;
     meshes: number;
+    vertices: number;
     visible: boolean;
     gridVisible: boolean;
     exit: { x: number; z: number } | null;
@@ -242,18 +280,6 @@ function material(name: string, hex: string, rough = true) {
   m.specularColor = rough ? Color3.Black() : new Color3(0.2, 0.2, 0.2);
   return m;
 }
-function setAt(
-  mesh: Mesh,
-  x: number,
-  y: number,
-  z: number,
-  mat: StandardMaterial,
-) {
-  mesh.position.set(x, y, z);
-  mesh.material = mat;
-  mesh.isPickable = false;
-  return mesh;
-}
 function project(x: number, y: number, z: number) {
   const p = Vector3.Project(
     new Vector3(x, y, z),
@@ -294,10 +320,10 @@ async function setup() {
   }
   engine.setHardwareScalingLevel(Math.max(1, window.devicePixelRatio / 1.5));
   scene = new Scene(engine);
-  scene.clearColor = new Color4(0.42, 0.55, 0.56, 1);
+  scene.clearColor = new Color4(0.74, 0.77, 0.64, 1);
   scene.fogMode = Scene.FOGMODE_EXP2;
-  scene.fogDensity = 0.0037;
-  scene.fogColor = new Color3(0.48, 0.6, 0.58);
+  scene.fogDensity = 0.0025;
+  scene.fogColor = new Color3(0.74, 0.77, 0.64);
   camera = new ArcRotateCamera(
     "commander",
     -Math.PI / 2 + 0.24,
@@ -314,23 +340,23 @@ async function setup() {
   camera.upperBetaLimit = 1.2;
   camera.inputs.clear();
   const ambient = new HemisphericLight("sky", new Vector3(0, 1, 0), scene);
-  ambient.intensity = 0.62;
+  ambient.intensity = 0.8;
   ambient.groundColor = new Color3(0.31, 0.36, 0.25);
-  ambient.diffuse = new Color3(0.85, 0.91, 1);
+  ambient.diffuse = new Color3(1, 0.97, 0.89);
   const sun = new DirectionalLight(
     "morning",
     new Vector3(-0.6, -1, 0.45),
     scene,
   );
   sun.position = new Vector3(35, 65, -40);
-  sun.intensity = 1.05;
+  sun.intensity = 0.85;
   sun.diffuse = new Color3(1, 0.93, 0.8);
   shadows = new ShadowGenerator(2048, sun);
   shadows.usePercentageCloserFiltering = true;
-  shadows.filteringQuality = ShadowGenerator.QUALITY_LOW;
+  shadows.filteringQuality = ShadowGenerator.QUALITY_MEDIUM;
   shadows.bias = 0.001;
   shadows.normalBias = 0.025;
-  shadows.setDarkness(0.27);
+  shadows.setDarkness(0.18);
   buildWorld();
   resourceView = new ResourceView(scene, shadows);
   buildUnitTemplates();
@@ -409,6 +435,7 @@ async function setup() {
       ready = true;
       debug.ready = true;
       $("loading").style.opacity = "0";
+      $("loading").style.pointerEvents = "none";
       setTimeout(() => $("loading").classList.add("hidden"), 500);
       canvas.focus({ preventScroll: true });
     }
@@ -432,11 +459,13 @@ async function setup() {
     if (m.type === "devResult") toast(m.message);
     if (m.type === "demolished") {
       toast(
-        m.result === 2
-          ? "Keep a working storehouse: build a replacement before demolishing this one."
-          : m.result === 1
-            ? "Building demolished. Queued recruits refunded."
-            : "Unable to demolish. Resume the game and select an existing building.",
+        m.result === 3
+          ? "Move all units off the bridge before demolishing it."
+          : m.result === 2
+            ? "Keep a working storehouse: build a replacement before demolishing this one."
+            : m.result === 1
+              ? "Building demolished. Queued recruits refunded."
+              : "Unable to demolish. Resume the game and select an existing building.",
       );
     }
     if (m.type === "built") {
@@ -452,7 +481,7 @@ async function setup() {
               "-1": "Choose a building type.",
               "-2": "Select at least one worker.",
               "-3": "Not enough wood or stone.",
-              "-4": "That site is blocked. Choose clear land.",
+              "-4": "Invalid site. Bridges must span water with both ends on clear banks.",
               "-5": "Workers cannot reach this site.",
               "-6": "Building limit reached.",
               "-7": "Resume the simulation before building.",
@@ -477,370 +506,17 @@ async function setup() {
   window.addEventListener("resize", () => engine.resize());
 }
 function buildWorld() {
-  const earth = material("earth", "#ffffff");
-  ground = MeshBuilder.CreateGround(
-    "terrain",
-    { width: 112, height: 112, subdivisions: 72 },
-    scene,
-  );
-  const pos = ground.getVerticesData(VertexBuffer.PositionKind)!;
-  const colors: number[] = [];
-  for (let i = 0; i < pos.length; i += 3) {
-    const x = pos[i],
-      z = pos[i + 2];
-    pos[i + 1] = height(x, z);
-    const noise = (Math.sin(x * 12.98 + z * 78.23) * 43758.54) % 1;
-    const camp = Math.exp(-((x + 12) ** 2 + (z + 7) ** 2) / 110);
-    const path = Math.exp(-((x + 2 + Math.sin(z * 0.09) * 4) ** 2) / 9) * 0.3;
-    const riverBank = Math.abs(x - riverX(z)) < 5 ? 1 : 0;
-    const shade = noise * 0.017;
-    colors.push(
-      0.3 + camp * 0.15 + path * 0.22 + riverBank * 0.18 + shade,
-      0.4 + camp * 0.025 + riverBank * 0.055 + shade,
-      0.245 + camp * 0.01 + riverBank * 0.035 + shade,
-      1,
-    );
-  }
-  ground.updateVerticesData(VertexBuffer.PositionKind, pos);
-  const normals: number[] = [];
-  VertexData.ComputeNormals(pos, ground.getIndices()!, normals);
-  ground.updateVerticesData(VertexBuffer.NormalKind, normals);
-  ground.setVerticesData(VertexBuffer.ColorKind, colors);
-  ground.material = earth;
-  ground.receiveShadows = true;
-  ground.convertToFlatShadedMesh();
-  const outer = setAt(
-    MeshBuilder.CreateGround(
-      "outer landscape",
-      { width: 700, height: 700 },
-      scene,
-    ),
-    0,
-    -0.8,
-    0,
-    material("distant meadow", "#546a47"),
-  );
-  outer.receiveShadows = true;
-  const waterMat = material("river water", "#6eaaa7", false);
-  waterMat.alpha = 0.88;
-  waterMat.specularColor = new Color3(0.2, 0.3, 0.3);
-  const left: Vector3[] = [],
-    right: Vector3[] = [];
-  for (let z = -56; z <= 56; z += 1) {
-    left.push(new Vector3(riverX(z) - 3.25, -0.08, z));
-    right.push(new Vector3(riverX(z) + 3.25, -0.08, z));
-  }
-  const water = MeshBuilder.CreateRibbon(
-    "river",
-    { pathArray: [left, right], sideOrientation: Mesh.DOUBLESIDE },
-    scene,
-  );
-  water.material = waterMat;
-  water.isPickable = false;
-  const foamMat = material("river glints", "#b4d2bc");
-  foamMat.alpha = 0.5;
-  for (let i = 0; i < 35; i++) {
-    const z = -52 + i * 3.1;
-    if (z > 9 && z < 17) continue;
-    const line = MeshBuilder.CreateBox(
-      "ripple",
-      { width: 0.6 + (i % 4) * 0.3, height: 0.012, depth: 0.045 },
-      scene,
-    );
-    setAt(line, riverX(z) + Math.sin(i * 3) * 2, -0.057, z, foamMat);
-  }
-  const trunkMat = material("bark", "#65503a"),
-    foliage = [
-      material("pine dark", "#294c39"),
-      material("pine middle", "#3b6444"),
-      material("pine light", "#4d744c"),
-    ],
-    stoneMat = material("granite", "#8b8b73"),
-    stoneLight = material("granite light", "#a09e83");
-  obstacles.forEach((o, i) => {
-    const firstMesh = scene.meshes.length;
-    if (o.kind === "tree") {
-      const h = 4.4 + (Math.sin(i * 17) + 1) * 1.5;
-      const trunk = setAt(
-        MeshBuilder.CreateCylinder(
-          "pine trunk",
-          { height: h * 0.65, diameter: 0.45, tessellation: 5 },
-          scene,
-        ),
-        o.x,
-        height(o.x, o.z) + h * 0.3,
-        o.z,
-        trunkMat,
-      );
-      shadows.addShadowCaster(trunk);
-      for (let n = 0; n < 3; n++) {
-        const crown = setAt(
-          MeshBuilder.CreateCylinder(
-            "pine crown",
-            {
-              height: h * 0.55,
-              diameterTop: 0,
-              diameterBottom: (3 - n * 0.65) * (h / 6),
-              tessellation: 6,
-            },
-            scene,
-          ),
-          o.x,
-          height(o.x, o.z) + h * (0.5 + n * 0.18),
-          o.z,
-          foliage[(i + n) % 3],
-        );
-        crown.rotation.y = i * 0.72;
-        shadows.addShadowCaster(crown);
-      }
-    }
-    if (o.kind === "rock") {
-      const rock = setAt(
-        MeshBuilder.CreateIcoSphere(
-          "granite outcrop",
-          { radius: o.radius, subdivisions: 1, flat: true },
-          scene,
-        ),
-        o.x,
-        height(o.x, o.z) + o.radius * 0.4,
-        o.z,
-        i % 2 ? stoneMat : stoneLight,
-      );
-      rock.scaling.y = 0.7;
-      rock.rotation.set(i * 0.3, i * 0.8, 0);
-      shadows.addShadowCaster(rock);
-    }
-    const resourceId = resources.findIndex((r) => r.obstacleIndex === i);
-    if (resourceId >= 0)
-      for (const mesh of scene.meshes.slice(firstMesh)) {
-        mesh.metadata = { resourceId };
-        mesh.isPickable = true;
-      }
-  });
-  for (let i = 0; i < 12; i++) {
-    const x = riverX(13) - 5 + i * 0.9;
-    const stone = setAt(
-      MeshBuilder.CreateBox(
-        "ford stones",
-        { width: 0.8, height: 0.12, depth: 5.8 + (i % 3) * 0.4 },
-        scene,
-      ),
-      x,
-      0.14,
-      13,
-      stoneMat,
-    );
-    stone.rotation.y = Math.sin(i) * 0.07;
-    stone.receiveShadows = true;
-  }
-  const tuftMat = material("grass tufts", "#536a37");
-  for (let i = 0; i < 190; i++) {
-    const x = Math.sin(i * 127.1) * 52,
-      z = Math.sin(i * 311.7) * 52;
-    if (isBlocked(x, z) || Math.hypot(x + 5, z - 5) < 12) continue;
-    const tuft = setAt(
-      MeshBuilder.CreateCylinder(
-        "meadow tuft",
-        { height: 0.22, diameterTop: 0, diameterBottom: 0.32, tessellation: 3 },
-        scene,
-      ),
-      x,
-      height(x, z) + 0.1,
-      z,
-      tuftMat,
-    );
-    tuft.rotation.y = i;
-  }
-  const mountainMats = [
-    material("distant ridge", "#61745b"),
-    material("distant ridge shadow", "#52674e"),
-  ];
-  for (let i = 0; i < 22; i++) {
-    const a = (i / 22) * Math.PI * 2;
-    const d = 89 + (i % 4) * 9;
-    const h = 13 + (Math.sin(i * 3) + 1) * 9;
-    const mountain = setAt(
-      MeshBuilder.CreateCylinder(
-        "foothills",
-        {
-          height: h,
-          diameterBottom: 30 + (i % 3) * 8,
-          diameterTop: 2,
-          tessellation: 5,
-        },
-        scene,
-      ),
-      Math.cos(a) * d,
-      h * 0.5 - 2,
-      Math.sin(a) * d,
-      mountainMats[i % 2],
-    );
-    mountain.rotation.y = i;
-  }
-  // Subtle ground markings identify the playable edge without a distracting grid.
-  const boundary = material("boundary markers", "#a6a47e");
-  for (let i = -48; i <= 48; i += 16) {
-    for (const [x, z] of [
-      [i, -54],
-      [i, 54],
-      [-54, i],
-      [54, i],
-    ])
-      setAt(
-        MeshBuilder.CreateCylinder(
-          "boundary post",
-          { height: 0.55, diameter: 0.2, tessellation: 4 },
-          scene,
-        ),
-        x,
-        height(x, z) + 0.2,
-        z,
-        boundary,
-      );
-  }
+  const world = createClayWorld(scene, shadows);
+  ground = world.ground;
+  animateWorld = world.animate;
 }
 function buildUnitTemplates() {
-  const skin = material("skin", "#bc946b"),
-    tunic = material("teal tunic", "#4c8f89"),
-    leather = material("leather", "#544936"),
-    hair = material("hair", "#40372c"),
-    wood = material("spear shaft", "#7f6a43"),
-    flint = material("flint spearhead", "#d5d2b5"),
-    shield = material("shield", "#86b7a3");
-  const pieces: Mesh[] = [];
-  const part = (
-    mesh: Mesh,
-    x: number,
-    y: number,
-    z: number,
-    mat: StandardMaterial,
-  ) => {
-    setAt(mesh, x, y, z, mat);
-    pieces.push(mesh);
-    return mesh;
-  };
-  part(
-    MeshBuilder.CreateCylinder(
-      "tunic",
-      {
-        height: 0.65,
-        diameterTop: 0.52,
-        diameterBottom: 0.68,
-        tessellation: 6,
-      },
-      scene,
-    ),
-    0,
-    0.95,
-    0,
-    tunic,
-  );
-  part(
-    MeshBuilder.CreateSphere("head", { diameter: 0.43, segments: 4 }, scene),
-    0,
-    1.56,
-    0,
-    skin,
-  );
-  part(
-    MeshBuilder.CreateSphere(
-      "hair",
-      { diameter: 0.45, segments: 4, slice: 0.56 },
-      scene,
-    ),
-    0,
-    1.62,
-    -0.015,
-    hair,
-  );
-  const arm1 = part(
-    MeshBuilder.CreateCylinder(
-      "arm",
-      { height: 0.57, diameter: 0.16, tessellation: 5 },
-      scene,
-    ),
-    -0.38,
-    1.05,
-    0.05,
-    skin,
-  );
-  arm1.rotation.z = -0.22;
-  const arm2 = part(
-    MeshBuilder.CreateCylinder(
-      "arm",
-      { height: 0.57, diameter: 0.16, tessellation: 5 },
-      scene,
-    ),
-    0.38,
-    1.05,
-    0.08,
-    skin,
-  );
-  arm2.rotation.z = 0.18;
-  const shieldMesh = part(
-    MeshBuilder.CreateCylinder(
-      "shield",
-      { height: 0.08, diameter: 0.67, tessellation: 8 },
-      scene,
-    ),
-    -0.43,
-    0.99,
-    0.14,
-    shield,
-  );
-  shieldMesh.rotation.x = Math.PI / 2;
-  shieldMesh.rotation.y = -0.3;
-  part(
-    MeshBuilder.CreateCylinder(
-      "spear",
-      { height: 2.5, diameter: 0.045, tessellation: 4 },
-      scene,
-    ),
-    0.44,
-    1.35,
-    0.2,
-    wood,
-  );
-  part(
-    MeshBuilder.CreateCylinder(
-      "spearhead",
-      { height: 0.35, diameterBottom: 0.16, diameterTop: 0, tessellation: 4 },
-      scene,
-    ),
-    0.44,
-    2.77,
-    0.2,
-    flint,
-  );
-  part(
-    MeshBuilder.CreateCylinder(
-      "belt",
-      { height: 0.1, diameter: 0.57, tessellation: 6 },
-      scene,
-    ),
-    0,
-    0.78,
-    0,
-    leather,
-  );
-  bodyTemplate = Mesh.MergeMeshes(pieces, true, true, undefined, false, true)!;
-  bodyTemplate.name = "warrior template";
-  horseTemplate = createHorseTemplate(scene);
-  bodyTemplate.setEnabled(false);
-  bodyTemplate.isPickable = false;
-  legTemplate = MeshBuilder.CreateBox(
-    "leg template",
-    { width: 0.19, height: 0.65, depth: 0.22 },
-    scene,
-  );
-  legTemplate.material = leather;
-  legTemplate.setEnabled(false);
-  legTemplate.isPickable = false;
+  clayUnits = new ClayUnits(scene, shadows);
   const ringMat = material("selection gold", "#f1d49a");
   ringMat.emissiveColor = new Color3(0.5, 0.35, 0.1);
   ringTemplate = MeshBuilder.CreateTorus(
     "selection template",
-    { diameter: 1.35, thickness: 0.052, tessellation: 24 },
+    { diameter: 1.55, thickness: 0.052, tessellation: 24 },
     scene,
   );
   ringTemplate.material = ringMat;
@@ -854,60 +530,19 @@ function rebuildUnits(count: number) {
     for (const r of rings) r.dispose();
     unitNodes = [];
     rings = [];
-    legs = [];
-    cargoNodes = [];
+    clayRigs = [];
     selected.clear();
     selectedBuilding = null;
     groups.clear();
   }
   for (let i = unitNodes.length; i < count; i++) {
-    const root = new TransformNode("warrior " + i, scene);
-    const isWorker = details[i * 5] === 1;
-    const rider = details[i * 5] === 2;
-    const body = (
-      isWorker ? economy.workerTemplate : bodyTemplate
-    ).createInstance("unit body " + i);
-    body.parent = root;
-    if (rider) {
-      body.position.y = 1.05;
-      body.scaling.setAll(0.85);
-      const horse = horseTemplate.createInstance("horse " + i);
-      horse.parent = root;
-      horse.isPickable = true;
-      horse.metadata = { unitId: i };
-      shadows.addShadowCaster(horse);
-    }
-
-    body.isPickable = true;
-    body.metadata = { unitId: i };
-    shadows.addShadowCaster(body);
-    const pair: TransformNode[] = [];
-    for (let side = 0; side < (rider ? 4 : 2); side++) {
-      const pivot = new TransformNode("hip " + i + " " + side, scene);
-      pivot.parent = root;
-      pivot.position.set(
-        side % 2 === 0 ? (rider ? -0.32 : -0.17) : rider ? 0.32 : 0.17,
-        rider ? 0.95 : 0.64,
-        rider ? (side < 2 ? 0.53 : -0.53) : 0,
-      );
-      const leg = legTemplate.createInstance("leg " + i + " " + side);
-      leg.parent = pivot;
-      leg.position.y = rider ? -0.42 : -0.3;
-      if (rider) leg.scaling.y = 1.35;
-      leg.isPickable = true;
-      leg.metadata = { unitId: i };
-      shadows.addShadowCaster(leg);
-      pair.push(pivot);
-    }
-    legs.push(pair);
-    unitNodes.push(root);
-    const cargo = economy.cargoTemplate.createInstance("carried load " + i);
-    cargo.parent = root;
-    cargo.position.set(0, 1.05, -0.38);
-    cargo.isPickable = false;
-    cargo.setEnabled(false);
-    cargoNodes.push(cargo as unknown as Mesh);
-    const ring = ringTemplate.clone("selection " + i)!;
+    const kind = details[i * 5],
+      rider = kind === 2;
+    const rig = clayUnits.create(i, kind);
+    clayRigs.push(rig);
+    unitNodes.push(rig.root);
+    const ring = ringTemplate.createInstance("selection " + i);
+    ring.isPickable = false;
     ring.setEnabled(false);
     if (rider) ring.scaling.set(1.5, 1, 1.9);
     rings.push(ring);
@@ -943,7 +578,7 @@ function updateSelection() {
   const riders = [...selected].filter((id) => details[id * 5] === 2).length;
   $("training-panel").classList.toggle(
     "hidden",
-    !building || building.kind === 0,
+    !building || (building.kind !== 1 && building.kind !== 2),
   );
   $("training-building").textContent =
     building?.kind === 1 ? "STOREHOUSE" : "TRAINING GROUNDS";
@@ -1061,13 +696,17 @@ function updateBuildingStats() {
   $("building-name").textContent = b.name;
   $("building-status").textContent = status;
   $("building-purpose").textContent =
-    b.kind === 2
-      ? "Train warriors and faster horse riders."
-      : b.kind === 0
-        ? "Houses up to 8 people when complete."
-        : complete
-          ? "Workers deliver wood and stone here. Train new workers for your settlement."
-          : "Resource drop-off becomes available when construction is complete.";
+    b.kind === 3
+      ? complete
+        ? "A walkable timber crossing between the river banks."
+        : "Workers assemble the bridge from the bank. Opens when complete."
+      : b.kind === 2
+        ? "Train warriors and faster horse riders."
+        : b.kind === 0
+          ? "Houses up to 8 people when complete."
+          : complete
+            ? "Workers deliver wood and stone here. Train new workers for your settlement."
+            : "Resource drop-off becomes available when construction is complete.";
   $("building-origin").textContent = b.starting
     ? "Starting settlement"
     : "Built by your workers";
@@ -1093,7 +732,8 @@ function updateBuildingStats() {
         : assigned
           ? "Workers approaching"
           : "Waiting for workers";
-  $("building-size").textContent = `${b.half * 2} × ${b.half * 2}`;
+  $("building-size").textContent =
+    b.kind === 3 ? "12 × 5" : `${b.half * 2} × ${b.half * 2}`;
   $("building-storage").classList.toggle("hidden", b.kind !== 1);
   $("building-housing").classList.toggle("hidden", b.kind !== 0);
   if (b.kind === 0) {
@@ -1278,6 +918,7 @@ function updateEconomyHUD() {
     "build-hut",
     "build-storehouse",
     "build-training",
+    "build-bridge",
   ].entries()) {
     $<HTMLButtonElement>(id).disabled =
       workers === 0 ||
@@ -1288,7 +929,7 @@ function updateEconomyHUD() {
 }
 function updateTraining() {
   const b = selectedBuilding ? getBuildingInfo(selectedBuilding) : null;
-  if (!b || b.kind === 0) return;
+  if (!b || (b.kind !== 1 && b.kind !== 2)) return;
   const at = b.id * 7,
     count = training[at] || 0,
     kind = training[at + 2],
@@ -1327,7 +968,7 @@ function updateTraining() {
 }
 function requestTraining(kind: number) {
   const b = selectedBuilding ? getBuildingInfo(selectedBuilding) : null;
-  if (b && b.kind !== 0)
+  if (b && (b.kind === 1 || b.kind === 2))
     worker.postMessage({ type: "train", building: b.id, kind });
 }
 function workerDescription(ids: number[]) {
@@ -1458,6 +1099,36 @@ function validPlacement(
     Math.abs(z) + extent >= 54
   )
     return false;
+  if (kind === 3) {
+    const cell = (px: number, pz: number) =>
+      Math.floor((pz + 56) / 2) * 56 + Math.floor((px + 56) / 2);
+    if (
+      !terrainBlocked[cell(x, z)] ||
+      Math.abs(x) + 7 >= 54 ||
+      Math.abs(z) + 7 >= 54
+    )
+      return false;
+    const sn = Math.sin(rotation),
+      cs = Math.cos(rotation);
+    for (const side of [-1, 1])
+      for (const lateral of [-2, 0, 2]) {
+        const px = x + side * 6 * cs + lateral * sn,
+          pz = z - side * 6 * sn + lateral * cs;
+        if (isBlocked(px, pz) || terrainBlocked[cell(px, pz)]) return false;
+      }
+    for (let i = 0; i < 3136; i++) {
+      const dx = (i % 56) * 2 - 55 - x,
+        dz = Math.floor(i / 56) * 2 - 55 - z;
+      if (
+        Math.abs(dx * cs - dz * sn) < 6.35 &&
+        Math.abs(dx * sn + dz * cs) < 2.75 &&
+        blocked[i] &&
+        !terrainBlocked[i]
+      )
+        return false;
+    }
+    return true;
+  }
   for (let gz = 0; gz < 56; gz++)
     for (let gx = 0; gx < 56; gx++)
       if (
@@ -1495,9 +1166,13 @@ function refreshPlacement() {
     rotation: placementRotation,
     valid,
     meshes: economy.preview.meshes,
+    vertices: economy.preview.vertices,
     visible: economy.preview.visible,
     gridVisible: economy.preview.gridVisible,
-    exit: placementKind !== 0 ? exitPoint(x, z, placementRotation) : null,
+    exit:
+      placementKind === 1 || placementKind === 2
+        ? exitPoint(x, z, placementRotation)
+        : null,
   };
 }
 function rotatePlacement(delta: number) {
@@ -1676,8 +1351,7 @@ function reset(count = STARTING_WARRIORS) {
   for (const r of rings) r.dispose();
   unitNodes = [];
   rings = [];
-  legs = [];
-  cargoNodes = [];
+  clayRigs = [];
   selectedBuilding = null;
   cancelPlacement();
   economy.clear();
@@ -2026,12 +1700,13 @@ function setupControls() {
   $("build-hut").onclick = () => beginPlacement(0);
   $("build-storehouse").onclick = () => beginPlacement(1);
   $("build-training").onclick = () => beginPlacement(2);
+  $("build-bridge").onclick = () => beginPlacement(3);
   $("train-warrior").onclick = () => requestTraining(0);
   $("train-worker").onclick = () => requestTraining(1);
   $("train-rider").onclick = () => requestTraining(2);
   $("cancel-training").onclick = () => {
     const b = selectedBuilding ? getBuildingInfo(selectedBuilding) : null;
-    if (b && b.kind !== 0)
+    if (b && (b.kind === 1 || b.kind === 2))
       worker.postMessage({ type: "cancelTraining", building: b.id });
   };
   $("stop").onclick = stopSelection;
@@ -2166,10 +1841,31 @@ function drawMinimap() {
   ctx.stroke();
 }
 let miniTime = 0;
+function unitSurface(x: number, z: number) {
+  if (Math.abs(x - riverX(13)) < 6.2 && Math.abs(z - 13) < 3.15)
+    return bridgeDeck(x - riverX(13)) + 0.23;
+  for (let i = 0; i < buildingState.length; i += 4) {
+    if (buildingState[i] !== 3 || buildingState[i + 3] < 1) continue;
+    const a = buildingRotations[i / 4] ?? 0,
+      dx = x - buildingState[i + 1],
+      dz = z - buildingState[i + 2],
+      lx = dx * Math.cos(a) - dz * Math.sin(a),
+      lz = dx * Math.sin(a) + dz * Math.cos(a);
+    if (Math.abs(lx) < 6.2 && Math.abs(lz) < 2.75) return bridgeDeck(lx) + 0.23;
+  }
+  return height(x, z);
+}
 function render() {
+  debug.artStats.meshes = scene.meshes.length;
+  debug.artStats.vertices = scene.getTotalVertices();
+  const totalDrawCalls = (engine as any)._drawCalls?.current ?? 0;
+  debug.artStats.drawCalls = totalDrawCalls - previousDrawCalls;
+  previousDrawCalls = totalDrawCalls;
   const frameSeconds = engine.getDeltaTime() / 1000;
   const dt = Math.min(frameSeconds, 0.06);
   elapsed += dt;
+  if (!paused) artTime += dt;
+  animateWorld(artTime);
   const speed = camera.radius * 0.53 * dt;
   const forward = new Vector3(
     -Math.cos(camera.alpha),
@@ -2226,26 +1922,23 @@ function render() {
     const x = previous[at] + (current[at] - previous[at]) * blend,
       z = previous[at + 1] + (current[at + 1] - previous[at + 1]) * blend;
     const walking = current[at + 3] === 1 && !paused;
-    n.position.set(
-      x,
-      height(x, z) +
-        (walking ? Math.abs(Math.sin(elapsed * 13 + i)) * 0.045 : 0),
-      z,
-    );
+    n.position.set(x, unitSurface(x, z), z);
     const delta = Math.atan2(
       Math.sin(current[at + 2] - n.rotation.y),
       Math.cos(current[at + 2] - n.rotation.y),
     );
     n.rotation.y += delta * Math.min(1, dt * 14);
-    for (let j = 0; j < legs[i].length; j++)
-      legs[i][j].rotation.x = walking
-        ? Math.sin(elapsed * 13 + i + (j === 0 || j === 3 ? 0 : Math.PI)) * 0.45
-        : 0;
-    const working =
-      !paused && (details[i * 5 + 1] === 3 || details[i * 5 + 1] === 6);
-    n.rotation.x = working ? Math.sin(elapsed * 8 + i) * 0.15 : 0;
-    cargoNodes[i].setEnabled(details[i * 5] === 1 && details[i * 5 + 2] > 0.01);
-    rings[i].position.set(x, height(x, z) + 0.06, z);
+    clayUnits.animate(
+      clayRigs[i],
+      artTime,
+      i,
+      walking,
+      details[i * 5 + 1],
+      details[i * 5 + 2],
+      details[i * 5 + 3],
+      paused,
+    );
+    rings[i].position.set(x, unitSurface(x, z) + 0.06, z);
   }
   if (targetMarker?.isEnabled()) {
     const age = elapsed - markerTime;
@@ -2260,14 +1953,14 @@ function render() {
     ? getBuildingInfo(selectedBuilding)
     : null;
   if (placementKind === null) {
-    if (exitBuilding && exitBuilding.kind !== 0)
+    if (exitBuilding && (exitBuilding.kind === 1 || exitBuilding.kind === 2))
       economy.showExit(exitBuilding.x, exitBuilding.z, exitBuilding.rotation);
     else economy.hideExit();
   }
   const shownExit =
-    placementKind !== null && placementKind !== 0 && placementPoint
+    (placementKind === 1 || placementKind === 2) && placementPoint
       ? exitPoint(placementPoint.x, placementPoint.z, placementRotation)
-      : exitBuilding && exitBuilding.kind !== 0
+      : exitBuilding && (exitBuilding.kind === 1 || exitBuilding.kind === 2)
         ? exitPoint(exitBuilding.x, exitBuilding.z, exitBuilding.rotation)
         : null;
   const exitLabel = $("building-exit-label");
@@ -2376,7 +2069,7 @@ function render() {
         rotation: buildingRotations[id] ?? 0,
         starting: (buildingFlags[id] & 1) !== 0,
         exit:
-          buildingState[id * 4] !== 0
+          buildingState[id * 4] === 1 || buildingState[id * 4] === 2
             ? exitPoint(
                 buildingState[id * 4 + 1],
                 buildingState[id * 4 + 2],
@@ -2388,7 +2081,11 @@ function render() {
     const buildingKeys = debug.buildings.map((b) => `built:${b.id}`);
     debug.selectableBuildings = buildingKeys.map((key) => {
       const b = getBuildingInfo(key)!;
-      const p = project(b.x, height(b.x, b.z) + 2.5, b.z);
+      const p = project(
+        b.x,
+        b.kind === 3 ? bridgeDeck(0) + 0.23 : height(b.x, b.z) + 2.5,
+        b.z,
+      );
       return { key, name: b.name, x: b.x, z: b.z, screenX: p.x, screenY: p.y };
     });
   }
@@ -2401,6 +2098,7 @@ function render() {
 setup().catch((error) => {
   debug.errors.push(String(error));
   $("load-message").textContent =
-    "Unable to start 3D rendering. Please enable hardware acceleration in your browser and reload.";
+    "The 3D scene could not start. Reload to try again. Details: " +
+    String(error instanceof Error ? error.message : error);
   console.error(error);
 });

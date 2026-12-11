@@ -134,7 +134,8 @@ try {
     assert.equal((await state()).units[count].kind, kind);
   }
   assert.equal((await state()).housing.needed, 3);
-  for (const id of [8, 9, 10]) {
+  // Move the tall foreground horse first so it does not occlude the recruit behind it.
+  for (const id of [10, 8, 9]) {
     await page.keyboard.press("Escape");
     const unit = (await state()).units[id];
     await page.mouse.click(unit.screenX, unit.screenY);

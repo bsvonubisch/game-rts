@@ -12,6 +12,61 @@ async function setup() {
   s.add_resource(1, 10, 10, 1, 1000);
   return s;
 }
+
+test("timber bridges require both banks, open only on completion, carry units and cannot be demolished under occupants", async () => {
+  const { instance } = await WebAssembly.instantiate(
+    await readFile(new URL("../public/simulation.wasm", import.meta.url)),
+  );
+  const s = instance.exports;
+  s.init();
+  for (let z = 0; z < 56; z++)
+    for (let x = 26; x <= 29; x++) s.set_blocked(x, z, 1);
+  s.dev_grant(0, 500);
+  s.dev_grant(1, 500);
+  const worker = s.spawn_worker(-10, 0),
+    unit = s.spawn(-10, 4);
+  const stock = [s.stock(0), s.stock(1)];
+  assert.equal(
+    s.build_rotated(worker, 3, 0, 0, Math.PI / 2),
+    -4,
+    "bridge along river has wet endpoints",
+  );
+  assert.equal(
+    s.build_rotated(worker, 3, -18, 0, 0),
+    -4,
+    "land is not a river",
+  );
+  assert.deepEqual([s.stock(0), s.stock(1)], stock);
+  assert.equal(
+    s.move_unit(unit, 10, 0, 0),
+    0,
+    "uncrossable river before construction",
+  );
+  const bridge = s.build_rotated(worker, 3, 0, 0, 0);
+  assert.ok(bridge >= 0);
+  assert.equal(s.stock(0), stock[0] - 80);
+  assert.equal(s.stock(1), stock[1] - 30);
+  assert.equal(
+    s.move_unit(unit, 10, 0, 0),
+    0,
+    "unfinished bridge is not walkable",
+  );
+  run(s, 30);
+  assert.equal(new Float32Array(s.memory.buffer, s.buildings_ptr(), 4)[3], 1);
+  assert.equal(s.move_unit(unit, 0, 0, 0), 1);
+  run(s, 8);
+  assert.ok(Math.hypot(...unitPosition(s, unit)) < 0.2);
+  assert.equal(s.demolish(bridge), 3, "occupied bridge protected");
+  assert.equal(s.move_unit(unit, 12, 0, 0), 1);
+  run(s, 8);
+  assert.ok(unitPosition(s, unit)[0] > 11.5);
+  assert.equal(s.demolish(bridge), 1);
+  assert.equal(
+    s.move_unit(unit, -12, 0, 0),
+    0,
+    "removing bridge restores river obstruction",
+  );
+});
 function run(s, seconds) {
   for (let i = 0; i < seconds * 30; i++) s.step(1 / 30);
 }

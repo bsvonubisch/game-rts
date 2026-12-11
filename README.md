@@ -1,10 +1,12 @@
 # First Dawn — RTS prototype
 
-A playable, stylized 3D Stone Age settlement. Milestone 0.6 adds automatic order resumption after construction clearance, consistent footprint snapping, storehouse worker recruitment, and economy details beneath the top bar. Start with four workers, four warriors, one hut, and one storehouse side by side on the construction grid, with a walkable lane between them. Starting buildings use the same models and simulation as new buildings; the campfire and settlement flags are removed.
+A playable 3D Stone Age settlement in the Clay Diorama art direction. Milestone 0.7 replaces the buildings, terrain, riverbanks, resources and all three unit types with sculpted clay forms. Workers animate gathering and carrying; warriors walk, and riders have a horse gait. Timber bridges can be built across the river for 80 wood and 30 stone. Bridges become walkable on completion and cannot be demolished while occupied. Start with four workers, four warriors, one hut and one storehouse.
 
 ![First Dawn battlefield](docs/preview.png)
 
-Explore the [four Stone Age art directions](docs/art-directions/README.md). These concept studies have not yet been applied to the playable game.
+Explore the [four Stone Age art directions](docs/art-directions/README.md). Option 2 is the chosen visual direction; its procedural 3D interpretation is now in the game. Concept images remain visual targets, not pixel-exact screenshots.
+
+See the [seven-age progression proposal](docs/age-progression.md) and [age artwork](docs/age-art/README.md). Later ages are planning only.
 
 ## Play
 
@@ -105,7 +107,7 @@ On Windows, you can also open `Play First Dawn.cmd`. It installs dependencies an
 - Resource inventories, regrowth, gathering, delivery, construction, recruitment queues, and costs are authoritative in the Rust simulation.
 - Commands are separated from rendering so future combat, AI, and multiplayer can reuse the simulation.
 
-Source locations: `src/main.ts` (scene and controls), `src/world.ts` (terrain and resources), `src/economy-view.ts` (worker and building models), `src/resource-view.ts` (harvest and growth stages), `src/horse-view.ts` (horse model), `src/sim.worker.ts` (simulation bridge), `simulation/lib.rs` (movement), `simulation/economy.rs` (economy and construction), `simulation/training.rs` (recruitment), and `public/` (interface and precompiled WebAssembly).
+Source locations: `src/main.ts` (scene and controls), `src/world.ts` (terrain and resource rules), `src/clay*.ts` (shared clay materials, environment, buildings, bridges, units and animation), `src/economy-view.ts` (building presentation and previews), `src/resource-view.ts` (harvest and growth stages), `src/sim.worker.ts` (simulation bridge), `simulation/lib.rs` (movement), `simulation/economy.rs` (economy and construction), `simulation/training.rs` (recruitment), and `public/` (interface and precompiled WebAssembly).
 
 ## Rebuild Rust
 
@@ -128,7 +130,9 @@ npm test
 
 With the local preview running, use `npm run test:browser` for army/camera checks, `npm run test:economy-browser` for the gather-and-build loop, `npm run test:building-browser` for building selection, `npm run test:hud-browser` for panel positioning and visibility, `npm run test:recruitment-browser` for training, riders, worker counters, and tree stages, `npm run test:settlement-browser` for developer tools, economy details, free/grid placement, demolition, slot reuse, storehouse protection, occupied placement, and movement through the starting-building lane, and `npm run test:placement-browser` for full-model previews, rotation controls, oriented exits, and housing updates. Recruitment, placement, and settlement browser tests accelerate the simulation clock sixfold only inside the test browser. The browser tests use installed Microsoft Edge on Windows. On other platforms, run `npx playwright install chromium` first, or set `BROWSER_EXECUTABLE` to an installed Chromium-based browser. Set `BASE_URL` to test a different preview address. Test screenshots are written to `.test-artifacts/`.
 
-The 33 simulation tests cover movement, routing, worker-only harvesting, resource conservation, placement and spending, rotated footprint collisions, oriented recruit exits and blockage, construction, tree regrowth and safe navigation, permanent stone depletion, recruitment costs/refunds, queue and unit limits, faster mounted movement, demolition and delivery rerouting, storehouse protection, validated developer actions, clearing occupied or rotated building sites, preserving cargo during clearance, resuming interrupted orders, manual order overrides, and storehouse worker recruitment. The `*-validation.json` files and `validation.json` record browser checks. Browser performance measurements are specific to the test environment, not a guarantee for other hardware.
+The 34 simulation tests cover movement, routing, worker-only harvesting, resource conservation, placement and spending, rotated footprint collisions, oriented recruit exits and blockage, construction, tree regrowth and safe navigation, permanent stone depletion, recruitment costs/refunds, queue and unit limits, faster mounted movement, demolition and delivery rerouting, storehouse protection, validated developer actions, clearing occupied or rotated building sites, preserving cargo during clearance, resuming interrupted orders, manual order overrides, storehouse worker recruitment, and bridge construction, crossing and occupied demolition protection. The `*-validation.json` files and `validation.json` record browser checks. Browser performance measurements are specific to the test environment, not a guarantee for other hardware.
+
+Use `npm run test:clay-browser` for WebGPU/WebGL startup, picking, rider animation, pause and 200-unit rendering checks. Use `npm run test:bridge-browser` for bridge preview, construction, selection and raised-deck movement. The bridge test accelerates time fourfold. The clay test uses real time. Its vertex counter includes geometry referenced by instances; the draw-call counter is measured per frame. Models, limbs, trees, grass and selection rings share geometry/materials; a 200-unit selected army measured about 60 FPS and 31 draw calls per frame in the local test scene.
 
 ## Scope and next milestone
 

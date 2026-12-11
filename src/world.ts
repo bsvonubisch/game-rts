@@ -11,7 +11,8 @@ export function height(x: number, z: number) {
     0.32 * Math.sin(x * 0.095) * Math.cos(z * 0.11) +
     0.12 * Math.sin(z * 0.23 + x * 0.08);
   const d = Math.abs(x - riverX(z));
-  return d < 3.4 && (z < 9 || z > 17) ? -0.65 : h;
+  const bank = Math.max(0, Math.min(1, (d - 2.8) / 1.3));
+  return d < 4.1 ? -0.65 + (h + 0.65) * bank * bank * (3 - 2 * bank) : h;
 }
 export function riverX(z: number) {
   return 27 + Math.sin(z * 0.065) * 5;
@@ -114,7 +115,7 @@ for (let gz = 0; gz < GRID_SIZE; gz++) {
   for (let gx = 0; gx < GRID_SIZE; gx++) {
     const x = gx * 2 - 55,
       z = gz * 2 - 55;
-    const water = Math.abs(x - riverX(z)) < 3.6 && (z < 9 || z > 17);
+    const water = Math.abs(x - riverX(z)) < 3.6 && (z < 10 || z > 16);
     terrainBlocked[gz * GRID_SIZE + gx] = Number(water);
     blocked[gz * GRID_SIZE + gx] = Number(
       water ||
