@@ -1,0 +1,15 @@
+{
+  "passed": true,
+  "checks": [
+    "double-click same type including workers and riders",
+    "selected health meter",
+    "building hover stays closed",
+    "combat bars always, worker bars only when injured",
+    "line and wedge facing preview",
+    "facing retained on arrival",
+    "Escape cancels direction preview",
+    "actual routes persist through deselection and pause then disappear",
+    "healing indicator, pause and full recovery",
+    "compact health layout"
+  ]
+}

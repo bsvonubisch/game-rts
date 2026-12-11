@@ -11,33 +11,33 @@
     "samples": [
       {
         "fps": 60,
-        "meshes": 3443,
-        "vertices": 6717933,
-        "drawCalls": 80
+        "meshes": 3702,
+        "vertices": 6748623,
+        "drawCalls": 83
       },
       {
-        "fps": 60,
-        "meshes": 3443,
-        "vertices": 6717933,
-        "drawCalls": 80
+        "fps": 59,
+        "meshes": 3702,
+        "vertices": 6748623,
+        "drawCalls": 83
       },
       {
-        "fps": 60,
-        "meshes": 3443,
-        "vertices": 6717933,
-        "drawCalls": 80
+        "fps": 61,
+        "meshes": 3702,
+        "vertices": 6748623,
+        "drawCalls": 83
       },
       {
-        "fps": 60,
-        "meshes": 3443,
-        "vertices": 6717933,
-        "drawCalls": 80
+        "fps": 61,
+        "meshes": 3702,
+        "vertices": 6748623,
+        "drawCalls": 83
       },
       {
-        "fps": 60,
-        "meshes": 3443,
-        "vertices": 6717933,
-        "drawCalls": 80
+        "fps": 58,
+        "meshes": 3702,
+        "vertices": 6748623,
+        "drawCalls": 83
       }
     ]
   },
@@ -52,34 +52,34 @@
     ],
     "samples": [
       {
-        "fps": 60,
-        "meshes": 3443,
-        "vertices": 6717933,
-        "drawCalls": 80
+        "fps": 61,
+        "meshes": 3702,
+        "vertices": 6748623,
+        "drawCalls": 83
       },
       {
         "fps": 60,
-        "meshes": 3443,
-        "vertices": 6717933,
-        "drawCalls": 80
+        "meshes": 3702,
+        "vertices": 6748623,
+        "drawCalls": 83
       },
       {
         "fps": 60,
-        "meshes": 3443,
-        "vertices": 6717933,
-        "drawCalls": 80
+        "meshes": 3702,
+        "vertices": 6748623,
+        "drawCalls": 83
       },
       {
         "fps": 60,
-        "meshes": 3443,
-        "vertices": 6717933,
-        "drawCalls": 80
+        "meshes": 3702,
+        "vertices": 6748623,
+        "drawCalls": 83
       },
       {
         "fps": 60,
-        "meshes": 3443,
-        "vertices": 6717933,
-        "drawCalls": 80
+        "meshes": 3702,
+        "vertices": 6748623,
+        "drawCalls": 83
       }
     ]
   }

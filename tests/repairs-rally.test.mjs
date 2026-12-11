@@ -69,6 +69,34 @@ test("only workers repair completed damaged buildings, with travel, pause, cappe
   assert.equal(s.assign_repair(w, foundation), 0);
   s.stop_unit(w);
 });
+test("nearby idle workers automatically repair while gathering, moving, stopped and distant workers keep their orders", async () => {
+  const s = await damaged();
+  s.add_starting_building(1, -30, 20, 0);
+  s.add_resource(0, -12, 12, 1, 300);
+  const idle = s.spawn_worker(-9, -7),
+    busy = s.spawn_worker(-14, 12),
+    far = s.spawn_worker(-40, -40),
+    moving = s.spawn_worker(-10, -12),
+    stopped = s.spawn_worker(-12, -5);
+  assert.equal(s.gather(busy, 0), 1);
+  assert.equal(s.move_unit(moving, -35, -35, 0), 1);
+  s.stop_unit(stopped);
+  s.step(0);
+  const before = hp(s, 0);
+  for (let i = 0; i < 30; i++) s.step(0);
+  assert.equal(detail(s, idle)[1], 0, "pause does not assign work");
+  run(s, 0.6);
+  assert.ok([8, 9].includes(detail(s, idle)[1]));
+  assert.ok([2, 3, 4].includes(detail(s, busy)[1]));
+  assert.equal(detail(s, moving)[1], 1);
+  assert.equal(detail(s, far)[1], 0);
+  assert.equal(detail(s, stopped)[1], 0);
+  run(s, 12);
+  assert.ok(hp(s, 0) > before);
+  assert.equal(hp(s, 0), 240);
+  assert.ok([2, 3, 4].includes(detail(s, busy)[1]));
+  assert.equal(detail(s, stopped)[1], 0, "an explicit Stop remains respected");
+});
 test("nearest repair skips inaccessible buildings and Stop prevents automatic resumption", async () => {
   const s = await damaged(),
     w = s.spawn_worker(-8, 0);
@@ -219,15 +247,19 @@ test("units recover slowly after eight seconds out of combat, pause freezes heal
   const getHP = () => data(s, "unit_combat_ptr", 4)[0],
     injured = getHP();
   assert.ok(injured > 0 && injured < 100);
+  const healing = () => new Uint8Array(s.memory.buffer, s.healing_ptr(), 1)[0];
+  assert.equal(healing(), 0);
   run(s, 7);
   assert.equal(getHP(), injured);
   run(s, 3);
   assert.ok(getHP() > injured + 1 && getHP() < injured + 3);
+  assert.equal(healing(), 1);
   const recovering = getHP();
   for (let i = 0; i < 100; i++) s.step(0);
   assert.equal(getHP(), recovering);
   run(s, 120);
   assert.equal(getHP(), 100);
+  assert.equal(healing(), 0);
   const t = await setup();
   t.spawn_worker(0, 0);
   t.spawn_enemy(0, 1);

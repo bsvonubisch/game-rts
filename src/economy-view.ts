@@ -9,6 +9,7 @@ import { ShadowGenerator } from "@babylonjs/core/Lights/Shadows/shadowGenerator"
 import { Vector3 } from "@babylonjs/core/Maths/math.vector";
 import { height } from "./world";
 import { foundationLevel } from "./building-ground";
+import { HealthBars, inspectHealthBar, type HealthBar } from "./health-bars";
 export const BUILDINGS = [
   {
     name: "Hut",
@@ -45,9 +46,18 @@ export const BUILDINGS = [
     half: 4,
     description: "Lead your settlement and research the next age.",
   },
+  {
+    name: "Defense tower",
+    wood: 160,
+    stone: 100,
+    half: 3,
+    description:
+      "Houses up to four of your archers; their elevated position adds range.",
+  },
 ];
 export class EconomyView {
   private age = 0;
+  private healthBars: HealthBars;
   setAge(age: number) {
     if (age === this.age) return;
     this.clear();
@@ -68,12 +78,17 @@ export class EconomyView {
     shell: TransformNode;
     scaffold: TransformNode;
     progress: number;
+    healthBar: HealthBar;
+    healthOffset: number;
+    kind: number;
   } | null)[] = [];
   private mats: Record<string, StandardMaterial> = {};
   constructor(
     private scene: Scene,
     private shadows: ShadowGenerator,
+    private ground: (x: number, z: number) => number = height,
   ) {
+    this.healthBars = new HealthBars(scene, "#75b89a");
     const mat = (name: string, color: string) => {
       const m = new StandardMaterial(name, scene);
       m.diffuseColor = Color3.FromHexString(color);
@@ -144,8 +159,8 @@ export class EconomyView {
             rz = cz + step,
             tx = cx + step,
             tz = cz + offset;
-          row.push(new Vector3(rx, height(rx, rz) + 0.07, rz));
-          column.push(new Vector3(tx, height(tx, tz) + 0.07, tz));
+          row.push(new Vector3(rx, this.ground(rx, rz) + 0.09, rz));
+          column.push(new Vector3(tx, this.ground(tx, tz) + 0.09, tz));
         }
         lines.push(row, column);
       }
@@ -225,6 +240,15 @@ export class EconomyView {
     );
     preview.rotation.y = rotation;
     this.showExit(x, z, rotation, kind === 1 || kind === 2);
+    this.showFootprint(kind, x, z, rotation, valid);
+  }
+  private showFootprint(
+    kind: number,
+    x: number,
+    z: number,
+    rotation: number,
+    valid: boolean,
+  ) {
     this.ghost.setEnabled(true);
     this.ghost.rotation.y = rotation;
     this.ghost.scaling.set(
@@ -232,7 +256,11 @@ export class EconomyView {
       0.08,
       kind === 3 ? 5.5 : (BUILDINGS[kind].half + 0.6) * 2,
     );
-    this.ghost.position.set(x, kind === 3 ? 0.2 : height(x, z) + 0.16, z);
+    this.ghost.position.set(
+      x,
+      kind === 3 ? 0.2 : foundationLevel(kind, x, z, rotation) + 0.12,
+      z,
+    );
     this.ghostMat.diffuseColor = Color3.FromHexString(
       valid ? "#83d2a4" : "#e67c64",
     );
@@ -240,14 +268,40 @@ export class EconomyView {
       valid ? "#28563e" : "#672b22",
     );
   }
+  highlightBuilding(id: number | null) {
+    const b = id === null ? null : this.buildings[id];
+    if (!b) {
+      this.ghost.setEnabled(false);
+      this.showGrid(false, 0, 0);
+      return;
+    }
+    const p = b.root.position;
+    this.showFootprint(b.kind, p.x, p.z, b.root.rotation.y, true);
+    this.showGrid(true, p.x, p.z);
+  }
+  inspectFootprint() {
+    return {
+      visible: this.ghost.isEnabled(),
+      position: this.ghost.position.asArray(),
+      width: this.ghost.scaling.x,
+      depth: this.ghost.scaling.z,
+      rotation: this.ghost.rotation.y,
+      gridVisible: !!this.placementGrid?.isEnabled(),
+    };
+  }
+  healthAnchor(id: number) {
+    const b = this.buildings[id];
+    return b ? b.healthBar.position : null;
+  }
   clear() {
     for (const b of this.buildings) {
       b?.root.dispose();
+      b?.healthBar.dispose();
     }
     this.buildings = [];
     this.hideGhost();
   }
-  update(data: Float32Array, rotations: Float32Array) {
+  update(data: Float32Array, rotations: Float32Array, health: Float32Array) {
     if (data.length / 4 < this.buildings.length) this.clear();
     for (let i = 0; i < data.length / 4; i++) {
       const [kind, x, z, progress] = Array.from(
@@ -255,11 +309,14 @@ export class EconomyView {
       );
       let b = this.buildings[i];
       if (progress < 0) {
+        if (b) this.gridKey = "";
         if (b) b.root.dispose();
+        b?.healthBar.dispose();
         this.buildings[i] = null;
         continue;
       }
       if (!b) {
+        this.gridKey = "";
         const { root, shell, scaffold } = this.createBuildingModel(kind);
         root.position.set(
           x,
@@ -270,13 +327,57 @@ export class EconomyView {
           m.metadata = { buildingId: i, buildingKey: `built:${i}` };
           m.isPickable = true;
         }
-        b = { root, shell, scaffold, progress: 0 };
+        b = {
+          root,
+          shell,
+          scaffold,
+          kind,
+          healthBar: this.healthBars.create("building health"),
+          healthOffset:
+            shell.getHierarchyBoundingVectors(true).max.y -
+            root.position.y +
+            0.7,
+          progress: 0,
+        };
         this.buildings[i] = b;
       }
       b.root.rotation.y = rotations[i] ?? 0;
       b.progress = progress;
       b.shell.scaling.y = 0.12 + progress * 0.88;
       b.scaffold.setEnabled(progress < 1);
+      const hp = health[i * 2],
+        max = health[i * 2 + 1];
+      b.healthBar.setEnabled(hp > 0 && hp < max);
+      b.healthBar.position.copyFrom(b.root.position);
+      b.healthBar.position.y += b.healthOffset;
+      b.healthBar.scaling.set(3, 2, 1);
+      b.healthBar.setFraction(hp / max);
     }
+  }
+  garrisonHeight(id: number) {
+    return (this.buildings[id]?.root.position.y ?? 0) + 4.035;
+  }
+  inspectTowers(data: Float32Array) {
+    return this.buildings.flatMap((b, id) =>
+      b?.kind === 5
+        ? [
+            {
+              id,
+              complete: b.progress >= 1,
+              crew: Array.from(
+                { length: 4 },
+                (_, slot) => data[id * 8 + slot * 2 + 1],
+              ).filter((v) => v === 1).length,
+              slots: Array.from(data.subarray(id * 8, id * 8 + 8)),
+              position: b.root.position.asArray(),
+            },
+          ]
+        : [],
+    );
+  }
+  inspectHealthBars() {
+    return this.buildings.map((b) =>
+      b ? inspectHealthBar(b.healthBar) : null,
+    );
   }
 }

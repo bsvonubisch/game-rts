@@ -1,6 +1,47 @@
 use super::*;
 
 const REPAIR_PER_SECOND: f32 = 12.0;
+// Reuse the local follow-up radius. Explicit jobs and combat orders keep priority.
+pub(crate) fn auto_repair(s: &mut Simulation, dt: f32) {
+    s.repair_scan = (s.repair_scan - dt).max(0.0);
+    if s.repair_scan > 0.0 {
+        return;
+    }
+    if !s.buildings.iter().any(repairable) {
+        return;
+    }
+    s.repair_scan = 0.5;
+    for id in 0..s.units.len() {
+        let u = &s.units[id];
+        if u.kind != 1
+            || u.hp <= 0.0
+            || u.suppress_auto_repair
+            || u.fighting
+            || u.grace > 0.0
+            || u.interrupted.is_some()
+            || !u.path.is_empty()
+            || u.move_order.is_some()
+            || !matches!(u.job, Job::None)
+        {
+            continue;
+        }
+        let mut candidates: Vec<_> = s
+            .buildings
+            .iter()
+            .enumerate()
+            .filter(|(_, b)| {
+                repairable(b) && (b.x - u.x).hypot(b.z - u.z) <= workers::FOLLOW_UP_RADIUS
+            })
+            .map(|(i, b)| ((b.x - u.x).hypot(b.z - u.z), i))
+            .collect();
+        candidates.sort_by(|a, b| a.0.total_cmp(&b.0));
+        for (_, building) in candidates {
+            if travel_to_repair(s, id, building) {
+                break;
+            }
+        }
+    }
+}
 pub(crate) fn repairable(b: &Building) -> bool {
     b.active && b.progress >= 1.0 && b.hp > 0.0 && b.hp < building_health(b.kind)
 }
@@ -78,6 +119,7 @@ pub extern "C" fn assign_repair(id: u32, building: u32) -> u32 {
             return 0;
         }
         let u = &mut s.units[id];
+        u.suppress_auto_repair = false;
         u.interrupted = None;
         u.fighting = false;
         u.target = -1;

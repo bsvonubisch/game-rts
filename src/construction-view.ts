@@ -79,7 +79,8 @@ export class ConstructionView {
       const label = this.labels.get(s.id)!,
         p = project(
           s.x,
-          ground(s.x, s.z) + (s.kind === 3 ? 2.3 : s.kind === 4 ? 7 : 5),
+          ground(s.x, s.z) +
+            (s.kind === 5 ? 6.8 : s.kind === 3 ? 2.3 : s.kind === 4 ? 7 : 5),
           s.z,
         );
       label.hidden =

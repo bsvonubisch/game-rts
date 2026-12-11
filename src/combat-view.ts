@@ -1,18 +1,16 @@
 import { Scene } from "@babylonjs/core/scene";
 import { ShadowGenerator } from "@babylonjs/core/Lights/Shadows/shadowGenerator";
 import { Mesh } from "@babylonjs/core/Meshes/mesh";
-import { MeshBuilder } from "@babylonjs/core/Meshes/meshBuilder";
-import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial";
-import { Color3 } from "@babylonjs/core/Maths/math.color";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector";
 import { ClayUnits, type ClayRig } from "./clay-units";
 import { Sculpt, C } from "./clay";
+import { HealthBars, inspectHealthBar, type HealthBar } from "./health-bars";
 export class CombatView {
   private template: ClayUnits;
   private enemies: ClayRig[] = [];
-  private friendlyBars: ReturnType<Mesh["createInstance"]>[] = [];
-  private enemyBars: ReturnType<Mesh["createInstance"]>[] = [];
-  private bars: Mesh[] = [];
+  private friendlyBars: HealthBar[] = [];
+  private enemyBars: HealthBar[] = [];
+  private bars: HealthBars[];
   private arrow: Mesh;
   private arrows: {
     mesh: ReturnType<Mesh["createInstance"]>;
@@ -21,27 +19,15 @@ export class CombatView {
     time: number;
   }[] = [];
   private shots: number[] = [];
+  private enemyShots: number[] = [];
   constructor(
     private scene: Scene,
     shadows: ShadowGenerator,
   ) {
     this.template = new ClayUnits(scene, shadows, 0, true);
-    for (const color of ["#75b89a", "#d65d4b"]) {
-      const m = MeshBuilder.CreatePlane(
-          "health bar",
-          { width: 1.3, height: 0.11 },
-          scene,
-        ),
-        mat = new StandardMaterial("health", scene);
-      mat.diffuseColor = Color3.FromHexString(color);
-      mat.emissiveColor = mat.diffuseColor;
-      mat.disableLighting = true;
-      m.material = mat;
-      m.billboardMode = Mesh.BILLBOARDMODE_ALL;
-      m.isPickable = false;
-      m.setEnabled(false);
-      this.bars.push(m);
-    }
+    this.bars = ["#75b89a", "#d65d4b"].map(
+      (color) => new HealthBars(scene, color),
+    );
     const arrow = new Sculpt(scene);
     arrow.log(C.woodLight, [0, 0, -0.45], [0, 0, 0.4], 0.028);
     arrow.rock("#eee0ba", 0, 0, 0.45, 0.12, 0.08, 0.25);
@@ -50,6 +36,8 @@ export class CombatView {
   }
   update(
     enemies: Float32Array,
+    enemyInfo: Float32Array,
+    buildings: Float32Array,
     combat: Float32Array,
     units: ClayRig[],
     time: number,
@@ -59,21 +47,31 @@ export class CombatView {
   ) {
     while (this.enemies.length < enemies.length / 8) {
       const id = this.enemies.length,
-        r = this.template.create(id, 0);
+        r = this.template.create(id, enemyInfo[id * 3] || 0);
       for (const mesh of r.root.getChildMeshes())
         mesh.metadata = { enemyId: id };
       this.enemies.push(r);
-      const b = this.bars[1].createInstance("raider health");
-      b.isPickable = false;
+      const b = this.bars[1].create("raider health");
       this.enemyBars.push(b);
     }
     for (let i = 0; i < this.enemies.length; i++) {
+      const kind = enemyInfo[i * 3] || 0;
+      if (this.enemies[i].kind !== kind) {
+        this.enemies[i].root.dispose();
+        this.enemies[i] = this.template.create(i, kind);
+        for (const mesh of this.enemies[i].root.getChildMeshes())
+          mesh.metadata = { enemyId: i };
+        this.enemyShots[i] = 0;
+      }
       const r = this.enemies[i],
         at = i * 8,
         alive = at < enemies.length && enemies[at + 3] > 0;
       r.root.setEnabled(alive);
       this.enemyBars[i].setEnabled(alive);
-      if (!alive) continue;
+      if (!alive) {
+        this.enemyShots[i] = 0;
+        continue;
+      }
       r.root.position.set(
         enemies[at],
         ground(enemies[at], enemies[at + 1]),
@@ -93,22 +91,46 @@ export class CombatView {
       const bar = this.enemyBars[i];
       bar.position.copyFrom(r.root.position);
       bar.position.y += 2.6;
-      bar.scaling.x = enemies[at + 3] / 110;
+      bar.setFraction(enemies[at + 3] / 110);
+      if (
+        kind === 3 &&
+        enemies[at + 6] > 0 &&
+        enemies[at + 6] !== this.enemyShots[i]
+      ) {
+        const unit = enemyInfo[i * 3 + 1],
+          building = enemyInfo[i * 3 + 2];
+        const to =
+          unit >= 0
+            ? units[unit]?.root.position.add(new Vector3(0, 1.3, 0))
+            : building >= 0
+              ? new Vector3(
+                  buildings[building * 4 + 1],
+                  ground(
+                    buildings[building * 4 + 1],
+                    buildings[building * 4 + 2],
+                  ) + 2,
+                  buildings[building * 4 + 2],
+                )
+              : null;
+        if (to) this.fire(r.root.position.add(new Vector3(0, 1.5, 0)), to);
+      }
+      this.enemyShots[i] = enemies[at + 6];
     }
     while (this.friendlyBars.length < units.length) {
-      const b = this.bars[0].createInstance("unit health");
-      b.isPickable = false;
+      const b = this.bars[0].create("unit health");
       this.friendlyBars.push(b);
     }
     for (let i = 0; i < this.friendlyBars.length; i++) {
       const at = i * 4,
         bar = this.friendlyBars[i],
         alive = i < units.length && combat[at] > 0;
-      bar.setEnabled(alive && combat[at] < combat[at + 1]);
+      bar.setEnabled(
+        alive && (units[i].kind !== 1 || combat[at] < combat[at + 1]),
+      );
       if (alive) {
         bar.position.copyFrom(units[i].root.position);
         bar.position.y += units[i].kind === 2 ? 3.5 : 2.6;
-        bar.scaling.x = combat[at] / combat[at + 1];
+        bar.setFraction(combat[at] / combat[at + 1]);
       }
       if (
         i < units.length &&
@@ -154,6 +176,15 @@ export class CombatView {
     return {
       alive: this.enemies.filter((e) => e.root.isEnabled()).length,
       projectiles: this.arrows.length,
+      friendlyHealthBars: this.friendlyBars.map((bar) => bar.isEnabled()),
+      friendlyBarGeometry: this.friendlyBars.map(inspectHealthBar),
+      enemyBarGeometry: this.enemyBars.map(inspectHealthBar),
     };
+  }
+  fire(from: Vector3, to: Vector3) {
+    if (this.arrows.length >= 64) return;
+    const mesh = this.arrow.createInstance("tower arrow or bolt");
+    mesh.isPickable = false;
+    this.arrows.push({ mesh, from, to, time: 0 });
   }
 }

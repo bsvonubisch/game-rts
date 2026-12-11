@@ -8,6 +8,9 @@ pub fn clear_exit(s: &mut Simulation, building: usize) {
     }
     for id in 0..s.units.len() {
         let u = &s.units[id];
+        if u.hp <= 0.0 || u.garrisoned {
+            continue;
+        }
         if (u.x - exit.0).hypot(u.z - exit.1) > 2.8 {
             continue;
         }
@@ -82,7 +85,7 @@ pub fn avoidance(s: &Simulation, dt: f32) -> Vec<(f32, f32)> {
         let mut strength: f32 = 0.0;
         let mut sign = 1.0;
         for (other_id, v) in s.units.iter().enumerate() {
-            if id == other_id {
+            if id == other_id || v.hp <= 0.0 || v.garrisoned {
                 continue;
             }
             let (vx, vz) = (v.x - u.x, v.z - u.z);

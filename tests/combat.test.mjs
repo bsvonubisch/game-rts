@@ -25,7 +25,7 @@ test("bows fire at range, Bronze Age crossbows gain reach and damage, and pause 
     const s = await setup();
     if (age) s.dev_advance();
     s.spawn_kind(3, 0, 0);
-    s.spawn_enemy(age ? 9 : 7, 0);
+    s.spawn_enemy(age ? 13 : 11, 0);
     s.step(1 / 30);
     assert.equal(fight(s)[3], 1);
     assert.equal(enemies(s)[3], 110 - (age ? 22 : 14));

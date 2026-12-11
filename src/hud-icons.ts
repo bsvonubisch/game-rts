@@ -12,6 +12,8 @@ const shapes: Record<string, string> = {
     '<path fill="none" stroke="#b8905c" stroke-width="3" d="M2 14q10-14 20 0M3 8v12m18-12v12M8 6v12m8-12v12"/><path stroke="#71b8b2" stroke-width="2" d="M1 22h22"/>',
   government:
     '<path fill="#d6b17c" d="M3 14h18v8H3zM6 8h12v6H6zM9 2h6v6H9z"/><path fill="#4c8f82" d="M10 15h4v7h-4z"/>',
+  tower:
+    '<path fill="#d6b17c" d="m2 7 10-6 10 6z"/><path stroke="#bc915f" stroke-width="2" d="M6 7v16M18 7v16M4 13h16M6 14l12 8M18 14 6 22"/><path stroke="#e1bf83" d="M5 10h14"/>',
   construction:
     '<path fill="#c79a5e" d="m4 21-2-2L14 7l3 3z"/><path fill="#d3cbc0" d="m9 6 5-5 9 9-5 5z"/>',
   wood: '<path fill="#a77849" d="m4 8 12-4 5 4v10l-12 4-5-4z"/><path fill="#d5b17b" d="m4 8 5 4v10l-5-4z"/><path fill="none" stroke="#64472f" d="m9 12 12-4M7 10v9m6-10v9m4-10v9"/>',
@@ -53,17 +55,20 @@ export function decorateHUD() {
   document.getElementById("help-toggle")!.before(workers);
   const dock = document.querySelector(".hud")!;
   dock.prepend(document.getElementById("guide")!);
-  dock.append(document.getElementById("resource-hint")!);
   for (const [id, icon] of [
     ["task-build", "construction"],
     ["task-repair", "repair"],
     ["task-wood", "wood"],
     ["task-stone", "stone"],
     ["task-bronze", "bronze"],
-  ])
-    document
-      .getElementById(id)!
-      .insertAdjacentHTML("afterbegin", hudIcon(icon));
+  ]) {
+    const button = document.getElementById(id)!;
+    button.insertAdjacentHTML("afterbegin", hudIcon(icon));
+    button.insertAdjacentHTML(
+      "beforeend",
+      `<strong class="task-count" id="${id}-count" aria-label="0 workers assigned">0</strong>`,
+    );
+  }
   const buildings = document.querySelector(".building-buttons")!;
   for (const [id, icon, wood, stone] of [
     ["hut", "house", 40, 20],
@@ -71,6 +76,7 @@ export function decorateHUD() {
     ["training", "training", 100, 60],
     ["bridge", "bridge", 80, 30],
     ["government", "government", 120, 80],
+    ["tower", "tower", 160, 100],
   ] as const) {
     const button = document.getElementById("build-" + id)!;
     button.querySelector(".building-icon")?.remove();

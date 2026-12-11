@@ -30,6 +30,13 @@ pub(crate) fn remember_order(u: &mut Unit, site: usize) {
         });
     }
 }
+pub(crate) fn remember_combat_order(u: &mut Unit) {
+    let return_home = u.interrupted.is_none() && matches!(u.job, Job::None) && u.path.is_empty();
+    remember_order(u, usize::MAX);
+    if return_home {
+        u.interrupted.as_mut().unwrap().goals.push((u.x, u.z));
+    }
+}
 pub(crate) fn resume_order(s: &mut Simulation, id: usize) {
     let order = s.units[id].interrupted.take().unwrap();
     s.units[id].job = Job::None;
@@ -44,6 +51,7 @@ pub(crate) fn resume_order(s: &mut Simulation, id: usize) {
                     || s.units[id].carry >= 9.999
                     || s.resources[node].remaining <= 0.001)
             {
+                s.units[id].suppress_auto_repair = false;
                 s.units[id].job = Job::Gather(node);
                 if !return_load(s, id) {
                     s.units[id].job = Job::None;
@@ -63,6 +71,7 @@ pub(crate) fn resume_order(s: &mut Simulation, id: usize) {
                     let u = &mut s.units[id];
                     u.path = path;
                     u.cursor = 0;
+                    u.suppress_auto_repair = false;
                     u.job = Job::Build(building);
                     u.phase = 5;
                 }
@@ -136,13 +145,16 @@ pub(crate) fn half(kind: u32) -> f32 {
     if kind == 3 {
         return 6.0;
     }
-    if kind == 0 {
+    if kind == 0 || kind == 5 {
         3.0
     } else {
         4.0
     }
 }
 fn cost(kind: u32) -> [f32; 2] {
+    if kind == 5 {
+        return [160.0, 100.0];
+    }
     if kind == 4 {
         return [120.0, 80.0];
     }
@@ -281,6 +293,7 @@ fn travel_to_resource(s: &mut Simulation, id: usize, node: usize) -> bool {
     let u = &mut s.units[id];
     u.path = path;
     u.cursor = 0;
+    u.suppress_auto_repair = false;
     u.job = Job::Gather(node);
     u.phase = 2;
     true
@@ -627,7 +640,7 @@ pub extern "C" fn gather(id: u32, node: u32) -> u32 {
     })
 }
 fn placement(s: &Simulation, kind: u32, x: f32, z: f32, rotation: f32) -> bool {
-    if kind > 4 || !x.is_finite() || !z.is_finite() || !rotation.is_finite() {
+    if kind > 5 || !x.is_finite() || !z.is_finite() || !rotation.is_finite() {
         return false;
     }
     for b in &s.buildings {
@@ -769,7 +782,7 @@ pub extern "C" fn build_rotated(id: u32, kind: u32, x: f32, z: f32, rotation: f3
             return -1;
         };
         let id = id as usize;
-        if kind > 4 {
+        if kind > 5 {
             return -1;
         }
         if id >= s.units.len() || (s.units[id].kind != 1 || s.units[id].hp <= 0.0) {
@@ -875,6 +888,7 @@ pub extern "C" fn build_rotated(id: u32, kind: u32, x: f32, z: f32, rotation: f3
         u.grace = 3.0;
         u.path = path;
         u.cursor = 0;
+        u.suppress_auto_repair = false;
         u.job = Job::Build(index);
         u.phase = 5;
         index as i32
@@ -904,6 +918,7 @@ pub extern "C" fn assign_build(id: u32, building: u32) -> u32 {
             u.fighting = false;
             u.target = -1;
             u.grace = 3.0;
+            u.suppress_auto_repair = false;
             u.job = Job::Build(index);
             u.phase = 5;
             return 1;
@@ -918,6 +933,7 @@ pub extern "C" fn assign_build(id: u32, building: u32) -> u32 {
         u.grace = 3.0;
         u.path = path;
         u.cursor = 0;
+        u.suppress_auto_repair = false;
         u.job = Job::Build(index);
         u.phase = 5;
         1
@@ -974,7 +990,7 @@ pub extern "C" fn building_flags_ptr() -> *const u8 {
 // Scenario setup uses exactly the same structures, navigation and production as construction.
 #[no_mangle]
 pub extern "C" fn add_starting_building(kind: u32, x: f32, z: f32, rotation: f32) -> i32 {
-    if kind > 4
+    if kind > 5
         || ![x, z, rotation].iter().all(|v| v.is_finite())
         || x.abs() > 48.0
         || z.abs() > 48.0
@@ -1071,6 +1087,7 @@ pub extern "C" fn demolish(building: u32) -> u32 {
             }
         }
         rebuild_navigation(s);
+        towers::release_invalid(s);
         reroute_units(s);
         // Re-target all in-flight deliveries; never credit cargo at a removed depot.
         for id in 0..s.units.len() {
@@ -1244,6 +1261,7 @@ fn build_bridge(s: &mut Simulation, id: usize, x: f32, z: f32, a: f32) -> i32 {
     u.interrupted = None;
     u.path = path;
     u.cursor = 0;
+    u.suppress_auto_repair = false;
     u.job = Job::Build(index);
     u.phase = 5;
     index as i32

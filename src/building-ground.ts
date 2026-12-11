@@ -19,7 +19,7 @@ export function foundationLevel(
   z: number,
   rotation: number,
 ) {
-  const h = kind === 0 ? 3 : 4,
+  const h = kind === 0 || kind === 5 ? 3 : 4,
     c = Math.cos(rotation),
     s = Math.sin(rotation);
   let level = height(x, z);
@@ -40,7 +40,7 @@ export function buildingSites(
     sites.push({
       x,
       z,
-      half: kind === 0 ? 3 : 4,
+      half: kind === 0 || kind === 5 ? 3 : 4,
       rotation,
       level: foundationLevel(kind, x, z, rotation),
     });

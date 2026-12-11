@@ -10,7 +10,9 @@ use training::*;
 mod combat;
 mod rally;
 mod repairs;
+mod towers;
 mod traffic;
+mod unit_orders;
 mod workers;
 use combat::*;
 const GRID: usize = 56;
@@ -30,6 +32,7 @@ struct Unit {
     interrupted: Option<InterruptedOrder>,
     hp: f32,
     recover_in: f32,
+    move_order: Option<unit_orders::MoveOrder>,
     cooldown: f32,
     grace: f32,
     repath: f32,
@@ -37,6 +40,9 @@ struct Unit {
     target: i32,
     last_enemy: i32,
     shot: u32,
+    garrison: Option<(usize, usize)>,
+    garrisoned: bool,
+    suppress_auto_repair: bool,
 }
 struct Simulation {
     terrain: [bool; CELLS],
@@ -58,6 +64,11 @@ struct Simulation {
     building_flags: Vec<u8>,
     training_output: Vec<f32>,
     rally_output: Vec<f32>,
+    healing_output: Vec<u8>,
+    route_output: Vec<f32>,
+    tower_output: Vec<f32>,
+    garrison_output: Vec<f32>,
+    repair_scan: f32,
 }
 thread_local! { static SIM: RefCell<Option<Simulation>> = const { RefCell::new(None) }; }
 fn cell(x: f32, z: f32) -> usize {
@@ -195,6 +206,11 @@ pub extern "C" fn init() {
             building_flags: Vec::new(),
             training_output: Vec::new(),
             rally_output: Vec::new(),
+            healing_output: Vec::new(),
+            route_output: Vec::new(),
+            tower_output: Vec::new(),
+            garrison_output: Vec::new(),
+            repair_scan: 0.0,
         })
     });
 }
@@ -224,6 +240,7 @@ fn make_unit(kind: u32, x: f32, z: f32, angle: f32) -> Unit {
         interrupted: None,
         hp: max_health(kind),
         recover_in: 0.0,
+        move_order: None,
         cooldown: 0.0,
         grace: 0.0,
         repath: 0.0,
@@ -231,6 +248,9 @@ fn make_unit(kind: u32, x: f32, z: f32, angle: f32) -> Unit {
         target: -1,
         last_enemy: -1,
         shot: 0,
+        garrison: None,
+        garrisoned: false,
+        suppress_auto_repair: false,
     }
 }
 fn insert_unit(s: &mut Simulation, u: Unit) -> i32 {
@@ -275,7 +295,7 @@ pub extern "C" fn move_unit(id: u32, x: f32, z: f32, append: u32) -> u32 {
         let Some(u) = s.units.get_mut(id as usize) else {
             return 0;
         };
-        if u.hp <= 0.0 {
+        if u.hp <= 0.0 || u.garrisoned {
             return 0;
         }
         let from = if append != 0 {
@@ -284,12 +304,15 @@ pub extern "C" fn move_unit(id: u32, x: f32, z: f32, append: u32) -> u32 {
             (u.x, u.z)
         };
         if let Some(p) = route(&s.blocked, from, (x, z)) {
+            u.garrison = None;
+            u.suppress_auto_repair = false;
             u.interrupted = None;
             u.fighting = false;
             u.target = -1;
             u.grace = 3.0;
             u.job = Job::None;
             u.phase = 1;
+            u.move_order = Some(unit_orders::MoveOrder { facing: None });
             if append != 0 {
                 u.path.extend(p);
             } else {
@@ -310,6 +333,11 @@ pub extern "C" fn stop_unit(id: u32) {
             .as_mut()
             .and_then(|s| s.units.get_mut(id as usize))
         {
+            if u.garrisoned {
+                return;
+            }
+            u.garrison = None;
+            u.suppress_auto_repair = true;
             u.interrupted = None;
             u.fighting = false;
             u.target = -1;
@@ -318,6 +346,7 @@ pub extern "C" fn stop_unit(id: u32) {
             u.cursor = 0;
             u.job = Job::None;
             u.phase = 0;
+            u.move_order = None;
         }
     });
 }
@@ -335,7 +364,7 @@ pub extern "C" fn step(dt: f32) {
         };
         let avoidance = traffic::avoidance(s, dt);
         for (id, u) in s.units.iter_mut().enumerate() {
-            if u.hp <= 0.0 {
+            if u.hp <= 0.0 || u.garrisoned {
                 continue;
             }
             let (ax, az) = avoidance[id];
@@ -384,7 +413,7 @@ pub extern "C" fn step(dt: f32) {
                     let (a, b) = s.units.split_at_mut(j);
                     let u = &mut a[i];
                     let v = &mut b[0];
-                    if u.hp <= 0.0 || v.hp <= 0.0 {
+                    if u.hp <= 0.0 || v.hp <= 0.0 || u.garrisoned || v.garrisoned {
                         continue;
                     }
                     let mut dx = u.x - v.x;
@@ -413,12 +442,23 @@ pub extern "C" fn step(dt: f32) {
         }
         if dt > 0.0 {
             advance_research(s, dt);
+            repairs::auto_repair(s, dt);
             advance_economy(s, dt);
             advance_training(s, dt);
+            towers::advance_garrisons(s);
             advance_combat(s, dt);
         }
         s.output.clear();
-        for u in &s.units {
+        for u in &mut s.units {
+            if u.hp <= 0.0 || !matches!(u.job, Job::None) {
+                u.move_order = None;
+            } else if dt > 0.0 && u.path.is_empty() && !u.fighting && u.interrupted.is_none() {
+                if let Some(order) = u.move_order.take() {
+                    if let Some(angle) = order.facing {
+                        u.angle = angle;
+                    }
+                }
+            }
             s.output.extend_from_slice(&[
                 u.x,
                 u.z,
@@ -428,6 +468,7 @@ pub extern "C" fn step(dt: f32) {
         }
         snapshot_economy(s);
         snapshot_combat(s);
+        towers::snapshot(s);
     });
 }
 // The worker copies this snapshot before making another mutating WASM call.

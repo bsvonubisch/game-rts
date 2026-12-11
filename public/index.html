@@ -158,9 +158,10 @@
         <p>Select your warriors separately</p>
       </div>
       <p class="guide-note">
-        Drag to select. Shift adds to your selection.<br />WASD pans · Q/E
-        rotates · Scroll zooms.<br />Storehouses shorten workers' delivery
-        trips.
+        Drag to select. Double-click selects all units of that type. Shift adds
+        to your selection.<br />Hold right-click and drag to aim a formation.
+        Routes stay visible until arrival.<br />WASD pans · Q/E rotates · Scroll
+        zooms.<br />Storehouses shorten workers' delivery trips.
       </p>
       <button id="begin" class="accent-button">Begin your settlement</button>
     </aside>
@@ -216,6 +217,25 @@
           <div class="unit-info">
             <h3 id="unit-title">Awaiting your command</h3>
             <p id="unit-description">Select warriors to begin exploring.</p>
+            <div id="unit-health" hidden>
+              <div class="unit-health-heading">
+                <span id="unit-health-label">Health</span
+                ><strong id="unit-health-value"></strong>
+              </div>
+              <div
+                id="unit-health-bar"
+                role="progressbar"
+                aria-label="Selected unit health"
+                aria-valuemin="0"
+              >
+                <i id="unit-health-fill"></i>
+              </div>
+              <span
+                id="unit-health-status"
+                role="status"
+                title="Units recover 1 HP per second after 8 seconds out of combat."
+              ></span>
+            </div>
             <div id="unit-dots" aria-hidden="true"></div>
           </div>
         </div>
@@ -230,6 +250,17 @@
           </div>
           <p id="building-purpose"></p>
           <p id="building-health"></p>
+          <div id="tower-controls" class="hidden">
+            <div class="dock-heading">
+              Tower garrison <span id="tower-count">0 / 4</span>
+            </div>
+            <p>
+              Select ground archers and right-click this tower to fill empty
+              slots. Garrisoned archers still use housing.
+            </p>
+            <div id="tower-slots"></div>
+            <button id="tower-release-all">Release all archers</button>
+          </div>
           <div class="building-progress-label">
             <span>Construction</span
             ><strong id="building-progress-text">100%</strong>
@@ -329,6 +360,10 @@
             <option value="wedge">Wedge</option>
           </select>
         </div>
+        <p class="formation-help">
+          Hold right-click at the destination, drag to face a direction, then
+          release. Shift queues the move.
+        </p>
       </section>
       <section id="training-panel" class="glass worker-panel hidden">
         <div class="panel-title">
@@ -416,6 +451,9 @@
             CONSTRUCTION <span>Workers required</span>
           </div>
           <div class="building-buttons">
+            <button id="build-tower" disabled>
+              <strong>Defense tower</strong><small>160 wood · 100 stone</small>
+            </button>
             <button id="build-government" disabled>
               <strong>Government hall</strong><small>120 wood · 80 stone</small>
             </button>
@@ -480,10 +518,13 @@
         + Add unit
       </button>
       <button id="dev-raids">Raids on</button
+      ><select id="dev-enemy-kind" aria-label="Raider type">
+        <option value="0">Melee raider</option>
+        <option value="3">Archer raider</option></select
       ><button id="dev-enemy">Spawn raider</button>
       <button id="benchmark" title="Reset the battlefield with 200 warriors">
         Test 200 units</button
-      ><span class="prototype">PROTOTYPE 0.8</span>
+      ><span class="prototype">PROTOTYPE 0.9</span>
     </div>
     <script type="module" src="./main.js"></script>
   </body>

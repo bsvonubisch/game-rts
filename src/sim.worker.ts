@@ -28,6 +28,22 @@ type API = {
   rally_ptr: () => number;
   spawn_kind: (kind: number, x: number, z: number) => number;
   unit_combat_ptr: () => number;
+  healing_ptr: () => number;
+  towers_ptr: () => number;
+  garrison_ptr: () => number;
+  garrison_unit: (id: number, building: number) => number;
+  ungarrison: (building: number, unit: number) => number;
+  enemy_info_ptr: () => number;
+  spawn_enemy_kind: (kind: number, x: number, z: number) => number;
+  refresh_routes: () => number;
+  routes_ptr: () => number;
+  move_unit_facing: (
+    id: number,
+    x: number,
+    z: number,
+    append: number,
+    angle: number,
+  ) => number;
   enemies_ptr: () => number;
   enemy_count: () => number;
   building_health_ptr: () => number;
@@ -81,8 +97,37 @@ type API = {
 let api: API;
 let paused = false;
 let tick = 0;
-function snapshot() {
+function snapshot(forceRoutes = false) {
   const n = api.unit_count();
+  const garrison = new Float32Array(
+    api.memory.buffer,
+    api.garrison_ptr(),
+    n * 2,
+  ).slice();
+  const enemyInfo = new Float32Array(
+    api.memory.buffer,
+    api.enemy_info_ptr(),
+    api.enemy_count() * 3,
+  ).slice();
+  const towers = new Float32Array(
+    api.memory.buffer,
+    api.towers_ptr(),
+    api.building_count() * 8,
+  ).slice();
+  const healing = new Uint8Array(
+    api.memory.buffer,
+    api.healing_ptr(),
+    n,
+  ).slice();
+  let routes: Float32Array | undefined;
+  if (forceRoutes || paused || tick % 6 === 0) {
+    const count = api.refresh_routes();
+    routes = new Float32Array(
+      api.memory.buffer,
+      api.routes_ptr(),
+      count,
+    ).slice();
+  }
   const rallies = new Float32Array(
     api.memory.buffer,
     api.rally_ptr(),
@@ -158,6 +203,11 @@ function snapshot() {
       type: "state",
       rallies,
       combat,
+      towers,
+      garrison,
+      enemyInfo,
+      healing,
+      routes,
       enemies,
       health,
       battle,
@@ -180,6 +230,11 @@ function snapshot() {
       state.buffer,
       rallies.buffer,
       combat.buffer,
+      towers.buffer,
+      garrison.buffer,
+      enemyInfo.buffer,
+      healing.buffer,
+      ...(routes ? [routes.buffer] : []),
       enemies.buffer,
       health.buffer,
       battle.buffer,
@@ -252,9 +307,33 @@ onmessage = (e: MessageEvent) => {
     snapshot();
   }
   if (m.type === "spawnEnemy") {
-    api.spawn_enemy(43, 13);
+    api.spawn_enemy_kind(m.kind ?? 0, 43, 13);
     api.step(0);
     snapshot();
+  }
+  if (m.type === "garrison") {
+    let accepted = 0;
+    for (const id of m.ids)
+      accepted += Number(api.garrison_unit(id, m.building) > 0);
+    api.step(0);
+    snapshot(true);
+    postMessage({
+      type: "devResult",
+      message: accepted
+        ? `${accepted} archers heading to the tower. Empty slots are reserved while they approach.`
+        : "Choose a completed, reachable tower with an empty slot and ground archers selected.",
+    });
+  }
+  if (m.type === "ungarrison") {
+    const count = api.ungarrison(m.building, m.unit ?? 0xffffffff);
+    api.step(0);
+    snapshot(true);
+    postMessage({
+      type: "devResult",
+      message: count
+        ? `${count} archers released from the tower.`
+        : "No archers could leave the tower.",
+    });
   }
   if (m.type === "attack") {
     for (const id of m.ids) api.attack_enemy(id, m.enemy);
@@ -368,10 +447,25 @@ onmessage = (e: MessageEvent) => {
   if (m.type === "move") {
     let accepted = 0;
     for (const order of m.orders)
-      accepted += api.move_unit(order.id, order.x, order.z, m.append ? 1 : 0);
+      accepted +=
+        typeof m.facing === "number"
+          ? api.move_unit_facing(
+              order.id,
+              order.x,
+              order.z,
+              m.append ? 1 : 0,
+              m.facing,
+            )
+          : api.move_unit(order.id, order.x, order.z, m.append ? 1 : 0);
+    api.step(0);
+    snapshot(true);
     postMessage({ type: "orders", accepted, total: m.orders.length });
   }
-  if (m.type === "stop") for (const id of m.ids) api.stop_unit(id);
+  if (m.type === "stop") {
+    for (const id of m.ids) api.stop_unit(id);
+    api.step(0);
+    snapshot(true);
+  }
   if (m.type === "gather") {
     let accepted = 0;
     for (const id of m.ids) accepted += api.gather(id, m.node);

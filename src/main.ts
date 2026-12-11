@@ -1,4 +1,8 @@
 import { CombatView } from "./combat-view";
+import { TowerPanel } from "./tower-panel";
+import { BuildingDamage } from "./building-damage";
+import { SelectionHealth } from "./selection-health";
+import { MoveOverlay } from "./move-overlay";
 import { RallyView } from "./rally-view";
 import { ConstructionView } from "./construction-view";
 import { bridgeDeck } from "./clay-bridge";
@@ -50,7 +54,7 @@ let camera: ArcRotateCamera;
 let worker: Worker;
 let selected = new Set<number>();
 let selectedBuilding: string | null = null;
-let buildingSelectionRing: Mesh;
+let hoveredBuilding: number | null = null;
 let unitNodes: TransformNode[] = [];
 let rings: InstancedMesh[] = [];
 let current = new Float32Array(0),
@@ -65,6 +69,17 @@ let elapsed = 0,
   fps = 0,
   simMs = 0;
 let formation = "grid";
+let moveOverlay: MoveOverlay;
+let movePreview: {
+  x: number;
+  z: number;
+  angle: number;
+  slots: { x: number; z: number }[];
+} | null = null;
+function clearMovePreview() {
+  movePreview = null;
+  moveOverlay?.clearPreview();
+}
 let targetMarker: Mesh;
 let markerTime = -10;
 let toastTimer: ReturnType<typeof setTimeout>;
@@ -81,11 +96,23 @@ let clayUnits: ClayUnits;
 let clayRigs: ClayRig[] = [];
 let combatView: CombatView;
 const constructionView = new ConstructionView();
+const buildingDamage = new BuildingDamage();
+const selectionHealth = new SelectionHealth();
+let healing = new Uint8Array(0);
+let towerState = new Float32Array(0);
+let garrison = new Float32Array(0),
+  enemyInfo = new Float32Array(0);
+const towerPanel = new TowerPanel((unit) => {
+  const b = selectedBuilding ? getBuildingInfo(selectedBuilding) : null;
+  if (b?.kind === 5)
+    worker.postMessage({ type: "ungarrison", building: b.id, unit });
+});
 let combatState = new Float32Array(0),
   enemies = new Float32Array(0),
   buildingHealth = new Float32Array(0),
   battle = new Float32Array(5);
 const alive = (id: number) => combatState[id * 4] > 0;
+const commandable = (id: number) => alive(id) && garrison[id * 2 + 1] !== 1;
 const population = () =>
   Array.from(combatState).filter((hp, i) => i % 4 === 0 && hp > 0).length;
 const unitName = (kind: number) =>
@@ -217,13 +244,25 @@ function cycleWorker(activity: string) {
 const debug = {
   artStyle: "clay-diorama",
   inspectTerrain: () => clayWorld.inspectFoundations(),
+  inspectFootprint: () => economy.inspectFootprint(),
   inspectRoads: () => clayWorld.inspectRoads(),
+  inspectOrders: () => ({
+    routes: moveOverlay?.inspect() ?? [],
+    preview: movePreview,
+  }),
+  inspectTowers: () => ({
+    models: economy.inspectTowers(towerState),
+    combat: Array.from(towerState),
+    garrison: Array.from(garrison),
+  }),
   inspectCombat: () => ({
     enemies: Array.from(enemies),
+    enemyInfo: Array.from(enemyInfo),
     units: Array.from(combatState),
     buildings: Array.from(buildingHealth),
     battle: Array.from(battle),
     visuals: combatView.inspect(),
+    buildingBars: economy.inspectHealthBars(),
   }),
   inspectArt: (id = 0) => ({
     position: clayRigs[id]?.root.position.asArray(),
@@ -339,6 +378,7 @@ const debug = {
   }[],
   camera: { x: 0, z: 0, radius: 0, alpha: 0 },
   project: (x: number, z: number) => ({ x: 0, y: 0 }),
+  projectWorld: (x: number, y: number, z: number) => project(x, y, z),
   errors: [] as string[],
 };
 (window as any).__rts = debug;
@@ -439,20 +479,7 @@ async function setup() {
   buildWorld();
   resourceView = new ResourceView(scene, shadows);
   buildUnitTemplates();
-  economy = new EconomyView(scene, shadows);
-  buildingSelectionRing = MeshBuilder.CreateTorus(
-    "selected building",
-    { diameter: 1, thickness: 0.015, tessellation: 64 },
-    scene,
-  );
-  const buildingSelectionMaterial = material(
-    "building selection gold",
-    "#f1d49a",
-  );
-  buildingSelectionMaterial.emissiveColor = new Color3(0.5, 0.35, 0.1);
-  buildingSelectionRing.material = buildingSelectionMaterial;
-  buildingSelectionRing.isPickable = false;
-  buildingSelectionRing.setEnabled(false);
+  economy = new EconomyView(scene, shadows, clayWorld.groundAt);
   const markerMat = material("destination", "#efd291");
   markerMat.emissiveColor = new Color3(0.38, 0.25, 0.07);
   targetMarker = MeshBuilder.CreateTorus(
@@ -464,6 +491,7 @@ async function setup() {
   targetMarker.isPickable = false;
   targetMarker.setEnabled(false);
   combatView = new CombatView(scene, shadows);
+  moveOverlay = new MoveOverlay(scene);
   rallyView = new RallyView(scene);
   const workerURL = new URL("./sim.worker.js", import.meta.url);
   workerURL.search = location.search;
@@ -477,6 +505,10 @@ async function setup() {
       current = m.state;
       const oldCombat = combatState;
       combatState = m.combat;
+      healing = m.healing;
+      towerState = m.towers;
+      garrison = m.garrison;
+      enemyInfo = m.enemyInfo;
       enemies = m.enemies;
       buildingHealth = m.health;
       battle = m.battle;
@@ -493,8 +525,8 @@ async function setup() {
       }
       details = m.details;
       const oldSelected = selected.size;
-      selected = new Set([...selected].filter(alive));
-      for (const [key, ids] of groups) groups.set(key, ids.filter(alive));
+      selected = new Set([...selected].filter(commandable));
+      for (const [key, ids] of groups) groups.set(key, ids.filter(commandable));
       if (selected.size !== oldSelected) updateSelection();
       $("attack-alert").hidden = battle[0] <= 0;
       $("dev-raids").textContent = battle[3] ? "Raids on" : "Raids off";
@@ -541,6 +573,7 @@ async function setup() {
       buildingState = m.buildings;
       buildingRotations = m.rotations;
       buildingFlags = m.buildingFlags;
+      buildingDamage.update(buildingState, buildingHealth, details, paused);
       constructionView.update(
         buildingState,
         details,
@@ -550,8 +583,9 @@ async function setup() {
       );
       if (m.tick === 0) clayWorld.roads.reset();
       clayWorld.updateBuildings(buildingState, buildingRotations, blocked);
+      if (m.routes) moveOverlay.updateRoutes(m.routes, unitSurface);
       clayWorld.updateTraffic(current);
-      economy.update(buildingState, buildingRotations);
+      economy.update(buildingState, buildingRotations, buildingHealth);
       if (selectedBuilding && !getBuildingInfo(selectedBuilding)) {
         selectedBuilding = null;
         updateSelection();
@@ -732,6 +766,7 @@ function rebuildUnits(count: number) {
   updateSelection();
 }
 function updateSelection() {
+  clearMovePreview();
   closeEconomyInfo();
   if (selected.size) selectedBuilding = null;
   if (rallyPlacement !== null && selectedBuilding !== `built:${rallyPlacement}`)
@@ -802,12 +837,12 @@ function updateSelection() {
   for (const id of ["move-mode", "stop", "focus"])
     $<HTMLButtonElement>(id).disabled = selected.size === 0;
   $<HTMLButtonElement>("focus").disabled = !selected.size && !building;
-  buildingSelectionRing?.setEnabled(!!building);
   for (let i = 0; i < rings.length; i++) rings[i].setEnabled(selected.has(i));
   if (selected.size === 0) setMoveMode(false);
   if (workers === 0) cancelPlacement();
   updateEconomyHUD();
   updateBuildingStats();
+  selectionHealth.update(selected, combatState, healing, paused);
 }
 function getBuildingInfo(key: string) {
   const [type, rawId] = key.split(":");
@@ -879,22 +914,27 @@ function updateBuildingStats() {
   $("building-name").textContent = b.name;
   $("building-status").textContent = status;
   $("building-purpose").textContent =
-    b.kind === 4
-      ? "Government hall: advance your whole settlement to the Bronze Age."
-      : b.kind === 3
-        ? complete
-          ? "A walkable timber crossing between the river banks."
-          : "Workers assemble the bridge from the bank. Opens when complete."
-        : b.kind === 2
-          ? "Train warriors, ranged units and faster horse riders."
-          : b.kind === 0
-            ? "Houses up to 8 people when complete."
-            : complete
-              ? "Workers deliver resources here. Train new workers for your settlement."
-              : "Resource drop-off becomes available when construction is complete.";
+    b.kind === 5
+      ? `Up to 4 ${settlementAge ? "crossbow guards" : "archers"} · Range ${settlementAge ? 18 : 16} · ${settlementAge ? 22 : 14} damage per shot. ${complete ? "Starts empty. Move your archers inside to defend it." : "Archers can enter once construction finishes."}`
+      : b.kind === 4
+        ? "Government hall: advance your whole settlement to the Bronze Age."
+        : b.kind === 3
+          ? complete
+            ? "A walkable timber crossing between the river banks."
+            : "Workers assemble the bridge from the bank. Opens when complete."
+          : b.kind === 2
+            ? "Train warriors, ranged units and faster horse riders."
+            : b.kind === 0
+              ? "Houses up to 8 people when complete."
+              : complete
+                ? "Workers deliver resources here. Train new workers for your settlement."
+                : "Resource drop-off becomes available when construction is complete.";
   $("building-origin").textContent = b.starting
     ? "Starting settlement"
     : "Built by your workers";
+  $("tower-controls").classList.toggle("hidden", b.kind !== 5 || !complete);
+  if (b.kind === 5)
+    towerPanel.update(b.id, towerState, combatState, settlementAge > 0);
   $("building-progress-text").textContent = `${percent}%`;
   $("selected-building-label").textContent =
     `${b.name}${complete ? "" : ` · ${percent}%`}`;
@@ -924,6 +964,15 @@ function updateBuildingStats() {
   ).length;
   if (repairing)
     $("building-health").textContent += ` · ${repairing} repairing`;
+  const damaged =
+    complete && buildingHealth[b.id * 2] < buildingHealth[b.id * 2 + 1];
+  $("building-status").classList.toggle("damaged", damaged);
+  if (damaged)
+    $("building-status").textContent = repairing
+      ? paused
+        ? "Repair paused"
+        : "Repairing"
+      : "Needs repair";
   $("building-size").textContent =
     b.kind === 3 ? "12 × 5" : `${b.half * 2} × ${b.half * 2}`;
   $("building-storage").classList.toggle("hidden", b.kind !== 1);
@@ -962,17 +1011,13 @@ function updateBuildingStats() {
     ? "Complete another storehouse first so workers can keep delivering resources."
     : "Remove building; queued recruits are refunded, construction costs are not.";
   updateTraining();
-  buildingSelectionRing.position.set(
-    b.x,
-    clayWorld.groundAt(b.x, b.z) + 0.18,
-    b.z,
-  );
-  buildingSelectionRing.scaling.set((b.half + 0.7) * 2, 1, (b.half + 0.7) * 2);
 }
 function selectAll() {
   selectedBuilding = null;
   selected = new Set(
-    unitNodes.map((_, i) => i).filter((i) => alive(i) && details[i * 5] !== 1),
+    unitNodes
+      .map((_, i) => i)
+      .filter((i) => commandable(i) && details[i * 5] !== 1),
   );
   updateSelection();
   toast(`Selected all ${selected.size} combat units`);
@@ -1128,6 +1173,30 @@ function updateEconomyHUD() {
       count;
   }
   $("wood-count").textContent = String(Math.floor(stock[0] + 0.001));
+  for (const [task, phases] of [
+    ["build", [5, 6]],
+    ["repair", [8, 9]],
+  ] as const) {
+    const count = Array.from(details).filter(
+      (value, i) =>
+        i % 5 === 1 &&
+        alive((i - 1) / 5) &&
+        (phases as readonly number[]).includes(value),
+    ).length;
+    $(`task-${task}-count`).textContent = String(count);
+    $(`task-${task}-count`).setAttribute(
+      "aria-label",
+      `${count} workers assigned`,
+    );
+  }
+  for (const task of ["wood", "stone", "bronze"] as const) {
+    const count = debug.workerCounts[task];
+    $(`task-${task}-count`).textContent = String(count);
+    $(`task-${task}-count`).setAttribute(
+      "aria-label",
+      `${count} workers assigned`,
+    );
+  }
   $("stone-count").textContent = String(Math.floor(stock[1] + 0.001));
   $("bronze-count").textContent = String(Math.floor(stock[2] + 0.001));
   const workers = workerIds().length;
@@ -1138,6 +1207,7 @@ function updateEconomyHUD() {
     "build-training",
     "build-bridge",
     "build-government",
+    "build-tower",
   ].entries()) {
     $<HTMLButtonElement>(id).disabled =
       workers === 0 ||
@@ -1481,6 +1551,7 @@ function rotatePlacement(delta: number) {
   refreshPlacement();
 }
 function showResourceHint(x: number, y: number) {
+  hoveredBuilding = null;
   const hint = $("resource-hint");
   if (moveMode || placementKind !== null) {
     hint.hidden = true;
@@ -1501,18 +1572,25 @@ function showResourceHint(x: number, y: number) {
     return;
   }
   const data = hit.pickedMesh!.metadata;
-  if (data.resourceId !== undefined) {
+  if (data.buildingId !== undefined) {
+    hoveredBuilding = data.buildingId;
+    const id = data.buildingId,
+      damaged = buildingHealth[id * 2] < buildingHealth[id * 2 + 1];
+    hint.textContent = `${buildingName(buildingState[id * 4])}${damaged ? ` · ${Math.ceil(buildingHealth[id * 2])}/${buildingHealth[id * 2 + 1]} HP · Needs repair` : ""}`;
+  } else if (data.enemyId !== undefined) {
+    const id = data.enemyId;
+    hint.textContent = `${enemyInfo[id * 3] === 3 ? "Enemy archer" : "Enemy raider"} · ${Math.ceil(enemies[id * 8 + 3])}/110 HP`;
+  } else if (data.resourceId !== undefined) {
     const id = data.resourceId,
       r = resources[id];
     hint.textContent = `${resourceName(r.kind)}${r.kind === "bronze" && !settlementAge ? " · Requires Bronze Age workers" : ""} · ${Math.ceil(remaining[id] ?? 0)} remaining · ${resourceStage(id, remaining[id], growth[id])}${remaining[id] > 0.001 ? " · Right-click with workers" : r.kind === "tree" ? ` · Regrowing ${Math.floor(growth[id] * 100)}%` : ""}`;
-  } else {
-    const id = data.buildingId,
-      progress = buildingState[id * 4 + 3];
-    hint.textContent = `${BUILDINGS[buildingState[id * 4]].name} · ${progress < 1 ? `${Math.floor(progress * 100)}% · Right-click to assign builders` : buildingState[id * 4] === 1 ? "Drop-off point" : "Completed"}`;
   }
   hint.hidden = false;
-  hint.style.left = Math.min(x + 15, innerWidth - 360) + "px";
-  hint.style.top = Math.max(100, y - 38) + "px";
+  hint.style.left =
+    Math.max(12, Math.min(x + 15, innerWidth - hint.offsetWidth - 12)) + "px";
+  hint.style.top =
+    Math.max(100, Math.min(y + 18, innerHeight - hint.offsetHeight - 60)) +
+    "px";
 }
 function setMoveMode(value: boolean) {
   if (value && placementKind !== null) cancelPlacement();
@@ -1520,14 +1598,13 @@ function setMoveMode(value: boolean) {
   $("move-mode").classList.toggle("active", value);
   canvas.classList.toggle("moving-cursor", value);
 }
-function moveTo(x: number, z: number, append = false) {
+function moveTo(x: number, z: number, append = false, facing?: number) {
   if (!selected.size) {
     toast("Select units before giving an order");
     return;
   }
   const ids = [...selected];
   const n = ids.length;
-  const cols = Math.ceil(Math.sqrt(n));
   let cx = 0,
     cz = 0;
   for (const id of ids) {
@@ -1536,10 +1613,36 @@ function moveTo(x: number, z: number, append = false) {
   }
   cx /= n;
   cz /= n;
-  const angle = Math.atan2(x - cx, z - cz);
+  const angle = facing ?? Math.atan2(x - cx, z - cz);
+  const slots = formationSlots(n, x, z, angle);
+  const remaining = new Set(ids);
+  const orders = slots.map((p) => {
+    let best = -1,
+      dist = Infinity;
+    for (const id of remaining) {
+      const d = (current[id * 4] - p.x) ** 2 + (current[id * 4 + 1] - p.z) ** 2;
+      if (d < dist) {
+        dist = d;
+        best = id;
+      }
+    }
+    remaining.delete(best);
+    return { id: best, ...p };
+  });
+  worker.postMessage({ type: "move", orders, append, facing });
+  targetMarker.position.set(x, unitSurface(x, z) + 0.14, z);
+  targetMarker.setEnabled(true);
+  markerTime = elapsed;
+  setMoveMode(false);
+  toast(
+    append ? "Waypoint queued" : `${n} ${n === 1 ? "unit" : "units"} moving`,
+  );
+}
+function formationSlots(n: number, x: number, z: number, angle: number) {
+  const cols = Math.ceil(Math.sqrt(n));
   const cos = Math.cos(angle),
     sin = Math.sin(angle);
-  const slots = ids.map((_, i) => {
+  const slots = Array.from({ length: n }, (_, i) => {
     let sx: number, sz: number;
     if (formation === "line") {
       sx = (i - (n - 1) / 2) * 1.65;
@@ -1585,28 +1688,7 @@ function moveTo(x: number, z: number, append = false) {
     }
     reserved.push({ ...p });
   }
-  const remaining = new Set(ids);
-  const orders = slots.map((p) => {
-    let best = -1,
-      dist = Infinity;
-    for (const id of remaining) {
-      const d = (current[id * 4] - p.x) ** 2 + (current[id * 4 + 1] - p.z) ** 2;
-      if (d < dist) {
-        dist = d;
-        best = id;
-      }
-    }
-    remaining.delete(best);
-    return { id: best, ...p };
-  });
-  worker.postMessage({ type: "move", orders, append });
-  targetMarker.position.set(x, height(x, z) + 0.14, z);
-  targetMarker.setEnabled(true);
-  markerTime = elapsed;
-  setMoveMode(false);
-  toast(
-    append ? "Waypoint queued" : `${n} ${n === 1 ? "unit" : "units"} moving`,
-  );
+  return slots;
 }
 function focusSelection() {
   if (selectedBuilding) {
@@ -1634,6 +1716,7 @@ function stopSelection() {
 }
 function pause() {
   paused = !paused;
+  selectionHealth.update(selected, combatState, healing, paused);
   constructionView.update(
     buildingState,
     details,
@@ -1653,6 +1736,8 @@ function pause() {
   updateBuildingStats();
 }
 function reset(count = STARTING_WARRIORS) {
+  clearMovePreview();
+  moveOverlay.reset();
   cancelRally();
   rallies = new Float32Array(0);
   // Reset replaces unit identities, unlike recruitment which only appends them.
@@ -1706,6 +1791,7 @@ function setupControls() {
     alpha: number;
     beta: number;
     rotation: number;
+    ground: { x: number; z: number } | null;
   } | null = null;
   let dragged = false;
   const box = $("selection-box");
@@ -1725,6 +1811,7 @@ function setupControls() {
       alpha: camera.alpha,
       beta: camera.beta,
       rotation: placementRotation,
+      ground: cursorGround(e.clientX, e.clientY),
     };
     dragged = false;
     if (e.button === 1) e.preventDefault();
@@ -1755,6 +1842,24 @@ function setupControls() {
     const dx = e.clientX - down.x,
       dy = e.clientY - down.y;
     if (Math.hypot(dx, dy) > 5) dragged = true;
+    if (
+      dragged &&
+      down.ground &&
+      selected.size &&
+      rallyPlacement === null &&
+      (down.button === 2 || (down.button === 0 && moveMode))
+    ) {
+      const tip = cursorGround(e.clientX, e.clientY),
+        origin = down.ground;
+      if (tip && Math.hypot(tip.x - origin.x, tip.z - origin.z) > 0.3) {
+        const angle = Math.atan2(tip.x - origin.x, tip.z - origin.z),
+          slots = formationSlots(selected.size, origin.x, origin.z, angle);
+        movePreview = { x: origin.x, z: origin.z, angle, slots };
+        moveOverlay.preview(slots, origin, angle, unitSurface);
+        $("resource-hint").hidden = true;
+      }
+      return;
+    }
     if (down.button === 1) {
       camera.alpha = down.alpha - dx * 0.006;
       camera.beta = Math.max(0.35, Math.min(1.15, down.beta - dy * 0.004));
@@ -1775,6 +1880,12 @@ function setupControls() {
     if (canvas.hasPointerCapture(e.pointerId))
       canvas.releasePointerCapture(e.pointerId);
     if (start.button === 1) return;
+    if (movePreview) {
+      const target = movePreview;
+      clearMovePreview();
+      moveTo(target.x, target.z, e.shiftKey, target.angle);
+      return;
+    }
     if (rallyPlacement !== null) {
       if (start.button === 2) {
         cancelRally();
@@ -1865,6 +1976,22 @@ function setupControls() {
           }
           if (
             data.buildingId !== undefined &&
+            buildingState[data.buildingId * 4] === 5 &&
+            buildingState[data.buildingId * 4 + 3] >= 1 &&
+            [...selected].some((id) => details[id * 5] === 3)
+          ) {
+            worker.postMessage({
+              type: "garrison",
+              building: data.buildingId,
+              ids: [...selected].filter(
+                (id) => details[id * 5] === 3 && commandable(id),
+              ),
+            });
+            selectBuilding(`built:${data.buildingId}`);
+            return;
+          }
+          if (
+            data.buildingId !== undefined &&
             buildingState[data.buildingId * 4 + 3] >= 1 &&
             buildingHealth[data.buildingId * 2] <
               buildingHealth[data.buildingId * 2 + 1] &&
@@ -1920,7 +2047,7 @@ function setupControls() {
           miny = Math.min(start.y, e.clientY),
           maxy = Math.max(start.y, e.clientY);
         unitNodes.forEach((u, i) => {
-          if (!alive(i)) return;
+          if (!commandable(i)) return;
           const p = project(u.position.x, u.position.y + 0.9, u.position.z);
           if (p.x >= minx && p.x <= maxx && p.y >= miny && p.y <= maxy)
             hits.push(i);
@@ -1938,7 +2065,7 @@ function setupControls() {
           let best = -1,
             dist = 28;
           unitNodes.forEach((u, i) => {
-            if (!alive(i)) return;
+            if (!commandable(i)) return;
             const p = project(u.position.x, u.position.y + 0.95, u.position.z);
             const d = Math.hypot(e.clientX - p.x, e.clientY - p.y);
             if (d < dist) {
@@ -1959,7 +2086,34 @@ function setupControls() {
   });
   canvas.addEventListener("pointercancel", () => {
     down = null;
+    clearMovePreview();
     box.style.display = "none";
+  });
+  canvas.addEventListener("dblclick", (e) => {
+    if (!ready || moveMode || placementKind !== null || rallyPlacement !== null)
+      return;
+    const hit = scene.pick(
+      e.clientX,
+      e.clientY,
+      (m) =>
+        m.isEnabled() &&
+        m.isVisible &&
+        (m.metadata?.unitId !== undefined ||
+          m.metadata?.buildingKey !== undefined),
+    );
+    const id = hit?.pickedMesh?.metadata?.unitId;
+    if (id === undefined || !commandable(id)) return;
+    const kind = details[id * 5];
+    if (!e.shiftKey) selected.clear();
+    for (let i = 0; i < current.length / 4; i++)
+      if (commandable(i) && details[i * 5] === kind) selected.add(i);
+    selectedBuilding = null;
+    updateSelection();
+    toast(`Selected all ${unitName(kind).toLowerCase()} units`);
+  });
+  canvas.addEventListener("pointerleave", () => {
+    hoveredBuilding = null;
+    $("resource-hint").hidden = true;
   });
   canvas.addEventListener(
     "wheel",
@@ -2005,6 +2159,11 @@ function setupControls() {
     if (k === "f2") selectAll();
     if (k === "f1") selectWorkers();
     if (k === "escape") {
+      if (movePreview) {
+        down = null;
+        clearMovePreview();
+        return;
+      }
       if (rallyPlacement !== null) {
         cancelRally();
         updateTraining();
@@ -2046,7 +2205,12 @@ function setupControls() {
     }
   });
   window.addEventListener("keyup", (e) => keys.delete(e.key.toLowerCase()));
-  window.addEventListener("blur", () => keys.clear());
+  window.addEventListener("blur", () => {
+    keys.clear();
+    down = null;
+    clearMovePreview();
+    box.style.display = "none";
+  });
   document.addEventListener("visibilitychange", () => keys.clear());
   for (const kind of [
     "wood",
@@ -2089,6 +2253,7 @@ function setupControls() {
   $("build-training").onclick = () => beginPlacement(2);
   $("build-bridge").onclick = () => beginPlacement(3);
   $("build-government").onclick = () => beginPlacement(4);
+  $("build-tower").onclick = () => beginPlacement(5);
   for (const [task, id] of [
     "task-build",
     "task-wood",
@@ -2123,7 +2288,11 @@ function setupControls() {
   };
   $("dev-raids").onclick = () =>
     worker.postMessage({ type: "raids", enabled: !battle[3] });
-  $("dev-enemy").onclick = () => worker.postMessage({ type: "spawnEnemy" });
+  $("dev-enemy").onclick = () =>
+    worker.postMessage({
+      type: "spawnEnemy",
+      kind: Number($<HTMLSelectElement>("dev-enemy-kind").value),
+    });
   $("attack-alert").onclick = () => camera.target.set(battle[1], 0, battle[2]);
   $("cancel-training").onclick = () => {
     const b = selectedBuilding ? getBuildingInfo(selectedBuilding) : null;
@@ -2359,7 +2528,20 @@ function render() {
     const x = previous[at] + (current[at] - previous[at]) * blend,
       z = previous[at + 1] + (current[at + 1] - previous[at + 1]) * blend;
     const walking = current[at + 3] === 1 && !paused;
-    n.position.set(x, unitSurface(x, z), z);
+    const tower = garrison[i * 2 + 1] === 1 ? garrison[i * 2] : -1;
+    n.position.set(
+      tower >= 0 ? current[at] : x,
+      tower >= 0 ? economy.garrisonHeight(tower) : unitSurface(x, z),
+      tower >= 0 ? current[at + 1] : z,
+    );
+    if (n.metadata?.tower !== tower) {
+      n.metadata = { tower };
+      for (const mesh of n.getChildMeshes())
+        mesh.metadata =
+          tower >= 0
+            ? { buildingId: tower, buildingKey: `built:${tower}` }
+            : { unitId: i };
+    }
     const delta = Math.atan2(
       Math.sin(current[at + 2] - n.rotation.y),
       Math.cos(current[at + 2] - n.rotation.y),
@@ -2379,6 +2561,8 @@ function render() {
   }
   combatView.update(
     enemies,
+    enemyInfo,
+    buildingState,
     combatState,
     clayRigs,
     artTime,
@@ -2399,6 +2583,7 @@ function render() {
     ? getBuildingInfo(selectedBuilding)
     : null;
   if (placementKind === null) {
+    economy.highlightBuilding(hoveredBuilding ?? exitBuilding?.id ?? null);
     if (exitBuilding && (exitBuilding.kind === 1 || exitBuilding.kind === 2))
       economy.showExit(exitBuilding.x, exitBuilding.z, exitBuilding.rotation);
     else economy.hideExit();
@@ -2436,7 +2621,11 @@ function render() {
   if (selectedBuilding) {
     const b = getBuildingInfo(selectedBuilding);
     if (b) {
-      const p = project(b.x, clayWorld.groundAt(b.x, b.z) + 5, b.z);
+      const p = project(
+        b.x,
+        clayWorld.groundAt(b.x, b.z) + (b.kind === 5 ? 6.8 : 5),
+        b.z,
+      );
       const label = $("selected-building-label");
       label.style.left = p.x + "px";
       label.style.top = p.y + "px";
@@ -2449,6 +2638,7 @@ function render() {
     }
   }
   constructionView.position(project, clayWorld.groundAt);
+  buildingDamage.position((id) => economy.healthAnchor(id), project);
   frames++;
   fpsTime += frameSeconds;
   if (fpsTime > 0.6) {
@@ -2479,7 +2669,11 @@ function render() {
         screenY: p.y,
         kind: details[i * 5],
         hp: combatState[i * 4],
+        angle: current[i * 4 + 2],
+        healing: !paused && healing[i] === 1,
         alive: alive(i),
+        garrison: garrison[i * 2] ?? -1,
+        inTower: garrison[i * 2 + 1] === 1,
         task: details[i * 5 + 1],
         carry: details[i * 5 + 2],
       };
@@ -2502,13 +2696,12 @@ function render() {
         $("unit-description").textContent = "Engaging raider";
       if (selected.size === 1) {
         const id = [...selected][0];
-        $("unit-description").textContent +=
-          ` · ${Math.ceil(combatState[id * 4])}/${combatState[id * 4 + 1]} HP`;
         if (details[id * 5] === 3)
           $("unit-description").textContent +=
-            ` · Range ${settlementAge ? 10 : 8}`;
+            ` · Range ${settlementAge ? 14 : 12}`;
       }
     }
+    selectionHealth.update(selected, combatState, healing, paused);
     debug.stock = [...stock];
     debug.resources = resources.map((r, id) => {
       const p = project(
@@ -2556,7 +2749,8 @@ function render() {
         b.x,
         b.kind === 3
           ? bridgeDeck(0) + 0.23
-          : clayWorld.groundAt(b.x, b.z) + (b.kind === 2 ? 0.12 : 2.5),
+          : clayWorld.groundAt(b.x, b.z) +
+              (b.kind === 5 ? 4.01 : b.kind === 2 ? 0.12 : 2.5),
         b.z,
       );
       return { key, name: b.name, x: b.x, z: b.z, screenX: p.x, screenY: p.y };

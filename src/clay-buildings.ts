@@ -1,4 +1,5 @@
 import { createBronzeBuilding } from "./bronze-buildings";
+import { createDefenseTower } from "./defense-tower";
 import { createStoneCivic } from "./stone-civic";
 import { Scene } from "@babylonjs/core/scene";
 import { TransformNode } from "@babylonjs/core/Meshes/transformNode";
@@ -24,9 +25,13 @@ export function createClayBuilding(
     return { root, shell, scaffold };
   }
   const s = new Sculpt(scene),
-    h = kind === 0 ? 3 : 4;
+    h = kind === 0 || kind === 5 ? 3 : 4;
   // Foundations follow the existing collision footprint, without a concrete slab.
-  if (age === 0 && (kind === 2 || kind === 4)) {
+  if (kind === 5) {
+    const tower = createDefenseTower(scene, age);
+    tower.parent = shell;
+    shadows.addShadowCaster(tower);
+  } else if (age === 0 && (kind === 2 || kind === 4)) {
     const mesh = createStoneCivic(scene, kind);
     mesh.parent = shell;
     shadows.addShadowCaster(mesh);
@@ -241,7 +246,7 @@ export function createClayBuilding(
   const frame = new Sculpt(scene);
   for (const x of [-h + 0.2, h - 0.2])
     for (const z of [-h + 0.2, h - 0.2])
-      frame.log(C.wood, [x, 0, z], [x, 3.7, z], 0.085);
+      frame.log(C.wood, [x, 0, z], [x, kind === 5 ? 5.4 : 3.7, z], 0.085);
   for (const z of [-h + 0.2, h - 0.2])
     frame.log(C.woodLight, [-h + 0.2, 3, z], [h - 0.2, 3, z], 0.08);
   const fm = frame.finish("clay construction frame");
