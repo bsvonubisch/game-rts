@@ -56,7 +56,7 @@ try {
   await page.addScriptTag({ content: bundle.outputFiles[0].text });
   await mkdir("public/portraits", { recursive: true });
   for (let age = 0; age < 3; age++)
-    for (let kind = 0; kind < 4; kind++) {
+    for (let kind = 0; kind < [4, 6, 8][age]; kind++) {
       const url = await page.evaluate(
         ([age, kind]) => window.renderPortrait(age, kind),
         [age, kind],
@@ -66,7 +66,7 @@ try {
         Buffer.from(url.split(",")[1], "base64"),
       );
     }
-  console.log("Rendered 12 unit portraits from the game models.");
+  console.log("Rendered 18 unit portraits from the game models.");
 } finally {
   await browser.close();
 }

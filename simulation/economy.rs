@@ -144,9 +144,19 @@ pub(crate) fn inside(x: f32, z: f32, cx: f32, cz: f32, rotation: f32, h: f32) ->
 pub fn building_exit(x: f32, z: f32, rotation: f32) -> (f32, f32) {
     (x + rotation.sin() * 7.0, z + rotation.cos() * 7.0)
 }
+pub(crate) fn clearance(kind: u32) -> f32 {
+    if fortification(kind) {
+        half(kind)
+    } else {
+        half(kind) + 0.6
+    }
+}
 pub(crate) fn half(kind: u32) -> f32 {
     if kind == 3 {
         return 6.0;
+    }
+    if fortification(kind) {
+        return 2.0;
     }
     if kind == 0 || kind == 5 {
         3.0
@@ -155,6 +165,13 @@ pub(crate) fn half(kind: u32) -> f32 {
     }
 }
 fn cost(kind: u32) -> [f32; 2] {
+    match kind {
+        CLINIC => return [100., 60.],
+        WALL => return [5., 30.],
+        GATE => return [40., 60.],
+        WORKSHOP => return [160., 100.],
+        _ => {}
+    }
     if kind == workplaces::LODGE {
         return [80.0, 40.0];
     }
@@ -209,11 +226,16 @@ pub(crate) fn rebuild_navigation(s: &mut Simulation) {
     for r in &s.resources {
         block_resource(&mut s.blocked, r);
     }
+    for e in &s.battle.enemies {
+        if e.hp > 0. && e.kind == OUTPOST {
+            block_site(&mut s.blocked, e.x, e.z, 0., 2.);
+        }
+    }
     for b in &s.buildings {
-        if !b.active || b.clearing || b.kind == 3 {
+        if !b.active || b.clearing || b.kind == 3 || (b.kind == GATE && b.progress >= 1.0) {
             continue;
         }
-        let h = half(b.kind) + 0.6;
+        let h = clearance(b.kind);
         for i in 0..CELLS {
             let p = center(i);
             if inside(p.0, p.1, b.x, b.z, b.rotation, h) {
@@ -295,7 +317,7 @@ pub(crate) fn deposit_cargo(s: &mut Simulation, id: usize) {
     }
     if u.cargo == workplaces::MIXED_ORE {
         for (stock, amount) in s.stock.iter_mut().zip(workplaces::MINE_LOAD) {
-            *stock += amount;
+            *stock += amount * u.carry / 10.0;
         }
     } else {
         s.stock[u.cargo] += u.carry;
@@ -435,7 +457,9 @@ pub fn advance_economy(s: &mut Simulation, dt: f32) {
         }
         match s.units[id].job {
             Job::None => {
-                s.units[id].phase = 0;
+                if s.units[id].kind != CART || s.units[id].phase != 4 {
+                    s.units[id].phase = 0;
+                }
             }
             Job::Produce(site, slot) => workplaces::advance(s, id, site, slot, dt),
             Job::Gather(node) => {
@@ -513,8 +537,11 @@ pub fn advance_economy(s: &mut Simulation, dt: f32) {
                 }
                 s.units[id].phase = 6;
                 s.units[id].angle = (b.x - s.units[id].x).atan2(b.z - s.units[id].z);
-                b.progress = (b.progress + dt / 18.0).min(1.0);
-                if b.kind == 3 && b.progress >= 1.0 {
+                b.progress = (b.progress + dt / if b.kind == WALL { 5.0 } else { 18.0 }).min(1.0);
+                if b.kind == 4 && b.progress >= 1.0 {
+                    s.hall_completed = true;
+                }
+                if matches!(b.kind, 3 | GATE) && b.progress >= 1.0 {
                     navigation_changed = true;
                 }
             }
@@ -541,7 +568,7 @@ pub fn snapshot_economy(s: &mut Simulation) {
             u.carry,
             u.cargo as f32,
             match u.job {
-                Job::None => -1.0,
+                Job::None => u.assignment.map_or(-1., |i| i as f32),
                 Job::Produce(site, _) => -2.0 - site as f32,
                 Job::Gather(i) | Job::Build(i) | Job::Repair(i) => i as f32,
             },
@@ -655,17 +682,20 @@ pub extern "C" fn gather(id: u32, node: u32) -> u32 {
     })
 }
 pub(crate) fn placement(s: &Simulation, kind: u32, x: f32, z: f32, rotation: f32) -> bool {
+    unlocked(s, kind) && placement_geometry(s, kind, x, z, rotation)
+}
+pub(crate) fn placement_geometry(s: &Simulation, kind: u32, x: f32, z: f32, rotation: f32) -> bool {
     if kind == 4 && s.buildings.iter().any(|b| b.active && b.kind == 4) {
         return false;
     }
     if kind == workplaces::MINE && s.age < 2 {
         return false;
     }
-    if kind > workplaces::MINE || !x.is_finite() || !z.is_finite() || !rotation.is_finite() {
+    if kind > WORKSHOP || !x.is_finite() || !z.is_finite() || !rotation.is_finite() {
         return false;
     }
     for b in &s.buildings {
-        if b.active && (b.kind == 1 || b.kind == 2 || b.kind == 6) {
+        if b.active && producer(b.kind) {
             let p = building_exit(b.x, b.z, b.rotation);
             if inside(p.0, p.1, x, z, rotation, half(kind) + 1.4) {
                 return false;
@@ -675,18 +705,30 @@ pub(crate) fn placement(s: &Simulation, kind: u32, x: f32, z: f32, rotation: f32
     if kind == 3 {
         return bridge_placement(s, x, z, rotation);
     }
-    let h = half(kind) + 0.6;
+    let h = clearance(kind);
     for b in &s.buildings {
+        let padding = if fortification(kind) && fortification(b.kind) {
+            -0.005
+        } else {
+            0.1
+        };
+        if fortification(kind)
+            && b.active
+            && b.kind == 3
+            && bridge_inside(x, z, b.x, b.z, b.rotation, 3.0)
+        {
+            return false;
+        }
         if b.active
             && footprints_overlap(
                 x,
                 z,
                 rotation,
-                half(kind) + 0.1,
+                half(kind) + padding,
                 b.x,
                 b.z,
                 b.rotation,
-                half(b.kind) + 0.1,
+                half(b.kind) + padding,
             )
         {
             return false;
@@ -702,7 +744,7 @@ pub(crate) fn placement(s: &Simulation, kind: u32, x: f32, z: f32, rotation: f32
             return false;
         }
     }
-    if kind == 1 || kind == 2 || kind == 6 {
+    if producer(kind) {
         let p = building_exit(x, z, rotation);
         if !free(&s.blocked, p.0, p.1) {
             return false;
@@ -806,7 +848,7 @@ pub extern "C" fn build_rotated(id: u32, kind: u32, x: f32, z: f32, rotation: f3
             return -1;
         };
         let id = id as usize;
-        if kind > workplaces::MINE || (kind == workplaces::MINE && s.age < 2) {
+        if !unlocked(s, kind) {
             return -1;
         }
         if id >= s.units.len() || (s.units[id].kind != 1 || s.units[id].hp <= 0.0) {
@@ -833,7 +875,7 @@ pub extern "C" fn build_rotated(id: u32, kind: u32, x: f32, z: f32, rotation: f3
             _ => s.units[id].after_construction,
         };
         let old = s.blocked;
-        let h = half(kind) + 0.6;
+        let h = clearance(kind);
         let mut future = old;
         block_site(&mut future, x, z, rotation, h);
         let mut exits = Vec::new();
@@ -1056,8 +1098,14 @@ fn insert_site(
     health: f32,
     restored: bool,
 ) -> i32 {
-    let limit = if restored { 51.0 } else { 48.0 };
-    if kind > workplaces::MINE
+    let limit = if !restored {
+        48.0
+    } else if fortification(kind) {
+        52.0
+    } else {
+        51.0
+    };
+    if kind > WORKSHOP
         || ![x, z, rotation].iter().all(|v| v.is_finite())
         || x.abs() > limit
         || z.abs() > limit
@@ -1072,7 +1120,7 @@ fn insert_site(
         let Some(s) = borrow.as_mut() else {
             return -1;
         };
-        if kind == workplaces::MINE && s.age < 2 {
+        if (kind == workplaces::MINE || kind >= CLINIC) && s.age < building_age(kind) {
             return -1;
         }
         if kind == 4 && s.buildings.iter().any(|b| b.active && b.kind == 4) {
@@ -1097,6 +1145,9 @@ fn insert_site(
             }
         }
         let id = s.buildings.len();
+        if kind == 4 && progress >= 1.0 {
+            s.hall_completed = true;
+        }
         s.buildings.push(Building {
             production: Default::default(),
             rally: None,
@@ -1249,7 +1300,7 @@ pub extern "C" fn dev_grant(kind: u32, amount: f32) -> u32 {
 }
 #[no_mangle]
 pub extern "C" fn dev_spawn(kind: u32, x: f32, z: f32) -> i32 {
-    if kind > 3 || !x.is_finite() || !z.is_finite() {
+    if kind > RAM || !x.is_finite() || !z.is_finite() {
         return -1;
     }
     if SIM.with(|store| {
@@ -1263,6 +1314,9 @@ pub extern "C" fn dev_spawn(kind: u32, x: f32, z: f32) -> i32 {
     let point = SIM.with(|store| {
         let b = store.borrow();
         let s = b.as_ref()?;
+        if s.age < unit_age(kind) {
+            return None;
+        }
         let queued: usize = s
             .buildings
             .iter()

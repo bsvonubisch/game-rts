@@ -32,7 +32,7 @@ fn validate(s: &mut Simulation, id: usize, x: f32, z: f32, a: f32) -> i32 {
     let nav = s.blocked;
     s.buildings[id].active = false;
     rebuild_navigation(s);
-    let valid = placement(s, kind, x, z, a);
+    let valid = placement_geometry(s, kind, x, z, a);
     s.buildings[id].active = true;
     s.blocked = nav;
     if valid {
@@ -66,7 +66,7 @@ pub extern "C" fn relocate_building(id: u32, x: f32, z: f32, a: f32) -> i32 {
         }
         let kind = s.buildings[id].kind;
         let mut future = s.blocked;
-        let h = half(kind) + 0.6;
+        let h = clearance(kind);
         if kind != 3 {
             block_site(&mut future, x, z, a, h);
         }

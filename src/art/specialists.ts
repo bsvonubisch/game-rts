@@ -1,0 +1,150 @@
+import type { Scene } from "@babylonjs/core/scene";
+import { C, Sculpt } from "./clay";
+import { BRONZE, IRON } from "./unit-outfits";
+const ivory = "#f8e6b9",
+  sage = "#4a9781",
+  red = "#b35033";
+
+export function specialist(scene: Scene, kind: number, age: number) {
+  const s = new Sculpt(scene),
+    healer = kind === 5,
+    driver = kind === 6;
+  const cloth = healer ? ivory : driver ? C.amber : "#1a6c68",
+    metal = age === 1 ? BRONZE : IRON;
+  s.ball(cloth, 0, 1.04, 0, 0.92, 1.05, 0.7);
+  s.ball(cloth, 0, 0.74, 0, 1, healer ? 0.93 : 0.55, 0.8);
+  s.ball(C.leather, 0, 0.92, 0, 0.97, 0.16, 0.76);
+  s.ball(C.skin, 0, 1.78, 0.045, 0.69, 0.74, 0.62);
+  s.ball(C.skin, 0, 1.69, 0.36, 0.15, 0.18, 0.17);
+  for (const side of [-1, 1]) {
+    s.ball(C.hair, side * 0.138, 1.79, 0.325, 0.065, 0.09, 0.055, 5);
+    s.ball(C.skin, side * 0.336, 1.73, 0, 0.14, 0.22, 0.15, 5);
+  }
+  if (healer) {
+    s.ball(sage, 0, 1.85, -0.13, 0.91, 0.98, 0.78);
+    s.ball(age === 2 ? ivory : sage, 0, 2.1, 0, 0.92, 0.44, 0.8);
+    s.ball(sage, 0, 1.42, 0, 1.07, 0.23, 0.81);
+    s.log(C.wood, [0.34, 1.45, 0.24], [-0.31, 0.83, 0.32], 0.064);
+    s.box(C.leather, -0.24, 0.82, 0.39, 0.45, 0.39, 0.2);
+    s.box(ivory, -0.24, 0.82, 0.51, 0.26, 0.08, 0.04);
+    s.box(ivory, -0.24, 0.82, 0.51, 0.08, 0.26, 0.04);
+    if (age === 2) s.ball(C.straw, 0, 2.26, 0, 0.24, 0.14, 0.24);
+  } else if (driver) {
+    s.ball(C.hair, 0, 1.96, -0.09, 0.77, 0.48, 0.69);
+    s.ball(C.straw, 0, 2.04, 0, 1.09, 0.13, 1.06);
+    s.ball(C.strawLight, 0, 2.12, 0, 0.75, 0.32, 0.72);
+    s.box(C.leather, 0, 1.08, 0.31, 0.57, 0.67, 0.085);
+  } else {
+    s.ball(metal, 0, 2.017, -0.05, 0.86, 0.55, 0.81);
+    s.ball(C.straw, 0, 1.95, 0, 0.91, 0.11, 0.91);
+    s.ball(metal, 0, 1.23, 0, 1, 0.62, 0.75);
+    for (const side of [-1, 1])
+      s.ball(metal, side * 0.33, 1.73, 0.16, 0.19, 0.41, 0.17);
+    for (let i = 0; i < 6; i++)
+      s.ball(
+        age === 1 ? "#158f88" : "#c88a37",
+        0,
+        2.43 - i * i * 0.014,
+        0.22 - i * 0.15,
+        0.22,
+        0.48,
+        0.28,
+        5,
+      );
+  }
+  const arms = [-1, 1].map((side) => {
+    const a = new Sculpt(scene);
+    a.ball(cloth, 0, -0.12, 0, 0.34, 0.54, 0.34);
+    a.ball(C.skin, 0, -0.41, 0.07, 0.29, 0.27, 0.32);
+    if (healer && side === 1) {
+      a.log(C.woodLight, [0, -1.23, 0.14], [0, 0.64, 0.14], 0.052);
+      a.ball(C.leafLight, 0, 0.71, 0.14, 0.26, 0.34, 0.26);
+      a.ring(C.straw, 0, 0.7, 0.14, 0.44, 0.07).rotation.x = Math.PI / 2;
+    } else if (!driver && !healer) {
+      if (side === 1) {
+        a.log(C.woodLight, [0, -1.23, 0.12], [0, 1.31, 0.12], 0.046);
+        a.rock(metal, 0, 1.47, 0.12, 0.23, 0.56, 0.14);
+        a.box(C.straw, 0, 1.15, 0.12, 0.13, 0.16, 0.14);
+      } else {
+        a.box(metal, 0, -0.37, 0.32, 0.72, 1.17, 0.18);
+        a.box(cloth, 0, -0.37, 0.43, 0.58, 1, 0.07);
+        a.box(C.straw, 0, -0.35, 0.49, 0.33, 0.33, 0.05).rotation.z = 0.785;
+      }
+    }
+    return a.finish("specialist arm");
+  });
+  return { body: s.finish(["spearman", "healer", "carter"][kind - 4]), arms };
+}
+
+function wheel(scene: Scene) {
+  const s = new Sculpt(scene);
+  s.ring(IRON, 0, 0, 0, 1.06, 0.124).rotation.z = Math.PI / 2;
+  for (let i = 0; i < 8; i++) {
+    const a = (i * Math.PI) / 4;
+    s.log(
+      C.woodLight,
+      [0, 0, 0],
+      [0, 0.52 * Math.sin(a), 0.52 * Math.cos(a)],
+      0.052,
+    );
+  }
+  s.ball(C.leather, 0, 0, 0, 0.29, 0.31, 0.31);
+  return s.finish("oak wheel");
+}
+export function equipment(scene: Scene, kind: number, enemy: boolean) {
+  const s = new Sculpt(scene),
+    accent = enemy ? red : C.cloth;
+  if (kind === 8) {
+    for (let j = 0; j < 20; j++) {
+      const a = (j * Math.PI) / 10;
+      if (j === 0 || j === 19) continue;
+      s.log(
+        j % 2 ? C.wood : C.woodLight,
+        [1.66 * Math.sin(a), 0.05, 1.66 * Math.cos(a)],
+        [1.66 * Math.sin(a), 1.25, 1.66 * Math.cos(a)],
+        0.262,
+      );
+    }
+    s.box(C.wood, 0, 1.26, -0.33, 2.12, 2.5, 1.89);
+    s.box(C.dark, 0, 1, 0.65, 1.09, 2, 0.07);
+    for (const side of [-1, 1])
+      s.box(red, 0.63 * side, 2.79, -0.33, 1.5, 0.22, 2.49).rotation.z =
+        -side * 0.56;
+    s.log(C.woodLight, [0, 3, -0.24], [0, 4.52, -0.24], 0.064);
+    s.box(red, 0.66, 4.08, -0.24, 1.22, 0.72, 0.12);
+    s.box(ivory, 0.66, 4.08, -0.16, 0.33, 0.33, 0.05).rotation.z = 0.785;
+    return { frame: s.finish("raider outpost") };
+  }
+  if (kind === 6) {
+    s.box(C.wood, 0, 0.68, -2.16, 1.56, 0.18, 2.31);
+    for (const side of [-1, 1]) {
+      s.log(C.wood, [side * 0.67, 0.66, -1.5], [side * 0.48, 1, 0.43], 0.08);
+      for (const y of [0.86, 1.14])
+        s.box(C.woodLight, side * 0.78, y, -2.17, 0.13, 0.23, 2.32);
+      for (const z of [-1.23, -3.05])
+        s.box(IRON, side * 0.83, 1, z, 0.1, 0.79, 0.13);
+    }
+    s.box(C.woodLight, 0, 0.96, -3.29, 1.5, 0.5, 0.15);
+    s.box(C.amber, 0, 1, -1.87, 1.45, 0.42, 0.13);
+    return { frame: s.finish("freight wagon"), wheel: wheel(scene) };
+  }
+  s.box(C.wood, 0, 0.59, 0, 1.78, 0.22, 2.99);
+  for (const side of [-1, 1]) {
+    for (const z of [-1.2, 0, 1.2])
+      s.log(C.woodLight, [side * 0.76, 0.6, z], [side * 0.76, 1.79, z], 0.13);
+    s.box(accent, side * 0.51, 2, 0, 1.22, 0.22, 3.44).rotation.z =
+      -side * 0.49;
+    s.log(IRON, [side * 1.04, 1.76, -1.66], [side * 1.04, 1.76, 1.66], 0.095);
+    for (const z of [-1.38, 1.38])
+      s.box(IRON, side * 0.5, 2.14, z, 1.26, 0.08, 0.12).rotation.z =
+        -side * 0.49;
+  }
+  const moving = new Sculpt(scene);
+  moving.log(C.wood, [0, 1.17, -1.16], [0, 1.17, 1.79], 0.33);
+  moving.ball(IRON, 0, 1.17, 1.88, 0.8, 0.81, 0.64);
+  return {
+    frame: s.finish("siege wagon"),
+    wheel: wheel(scene),
+    moving: moving.finish("ram"),
+  };
+}

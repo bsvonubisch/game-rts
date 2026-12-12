@@ -14,17 +14,19 @@ You start with **3 workers, 2 melee warriors, 2 archers, 1 horse rider, a hut an
 
 1. **Gather wood and stone.** Select workers and right-click trees or stone deposits. They bring resources to the storehouse automatically.
 2. **Make room to grow.** Select workers and build another hut. Each completed home houses eight people; recruits need a free housing place.
-3. **Build your army.** Train workers at the storehouse, melee and ranged units at the training grounds, and mounted units at the stable. Set a rally point with a right-click while a recruitment building is selected.
+3. **Build your army.** Train workers at the storehouse and warriors and archers at the training grounds. Look after your starting rider until the stable unlocks in Bronze. Set a rally point with a right-click while a recruitment building is selected.
 4. **Advance your settlement.** Build a government hall, collect its research cost and advance to the next age. Existing people and buildings upgrade together.
-5. **Defend your people.** Raids approach from across the river and become harder, up to six enemies at once. Your combat units defend nearby allies automatically. Click the **Under attack** notice to jump to the fight.
+5. **Defend your people.** You have two minutes before a lone raider appears across the river. Stone Age raids give you 75–95 seconds to recover after each fight. They grow to three attackers in Stone, four in Bronze and six in Iron. Your combat units defend nearby allies automatically. Click the **Under attack** notice to jump to the fight.
 
 ## Three ages to explore
 
-| Age            | What changes                                                                                                                                                 |
-| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Stone Age**  | Thatched homes, stone tools, bow archers, horse riders, dirt roads and earthen bridges. Foundations are packed dirt.                                         |
-| **Bronze Age** | Distinct adobe buildings, bronze tools, crossbows and armored riders. Bronze mining unlocks; bridges become timber, with compacted-clay yards for buildings. |
-| **Iron Age**   | Tiled roofs, iron tools and horse-drawn chariots. Iron mining unlocks, roads and bridges gain stonework, and foundations use gravel and scattered stone.     |
+| Age            | What changes                                                                                                                                                            |
+| -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Stone Age**  | Start with huts, storehouses, training grounds, earthen causeways and a government hall. Complete the hall to unlock a forester’s lodge for renewable timber.           |
+| **Bronze Age** | Gather bronze, train spearmen and armored riders, build towers and train healers at a healer’s house. Archers upgrade to crossbows.                                     |
+| **Iron Age**   | Mine underground, haul loads by freight cart and build walls with friendly gates. Riders upgrade to chariots. Train rams at siege workshops to destroy raider outposts. |
+
+Select the **government hall** to preview the next age’s buildings, units and training locations. Research upgrades your whole settlement while keeping orders and paid queues.
 
 [Compare the actual building models across all three ages](docs/building-progression.png).
 
@@ -63,6 +65,8 @@ Choose **Grid** or **Free** placement while building. Rotate the preview with Q/
 - **Explore a richer landscape.** Oak, alder and pine groves surround layered stone and ore outcrops. Flowing water, shallow edges, reeds and gravel give the river a natural bank. Streets curve between buildings, with earth, clay and stone surfaces as your settlement advances.
 - **Grow your own timber.** Wild trees disappear permanently when cut. A forester’s lodge plants one tree for each one harvested in its nursery.
 - **Mine underground.** Each Iron Age miner brings back 4 stone, 3 bronze and 3 iron in one trip. Both the mine and the lodge take up to three workers. Select workers and right-click the building, or use **Assign idle worker** in its panel.
+- **Use your specialists.** Select a healer and right-click an ally to follow them. Train a freight cart at the Iron Age chariot workshop, then select it and right-click a staffed lodge or mine to collect up to four loads per trip.
+- **Fortify a crossing.** Drag a line of stone walls and leave a one-section gap for a gatehouse. Your people can pass through a finished gate. Destroying a raider outpost delays the next automatic raid by 35 seconds.
 - **Watch the landscape change.** Buildings share streets, and repeated trips wear narrower paths to busy destinations. Unused trails fade. Foundations cover roads beneath buildings and upgrade with each age. Surface deposits stay depleted.
 
 The bottom **developer bar** lets you add resources, advance ages, spawn units or raids, and try the 200-unit scenario. **Iron town** starts a ready-built settlement with four houses and two empty towers guarding the bridge.

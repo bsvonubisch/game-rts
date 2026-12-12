@@ -1,3 +1,4 @@
+import { specialist, equipment } from "./specialists";
 import { unitOutfit, unitCloth, IRON } from "./unit-outfits";
 import { warriorWeapon, warriorShield } from "./unit-equipment";
 import { createUnitFoot, createWorkerTemplate } from "./worker-models";
@@ -16,10 +17,10 @@ export type ClayRig = {
   legs: TransformNode[];
   horse?: TransformNode;
   tail?: TransformNode;
-  wood: TransformNode;
-  stone: TransformNode;
-  bronze: TransformNode;
-  iron: TransformNode;
+  wood?: TransformNode;
+  stone?: TransformNode;
+  bronze?: TransformNode;
+  iron?: TransformNode;
   mixedOre?: TransformNode;
   wheels: TransformNode[];
   kind: number;
@@ -27,6 +28,8 @@ export type ClayRig = {
 };
 export class ClayUnits {
   private bodies: Mesh[] = [];
+  private specialists = new Map<number, ReturnType<typeof specialist>>();
+  private vehicles = new Map<number, ReturnType<typeof equipment>>();
   private workers = new Map<number, ReturnType<typeof createWorkerTemplate>>();
   private arms: Mesh[][] = [];
   private foot: Mesh;
@@ -46,7 +49,7 @@ export class ClayUnits {
     private scene: Scene,
     private shadows: ShadowGenerator,
     public age = 0,
-    enemy = false,
+    private enemy = false,
   ) {
     for (const kind of [0, 3]) {
       const cloth = unitCloth(age, kind, enemy),
@@ -338,12 +341,54 @@ export class ClayUnits {
       this.shadows.addShadowCaster(m);
       return m;
     };
+    const wheels: TransformNode[] = [];
+    if (kind >= 6) {
+      let vehicle = this.vehicles.get(kind);
+      if (!vehicle) {
+        vehicle = equipment(this.scene, kind, this.enemy);
+        this.vehicles.set(kind, vehicle);
+        for (const part of Object.values(vehicle)) part?.setEnabled(false);
+      }
+      instance(vehicle.frame, root);
+      if (vehicle.moving) instance(vehicle.moving, torso);
+      if (vehicle.wheel)
+        for (const side of [-1, 1])
+          for (const end of [-1, 1]) {
+            const wheel = new TransformNode("axle", this.scene);
+            wheel.parent = root;
+            wheel.position.set(
+              side * (kind === 6 ? 0.95 : 1.04),
+              0.59,
+              kind === 6 ? -2.14 + end * 0.79 : end * 0.96,
+            );
+            instance(vehicle.wheel, wheel);
+            wheels.push(wheel);
+          }
+      if (kind >= 7)
+        return {
+          root,
+          torso,
+          arms: [],
+          legs: [],
+          wheels,
+          kind,
+        };
+    }
+    let custom = this.specialists.get(kind);
+    if (kind >= 4 && !custom) {
+      custom = specialist(this.scene, kind, this.age);
+      this.specialists.set(kind, custom);
+      for (const mesh of [custom.body, ...custom.arms]) mesh.setEnabled(false);
+    }
     const worker = kind === 1,
-      rider = kind === 2,
+      rider = kind === 2 || kind === 6,
       appearance = worker ? workerAppearanceIndex(id) : undefined,
       workerModel =
         appearance === undefined ? undefined : this.workerTemplate(appearance);
-    instance(workerModel?.body ?? this.bodies[kind === 3 ? 1 : 0], torso);
+    instance(
+      custom?.body ?? workerModel?.body ?? this.bodies[kind === 3 ? 1 : 0],
+      torso,
+    );
     if (kind === 3) instance(this.quiver, torso);
     const arms: TransformNode[] = [],
       legs: TransformNode[] = [];
@@ -352,11 +397,13 @@ export class ClayUnits {
       a.parent = torso;
       a.position.set(j ? 0.49 : -0.49, 1.38, 0.03);
       instance(
-        workerModel
-          ? workerModel.arms[j]
-          : kind === 3
-            ? this.rangedArms[j]
-            : this.arms[0][j],
+        custom
+          ? custom.arms[j]
+          : workerModel
+            ? workerModel.arms[j]
+            : kind === 3
+              ? this.rangedArms[j]
+              : this.arms[0][j],
         a,
       );
       arms.push(a);
@@ -369,7 +416,7 @@ export class ClayUnits {
         l.rotation.z = j ? -0.2 : 0.2;
       } else legs.push(l);
     }
-    const wheels: TransformNode[] = [];
+
     let horse: TransformNode | undefined, tail: TransformNode | undefined;
     if (rider) {
       torso.position.set(
@@ -377,7 +424,7 @@ export class ClayUnits {
         this.age >= 2 ? 0.68 : 1.12,
         this.age >= 2 ? -1.65 : -0.2,
       );
-      if (this.chariot && this.wheel) {
+      if (kind === 2 && this.chariot && this.wheel) {
         instance(this.chariot, root);
         for (const side of [-1, 1]) {
           const wheel = new TransformNode("rolling chariot wheel", this.scene);
@@ -404,9 +451,16 @@ export class ClayUnits {
         legs.push(l);
       }
     }
-    const wood = instance(this.wood, torso),
+    // Only haulers need cargo meshes. Avoid four unused instances per soldier.
+    if (!worker && kind !== 6)
+      return { root, torso, arms, legs, horse, tail, wheels, kind };
+    const wood = instance(this.wood, kind === 6 ? root : torso),
       stone = instance(this.stone, torso);
     wood.position.set(0, 1.04, 0.5);
+    if (kind === 6) {
+      wood.position.set(0, 1.22, -2.61);
+      wood.scaling.set(1.37, 1.9, 3.8);
+    }
     stone.position.copyFrom(wood.position);
     const bronze = instance(this.bronze, torso);
     bronze.position.copyFrom(wood.position);
@@ -420,9 +474,12 @@ export class ClayUnits {
     iron.setEnabled(false);
     iron.isPickable = false;
     const mixedOre =
-      worker && this.mixedOre ? instance(this.mixedOre, torso) : undefined;
+      (worker || kind === 6) && this.mixedOre
+        ? instance(this.mixedOre, kind === 6 ? root : torso)
+        : undefined;
     if (mixedOre) {
       mixedOre.position.copyFrom(wood.position);
+      if (kind === 6) mixedOre.scaling.set(1.72, 1.65, 2.7);
       mixedOre.setEnabled(false);
       mixedOre.isPickable = false;
     }
@@ -460,12 +517,19 @@ export class ClayUnits {
       bob = walking
         ? Math.abs(Math.sin(cycle)) * 0.055
         : Math.sin(t * 2 + id) * 0.012;
-    r.torso.position.y =
-      (r.kind === 2 ? (this.age >= 2 ? 0.68 : 1.12) : 0) + bob;
+    if (walking)
+      for (const wheel of r.wheels)
+        wheel.rotation.x = t * (r.kind === 7 ? 4.7 : 10);
+    if (r.kind >= 7) {
+      if (r.kind === 7)
+        r.torso.position.z = phase === 7 ? Math.sin(t * 6.28) * 0.41 : 0;
+      return;
+    }
+    r.torso.position.y = (r.horse ? (this.age >= 2 ? 0.68 : 1.12) : 0) + bob;
     r.torso.rotation.z = walking ? Math.sin(cycle) * 0.035 : 0;
     const working =
         r.kind === 1 && !walking && (phase === 3 || phase === 6 || phase === 9),
-      loaded = r.kind === 1 && carry > 0.01 && !working;
+      loaded = (r.kind === 1 || r.kind === 6) && carry > 0.01 && !working;
     r.torso.rotation.x = working ? 0.07 + Math.sin(t * 7 + id) * 0.09 : 0;
     for (let j = 0; j < r.legs.length; j++)
       r.legs[j].rotation.x = walking
@@ -474,28 +538,36 @@ export class ClayUnits {
         : 0;
     r.arms.forEach((a, j) => {
       a.rotation.x =
-        phase === 7
-          ? r.kind === 3
-            ? -1.3 + (j ? Math.sin(t * 7) * 0.15 : 0)
-            : j
-              ? -0.6 - Math.sin(t * 8) * 0.8
-              : -0.3
-          : loaded
-            ? -1.03
-            : working
-              ? j
-                ? -0.65 - Math.sin(t * 7 + id) * 0.9
-                : -0.2
-              : walking
-                ? Math.sin(cycle + j * Math.PI) * 0.3
-                : 0;
+        r.kind === 6
+          ? -0.78
+          : phase === 12
+            ? -0.64 + 0.22 * Math.sin(t * 5 + j)
+            : r.kind === 4 && j === 1
+              ? phase === 7
+                ? 0.9 + 0.42 * Math.sin(t * 6.28)
+                : 0.12
+              : phase === 7
+                ? r.kind === 3
+                  ? -1.3 + (j ? Math.sin(t * 7) * 0.15 : 0)
+                  : j
+                    ? -0.6 - Math.sin(t * 8) * 0.8
+                    : -0.3
+                : loaded
+                  ? -1.03
+                  : working
+                    ? j
+                      ? -0.65 - Math.sin(t * 7 + id) * 0.9
+                      : -0.2
+                    : walking
+                      ? Math.sin(cycle + j * Math.PI) * 0.3
+                      : 0;
     });
-    r.wood.setEnabled(loaded && cargoKind === 0);
-    r.stone.setEnabled(loaded && cargoKind === 1);
-    r.bronze.setEnabled(loaded && cargoKind === 2);
-    r.iron.setEnabled(loaded && cargoKind === 3);
+    r.wood?.setEnabled(loaded && cargoKind === 0);
+    r.stone?.setEnabled(loaded && cargoKind === 1);
+    r.bronze?.setEnabled(loaded && cargoKind === 2);
+    r.iron?.setEnabled(loaded && cargoKind === 3);
     r.mixedOre?.setEnabled(loaded && cargoKind === MIXED_ORE);
-    if (walking) for (const wheel of r.wheels) wheel.rotation.x = t * 9;
+
     if (r.horse) r.horse.position.y = bob * 0.65;
     if (r.tail) r.tail.rotation.z = Math.sin(t * 3 + id) * 0.16;
   }

@@ -82,6 +82,9 @@ try {
       await p.keyboard.press("F1");
       assert.ok(await p.isDisabled("#build-mine"));
       await shot("workplace-menu");
+      assert.ok(await p.isHidden("#build-forester"));
+      await p.click("#dev-advance");
+      await p.waitForFunction(() => window.__rts.age === 1);
       await build("forester", -8, 12, 3);
       await p.keyboard.press("F1");
       await select(3, "right");
@@ -92,8 +95,6 @@ try {
       await p.mouse.move(656, 400);
       await shot("forestry");
       assert.equal(await p.textContent("#workplace-count"), "3 / 3");
-      await p.click("#dev-advance");
-      await p.waitForFunction(() => window.__rts.age === 1);
       assert.ok(await p.isDisabled("#build-mine"));
       await p.click("#dev-advance");
       await p.waitForFunction(() => window.__rts.age === 2);

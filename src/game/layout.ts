@@ -1,5 +1,6 @@
 import { AGES } from "./ages";
 import { BUILDINGS } from "./buildings";
+import { isFort } from "./roster";
 import { startingBuildings } from "../world/world";
 
 type Site = {
@@ -75,9 +76,10 @@ export function validLayout(value: unknown): value is Layout {
         b &&
         Number.isInteger(b.kind) &&
         BUILDINGS[b.kind] &&
-        (b.kind !== 8 || layout.age >= 2) &&
-        within(b.x, 51) &&
-        within(b.z, 51) &&
+        ((b.kind !== 8 && b.kind < 10) || layout.age >= 2) &&
+        (b.kind !== 9 || layout.age >= 1) &&
+        within(b.x, isFort(b.kind) ? 52 : 51) &&
+        within(b.z, isFort(b.kind) ? 52 : 51) &&
         within(b.rotation, Math.PI * 2 + 0.001) &&
         within(b.progress, 1) &&
         b.progress >= 0 &&

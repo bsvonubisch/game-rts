@@ -21,7 +21,7 @@ export const BUILDINGS = [
     wood: 100,
     stone: 60,
     half: 4,
-    description: "Train warriors and ranged units.",
+    description: "Train warriors and ranged units. Spearmen unlock in Bronze.",
   },
   {
     name: "Earthen causeway",
@@ -51,7 +51,7 @@ export const BUILDINGS = [
     stone: 60,
     half: 4,
     description:
-      "Train mounted units: riders, armored riders and chariots as your settlement advances.",
+      "Train armored riders in Bronze, then chariots and freight carts in Iron.",
   },
   {
     name: "Forester’s lodge",
@@ -67,5 +67,35 @@ export const BUILDINGS = [
     half: 4,
     description:
       "Each miner brings back stone, bronze and iron together. No surface deposit required.",
+  },
+  {
+    name: "Healer’s house",
+    wood: 100,
+    stone: 60,
+    half: 4,
+    description:
+      "Train healers who follow allies and speed up recovery between fights.",
+  },
+  {
+    name: "Stone wall",
+    wood: 5,
+    stone: 30,
+    half: 2,
+    description: "Drag a line of wall sections. Leave space for a gatehouse.",
+  },
+  {
+    name: "Gatehouse",
+    wood: 40,
+    stone: 60,
+    half: 2,
+    description: "Opens to friendly traffic and blocks raiders once complete.",
+  },
+  {
+    name: "Siege workshop",
+    wood: 160,
+    stone: 100,
+    half: 4,
+    description:
+      "Train rams to destroy enemy outposts and delay the next raid.",
   },
 ];

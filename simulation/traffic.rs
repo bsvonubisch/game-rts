@@ -55,7 +55,7 @@ pub fn clear_exit(s: &mut Simulation, building: usize) {
 }
 
 pub fn spacing(a: u32, b: u32) -> f32 {
-    if a == 2 || b == 2 {
+    if matches!(a, 2 | RAM | CART) || matches!(b, 2 | RAM | CART) {
         1.55
     } else {
         1.05
@@ -95,19 +95,19 @@ pub fn separate(
     }
 }
 
-pub fn separate_raiders(s: &mut Simulation) {
+pub fn separate_raiders(s: &mut Simulation, hostile: &Navigation) {
     for i in 0..s.battle.enemies.len() {
         let (before, rest) = s.battle.enemies.split_at_mut(i);
         let e = &mut rest[0];
-        if e.hp <= 0.0 {
+        if e.hp <= 0.0 || e.kind == OUTPOST {
             continue;
         }
         for (j, other) in before.iter_mut().enumerate() {
-            if other.hp <= 0.0 {
+            if other.hp <= 0.0 || other.kind == OUTPOST {
                 continue;
             }
             separate(
-                &s.blocked,
+                hostile,
                 (&mut e.x, &mut e.z),
                 (&mut other.x, &mut other.z),
                 1.32,
@@ -118,9 +118,13 @@ pub fn separate_raiders(s: &mut Simulation) {
             if u.hp <= 0.0 || u.garrisoned || !u.fighting {
                 continue;
             }
-            let gap = if u.kind == 2 { 1.38 } else { 1.1 };
+            let gap = if matches!(u.kind, 2 | RAM | CART) {
+                1.38
+            } else {
+                1.1
+            };
             separate(
-                &s.blocked,
+                hostile,
                 (&mut e.x, &mut e.z),
                 (&mut u.x, &mut u.z),
                 gap,

@@ -22,23 +22,22 @@ pub struct Recruit {
     pub paid: [f32; 4],
 }
 pub(crate) fn recruit_cost(kind: u32, age: u32) -> [f32; 4] {
-    let mut cost = if kind == 3 {
-        [30.0, 20.0, 0.0, 0.0]
-    } else if kind == 2 {
-        [40.0, 20.0, 0.0, 0.0]
-    } else if kind == 1 {
-        [30.0, 0.0, 0.0, 0.0]
-    } else {
-        [20.0, 10.0, 0.0, 0.0]
+    let (wood, stone, metal) = match kind {
+        1 => (30., 0., 5.),
+        2 => (40., 20., 20.),
+        3 => (30., 20., 10.),
+        SPEAR => (25., 15., 15.),
+        HEALER => (40., 20., 15.),
+        CART => (65., 20., 15.),
+        RAM => (100., 40., 35.),
+        _ => (20., 10., 10.),
     };
-    if age > 0 {
-        cost[(age.min(2) + 1) as usize] = match kind {
-            1 => 5.0,
-            2 => 20.0,
-            _ => 10.0,
-        };
-    }
-    cost
+    [
+        wood,
+        stone,
+        if age == 1 { metal } else { 0. },
+        if age >= 2 { metal } else { 0. },
+    ]
 }
 pub fn advance_training(s: &mut Simulation, dt: f32) {
     let capacity = housing_capacity(s);
@@ -54,7 +53,7 @@ pub fn advance_training(s: &mut Simulation, dt: f32) {
         if living(s) >= capacity {
             continue;
         }
-        let duration = if kind == 2 { 14.0 } else { 8.0 };
+        let duration = duration(kind);
         s.buildings[index].training = (b.training + dt).min(duration);
         if s.buildings[index].training < duration || living(s) >= MAX_UNITS {
             continue;
@@ -110,23 +109,13 @@ pub extern "C" fn train(building: u32, kind: u32) -> i32 {
         let Some(s) = borrow.as_mut() else {
             return -1;
         };
-        if kind > 3 {
+        if kind > RAM {
             return -1;
         }
         let Some(b) = s.buildings.get(building as usize) else {
             return -1;
         };
-        if !b.active
-            || b.kind
-                != (if kind == 1 {
-                    1
-                } else if kind == 2 {
-                    6
-                } else {
-                    2
-                })
-            || b.progress < 1.0
-        {
+        if !b.active || !trains(b.kind, kind) || s.age < unit_age(kind) || b.progress < 1.0 {
             return -2;
         }
         if b.queue.len() >= 5 {

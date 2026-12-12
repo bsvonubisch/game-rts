@@ -64,7 +64,7 @@ test("only Iron Age workers can mine iron; cargo is conserved and deposits stay 
   run(s, 90);
   assert.equal(data(s, "resources_ptr", 1)[0], 0);
 });
-test("stables exclusively train mounted units with housing reservations, rally, refunds and age upgrades", async () => {
+test("mounted units train at stables with housing reservations, rally, refunds and age upgrades", async () => {
   const s = await setup();
   s.add_starting_building(0, -25, -25, 0);
   const stable = s.add_starting_building(6, 0, 0, Math.PI / 2),
@@ -74,8 +74,10 @@ test("stables exclusively train mounted units with housing reservations, rally, 
   assert.equal(s.train(army, 2), -2);
   assert.equal(s.train(stable, 0), -2);
   assert.equal(s.set_rally(stable, 20, 20), 1);
-  assert.equal(s.train(stable, 2), 1);
+  assert.equal(s.train(stable, 2), -2);
   s.dev_advance();
+  s.dev_grant(2, 20);
+  assert.equal(s.train(stable, 2), 1);
   s.dev_advance();
   run(s, 30);
   assert.equal(s.unit_count(), 1);
@@ -172,7 +174,7 @@ test("temporary construction resumes the original gather job; stop cancels the r
   run(s, 35);
   assert.equal(detail(s, w)[1], 0);
 });
-test("mixed raids grow from two to six, never exceed six living enemies, and reset progression", async () => {
+test("manual test raids grow from two to six, never exceed six living enemies, and reset progression", async () => {
   const s = await setup();
   assert.equal(s.spawn_raid(), 2);
   assert.equal(s.raid_wave(), 1);

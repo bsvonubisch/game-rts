@@ -1,3 +1,4 @@
+import { producer } from "../game/roster";
 import { BUILDINGS } from "../game/buildings";
 import { createClayBuilding } from "../art/clay-buildings";
 import { fitBridge } from "../art/clay-bridge";
@@ -23,6 +24,8 @@ export class EconomyView {
     this.clear();
     for (const p of this.previews.values()) p.dispose();
     this.previews.clear();
+    for (const root of this.wallPreview) root.dispose();
+    this.wallPreview = [];
     this.age = age;
   }
   ghost: Mesh;
@@ -139,7 +142,28 @@ export class EconomyView {
     }
     this.placementGrid.setEnabled(true);
   }
+  private wallPreview: TransformNode[] = [];
+  showWallLine(points: { x: number; z: number }[], angle: number) {
+    const original = this.previews.get(10);
+    for (
+      let i = this.wallPreview.length;
+      i < points.length - 1 && original;
+      i++
+    ) {
+      const part = original.clone("wall preview " + i, null)!;
+      this.wallPreview.push(part);
+    }
+    this.wallPreview.forEach((root, i) => {
+      const p = points[i + 1];
+      root.setEnabled(!!p);
+      if (p) {
+        root.position.set(p.x, foundationLevel(10, p.x, p.z, angle), p.z);
+        root.rotation.y = angle;
+      }
+    });
+  }
   hideGhost() {
+    this.showWallLine([], 0);
     this.placementGrid?.setEnabled(false);
     this.ghost.setEnabled(false);
     for (const root of this.previews.values()) root.setEnabled(false);
@@ -202,7 +226,7 @@ export class EconomyView {
     );
     preview.rotation.y = rotation;
     if (kind === 3) fitBridge(preview, x, z, rotation, this.age);
-    this.showExit(x, z, rotation, kind === 1 || kind === 2 || kind === 6);
+    this.showExit(x, z, rotation, producer(kind));
     this.showFootprint(kind, x, z, rotation, valid);
   }
   private showFootprint(

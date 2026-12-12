@@ -1,6 +1,6 @@
 # First Dawn · Units and buildings through seven ages
 
-**Design proposal.** Stone, Bronze and Iron are playable. Today you can build a stable, a defense tower and a forester’s lodge immediately. Only the deep mine requires the Iron Age. The schedule below would change that opening. Later ages and new unit types are ideas for playtesting. See the [player guide](gameplay.md) for the current rules.
+**Playable today.** The first three ages are live. The later four are proposals for playtesting. See the [player guide](gameplay.md) for costs and controls.
 
 ## What changes in the first match
 
@@ -17,7 +17,7 @@ Keep the current starting party of **3 workers, 2 warriors, 2 bow archers and 1 
 
 ### I · Stone — grow the village
 
-The first choice is where to put the next hut, training grounds or bridge. Keep early raids beatable with the starting force and ordinary recruits. Completing the **government hall** opens the lodge before Bronze, so a player who stays in Stone can keep producing wood. Put enough wood and stone within reach of the start to build the hall and lodge, expand housing and defend the village.
+The first choice is where to put the next hut, training grounds or bridge. The first raider arrives after two minutes. Stone waves grow from one to three, with a recovery period after the last enemy falls. Completing the **government hall** opens the lodge before Bronze, so a player who stays in Stone can keep producing wood. Put enough wood and stone within reach of the start to build the hall and lodge, expand housing and defend the village.
 
 Keep the existing single hall, costing **120 wood and 80 stone**. Research Bronze there for **300 wood and 200 stone over 25 seconds**. The lodge is optional.
 
@@ -37,7 +37,7 @@ Bow archers become crossbowmen and the original rider becomes an armored rider. 
 - **Deep mine.** Keep the current mixed load of 4 stone, 3 bronze and 3 iron per miner trip. Up to three workers give a dependable supply when nearby surface deposits run out.
 - **Freight cart.** Train one at the stable. Assign it to a distant lodge or mine to collect several loads and deliver them to a storehouse. A local buffer keeps the workers busy. Only delivered cargo counts as stock. Ordinary worker delivery resumes when the cart leaves. A second storehouse remains a simpler alternative.
 - **Stone walls and gatehouses.** Drag out wall sections and put gates across friendly routes. Show the effect on roads and access before placement. Keep bridge mouths and production exits usable. Gates let friendly traffic through.
-- **Siege workshop and ram.** A slow, expensive unit opens a route through fortifications and needs an escort. Ship it alongside walls. A fully enclosed settlement must give raiders a reachable objective instead of leaving them idle on the riverbank.
+- **Siege workshop and ram.** Escort a ram to a raider outpost across the river. Destroying it buys 35 extra seconds before the next automatic raid. Large Iron Age waves can bring their own rams against the settlement.
 
 Armored riders become chariots automatically. Freight carts occupy a separate slot in the same building. Give the two vehicles distinct silhouettes and portraits.
 
@@ -63,8 +63,8 @@ Keep wood and stone useful for construction. Keep the current bronze cost for Br
 
 ## Playtest order
 
-1. **Try the smaller opening with existing models.** Move the lodge behind hall completion and the stable and tower to Bronze. Keep the mine in Iron. Check that Stone players can survive early raids and reach renewable timber without developer resources.
-2. **Add Bronze specialists.** Start with spearmen and a small number of enemy riders so the new choice matters. Then test healers against the existing gradual recovery. Track which building players choose first and whether saving for Iron is always better.
+1. **Test the smaller opening.** Check that Stone players can survive early raids and reach renewable timber without developer resources.
+2. **Compare Bronze specialists.** Test spearmen against mounted raiders. Then test healers against the existing gradual recovery. Track which building players choose first and whether saving for Iron is always better.
 3. **Test Iron logistics before fortification.** Compare a cart route with a second storehouse. Test walls, gates, rams and raider navigation together on both banks, including large groups and demolished bridges.
 4. **Advance one age at a time.** Offer a choice of starting and ending ages for short skirmishes. Keep a full seven-age match optional. Test the economy and enemy decisions at each step before extending the timeline.
 

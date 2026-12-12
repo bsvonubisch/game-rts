@@ -1,5 +1,13 @@
+import { BUILDINGS } from "../game/buildings";
+import { buildIds } from "../game/roster";
 // One lightweight SVG vocabulary, shared by stocks, worker roles and dev grants.
 const shapes: Record<string, string> = {
+  healer:
+    '<path fill="#f3e5b7" d="M3 9h18v13H3z"/><path fill="#4a9b88" d="M1 10 12 1l11 9zM10 11h4v3h3v3h-3v3h-4v-3H7v-3h3z"/>',
+  wall: '<path fill="#bab2a0" d="M2 5h5v4h3V5h4v4h3V5h5v16H2z"/><path stroke="#756957" d="M2 12h20M2 17h20M8 12v5m8-5v5m-4 0v4"/>',
+  gate: '<path fill="#b9af97" d="M2 4h5v4h3V4h4v4h3V4h5v17h-6v-6a4 4 0 0 0-8 0v6H2z"/><path stroke="#ac774a" stroke-width="2" d="M10 21v-8m4 8v-8"/>',
+  workshop:
+    '<path fill="#c98555" d="M1 8 12 2l11 6v3H1z"/><path stroke="#d4b68b" stroke-width="2" d="M5 10v12m14 0V10"/><circle cx="12" cy="17" r="4" fill="none" stroke="#dac683" stroke-width="2"/>',
   forester:
     '<path fill="#b08b58" d="M5 9h3v13H5zm10 3h3v10h-3z"/><path fill="#90b375" d="M6 1 0 10h3l-3 6h13l-3-6h2z"/><path fill="#c2ce78" d="m17 4-6 10h2l-3 4h13l-3-4h3z"/>',
   mine: '<path fill="#99998e" d="M1 21 5 7l7-5 7 5 4 14z"/><path fill="#242920" d="M6 21V10h12v11z"/><path stroke="#d4ab71" stroke-width="2.4" d="M4 10h16M6 10v12m12-12v12"/>',
@@ -87,25 +95,30 @@ export function decorateHUD() {
     );
   }
   const buildings = document.querySelector(".building-buttons")!;
-  for (const [id, icon, wood, stone] of [
-    ["hut", "house", 40, 20],
-    ["storehouse", "store", 60, 30],
-    ["forester", "forester", 80, 40],
-    ["mine", "mine", 160, 120],
-    ["training", "training", 100, 60],
-    ["bridge", "bridge", 80, 30],
-    ["government", "government", 120, 80],
-    ["tower", "tower", 160, 100],
-    ["stable", "stable", 120, 60],
+  for (const [group, kinds] of [
+    ["Settlement", [0, 1, 3, 4]],
+    ["Economy", [7, 8]],
+    ["Army & defense", [2, 6, 9, 5, 10, 11, 12]],
   ] as const) {
-    const button = document.getElementById("build-" + id)!;
-    button.querySelector(".building-icon")?.remove();
-    button.insertAdjacentHTML("afterbegin", hudIcon(icon));
-    button.querySelector("small")!.innerHTML =
-      `<span>${hudIcon("wood")}${wood}</span><span>${hudIcon("stone")}${stone}</span>`;
-    button
-      .querySelector("small")!
-      .setAttribute("aria-label", `${wood} wood, ${stone} stone`);
-    buildings.append(button);
+    const heading = document.createElement("span");
+    heading.className = "build-group";
+    heading.dataset.group = kinds.join(",");
+    heading.textContent = group;
+    buildings.append(heading);
+    for (const kind of kinds) {
+      const id = buildIds[kind],
+        icon = kind === 0 ? "house" : kind === 1 ? "store" : id,
+        { wood, stone } = BUILDINGS[kind];
+      const button = document.getElementById("build-" + id)!;
+      button.querySelector(".building-icon")?.remove();
+      button.insertAdjacentHTML("afterbegin", hudIcon(icon));
+      button.querySelector("small")!.innerHTML =
+        `<span>${hudIcon("wood")}${wood}</span><span>${hudIcon("stone")}${stone}</span>`;
+      button
+        .querySelector("small")!
+        .setAttribute("aria-label", `${wood} wood, ${stone} stone`);
+      button.title = BUILDINGS[kind].description;
+      buildings.append(button);
+    }
   }
 }

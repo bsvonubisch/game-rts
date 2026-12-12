@@ -1,3 +1,4 @@
+import { unitLabel } from "./game/roster";
 import type { API } from "./simulation/api";
 import { validLayout, type Layout } from "./game/layout";
 import { sendSnapshot } from "./simulation/snapshot";
@@ -225,13 +226,7 @@ onmessage = (e: MessageEvent) => {
       type: "devResult",
       message:
         id >= 0
-          ? "Spawned " +
-            [
-              "warrior",
-              "worker",
-              "horse rider",
-              api.age() ? "crossbow unit" : "archer",
-            ][m.kind]
+          ? "Spawned " + unitLabel(m.kind, api.age()).toLowerCase()
           : id === -2
             ? "No housing available. Complete another house first."
             : "No room to spawn, or unit limit reached",
@@ -274,6 +269,23 @@ onmessage = (e: MessageEvent) => {
     api.step(0);
     snapshot(true);
     postMessage({ type: "orders", accepted, total: m.orders.length });
+  }
+  if (m.type === "support") {
+    const assigned = m.ids.filter((id: number) =>
+      api.assign_support(id, m.target),
+    ).length;
+    api.step(0);
+    snapshot(true);
+    postMessage({
+      type: "devResult",
+      message: assigned
+        ? m.cart
+          ? "Freight cart assigned. Stock increases on delivery."
+          : "Healer following ally."
+        : m.cart
+          ? "Choose a reachable, completed workplace without a cart."
+          : "Choose a different ally on the ground.",
+    });
   }
   if (m.type === "assignWorkplace") {
     let assigned = 0,
@@ -319,10 +331,33 @@ onmessage = (e: MessageEvent) => {
       m.z,
       m.rotation ?? 0,
     );
-    if (id >= 0) for (const unit of m.ids.slice(1)) api.assign_build(unit, id);
+    let sections = 0;
+    if (id >= 0) {
+      sections = 1;
+      if (m.kind === 10 && Array.isArray(m.line)) {
+        for (const p of m.line.slice(1)) {
+          const result = api.build_rotated(
+            m.ids[sections % m.ids.length],
+            10,
+            p.x,
+            p.z,
+            m.rotation,
+          );
+          if (result < 0) break;
+          sections++;
+        }
+        api.assign_build(m.ids[0], id);
+      }
+      for (const unit of m.ids.slice(sections)) api.assign_build(unit, id);
+    }
     api.step(0);
     snapshot();
-    postMessage({ type: "built", id });
+    postMessage({
+      type: "built",
+      id,
+      sections,
+      requested: m.line?.length ?? 1,
+    });
   }
   if (m.type === "assignBuild") {
     let accepted = 0;

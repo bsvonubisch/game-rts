@@ -77,6 +77,8 @@ try {
   );
   await page.locator("#dev-wood").click();
   await page.locator("#dev-stone").click();
+  await page.locator("#dev-advance").click();
+  await page.waitForFunction(() => window.__rts.age === 1);
   await pan(0, 15);
   await page.keyboard.press("F1");
   await page.locator("#build-tower").click();
@@ -132,7 +134,7 @@ try {
   assert.equal(await page.locator("#tower-count").innerText(), "4 / 4");
   assert.equal(await page.locator("#tower-slots button:visible").count(), 4);
   await page.screenshot({
-    path: "test-results/screenshots/defense-tower-stone.png",
+    path: "test-results/screenshots/defense-tower-bronze-garrison.png",
   });
   const occupants = (await state()).units
     .map((u, id) => (u.inTower ? id : -1))
@@ -221,8 +223,6 @@ try {
   const finalOccupants = (await state()).units
     .map((u, id) => (u.inTower ? id : -1))
     .filter((id) => id >= 0);
-  await page.locator("#dev-advance").click();
-  await page.waitForFunction(() => window.__rts.age === 1);
   await page.waitForTimeout(750);
   await towerClick(3);
   assert.match(

@@ -38,7 +38,7 @@ impl Battle {
         Self {
             enemies: Vec::new(),
             enabled: false,
-            timer: 25.0,
+            timer: 120.0,
             seed: 713,
             alert: 0.0,
             x: 0.0,
@@ -58,6 +58,10 @@ pub fn max_health(kind: u32) -> f32 {
         1 => 60.0,
         2 => 150.0,
         3 => 70.0,
+        SPEAR => 120.,
+        HEALER => 65.,
+        CART => 110.,
+        RAM => 240.,
         _ => 100.0,
     }
 }
@@ -77,6 +81,9 @@ pub fn building_health(kind: u32) -> f32 {
         0 => 240.0,
         4 => 600.0,
         5 => 500.0,
+        WALL => 320.,
+        GATE => 450.,
+        WORKSHOP => 500.,
         _ => 400.0,
     }
 }
@@ -88,11 +95,52 @@ fn alert(s: &mut Simulation, x: f32, z: f32) {
     s.battle.x = x;
     s.battle.z = z;
 }
+fn enemy_hp(kind: u32) -> f32 {
+    match kind {
+        2 => 135.,
+        RAM => 190.,
+        OUTPOST => 420.,
+        _ => 110.,
+    }
+}
+// Camps occupy two by two navigation cells, clear of units, exits and bridges.
+fn outpost_site(s: &Simulation, x: f32, z: f32) -> Option<(f32, f32)> {
+    let origin = ((x / 2.).round() * 2., (z / 2.).round() * 2.);
+    for r in 0i32..=4 {
+        for dx in -r..=r {
+            for dz in -r..=r {
+                if dx.abs().max(dz.abs()) != r {
+                    continue;
+                }
+                let (x, z) = (origin.0 + 2. * dx as f32, origin.1 + 2. * dz as f32);
+                if placement_geometry(s, WALL, x, z, 0.)
+                    && !s.units.iter().any(|u| site_contains(u, x, z, 0., 2.))
+                    && !s
+                        .battle
+                        .enemies
+                        .iter()
+                        .any(|e| e.hp > 0. && inside(e.x, e.z, x, z, 0., 2.5))
+                {
+                    return Some((x, z));
+                }
+            }
+        }
+    }
+    None
+}
+
 fn spawn_raider(s: &mut Simulation, kind: u32, x: f32, z: f32) -> i32 {
     if s.battle.enemies.iter().filter(|e| e.hp > 0.0).count() >= 6 {
         return -1;
     }
-    let p = nearest(&s.blocked, x, z);
+    let p = if kind == OUTPOST {
+        let Some(p) = outpost_site(s, x, z) else {
+            return -1;
+        };
+        p
+    } else {
+        nearest(&s.blocked, x, z)
+    };
     let enemy = Raider {
         kind,
         target_unit: -1,
@@ -100,7 +148,7 @@ fn spawn_raider(s: &mut Simulation, kind: u32, x: f32, z: f32) -> i32 {
         x: p.0,
         z: p.1,
         angle: 0.0,
-        hp: 110.0,
+        hp: enemy_hp(kind),
         path: Vec::new(),
         cursor: 0,
         cooldown: 0.0,
@@ -110,34 +158,76 @@ fn spawn_raider(s: &mut Simulation, kind: u32, x: f32, z: f32) -> i32 {
         attacking: false,
         raiding_building: false,
     };
-    if let Some(i) = s.battle.enemies.iter().position(|e| e.hp <= 0.0) {
+    let index = if let Some(i) = s.battle.enemies.iter().position(|e| e.hp <= 0.0) {
         s.battle.enemies[i] = enemy;
-        return i as i32;
+        i
+    } else {
+        s.battle.enemies.push(enemy);
+        s.battle.enemies.len() - 1
+    };
+    if kind == OUTPOST {
+        rebuild_navigation(s);
+        reroute_units(s);
     }
-    if s.battle.enemies.len() >= 6 {
-        return -1;
-    }
-    s.battle.enemies.push(enemy);
-    (s.battle.enemies.len() - 1) as i32
+    index as i32
 }
 fn next_random(b: &mut Battle) -> f32 {
     b.seed = b.seed.wrapping_mul(1664525).wrapping_add(1013904223);
     b.seed as f32 / u32::MAX as f32
 }
-fn spawn_wave(s: &mut Simulation) -> u32 {
+fn timed_raids(s: &mut Simulation, dt: f32) {
+    // Let a Stone settlement finish the fight before starting the next quiet period.
+    if !s.battle.enabled || (s.age == 0 && s.battle.enemies.iter().any(|e| e.hp > 0.)) {
+        return;
+    }
+    s.battle.timer -= dt;
+    if s.battle.timer > 0. {
+        return;
+    }
+    let (interval, limit) = match s.age {
+        0 => (75., 3),
+        1 => (55., 4),
+        _ => (35., 6),
+    };
+    s.battle.timer = interval + next_random(&mut s.battle) * 20.;
+    let size = match (s.age, s.battle.wave) {
+        (_, 0) => 1,
+        (0, 1 | 2) => 2,
+        (0, _) => 3,
+        (_, wave) => (wave + 2).min(6),
+    };
+    spawn_wave(s, size as usize, limit);
+}
+fn spawn_wave(s: &mut Simulation, requested: usize, limit: usize) -> u32 {
     let active = s.battle.enemies.iter().filter(|e| e.hp > 0.0).count();
-    if active >= 6 {
+    if active >= limit {
         return 0;
     }
-    let size = ((s.battle.wave + 2).min(6) as usize).min(6 - active);
+    let size = requested.min(limit - active);
     let x = 40.0 + next_random(&mut s.battle) * 7.0;
     let z = -24.0 + next_random(&mut s.battle) * 56.0;
     let mut count = 0;
-    for i in 0..size {
-        let kind = if i % 2 == 1 { 3 } else { 0 };
+    let outpost = s.battle.enabled
+        && s.age == 2
+        && !s
+            .battle
+            .enemies
+            .iter()
+            .any(|e| e.kind == OUTPOST && e.hp > 0.)
+        && size >= 3;
+    for i in 0..(size - usize::from(outpost)) {
+        let kind = match i {
+            2 if s.age >= 1 => 2,
+            4 if s.age == 2 => RAM,
+            _ if i % 2 == 1 => 3,
+            _ => 0,
+        };
         if spawn_raider(s, kind, x + (i % 2) as f32 * 2.0, z + (i / 2) as f32 * 2.4) >= 0 {
             count += 1;
         }
+    }
+    if outpost && spawn_raider(s, OUTPOST, 43., 13.) >= 0 {
+        count += 1;
     }
     if count > 0 {
         s.battle.wave += 1;
@@ -146,7 +236,13 @@ fn spawn_wave(s: &mut Simulation) -> u32 {
 }
 #[no_mangle]
 pub extern "C" fn spawn_raid() -> u32 {
-    SIM.with(|store| store.borrow_mut().as_mut().map_or(0, spawn_wave))
+    // The developer action still allows immediate stress tests up to six.
+    SIM.with(|store| {
+        store
+            .borrow_mut()
+            .as_mut()
+            .map_or(0, |s| spawn_wave(s, s.battle.wave as usize + 2, 6))
+    })
 }
 #[no_mangle]
 pub extern "C" fn raid_wave() -> u32 {
@@ -205,6 +301,7 @@ fn raid_target(
     let ranged = e.kind == 3;
     let nearby = units.iter().enumerate().filter_map(|(id, u)| {
         (u.hp > 0.0
+            && e.kind != RAM
             && (!u.garrisoned || ranged)
             && (u.x - from.0).hypot(u.z - from.1) < if ranged { 14.0 } else { 9.0 })
         .then_some(RaidTarget {
@@ -220,7 +317,11 @@ fn raid_target(
             id,
             unit: false,
             position: (b.x, b.z),
-            range: if ranged { 12.0 } else { half(b.kind) + 1.2 },
+            range: if ranged {
+                12.0
+            } else {
+                half(b.kind) + if fortification(b.kind) { 1.65 } else { 1.2 }
+            },
             needs_clear_path: false,
         })
     });
@@ -284,7 +385,12 @@ fn raid_target(
 }
 
 fn move_raider(e: &mut Raider, grid: &Navigation, dt: f32) {
-    let mut travel = dt * 3.4;
+    let mut travel = dt
+        * match e.kind {
+            2 => 6.2,
+            RAM => 2.7,
+            _ => 3.4,
+        };
     while travel > 0.0 && e.cursor < e.path.len() {
         let p = e.path[e.cursor];
         let dx = p.0 - e.x;
@@ -331,20 +437,32 @@ fn damage_unit(s: &mut Simulation, id: usize, amount: f32) {
         u.target = -1;
         u.garrison = None;
         u.garrisoned = false;
+        u.assignment = None;
+        for follower in &mut s.units {
+            if follower.kind == HEALER && follower.assignment == Some(id) {
+                follower.assignment = None;
+            }
+        }
+        let u = &mut s.units[id];
         u.x = 1000.0;
         u.z = 1000.0;
     }
     alert(s, p.0, p.1);
 }
+// A clear line to the outer face of an outpost is enough. Its center is solid.
+fn clear_approach(grid: &Navigation, from: (f32, f32), enemy: &Raider) -> bool {
+    let (mut x, mut z) = (enemy.x, enemy.z);
+    if enemy.kind == OUTPOST {
+        let (dx, dz) = (from.0 - x, from.1 - z);
+        let scale = 2.01 / dx.abs().max(dz.abs()).max(2.01);
+        x += dx * scale;
+        z += dz * scale;
+    }
+    clear_segment(grid, from, (x, z))
+}
 pub fn advance_combat(s: &mut Simulation, dt: f32) {
     s.battle.alert = (s.battle.alert - dt).max(0.0);
-    if s.battle.enabled {
-        s.battle.timer -= dt;
-        if s.battle.timer <= 0.0 {
-            s.battle.timer = 35.0 + next_random(&mut s.battle) * 20.0;
-            spawn_wave(s);
-        }
-    }
+    timed_raids(s, dt);
     // Help actual nearby fights, rather than relaying pursuit across the whole map.
     let engagements: Vec<_> = s
         .units
@@ -358,7 +476,7 @@ pub fn advance_combat(s: &mut Simulation, dt: f32) {
             (e.hp > 0.0
                 && (e.x - u.x).hypot(e.z - u.z)
                     <= attack_range(u.kind, s.age) + if u.garrisoned { 4.1 } else { 0.1 }
-                && (u.garrisoned || clear_segment(&s.blocked, (u.x, u.z), (e.x, e.z))))
+                && (u.garrisoned || clear_approach(&s.blocked, (u.x, u.z), e)))
             .then_some((enemy, u.x, u.z))
         })
         .collect();
@@ -374,9 +492,16 @@ pub fn advance_combat(s: &mut Simulation, dt: f32) {
             continue;
         }
         let u = &s.units[id];
+        if matches!(u.kind, HEALER | CART) {
+            if u.recover_in <= 0. {
+                s.units[id].hp = (u.hp + dt).min(max_health(u.kind));
+            }
+            continue;
+        }
         let forced = (u.target >= 0).then_some(u.target as usize).filter(|i| {
             s.battle.enemies.get(*i).is_some_and(|e| {
                 e.hp > 0.0
+                    && (u.kind != RAM || e.kind == OUTPOST)
                     && (!u.garrisoned
                         || (e.x - u.x).hypot(e.z - u.z) <= attack_range(u.kind, s.age) + 4.0)
             })
@@ -392,6 +517,7 @@ pub fn advance_combat(s: &mut Simulation, dt: f32) {
                             && (e.x - u.x).hypot(e.z - u.z) <= attack_range(u.kind, s.age) + 4.0;
                     }
                     e.hp > 0.0
+                        && (u.kind != RAM || e.kind == OUTPOST)
                         && ((e.x - u.x).hypot(e.z - u.z)
                             < if u.kind == 1 {
                                 1.8
@@ -457,10 +583,17 @@ pub fn advance_combat(s: &mut Simulation, dt: f32) {
         let dx = ex - u.x;
         let dz = ez - u.z;
         let distance = dx.hypot(dz);
-        let range = attack_range(u.kind, s.age) + if u.garrisoned { 4.0 } else { 0.0 };
+        let range = attack_range(u.kind, s.age)
+            + if u.garrisoned {
+                4.0
+            } else if e.kind == OUTPOST {
+                1.8
+            } else {
+                0.0
+            };
         u.phase = 7;
         u.angle = dx.atan2(dz);
-        if distance <= range && (u.garrisoned || clear_segment(&s.blocked, (u.x, u.z), (ex, ez))) {
+        if distance <= range && (u.garrisoned || clear_approach(&s.blocked, (u.x, u.z), e)) {
             u.path.clear();
             u.cursor = 0;
             if u.cooldown <= 0.0 {
@@ -478,6 +611,9 @@ pub fn advance_combat(s: &mut Simulation, dt: f32) {
                 let damage = match u.kind {
                     1 => 4.0,
                     2 => 18.0,
+                    SPEAR if e.kind == 2 => 34.,
+                    SPEAR => 11.,
+                    RAM => 70.,
                     3 => {
                         if s.age > 0 {
                             22.0
@@ -491,12 +627,17 @@ pub fn advance_combat(s: &mut Simulation, dt: f32) {
                 e.hp = (e.hp - damage).max(0.0);
                 if e.hp == 0.0 {
                     s.battle.kills += 1;
+                    if e.kind == OUTPOST {
+                        s.battle.timer += 35.;
+                        rebuild_navigation(s);
+                        reroute_units(s);
+                    }
                 }
             }
         } else if !u.garrisoned && u.repath <= 0.0 {
             u.repath = 0.5;
             let d = distance.max(0.01);
-            let back = if clear_segment(&s.blocked, (u.x, u.z), (ex, ez)) {
+            let back = if clear_approach(&s.blocked, (u.x, u.z), e) {
                 range * 0.8
             } else {
                 0.0
@@ -511,11 +652,27 @@ pub fn advance_combat(s: &mut Simulation, dt: f32) {
             }
         }
     }
+    // Friendly traffic passes completed gates. Raiders must use another
+    // opening or break through. Copy the grid once per active raid.
+    if s.battle
+        .enemies
+        .iter()
+        .all(|e| e.hp <= 0. || e.kind == OUTPOST)
+    {
+        s.battle.alert = 0.;
+        return;
+    }
+    let mut hostile = s.blocked;
+    for b in &s.buildings {
+        if b.active && b.kind == GATE && b.progress >= 1.0 {
+            block_site(&mut hostile, b.x, b.z, b.rotation, clearance(GATE));
+        }
+    }
     let mut destroyed = false;
     let mut reserved = [(0.0, 0.0); 6];
     let mut count = 0;
     for id in 0..s.battle.enemies.len() {
-        if s.battle.enemies[id].hp <= 0.0 {
+        if s.battle.enemies[id].hp <= 0.0 || s.battle.enemies[id].kind == OUTPOST {
             continue;
         }
         let e = &mut s.battle.enemies[id];
@@ -525,7 +682,7 @@ pub fn advance_combat(s: &mut Simulation, dt: f32) {
         e.raiding_building = false;
         let (ex, ez) = (e.x, e.z);
         let ranged = e.kind == 3;
-        let Some(goal) = raid_target(e, &s.blocked, &s.units, &s.buildings, &reserved[..count])
+        let Some(goal) = raid_target(e, &hostile, &s.units, &s.buildings, &reserved[..count])
         else {
             e.path.clear();
             e.cursor = 0;
@@ -537,7 +694,7 @@ pub fn advance_combat(s: &mut Simulation, dt: f32) {
             alert(s, x, z);
         }
         let e = &mut s.battle.enemies[id];
-        if goal.can_hit(&s.blocked, (ex, ez)) {
+        if goal.can_hit(&hostile, (ex, ez)) {
             e.path.clear();
             e.cursor = 0;
             e.angle = (x - ex).atan2(z - ez);
@@ -549,9 +706,16 @@ pub fn advance_combat(s: &mut Simulation, dt: f32) {
                 e.target_unit = if goal.unit { target as i32 } else { -1 };
                 e.target_building = if goal.unit { -1 } else { target as i32 };
                 if goal.unit {
-                    damage_unit(s, target, if ranged { 14.0 } else { 9.0 });
+                    let damage = match e.kind {
+                        2 if s.units[target].kind == SPEAR => 6.,
+                        2 => 16.,
+                        3 => 14.,
+                        _ => 9.,
+                    };
+                    damage_unit(s, target, damage);
                 } else {
-                    s.buildings[target].hp = (s.buildings[target].hp - 12.0).max(0.0);
+                    s.buildings[target].hp =
+                        (s.buildings[target].hp - if e.kind == RAM { 60. } else { 12. }).max(0.0);
                     alert(s, x, z);
                     if s.buildings[target].hp <= 0.0 {
                         let b = &mut s.buildings[target];
@@ -568,7 +732,7 @@ pub fn advance_combat(s: &mut Simulation, dt: f32) {
                 }
             }
         } else {
-            move_raider(e, &s.blocked, dt);
+            move_raider(e, &hostile, dt);
         }
         let e = &s.battle.enemies[id];
         reserved[count] = e.path.last().map_or((e.x, e.z), |p| (p.0, p.1));
@@ -577,6 +741,7 @@ pub fn advance_combat(s: &mut Simulation, dt: f32) {
     if s.battle.enemies.iter().all(|e| e.hp <= 0.0) {
         s.battle.alert = 0.0;
     }
+    traffic::separate_raiders(s, &hostile);
     if destroyed {
         rebuild_navigation(s);
         towers::release_invalid(s);
@@ -614,7 +779,7 @@ pub fn snapshot_combat(s: &mut Simulation) {
             e.z,
             e.angle,
             e.hp,
-            110.0,
+            enemy_hp(e.kind),
             if e.path.is_empty() { 0.0 } else { 1.0 },
             e.hit as f32,
             if e.attacking { 1.0 } else { 0.0 },
@@ -648,13 +813,17 @@ pub extern "C" fn spawn_enemy(x: f32, z: f32) -> i32 {
 }
 #[no_mangle]
 pub extern "C" fn spawn_enemy_kind(kind: u32, x: f32, z: f32) -> i32 {
-    if ![0, 3].contains(&kind) || !x.is_finite() || !z.is_finite() {
+    if ![0, 2, 3, RAM, OUTPOST].contains(&kind) || !x.is_finite() || !z.is_finite() {
         return -1;
     }
     SIM.with(|s| {
-        s.borrow_mut()
-            .as_mut()
-            .map_or(-1, |s| spawn_raider(s, kind, x, z))
+        s.borrow_mut().as_mut().map_or(-1, |s| {
+            if s.age < unit_age(kind) || (kind == OUTPOST && s.age < 2) {
+                -1
+            } else {
+                spawn_raider(s, kind, x, z)
+            }
+        })
     })
 }
 #[no_mangle]
@@ -720,11 +889,11 @@ pub extern "C" fn attack_enemy(id: u32, enemy: u32) -> u32 {
         {
             return 0;
         }
-        let Some(u) = s
-            .units
-            .get_mut(id as usize)
-            .filter(|u| u.hp > 0.0 && u.kind != 1)
-        else {
+        let Some(u) = s.units.get_mut(id as usize).filter(|u| {
+            u.hp > 0.0
+                && !matches!(u.kind, 1 | HEALER | CART)
+                && (u.kind != RAM || s.battle.enemies[enemy as usize].kind == OUTPOST)
+        }) else {
             return 0;
         };
         u.target = enemy as i32;

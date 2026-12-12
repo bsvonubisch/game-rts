@@ -399,7 +399,7 @@ test("occupied building sites clear at normal movement speed before construction
     s.spawn_worker(20, 0);
     s.spawn(22, 0);
     const home = s.add_starting_building(0, -45, -45, 0);
-    s.dev_spawn(2, 20, 2);
+    s.spawn_kind(2, 20, 2);
     s.demolish(home);
     s.step(0);
     const positions = () =>
@@ -784,6 +784,8 @@ test("recruits use the rotated marked exit and wait if it becomes blocked", asyn
   }
   run(s, 140);
   for (let i = 0; i < 6; i++) s.stop_unit(i);
+  s.dev_advance();
+  s.dev_grant(2, 20);
   assert.equal(s.build_rotated(0, 6, 20, 0, Math.PI / 2), 1);
   for (let i = 1; i < 6; i++) s.assign_build(i, 1);
   run(s, 30);
@@ -885,9 +887,10 @@ test("developer grants validate inputs and spawning respects blocked ground, uni
   assert.equal(s.dev_grant(4, 500), 0);
   assert.equal(s.dev_grant(0, NaN), 0);
   assert.equal(s.dev_grant(0, -1), 0);
-  assert.equal(s.dev_spawn(4, 0, 0), -1);
+  assert.equal(s.dev_spawn(8, 0, 0), -1);
   assert.equal(s.dev_spawn(0, NaN, 0), -1);
   s.add_starting_building(0, -45, -45, 0);
+  s.dev_advance();
   for (const kind of [0, 1, 2]) assert.ok(s.dev_spawn(kind, -9, 0) >= 0);
   s.step(0);
   const units = new Float32Array(s.memory.buffer, s.state_ptr(), 12);

@@ -97,6 +97,10 @@ try {
   await page.keyboard.press("F1");
   await page.locator("#worker-stop").click();
   await page.waitForFunction(() => window.__rts.units.every((u) => !u.moving));
+  await page.locator("#dev-advance").click();
+  await page.waitForFunction(() => window.__rts.age === 1);
+  await page.locator("#dev-bronze").click();
+  await page.waitForFunction(() => window.__rts.stock[2] > 0);
   const stocks = (await state()).stock;
   for (const [button, kind] of [
     ["build-hut", 0],

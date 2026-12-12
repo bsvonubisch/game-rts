@@ -108,6 +108,8 @@ try {
     await p.keyboard.press("Escape");
     await pan(0, 15);
     await p.keyboard.press("F1");
+    await p.locator("#dev-advance").click();
+    await p.waitForFunction(() => window.__rts.age === 1);
     await p.locator("#build-tower").click();
     let chosen;
     for (const [x, z] of [
@@ -128,7 +130,7 @@ try {
     assert.ok(chosen);
     assert.equal(
       await p.evaluate(() => window.__rts.inspectRange().radius),
-      16,
+      18,
     );
     await p.mouse.click(chosen.x, chosen.y);
     await p.waitForFunction(

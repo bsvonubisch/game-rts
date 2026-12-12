@@ -8,9 +8,12 @@ use economy::*;
 mod training;
 use training::*;
 mod combat;
+mod roster;
+use roster::*;
 mod rally;
 mod relocation;
 mod repairs;
+mod specialists;
 mod towers;
 mod traffic;
 mod unit_orders;
@@ -50,6 +53,8 @@ struct Unit {
     route_cursor: usize,
     route_distance: f32,
     route_wait: f32,
+    assignment: Option<usize>,
+    wait_load: f32,
 }
 struct Simulation {
     terrain: [bool; CELLS],
@@ -62,6 +67,7 @@ struct Simulation {
     stock: [f32; 4],
     battle: Battle,
     age: u32,
+    hall_completed: bool,
     research_hall: Option<usize>,
     research_time: f32,
     details: Vec<f32>,
@@ -96,6 +102,7 @@ pub extern "C" fn init() {
             stock: [0.0; 4],
             battle: Battle::new(),
             age: 0,
+            hall_completed: false,
             research_hall: None,
             research_time: 0.0,
             details: Vec::new(),
@@ -158,6 +165,8 @@ fn make_unit(kind: u32, x: f32, z: f32, angle: f32) -> Unit {
         route_cursor: usize::MAX,
         route_distance: f32::MAX,
         route_wait: 0.0,
+        assignment: None,
+        wait_load: 0.0,
     }
 }
 fn insert_unit(s: &mut Simulation, u: Unit) -> i32 {
@@ -177,7 +186,7 @@ pub extern "C" fn spawn(x: f32, z: f32) -> i32 {
 }
 #[no_mangle]
 pub extern "C" fn spawn_kind(kind: u32, x: f32, z: f32) -> i32 {
-    if kind > 3 || !x.is_finite() || !z.is_finite() {
+    if kind > RAM || !x.is_finite() || !z.is_finite() {
         return -1;
     }
     SIM.with(|store| {
@@ -212,6 +221,7 @@ pub extern "C" fn move_unit(id: u32, x: f32, z: f32, append: u32) -> u32 {
         };
         if let Some(p) = route(&s.blocked, from, (x, z)) {
             u.garrison = None;
+            u.assignment = None;
             u.suppress_auto_repair = false;
             u.interrupted = None;
             u.after_construction = None;
@@ -245,6 +255,7 @@ pub extern "C" fn stop_unit(id: u32) {
                 return;
             }
             u.garrison = None;
+            u.assignment = None;
             u.suppress_auto_repair = true;
             u.interrupted = None;
             u.after_construction = None;
@@ -282,7 +293,7 @@ pub extern "C" fn step(dt: f32) {
                 u.x += ax;
                 u.z += az;
             }
-            let mut travel = (dt * if u.kind == 2 { 8.0 } else { 5.2 } - ax.hypot(az)).max(0.0);
+            let mut travel = (dt * speed(u.kind) - ax.hypot(az)).max(0.0);
             while travel > 0.0 && u.cursor < u.path.len() {
                 let p = u.path[u.cursor];
                 let dx = p.0 - u.x;
@@ -367,7 +378,7 @@ pub extern "C" fn step(dt: f32) {
             advance_training(s, dt);
             towers::advance_garrisons(s);
             advance_combat(s, dt);
-            traffic::separate_raiders(s);
+            specialists::advance(s, dt);
         }
         s.output.clear();
         for u in &mut s.units {

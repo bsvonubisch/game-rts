@@ -89,8 +89,8 @@ export class CombatView {
       );
       const bar = this.enemyBars[i];
       bar.position.copyFrom(r.root.position);
-      bar.position.y += 2.6;
-      bar.setFraction(enemies[at + 3] / 110);
+      bar.position.y += kind === 8 ? 4.9 : kind === 2 ? 3.5 : 2.6;
+      bar.setFraction(enemies[at + 3] / enemies[at + 4]);
       if (
         kind === 3 &&
         enemies[at + 6] > 0 &&
@@ -130,7 +130,7 @@ export class CombatView {
       );
       if (alive) {
         bar.position.copyFrom(units[i].root.position);
-        bar.position.y += units[i].kind === 2 ? 3.5 : 2.6;
+        bar.position.y += [2, 4, 6].includes(units[i].kind) ? 3.5 : 2.6;
         bar.setFraction(combat[at] / combat[at + 1]);
         bar.setEmphasis(selected.has(i));
       }

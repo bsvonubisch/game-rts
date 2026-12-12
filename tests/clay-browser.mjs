@@ -55,10 +55,12 @@ try {
     );
     await page.keyboard.press("Escape");
     await testHouse(page);
-    await page.locator("#dev-unit").selectOption("2");
-    await page.locator("#dev-spawn").click();
-    await page.waitForFunction(() =>
-      window.__rts.units.some((u) => u.kind === 2),
+    // The opening rider is the only one available before Bronze.
+    assert.equal(
+      await page.evaluate(
+        () => window.__rts.units.filter((u) => u.kind === 2).length,
+      ),
+      1,
     );
     await page.locator("#battlefield").focus();
     await page.keyboard.press("F2");

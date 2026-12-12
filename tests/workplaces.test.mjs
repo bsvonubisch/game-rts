@@ -27,6 +27,8 @@ const staff = (s) => workplace(s).filter((v, i) => i % 2 && v >= 0);
 test("The lodge plants and harvests one tree per load and needs staff", async () => {
   const s = await setup();
   const wood = s.stock(0);
+  assert.equal(s.build(0, 7, 4, 0), -1);
+  s.dev_advance();
   assert.equal(s.build(0, 7, 4, 0), 1);
   assert.equal(s.stock(0), wood - 80);
   assert.ok(s.assign_workplace(1, 1) < 0);

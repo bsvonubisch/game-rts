@@ -33,20 +33,22 @@ The initial river bridge is an entry in `world.ts`'s `startingBuildings`, alongs
 
 ## Simulation ownership
 
-| Module                        | Responsibility                                                                          |
-| ----------------------------- | --------------------------------------------------------------------------------------- |
-| `lib.rs`                      | Shared simulation/unit state, initialization, timestep and movement integration         |
-| `navigation.rs`               | Grid search, road cost weighting, exact bridge rails and walkable segments              |
-| `economy.rs`                  | Resources, building placement/lifecycle, navigation rebuilds and worker job transitions |
-| `work_sites.rs`, `workers.rs` | Close work positions and similar-job continuation                                       |
-| `workplaces.rs`               | Lodge and mine staffing, station access, harvest progress and storehouse deliveries     |
-| `relocation.rs`               | Validated building transforms, preserved activities, worker rerouting and garrisons     |
-| `training.rs`                 | Prices, stable recruit IDs, queues, refunds, housing and safe exits                     |
-| `ages.rs`                     | Government research, unlocks and settlement advancement                                 |
-| `traffic.rs`                  | Crowding, displacement and interrupted orders                                           |
-| `unit_orders.rs`              | Facing, route export and movement-order state                                           |
-| `repairs.rs`, `rally.rs`      | Repairs, idle-worker assistance and spawn destinations                                  |
-| `combat.rs`, `towers.rs`      | Raids, target acquisition, damage, healing, alerts and actual archer garrisons          |
+| Module                        | Responsibility                                                                             |
+| ----------------------------- | ------------------------------------------------------------------------------------------ |
+| `lib.rs`                      | Shared simulation/unit state, initialization, timestep and movement integration            |
+| `navigation.rs`               | Grid search, road cost weighting, exact bridge rails and walkable segments                 |
+| `economy.rs`                  | Resources, building placement/lifecycle, navigation rebuilds and worker job transitions    |
+| `work_sites.rs`, `workers.rs` | Close work positions and similar-job continuation                                          |
+| `workplaces.rs`               | Lodge and mine staffing, station access, harvest progress and storehouse deliveries        |
+| `relocation.rs`               | Validated building transforms, preserved activities, worker rerouting and garrisons        |
+| `roster.rs`                   | Building unlock mask, hall milestone, unit and producer requirements, speeds and durations |
+| `specialists.rs`              | Healer follow orders and recovery, freight pickup, buffering and delivery                  |
+| `training.rs`                 | Prices, stable recruit IDs, queues, refunds, housing and safe exits                        |
+| `ages.rs`                     | Government research, unlocks and settlement advancement                                    |
+| `traffic.rs`                  | Crowding, displacement and interrupted orders                                              |
+| `unit_orders.rs`              | Facing, route export and movement-order state                                              |
+| `repairs.rs`, `rally.rs`      | Repairs, idle-worker assistance and spawn destinations                                     |
+| `combat.rs`, `towers.rs`      | Raids, target acquisition, damage, healing, alerts and actual archer garrisons             |
 
 The crate deliberately uses shared state through the parent module; there is no ECS or network layer yet. Add a focused module when ownership is clear, without duplicating simulation state in TypeScript.
 
@@ -71,6 +73,8 @@ Frequently used snapshot strides (all floats except where specified):
 | `rallies`                    |                 3 | Building rally destination/active flag                                         |
 
 For exact field order, read each Rust `*_ptr` producer alongside `snapshot.ts` and the consuming view. Preserve IDs when units die or buildings are demolished; array positions are identities. Routes have a variable-length encoding owned by `unit_orders.rs` and `render/move-overlay.ts`.
+
+The `unlocks` bit mask uses one bit per building kind. `game/roster.ts` maps recruit IDs to menu labels, producers, minimum ages and costs. `ui/unlocks.ts` renders the next-age previews. Test both sides when editing prices and producers. Worker snapshot strides stay fixed. For healers and carts the job target field identifies their assigned unit or workplace. Phase 11 is waiting for freight and 12 is healing. The separate `freight` array holds buffered load counts by building ID.
 
 Cargo types 0 through 3 identify individual resources. Type 4 represents a full mixed mine load. Both gathering and workplace jobs use `deposit_cargo` to credit it at the storehouse, including after reassignment. Keep the amounts in `workplaces.rs` and `game/buildings.ts` in sync.
 

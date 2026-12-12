@@ -1,3 +1,16 @@
+import { wallLine } from "./game/walls";
+import {
+  buildIds,
+  recruits,
+  producer as canTrain,
+  unitLabel,
+  fighter,
+  roles,
+  specialistInfo,
+  workplace,
+  isFort,
+} from "./game/roster";
+import { updateUnlocks } from "./ui/unlocks";
 import { drawMinimap } from "./ui/minimap";
 import { setupLayoutControls } from "./ui/layout-controls";
 import { captureLayout, type Layout } from "./game/layout";
@@ -5,7 +18,11 @@ import { WorkplacePanel } from "./ui/workplace-panel";
 import { OverlayLayout } from "./ui/overlay-layout";
 import { ActivityLog } from "./ui/activity-log";
 import { formationSlots } from "./game/formations";
-import { updateRecruitButton, updateRecruitQueue } from "./ui/recruitment";
+import {
+  portrait,
+  updateRecruitButton,
+  updateRecruitQueue,
+} from "./ui/recruitment";
 import { DefenseRange } from "./render/defense-range";
 import { WorldBadges } from "./ui/world-badges";
 import { AGES, ageCostLabel, IRON_BUILDINGS } from "./game/ages";
@@ -142,13 +159,9 @@ const alive = (id: number) => combatState[id * 4] > 0;
 const commandable = (id: number) => alive(id) && garrison[id * 2 + 1] !== 1;
 const population = () =>
   Array.from(combatState).filter((hp, i) => i % 4 === 0 && hp > 0).length;
-const unitName = (kind: number) =>
-  [
-    "Warrior",
-    "Worker",
-    ["Horse rider", "Armored horse rider", "Chariot"][settlementAge],
-    settlementAge ? "Crossbow unit" : "Archer",
-  ][kind];
+const unitName = (kind: number) => unitLabel(kind, settlementAge);
+let unlocks = 0,
+  freight: number[] = [];
 let animateWorld: (time: number) => void = () => {};
 let artTime = 0;
 let previousDrawCalls = 0;
@@ -186,9 +199,10 @@ function cancelRally() {
 }
 function requestRally(x: number, z: number) {
   const b = selectedBuilding ? getBuildingInfo(selectedBuilding) : null;
-  if (b && (b.kind === 1 || b.kind === 2 || b.kind === 6))
+  if (b && canTrain(b.kind))
     worker.postMessage({ type: "setRally", building: b.id, x, z });
 }
+let wallStart: { x: number; z: number } | null = null;
 let placementRotation = 0;
 let gridPlacement = true;
 let rawPlacementPoint: { x: number; z: number } | null = null;
@@ -327,10 +341,10 @@ const debug = {
     joints: clayRigs[id]?.legs.map((l) => l.rotation.x),
     arms: clayRigs[id]?.arms.map((l) => l.rotation.x),
     cargo: [
-      clayRigs[id]?.wood.isEnabled(),
-      clayRigs[id]?.stone.isEnabled(),
-      clayRigs[id]?.bronze.isEnabled(),
-      clayRigs[id]?.iron.isEnabled(),
+      clayRigs[id]?.wood?.isEnabled() ?? false,
+      clayRigs[id]?.stone?.isEnabled() ?? false,
+      clayRigs[id]?.bronze?.isEnabled() ?? false,
+      clayRigs[id]?.iron?.isEnabled() ?? false,
       clayRigs[id]?.mixedOre?.isEnabled() ?? false,
     ],
     buildings: scene.meshes
@@ -603,6 +617,8 @@ async function setup() {
       debug.stock = [...stock];
       const ageChanged = settlementAge !== m.age;
       settlementAge = m.age;
+      unlocks = m.unlocks;
+      freight = m.freight;
       clayWorld.setAge(settlementAge);
       ageProgress = m.ageProgress;
       ageHall = m.ageHall;
@@ -638,6 +654,7 @@ async function setup() {
         buildingHealth,
         unitName,
         buildingName,
+        settlementAge,
       );
       buildingDamage.update(buildingState, buildingHealth, details, paused);
       constructionView.update(
@@ -778,7 +795,11 @@ async function setup() {
       if (m.id >= 0) {
         cancelPlacement();
         toast(
-          "Foundation placed. Units move clear before construction begins.",
+          m.sections < m.requested
+            ? `Placed ${m.sections} of ${m.requested} sections. The next site could not be cleared.`
+            : m.sections > 1
+              ? m.sections + " wall sections placed."
+              : "Foundation placed. Units move clear before construction begins.",
         );
       } else
         toast(
@@ -846,7 +867,7 @@ function rebuildUnits(count: number) {
   }
   for (let i = unitNodes.length; i < count; i++) {
     const kind = details[i * 5],
-      rider = kind === 2;
+      rider = [2, 6, 7].includes(kind);
     const rig = clayUnits.create(i, kind);
     clayRigs.push(rig);
     unitNodes.push(rig.root);
@@ -890,31 +911,29 @@ function updateSelection() {
     : formation.toUpperCase() + " FORMATION";
   $("selection-count").textContent = `${selected.size} SELECTED`;
   const workers = workerIds().length;
-  const combat = [...selected].filter((id) => details[id * 5] !== 1).length;
+  const combat = [...selected].filter((id) => fighter(details[id * 5])).length;
   const riders = [...selected].filter((id) => details[id * 5] === 2).length;
   $("training-panel").classList.toggle(
     "hidden",
-    !building ||
-      (building.kind !== 1 && building.kind !== 2 && building.kind !== 6),
+    !building || !canTrain(building.kind),
   );
   $("training-building").textContent = building
     ? buildingName(building.kind).toUpperCase()
     : "RECRUITMENT";
-  $("train-worker").classList.toggle("hidden", building?.kind !== 1);
-  $("train-rider").classList.toggle("hidden", building?.kind !== 6);
-  for (const id of ["train-warrior", "train-ranged"])
-    $(id).classList.toggle("hidden", building?.kind !== 2);
+
   $("orders-panel").classList.toggle("hidden", combat === 0);
   $("worker-panel").classList.toggle("hidden", workers === 0 || combat > 0);
-  const counts = [0, 0, 0, 0];
+  const counts = recruits.map(() => 0);
   for (const id of selected) counts[details[id * 5]]++;
+  const sameKind = counts.findIndex((n) => n > 0 && n === selected.size);
+  const icon = $<HTMLImageElement>("selected-portrait");
+  icon.hidden = sameKind < 0;
+  if (sameKind >= 0) icon.src = portrait(settlementAge, sameKind);
   $("unit-title").textContent =
     selected.size === 1
       ? unitName(details[[...selected][0] * 5])
       : counts
-          .map((n, k) =>
-            n ? `${n} ${["melee", "workers", "riders", "ranged"][k]}` : null,
-          )
+          .map((n, k) => (n ? `${n} ${roles[k]}` : null))
           .filter(Boolean)
           .join(" · ");
   $("unit-description").textContent = selected.size
@@ -924,7 +943,7 @@ function updateSelection() {
         : "Gather wood or stone. Bronze mining requires the Bronze Age."
       : riders
         ? "Mounted units · Faster movement"
-        : "Spearmen · Ready to explore"
+        : "Ready to explore"
     : "Select workers or warriors to begin.";
   $("selection-title").textContent = selected.size
     ? workers === selected.size
@@ -1051,7 +1070,9 @@ function updateBuildingStats() {
             : b.kind === 6
               ? "Train mounted units here. Riders become armored riders, then chariots as you advance."
               : b.kind === 2
-                ? "Train warriors and ranged units. Mounted units train at the stable."
+                ? settlementAge
+                  ? "Train warriors, crossbow units and spearmen."
+                  : "Train warriors and archers. Spearmen unlock in Bronze."
                 : b.kind === 0
                   ? "Houses up to 8 people when complete."
                   : complete
@@ -1069,6 +1090,18 @@ function updateBuildingStats() {
     paused,
     debug.workerCounts.idle,
   );
+  if (workplace(b.kind)) {
+    const cart = details.some(
+      (v, i) =>
+        i % 5 === 0 && v === 6 && details[i + 4] === b.id && alive(i / 5),
+    );
+    $("freight-status").textContent =
+      settlementAge < 2
+        ? ""
+        : cart
+          ? "Cart assigned · " + freight[b.id] + " / 6 loads waiting"
+          : "Right-click with a freight cart to collect loads.";
+  }
   if (b.kind === 5)
     towerPanel.update(b.id, towerState, combatState, settlementAge > 0);
   $("building-progress-text").textContent = `${percent}%`;
@@ -1155,7 +1188,7 @@ function selectAll() {
   selected = new Set(
     unitNodes
       .map((_, i) => i)
-      .filter((i) => commandable(i) && details[i * 5] !== 1),
+      .filter((i) => commandable(i) && fighter(details[i * 5])),
   );
   updateSelection();
   toast(`Selected all ${selected.size} combat units`);
@@ -1226,8 +1259,10 @@ function updateEconomyInfo() {
     const kind = ["wood", "stone", "bronze", "iron"].indexOf(economyInfo);
     let carried = 0;
     for (let i = 0; i < details.length; i += 5) {
-      if (details[i] !== 1 || !alive(i / 5) || !details[i + 2]) continue;
-      if (details[i + 3] === MIXED_ORE) carried += MINE_LOAD[kind];
+      if (![1, 6].includes(details[i]) || !alive(i / 5) || !details[i + 2])
+        continue;
+      if (details[i + 3] === MIXED_ORE)
+        carried += (MINE_LOAD[kind] * details[i + 2]) / 10;
       else if (details[i + 3] === kind) carried += details[i + 2];
     }
     const inWorld = resources.reduce(
@@ -1267,13 +1302,16 @@ function updateEconomyInfo() {
     ];
     note = `Each completed house has 8 places. Recruitment reserves housing immediately. ${queuedPopulation()} places reserved for queued units; ${housingSpace()} available for new units.`;
   } else {
-    const kinds = [0, 0, 0];
-    for (let i = 0; i < details.length; i += 5) kinds[details[i]]++;
+    const kinds = recruits.map(() => 0);
+    for (let i = 0; i < details.length; i += 5)
+      if (alive(i / 5)) kinds[details[i]]++;
     rows = [
       ["Total people", h.population],
       ["Workers", kinds[1]],
       ["Warriors", kinds[0]],
-      [unitName(2) + " units", kinds[2]],
+      ...kinds.flatMap((n, k): [string, number][] =>
+        k >= 2 && n ? [[unitName(k), n]] : [],
+      ),
       [
         "Queued recruits",
         Array.from(training)
@@ -1352,30 +1390,18 @@ function updateEconomyHUD() {
   $("iron-count").textContent = formatCount(stock[3]);
   const workers = workerIds().length;
   $("construction-controls").classList.toggle("hidden", workers === 0);
-  for (const [kind, id] of [
-    "build-hut",
-    "build-storehouse",
-    "build-training",
-    "build-bridge",
-    "build-government",
-    "build-tower",
-    "build-stable",
-    "build-forester",
-    "build-mine",
-  ].entries()) {
-    $<HTMLButtonElement>(id).disabled =
+  for (const [kind, id] of buildIds.entries()) {
+    $<HTMLButtonElement>("build-" + id).disabled =
       workers === 0 ||
       (kind === 4 && hasGovernment()) ||
-      (kind === 8 && settlementAge < 2) ||
+      !(unlocks & (1 << kind)) ||
       paused ||
       stock[0] + 0.001 < BUILDINGS[kind].wood ||
       stock[1] + 0.001 < BUILDINGS[kind].stone;
   }
 }
 function updateAgeUI() {
-  $("build-mine").title =
-    settlementAge < 2 ? "Requires the Iron Age." : BUILDINGS[8].description;
-  $("build-forester").title = BUILDINGS[7].description;
+  updateUnlocks(settlementAge, unlocks, buildingName);
   $("build-government").title = hasGovernment()
     ? "Only one government building is allowed, including construction sites."
     : "Build your settlement’s government hall.";
@@ -1412,7 +1438,7 @@ function updateAgeUI() {
         Math.ceil((1 - ageProgress) * age.seconds) +
         "s remaining"
       : b && b.progress < 1
-        ? "Complete this government hall first."
+        ? "Complete the hall to unlock the forester’s lodge."
         : ageCostLabel(settlementAge) +
           " · " +
           age.seconds +
@@ -1420,25 +1446,6 @@ function updateAgeUI() {
   $("age-progress-fill").style.width = (latest ? 100 : ageProgress * 100) + "%";
   $<HTMLButtonElement>("dev-advance").disabled = latest;
   $("dev-advance").textContent = latest ? "Iron Age ✓" : "Advance age";
-  for (const [kind, id] of [
-    "hut",
-    "storehouse",
-    "training",
-    "bridge",
-    "government",
-    "tower",
-    "stable",
-    "forester",
-    "mine",
-  ].entries())
-    $("build-" + id).querySelector("strong")!.textContent =
-      kind === 8 && settlementAge < 2
-        ? "Deep mine · Iron Age"
-        : buildingName(kind);
-  for (const kind of [2, 3]) {
-    $("dev-unit").querySelector('option[value="' + kind + '"]')!.textContent =
-      unitName(kind);
-  }
   $<HTMLButtonElement>("task-bronze").disabled = settlementAge === 0;
   $("task-bronze").title = settlementAge
     ? "Mine the nearest reachable bronze deposit"
@@ -1451,7 +1458,7 @@ function updateAgeUI() {
 }
 function updateTraining() {
   const b = selectedBuilding ? getBuildingInfo(selectedBuilding) : null;
-  const producer = !!b && [1, 2, 6].includes(b.kind);
+  const producer = !!b && canTrain(b.kind);
   document
     .querySelector(".rally-controls")!
     .classList.toggle("hidden", !producer);
@@ -1471,17 +1478,19 @@ function updateTraining() {
     count = training[at] || 0,
     kind = training[at + 2],
     time = training[at + 1] || 0,
-    duration = kind === 2 ? 14 : 8;
+    duration = recruits[kind]?.seconds ?? 8;
   $("training-status").textContent =
-    b.progress < 1
-      ? "Complete construction to recruit."
-      : housingTotals().available === 0 && count
-        ? "Waiting for housing · Complete another house"
-        : count
-          ? `${paused ? "Paused · " : ""}${unitName(kind)} · ${Math.floor((time / duration) * 100)}%${time >= duration ? " · Clear the exit" : ""}`
-          : housingSpace() === 0
-            ? "Housing full · Complete another house"
-            : "Ready to train";
+    b.kind === 6 && settlementAge === 0
+      ? "Mounted recruitment unlocks in the Bronze Age."
+      : b.progress < 1
+        ? "Complete construction to recruit."
+        : housingTotals().available === 0 && count
+          ? "Waiting for housing · Complete another house"
+          : count
+            ? `${paused ? "Paused · " : ""}${unitName(kind)} · ${Math.floor((time / duration) * 100)}%${time >= duration ? " · Clear the exit" : ""}`
+            : housingSpace() === 0
+              ? "Housing full · Complete another house"
+              : "Ready to train";
   $("training-fill").style.width = (count ? (time / duration) * 100 : 0) + "%";
   $("training-fill").parentElement!.setAttribute(
     "aria-valuenow",
@@ -1508,25 +1517,25 @@ function updateTraining() {
           : population() + queuedPopulation() >= 512
             ? "Unit limit reached"
             : "";
-  for (const [id, kind] of [
-    ["train-worker", 1],
-    ["train-warrior", 0],
-    ["train-rider", 2],
-    ["train-ranged", 3],
-  ] as const)
-    updateRecruitButton(
-      $<HTMLButtonElement>(id),
-      kind,
-      settlementAge,
-      unitName(kind),
-      stock,
-      reason,
-    );
+  for (const [kind, r] of recruits.entries()) {
+    const button = $<HTMLButtonElement>("train-" + r.id);
+    const enabled = b.kind === r.producer && settlementAge >= r.age;
+    button.classList.toggle("hidden", !enabled);
+    if (enabled)
+      updateRecruitButton(
+        button,
+        kind,
+        settlementAge,
+        unitName(kind),
+        stock,
+        reason,
+      );
+  }
   $<HTMLButtonElement>("cancel-training").disabled = paused || !count;
 }
 function requestTraining(kind: number) {
   const b = selectedBuilding ? getBuildingInfo(selectedBuilding) : null;
-  if (b && (b.kind === 1 || b.kind === 2 || b.kind === 6))
+  if (b && canTrain(b.kind))
     worker.postMessage({ type: "train", building: b.id, kind });
 }
 function workerDescription(ids: number[]) {
@@ -1580,6 +1589,7 @@ function workerDescription(ids: number[]) {
           : "Workers ready · Right-click a gatherable resource";
 }
 function cancelPlacement() {
+  wallStart = null;
   movingBuilding = null;
   relocationKey = "";
   relocationValid = false;
@@ -1599,7 +1609,7 @@ function hasGovernment() {
   );
 }
 function beginPlacement(kind: number) {
-  if (kind === 8 && settlementAge < 2) return;
+  if (!(unlocks & (1 << kind))) return;
   canvas.classList.remove("attack-cursor");
   movingBuilding = null;
   if (kind === 4 && hasGovernment()) {
@@ -1670,12 +1680,12 @@ function validPlacement(
   }
   if (kind === 4 && hasGovernment()) return false;
   const b = BUILDINGS[kind],
-    h = b.half + 0.6,
+    h = b.half + (isFort(kind) ? 0 : 0.6),
     extent = h * (Math.abs(Math.sin(rotation)) + Math.abs(Math.cos(rotation)));
   for (let i = 0; i < buildingState.length; i += 4) {
     if (buildingState[i + 3] < 0) continue;
     const actualAngle = buildingRotations[i / 4] ?? 0;
-    if (buildingState[i] === 1 || buildingState[i] === 2) {
+    if (canTrain(buildingState[i])) {
       const exit = exitPoint(
         buildingState[i + 1],
         buildingState[i + 2],
@@ -1684,7 +1694,16 @@ function validPlacement(
       if (rotatedInside(exit.x, exit.z, x, z, rotation, b.half + 1.4))
         return false;
     }
-    const bh = BUILDINGS[buildingState[i]].half + 0.1;
+    const pad = isFort(kind) && isFort(buildingState[i]) ? -0.005 : 0.1;
+    if (isFort(kind) && buildingState[i] === 3) {
+      const dx = x - buildingState[i + 1],
+        dz = z - buildingState[i + 2];
+      const sn = Math.sin(actualAngle),
+        cs = Math.cos(actualAngle);
+      if (Math.abs(dx * cs - dz * sn) < 9 && Math.abs(dx * sn + dz * cs) < 5.5)
+        return false;
+    }
+    const bh = BUILDINGS[buildingState[i]].half + pad;
     let overlaps = true;
     for (const axis of [
       rotation,
@@ -1697,7 +1716,7 @@ function validPlacement(
           (z - buildingState[i + 2]) * Math.sin(axis),
       );
       const ra =
-        (b.half + 0.1) *
+        (b.half + pad) *
         (Math.abs(Math.cos(rotation - axis)) +
           Math.abs(Math.sin(rotation - axis)));
       const rb =
@@ -1757,28 +1776,58 @@ function validPlacement(
         rotatedInside(gx * 2 - 55, gz * 2 - 55, x, z, rotation, h)
       )
         return false;
-  if (kind === 1 || kind === 2 || kind === 6) {
+  if (canTrain(kind)) {
     const p = exitPoint(x, z, rotation);
     if (isBlocked(p.x, p.z)) return false;
   }
   return true;
 }
+function currentWall() {
+  if (!wallStart || !placementPoint || placementKind !== 10) return null;
+  const { points, rotation } = wallLine(
+    wallStart,
+    placementPoint,
+    placementRotation,
+  );
+  const cost = BUILDINGS[10];
+  const valid =
+    stock[0] >= points.length * cost.wood &&
+    stock[1] >= points.length * cost.stone &&
+    points.length +
+      buildingState.filter((v, i) => i % 4 === 3 && v >= 0).length <=
+      64 &&
+    points.every((p) => validPlacement(10, p.x, p.z, rotation));
+  return { points, rotation, valid };
+}
 function refreshPlacement() {
   if (placementKind === null || !placementPoint) return;
-  const { x, z } = placementPoint,
+  const wall = currentWall(),
+    { x, z } = wall?.points[0] ?? placementPoint,
     b = BUILDINGS[placementKind],
-    valid = validPlacement(placementKind, x, z);
+    valid = wall?.valid ?? validPlacement(placementKind, x, z);
   economy.showGhost(
     placementKind,
     x,
     z,
     valid,
-    placementRotation,
+    wall?.rotation ?? placementRotation,
     gridPlacement,
   );
+  economy.showWallLine(wall?.points ?? [], wall?.rotation ?? 0);
   const degrees = Math.round((placementRotation * 180) / Math.PI) % 360;
   $("placement-banner").textContent =
     `${movingBuilding === null ? "Place" : "Move"} ${b.name} · ${gridPlacement ? "Grid" : "Free"} (G) · ${degrees}° · Q/E or wheel: rotate · Shift: fine · Click to ${movingBuilding === null ? "build" : "move"} · Units move clear · Esc: cancel${valid ? "" : " · Checking site / blocked"}`;
+  if (placementKind === 10 && movingBuilding === null) {
+    const n = wall?.points.length ?? 1;
+    const crossesRoad = (wall?.points ?? [placementPoint]).some(
+      (p) => clayWorld.roads.strength(p.x, p.z) > 0.12,
+    );
+    const access = crossesRoad
+      ? "Blocks a road · Use a gatehouse for friendly traffic"
+      : "Leave one section open for a gate";
+    $("placement-banner").textContent =
+      `Drag to build a wall · ${n} section${n > 1 ? "s" : ""} · ${n * b.wood} wood · ${n * b.stone} stone · ${valid ? access : "Site blocked or insufficient resources"}`;
+  }
   debug.placement = {
     kind: placementKind,
     mode: gridPlacement ? "grid" : "free",
@@ -1790,10 +1839,7 @@ function refreshPlacement() {
     vertices: economy.preview.vertices,
     visible: economy.preview.visible,
     gridVisible: economy.preview.gridVisible,
-    exit:
-      placementKind === 1 || placementKind === 2 || placementKind === 6
-        ? exitPoint(x, z, placementRotation)
-        : null,
+    exit: canTrain(placementKind) ? exitPoint(x, z, placementRotation) : null,
   };
 }
 function rotatePlacement(delta: number) {
@@ -1833,7 +1879,7 @@ function showResourceHint(x: number, y: number) {
   } else if (data.enemyId !== undefined) {
     canvas.classList.add("attack-cursor");
     const id = data.enemyId;
-    hint.textContent = `${enemyInfo[id * 3] === 3 ? "Enemy archer" : "Enemy raider"} · ${Math.ceil(enemies[id * 8 + 3])}/110 HP`;
+    hint.textContent = `${enemyInfo[id * 3] === 8 ? "Raider outpost · Destroy to delay raids" : enemyInfo[id * 3] === 7 ? "Raider ram" : enemyInfo[id * 3] === 2 ? "Mounted raider" : enemyInfo[id * 3] === 3 ? "Enemy archer" : "Enemy raider"} · ${Math.ceil(enemies[id * 8 + 3])}/${enemies[id * 8 + 4]} HP`;
   } else if (data.resourceId !== undefined) {
     const id = data.resourceId,
       r = resources[id];
@@ -2011,6 +2057,15 @@ function setupControls() {
       rotation: placementRotation,
       ground: cursorGround(e.clientX, e.clientY),
     };
+    if (
+      e.button === 0 &&
+      placementKind === 10 &&
+      movingBuilding === null &&
+      down.ground
+    ) {
+      setPlacementPoint(down.ground);
+      wallStart = placementPoint;
+    }
     dragged = false;
     if (e.button === 1) e.preventDefault();
   });
@@ -2108,26 +2163,33 @@ function setupControls() {
       const p = cursorGround(e.clientX, e.clientY);
       if (p) {
         setPlacementPoint(p);
-        const { x, z } = placementPoint!;
-        if (validPlacement(placementKind, x, z))
+        const wall = currentWall(),
+          { x, z } = wall?.points[0] ?? placementPoint!;
+        wallStart = null;
+        if (wall?.valid ?? validPlacement(placementKind, x, z))
           worker.postMessage({
             type: movingBuilding === null ? "build" : "relocate",
             building: movingBuilding,
             ids: workerIds(),
             kind: placementKind,
-            rotation: placementRotation,
+            line: wall?.points,
+            rotation: wall?.rotation ?? placementRotation,
             x,
             z,
           });
         else
-          toast("Choose clear land and leave room for the marked unit exit.");
+          toast(
+            wall
+              ? "Keep the full wall on clear land and check its total cost."
+              : "Choose clear land and leave room for the marked unit exit.",
+          );
       }
       return;
     }
     if (start.button === 2 || (start.button === 0 && moveMode)) {
       if (start.button === 2 && selectedBuilding) {
         const b = getBuildingInfo(selectedBuilding);
-        if (b && (b.kind === 1 || b.kind === 2 || b.kind === 6)) {
+        if (b && canTrain(b.kind)) {
           const p = cursorGround(e.clientX, e.clientY);
           if (p) requestRally(p.x, p.z);
           return;
@@ -2140,16 +2202,40 @@ function setupControls() {
           (m) =>
             m.isEnabled() &&
             m.isVisible &&
-            (m.metadata?.resourceId !== undefined ||
+            ((m.metadata?.unitId !== undefined &&
+              [...selected].some((id) => details[id * 5] === 5) &&
+              !selected.has(m.metadata.unitId)) ||
+              m.metadata?.resourceId !== undefined ||
               m.metadata?.buildingId !== undefined ||
               m.metadata?.enemyId !== undefined),
         );
         if (hit?.hit) {
           const data = hit.pickedMesh!.metadata;
+          if (data.unitId !== undefined) {
+            worker.postMessage({
+              type: "support",
+              ids: [...selected].filter((id) => details[id * 5] === 5),
+              target: data.unitId,
+            });
+            return;
+          }
+          if (
+            data.buildingId !== undefined &&
+            workplace(buildingState[data.buildingId * 4]) &&
+            [...selected].some((id) => details[id * 5] === 6)
+          ) {
+            worker.postMessage({
+              type: "support",
+              ids: [...selected].filter((id) => details[id * 5] === 6),
+              target: data.buildingId,
+              cart: true,
+            });
+            if (!workerIds().length) return;
+          }
           if (data.enemyId !== undefined) {
             worker.postMessage({
               type: "attack",
-              ids: [...selected].filter((id) => details[id * 5] !== 1),
+              ids: [...selected].filter((id) => fighter(details[id * 5])),
               enemy: data.enemyId,
             });
             return;
@@ -2214,7 +2300,7 @@ function setupControls() {
           }
           if (
             data.buildingId !== undefined &&
-            buildingState[data.buildingId * 4] >= 7 &&
+            workplace(buildingState[data.buildingId * 4]) &&
             buildingState[data.buildingId * 4 + 3] >= 1 &&
             workerIds().length
           ) {
@@ -2493,15 +2579,9 @@ function setupControls() {
   };
   $("placement-grid").onclick = () => setGridPlacement(true);
   $("placement-free").onclick = () => setGridPlacement(false);
-  $("build-hut").onclick = () => beginPlacement(0);
-  $("build-storehouse").onclick = () => beginPlacement(1);
-  $("build-training").onclick = () => beginPlacement(2);
-  $("build-bridge").onclick = () => beginPlacement(3);
-  $("build-government").onclick = () => beginPlacement(4);
-  $("build-tower").onclick = () => beginPlacement(5);
-  $("build-stable").onclick = () => beginPlacement(6);
-  $("build-forester").onclick = () => beginPlacement(7);
-  $("build-mine").onclick = () => beginPlacement(8);
+  buildIds.forEach(
+    (id, kind) => ($("build-" + id).onclick = () => beginPlacement(kind)),
+  );
   for (const [task, id] of [
     "task-build",
     "task-wood",
@@ -2514,10 +2594,9 @@ function setupControls() {
       cancelPlacement();
       worker.postMessage({ type: "nearestTask", ids: workerIds(), task });
     };
-  $("train-warrior").onclick = () => requestTraining(0);
-  $("train-worker").onclick = () => requestTraining(1);
-  $("train-rider").onclick = () => requestTraining(2);
-  $("train-ranged").onclick = () => requestTraining(3);
+  recruits.forEach(
+    (r, kind) => ($("train-" + r.id).onclick = () => requestTraining(kind)),
+  );
   $("set-rally").onclick = () => {
     const b = selectedBuilding ? getBuildingInfo(selectedBuilding) : null;
     if (!b) return;
@@ -2546,7 +2625,7 @@ function setupControls() {
   $("attack-notice").onclick = $("attack-alert").onclick;
   $("cancel-training").onclick = () => {
     const b = selectedBuilding ? getBuildingInfo(selectedBuilding) : null;
-    if (b && (b.kind === 1 || b.kind === 2 || b.kind === 6))
+    if (b && canTrain(b.kind))
       worker.postMessage({ type: "cancelTraining", building: b.id });
   };
   $("training-queue").onclick = (event) => {
@@ -2761,12 +2840,7 @@ function render() {
     : null;
   if (placementKind === null) {
     economy.highlightBuilding(hoveredBuilding ?? exitBuilding?.id ?? null);
-    if (
-      exitBuilding &&
-      (exitBuilding.kind === 1 ||
-        exitBuilding.kind === 2 ||
-        exitBuilding.kind === 6)
-    )
+    if (exitBuilding && canTrain(exitBuilding.kind))
       economy.showExit(exitBuilding.x, exitBuilding.z, exitBuilding.rotation);
     else economy.hideExit();
   }
@@ -2786,13 +2860,9 @@ function render() {
         : null;
   defenseRange.show(towerSite, settlementAge, unitSurface);
   const shownExit =
-    (placementKind === 1 || placementKind === 2 || placementKind === 6) &&
-    placementPoint
+    canTrain(placementKind) && placementPoint
       ? exitPoint(placementPoint.x, placementPoint.z, placementRotation)
-      : exitBuilding &&
-          (exitBuilding.kind === 1 ||
-            exitBuilding.kind === 2 ||
-            exitBuilding.kind === 6)
+      : exitBuilding && canTrain(exitBuilding.kind)
         ? exitPoint(exitBuilding.x, exitBuilding.z, exitBuilding.rotation)
         : null;
   const rallyTarget =
@@ -2872,6 +2942,8 @@ function render() {
   frames++;
   fpsTime += frameSeconds;
   if (fpsTime > 0.6) {
+    if (placementCursor.active && canvas.classList.contains("attack-cursor"))
+      showResourceHint(placementCursor.x, placementCursor.y);
     updateBuildingStats();
     fps = Math.round(frames / fpsTime);
     $("fps").textContent = String(fps);
@@ -2926,6 +2998,16 @@ function render() {
         $("unit-description").textContent = "Engaging raider";
       if (selected.size === 1) {
         const id = [...selected][0];
+        const hint = specialistInfo(
+          details[id * 5],
+          details[id * 5 + 1],
+          details[id * 5 + 2],
+          details[id * 5 + 4],
+        );
+        if (hint && !paused && details[id * 5 + 1] !== 7)
+          $("unit-description").textContent = hint;
+        if (details[id * 5] === 7 && details[id * 5 + 1] === 7)
+          $("unit-description").textContent = "Attacking a raider outpost";
         if (details[id * 5] === 3)
           $("unit-description").textContent +=
             ` · Range ${settlementAge ? 14 : 12}`;

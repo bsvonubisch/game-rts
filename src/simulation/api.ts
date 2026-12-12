@@ -2,6 +2,9 @@
 export type API = {
   memory: WebAssembly.Memory;
   age: () => number;
+  unlocks: () => number;
+  buffered_loads: (building: number) => number;
+  assign_support: (unit: number, target: number) => number;
   age_progress: () => number;
   age_hall: () => number;
   advance_age: (building: number) => number;

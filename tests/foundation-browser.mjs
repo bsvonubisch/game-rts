@@ -92,7 +92,7 @@ try {
     "Stone government pavilion",
   ])
     assert.ok(names.includes(name), name);
-  await page.locator("#dev-unit").selectOption("2");
+  await page.locator("#dev-unit").selectOption("0");
   await page.locator("#dev-spawn").click();
   await page.waitForFunction(() => window.__rts.units.length === 9);
   await select(1);
@@ -106,6 +106,7 @@ try {
     "info-wood",
     "info-stone",
     "info-bronze",
+    "info-iron",
     "info-population",
     "housing-summary",
   ]);
@@ -113,12 +114,15 @@ try {
     "info-wood",
     "info-stone",
     "info-bronze",
+    "info-iron",
     "cycle-wood",
     "cycle-stone",
     "cycle-bronze",
+    "cycle-iron",
     "dev-wood",
     "dev-stone",
     "dev-bronze",
+    "dev-iron",
   ])
     assert.equal(await page.locator("#" + id + " svg").count(), 1);
   await page.locator("#battlefield").focus();

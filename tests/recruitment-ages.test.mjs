@@ -46,6 +46,10 @@ test("all recruits charge only their current age metal, reject insufficient meta
       );
       s.dev_grant(0, 100);
       s.dev_grant(1, 100);
+      if (!age && kind === 2) {
+        assert.equal(s.train(producer, kind), -2);
+        continue;
+      }
       const metal = kind === 1 ? 5 : kind === 2 ? 20 : 10;
       if (age) {
         s.dev_grant(age === 1 ? 3 : 2, 100);
@@ -82,18 +86,18 @@ test("mixed-age queues refund the original payment on cancellation and demolitio
   const b = s.add_starting_building(6, 0, 0, 0);
   for (let i = 0; i < 4; i++) s.dev_grant(i, 500);
   const initial = stock(s);
+  s.dev_advance();
+  assert.equal(s.train(b, 2), 1);
   assert.equal(s.train(b, 2), 1);
   s.dev_advance();
   assert.equal(s.train(b, 2), 1);
-  s.dev_advance();
-  assert.equal(s.train(b, 2), 1);
-  assert.deepEqual(stock(s), [380, 440, 480, 480]);
+  assert.deepEqual(stock(s), [380, 440, 460, 480]);
   assert.equal(s.cancel_training(b), 1);
-  assert.deepEqual(stock(s), [420, 460, 480, 500]);
+  assert.deepEqual(stock(s), [420, 460, 460, 500]);
   assert.equal(s.cancel_training(b), 1);
   assert.deepEqual(
     stock(s),
-    [460, 480, 500, 500],
+    [460, 480, 480, 500],
     "Bronze recruit refunds bronze after entering Iron Age",
   );
   assert.equal(s.train(b, 2), 1);
@@ -101,7 +105,7 @@ test("mixed-age queues refund the original payment on cancellation and demolitio
   assert.deepEqual(
     stock(s),
     initial,
-    "Stone and Iron recruits refund their own original prices",
+    "Bronze and Iron recruits refund their own original prices",
   );
   step(s, 30);
   assert.equal(s.unit_count(), 0);

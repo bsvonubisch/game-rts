@@ -31,6 +31,8 @@ async function crew(n = 4, age = 0) {
 test("compact towers start empty, cost resources and require construction", async () => {
   const s = await setup();
   s.spawn_worker(-12, -12);
+  assert.equal(s.build(0, 5, 0, 0), -1);
+  s.dev_advance();
   assert.equal(s.build(0, 5, 0, 0), -3);
   s.dev_grant(0, 160);
   s.dev_grant(1, 100);

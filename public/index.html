@@ -222,6 +222,7 @@
         </div>
         <div id="unit-summary" class="army-body">
           <div class="unit-emblem">
+            <img id="selected-portrait" alt="" hidden />
             <svg viewBox="0 0 64 72" aria-hidden="true">
               <path
                 d="M42 65V14l4-9 4 9-4 5M17 61l7-21M31 61l-7-21M24 28v15M24 31l-11 9M24 31l18 9"
@@ -283,7 +284,7 @@
             </div>
             <div id="mine-yield" aria-label="Each miner delivers"></div>
             <p id="workplace-info"></p>
-            <div id="workplace-slots"></div>
+            <div id="workplace-slots"></div><p id="freight-status"></p>
             <button id="assign-idle">Assign idle worker</button>
           </div>
           <div id="tower-controls" class="hidden">
@@ -354,6 +355,7 @@
             <button id="advance-age">Advance to Bronze Age</button>
             <div class="training-progress"><i id="age-progress-fill"></i></div>
             <p id="age-status"></p>
+            <div id="age-unlocks"></div>
           </div>
           <button id="building-focus" class="building-focus">
             Focus building <kbd>Space</kbd>
@@ -426,6 +428,10 @@
           <button id="train-ranged">
             <strong>Train archer</strong><small>30 wood · 20 stone · 8s</small>
           </button>
+          <button id="train-spear" class="hidden"></button>
+          <button id="train-healer" class="hidden"></button>
+          <button id="train-cart" class="hidden"></button>
+          <button id="train-ram" class="hidden"></button>
           <button id="train-rider">
             <strong>Train horse rider</strong
             ><small>40 wood · 20 stone · 14s</small>
@@ -518,6 +524,18 @@
             CONSTRUCTION <span>Workers required</span>
           </div>
           <div class="building-buttons">
+            <button id="build-healer" disabled>
+              <strong>Healer’s house</strong><small></small>
+            </button>
+            <button id="build-wall" disabled>
+              <strong>Stone wall</strong><small></small>
+            </button>
+            <button id="build-gate" disabled>
+              <strong>Gatehouse</strong><small></small>
+            </button>
+            <button id="build-workshop" disabled>
+              <strong>Siege workshop</strong><small></small>
+            </button>
             <button id="build-forester" disabled>
               <strong>Forester’s lodge</strong><small>80 wood · 40 stone</small>
             </button>
@@ -590,7 +608,11 @@
         <option value="1">Worker</option>
         <option value="0">Warrior</option>
         <option value="2">Horse rider</option>
-        <option value="3">Archer</option></select
+        <option value="3">Archer</option>
+        <option value="4">Spearman</option>
+        <option value="5">Healer</option>
+        <option value="6">Freight cart</option>
+        <option value="7">Ram</option></select
       ><button
         id="dev-spawn"
         title="Spawn near the center of the camera on open ground"
@@ -600,12 +622,15 @@
       <button id="dev-raids">Raids on</button
       ><select id="dev-enemy-kind" aria-label="Raider type">
         <option value="0">Melee raider</option>
-        <option value="3">Archer raider</option></select
+        <option value="3">Archer raider</option>
+        <option value="2">Mounted raider</option>
+        <option value="7">Siege raider</option>
+        <option value="8">Outpost</option></select
       ><button id="dev-enemy">Spawn raider</button
       ><button id="dev-raid">Spawn raid</button>
       <button id="benchmark" title="Reset the battlefield with 200 warriors">
         Test 200 units</button
-      ><span class="prototype">PROTOTYPE 0.23</span>
+      ><span class="prototype">PROTOTYPE 0.24</span>
     </div>
     <dialog id="layout-confirm" aria-labelledby="layout-heading">
       <form method="dialog">

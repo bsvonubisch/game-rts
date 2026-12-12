@@ -43,6 +43,39 @@ const run = (s, seconds) => {
   for (let i = 0; i < seconds * 30; i++) s.step(1 / 30);
 };
 
+test("the starting party can repel the first five Stone waves with recovery time between fights", async () => {
+  const s = await setup();
+  const formation = [0, 0, 3, 3, 2];
+  for (const [i, p] of world.spawnPositions(formation.length).entries())
+    s.spawn_kind(formation[i], p.x, p.z);
+  for (const p of world.workerPositions) s.spawn_worker(p.x, p.z);
+  s.enable_raids(1);
+  const living = () =>
+    enemies(s).filter((hp, i) => i % 8 === 3 && hp > 0).length;
+  for (const [wave, size] of [1, 2, 2, 3, 3].entries()) {
+    const quiet = wave === 0 ? 120 : 75;
+    run(s, quiet - 0.1);
+    assert.equal(s.raid_wave(), wave, "a new wave arrived too early");
+    for (let i = 0; i < 21 * 30 && s.raid_wave() === wave; i++) s.step(1 / 30);
+    assert.equal(living(), size);
+    for (let i = 0; i < 50 * 30 && living() > 0; i++) s.step(1 / 30);
+    assert.equal(
+      living(),
+      0,
+      "starting army failed to stop wave " + (wave + 1),
+    );
+  }
+  for (let id = 0; id < 8; id++)
+    assert.ok(
+      new Float32Array(s.memory.buffer, s.unit_combat_ptr(), 32)[id * 4] > 0,
+      "starting unit lost: " + id,
+    );
+  for (let id = 0; id < 2; id++)
+    assert.ok(
+      new Float32Array(s.memory.buffer, s.building_health_ptr(), 6)[id * 2] > 0,
+    );
+});
+
 test("raiders find an attack position when the direct approach ends in a house, rock or river", async () => {
   for (const [kind, x, z, angle] of [
     [0, -4, 6, 0],

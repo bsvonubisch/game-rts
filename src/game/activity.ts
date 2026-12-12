@@ -4,6 +4,7 @@ export class ActivityHistory {
   private buildings: { active: boolean; complete: boolean; kind: number }[] =
     [];
   private tick = -1;
+  private age = 0;
   events: ActivityEvent[] = [];
   update(
     tick: number,
@@ -13,6 +14,7 @@ export class ActivityHistory {
     health: Float32Array,
     unitName: (kind: number) => string,
     buildingName: (kind: number) => string,
+    age = 0,
   ) {
     const reset = this.tick < 0 || tick < this.tick,
       added: ActivityEvent[] = [];
@@ -23,6 +25,13 @@ export class ActivityHistory {
     }
     const add = (text: string, loss = false) =>
       added.push({ seconds: Math.floor(tick / 30), text, loss });
+    if (!reset && age > this.age)
+      add(
+        age === 1
+          ? "Bronze Age reached · Stables, towers and healers unlocked"
+          : "Iron Age reached · Mines, walls and siege unlocked",
+      );
+    this.age = age;
     for (let id = 0; id < combat.length / 4; id++) {
       const alive = combat[id * 4] > 0,
         previous = this.units[id];

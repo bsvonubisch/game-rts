@@ -143,6 +143,12 @@ export function sendSnapshot(
       buildingFlags,
       stock: [api.stock(0), api.stock(1), api.stock(2), api.stock(3)],
       age: api.age(),
+      unlocks: api.unlocks(),
+      freight: Array.from({ length: buildings.length / 4 }, (_, i) =>
+        buildings[i * 4] === 7 || buildings[i * 4] === 8
+          ? api.buffered_loads(i)
+          : 0,
+      ),
       ageProgress: api.age_progress(),
       ageHall: api.age_hall(),
       tick,

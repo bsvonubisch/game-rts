@@ -55,9 +55,16 @@ Start with zero resources. Assign some workers to trees and others to stone depo
 | Training grounds | 100 wood + 60 stone  | Trains warriors and ranged infantry after construction completes                               |
 | Government hall  | 120 wood + 80 stone  | Researches Bronze and Iron Age advancement                                                  |
 | Bridge    | 80 wood + 30 stone   | Opens a walkable crossing once both banks are connected                                     |
-| Defense tower    | 160 wood + 100 stone | Room for four existing archers; adds 4 range                                                |
+| Forester’s lodge | 80 wood + 40 stone | After finishing the hall, employ up to three foresters |
+| Stable | 120 wood + 60 stone | Bronze · Armored riders, then chariots and freight carts in Iron |
+| Defense tower | 160 wood + 100 stone | Bronze · Room for four existing archers, adds 4 range |
+| Healer’s house | 100 wood + 60 stone | Bronze · Train healers |
+| Deep mine | 160 wood + 120 stone | Iron · Employ up to three miners |
+| Stone wall | 5 wood + 30 stone per section | Iron · Drag to build a line |
+| Gatehouse | 40 wood + 60 stone | Iron · Friendly passage through a wall |
+| Siege workshop | 160 wood + 100 stone | Iron · Train rams |
 
-**Stables cost 120 wood + 60 stone** and exclusively train mounted units for 40 wood + 20 stone, plus 20 bronze in the Bronze Age or 20 iron in the Iron Age, over 14 seconds, using one housing place each. Stone Age stables are open timber-and-thatch stalls; Bronze Age cavalry stables use adobe and flat roofs; Iron Age chariot workshops have tiled roofs and wheel racks. Existing riders and newly trained recruits follow **horse rider → armored horse rider → horse-drawn chariot**, with rolling wheels and preserved orders.
+You begin with a single horse rider. Your first chance to replace that rider comes when you unlock the stable in Bronze. The government hall shows the next age’s buildings, new recruits and training locations. Existing riders upgrade automatically to armored riders in Bronze and chariots in Iron. Research preserves active orders and paid queues.
 
 Stone Age huts have round thatched roofs, storehouses are rectangular storage lodges, training grounds are open practice rings, and government halls are tall hide pavilions with standing-stone entrances. Bronze Age homes have L-shaped courtyards, storehouses have paired silos, training grounds have open adobe yards, and government halls have three stepped terraces. Iron Age buildings have separate silhouettes: a chimney cottage, long granary, L-shaped barracks, portico civic hall with a roof lantern, compact stone lookout and open chariot workshop. Bridges progress from packed earth to timber to stone. Units use their open ends and follow smooth bank approaches; footprints stay unchanged.
 
@@ -73,19 +80,19 @@ Choose Grid or Free in the workers panel, or press G to toggle. Grid mode shows 
 
 Placement shows a translucent copy of the finished building. Rotate it continuously through 360° using Q/E, the wheel, or middle-button dragging. Shift slows keyboard and wheel rotation for fine adjustments. These controls rotate the preview while placing; normal camera rotation and zoom resume afterward. The chosen orientation is retained by the building, its collision footprint, and its minimap marker. Existing buildings cannot yet be rotated after placement.
 
-Storehouses, training grounds and stables show a directional arrow and a circular unit-exit area during placement and whenever selected. The exit rotates with the building, and recruits spawn within that marked area facing outward. Placement protects production exits. Friendly units blocking a ready recruit move aside and then resume their orders; recruitment waits if no safe space is available.
+All recruitment buildings show a directional arrow and a circular unit-exit area during placement and whenever selected. The exit rotates with the building, and recruits spawn within that marked area facing outward. Placement protects production exits. Friendly units blocking a ready recruit move aside and then resume their orders; recruitment waits if no safe space is available.
 
-Select a storehouse, training grounds or stable and right-click open ground to set its rally point, or use **Set rally point** and click a destination. New recruits emerge through the marked exit and walk there, spreading out around occupied destinations. A gold flag and dashed line appear while that building is selected. **Clear** restores waiting at the exit; Escape cancels placement. Each building keeps its own destination through age advancement. Changing it does not change existing units' orders.
+Select a recruitment building and right-click open ground to set its rally point, or use **Set rally point** and click a destination. New recruits emerge through the marked exit and walk there, spreading out around occupied destinations. A gold flag and dashed line appear while that building is selected. **Clear** restores waiting at the exit; Escape cancels placement. Each building keeps its own destination through age advancement. Changing it does not change existing units' orders.
 
 Click any building to see its purpose, construction progress, cost, builders, build time, and footprint. Storehouse stats also show the shared settlement stock. Selecting a building leaves its workers' jobs running.
 
-The top bar shows total people / completed housing capacity. Click Housing for housed, unhoused, and vacant-place counts; there is no separate shortage line in the counter. Each worker, warrior, ranged unit, and horse rider counts as one person. The starting hut provides eight places for all eight starting people. Each completed new hut adds eight places; foundations add none. Select a hut to see its assigned residents, capacity, and available places. Residents are assigned to completed huts in order. Housing is required for recruitment and dev spawning. Queued recruits reserve places immediately across all production buildings; cancelling a recruit releases its place. If houses are demolished, existing people remain and training waits for housing before producing more units. Incomplete houses provide no capacity. People do not physically move inside houses.
+The top bar shows total people / completed housing capacity. Click Housing for housed, unhoused, and vacant-place counts; there is no separate shortage line in the counter. Every recruit uses one place, including carts and rams. The starting hut provides eight places for all eight starting people. Each completed new hut adds eight places; foundations add none. Select a hut to see its assigned residents, capacity, and available places. Residents are assigned to completed huts in order. Housing is required for recruitment and dev spawning. Queued recruits reserve places immediately across all production buildings; cancelling a recruit releases its place. If houses are demolished, existing people remain and training waits for housing before producing more units. Incomplete houses provide no capacity. People do not physically move inside houses.
 
 Each wild tree holds 300 wood and each stone deposit holds 800 stone. Trees lose foliage while harvested and deposits shrink. When exhausted, all wild trees and surface deposits disappear permanently. Their footprints become open ground.
 
 ### Renewable supplies
 
-Build a **Forester’s lodge** for 80 wood and 40 stone in any age. Each forester plants a sapling in one of the three beds, grows it and cuts it for 10 wood in 12 seconds. The bed stays empty until the forester returns from the storehouse.
+Build a **Forester’s lodge** for 80 wood and 40 stone once you have completed a government hall or reached Bronze. Each forester plants a sapling in one of the three beds, grows it and cuts it for 10 wood in 12 seconds. The bed stays empty until the forester returns from the storehouse.
 
 In the Iron Age, build a **Deep mine** for 160 wood and 120 stone on open land. Every miner extracts **4 stone, 3 bronze and 3 iron together** in 9 seconds, plus travel time. All three enter your stock when the worker reaches the storehouse. Each deep miner appears in all three mineral worker counters and uses one housing place. Underground supplies are unlimited and independent of nearby deposits.
 
@@ -93,20 +100,32 @@ Both buildings start empty. Select up to three workers and right-click a complet
 
 ## Train units
 
-| Recruit                | Cost               | Training time | Movement speed         |
-| ---------------------- | ------------------ | ------------- | ---------------------- |
-| Worker                 | 30 wood            | 8 seconds     | 5.2 world units/second |
-| Warrior                | 20 wood + 10 stone | 8 seconds     | 5.2 world units/second |
-| Archer / Crossbow unit | 30 wood + 20 stone | 8 seconds     | 5.2 world units/second |
-| Horse rider            | 40 wood + 20 stone | 14 seconds    | 8 world units/second   |
+| Recruit | Where to train | Wood / stone | Metal in Bronze / Iron | Time |
+| --- | --- | --- | --- | --- |
+| Worker | Storehouse | 30 / 0 | 5 / 5 | 8s |
+| Warrior | Training grounds | 20 / 10 | 10 / 10 | 8s |
+| Archer → crossbow unit | Training grounds | 30 / 20 | 10 / 10 | 8s |
+| Armored rider → chariot | Stable | 40 / 20 | 20 / 20 | 14s |
+| Spearman | Training grounds | 25 / 15 | 15 / 15 | 10s |
+| Healer | Healer’s house | 40 / 20 | 15 / 15 | 12s |
+| Freight cart | Stable | 65 / 20 | — / 15 | 14s |
+| Ram | Siege workshop | 100 / 40 | — / 35 | 18s |
 
-Storehouses train workers; training grounds train warriors and ranged units; stables train riders and chariots. Each accepts up to five queued recruits. Costs are paid on enqueue; Click any occupied queue portrait to cancel that specific recruit and refund its original payment, including metal paid in an earlier age. Training pauses with the game. A finished recruit moves friendly blockers aside before spawning; displaced workers resume their jobs. Placement protects existing production exits, and new units join the army without interrupting existing selections, control groups, or worker jobs. The shared unit limit is 512, including reserved queue slots. Horse riders have distinct mounted models, four animated horse legs, and wider separation. They follow combat-unit selection and movement controls; they defend automatically when enemies approach.
+In Stone you can train workers, warriors and archers for wood and stone alone. In Iron, the stable becomes the chariot workshop and the training grounds become the iron barracks. Bronze recruits also cost bronze. Iron recruits also cost iron. Each producer accepts five queued recruits. Click any occupied queue portrait to cancel that specific recruit and refund its original payment, including metal paid in an earlier age. Training pauses with the game. A finished recruit moves friendly blockers aside before spawning; displaced workers resume their jobs. Placement protects existing production exits, and new units join the army without interrupting existing selections, control groups, or worker jobs. The shared unit limit is 512, including reserved queue slots. Horse riders have distinct mounted models, four animated horse legs, and wider separation. They follow combat-unit selection and movement controls; they defend automatically when enemies approach.
+
+## Specialists and fortifications
+
+- **Spearmen** are slower than warriors but deal extra damage to mounted raiders. Use them near bridges or exposed workers.
+- **Healers** automatically help one wounded ally within six units once out of combat. They add 5 HP per second. Several healers can help different allies, but only one can heal each patient. Right-click a friendly unit to follow it.
+- **Freight carts** haul timber or mixed ore. Select a cart and right-click a completed lodge or mine. Assign workers separately. One cart serves each workplace and takes up to four loads per trip. Only deliveries to the storehouse add to your stock. Moving the cart elsewhere lets workers resume their own deliveries.
+- **Stone walls** block both sides. Drag from the first section to the last and check the total price before releasing. Leave one section out for a **gatehouse**. Your people can cross a completed gate. Raiders can attack it.
+- **Rams** attack raider outposts. Select a ram and right-click an outpost across the river. Escort it with troops to defend against mobile enemies. Destroying the outpost delays the next automatic raid by 35 seconds.
 
 ## Combat, roads and worker commands
 
 New games start with **2 melee, 2 ranged, 1 horse rider and 3 workers**, housed in the starting hut. Ranged units use bows in the Stone Age and crossbows in the Bronze Age. Train them at the training grounds for 30 wood + 20 stone. Bows have range **12** and deal 14 damage every 1.25 seconds; crossbows have range **14** and deal 22 damage every 1.6 seconds. Their detection range extends two units beyond firing range. Arrows and bolts have lightweight flight animations; damage resolves on release.
 
-Defense towers cost **160 wood + 100 stone**, use a compact **6×6 footprint** and have **500 HP**. They start empty, with room for four of your existing archers. Select ground archers and right-click a completed tower to enter; slots are reserved while they walk there. Occupants keep their identity, health and housing usage. The tower panel shows each occupant’s health, incoming archers and release controls. Demolition or destruction releases survivors onto free ground. Enemy archers can shoot and kill occupants; melee raiders attack the tower itself. Empty slots can be refilled. Ground army selection excludes occupants until released.
+From Bronze onward, defense towers cost **160 wood + 100 stone**, use a compact **6×6 footprint** and have **500 HP**. They start empty, with room for four of your existing archers. Select ground archers and right-click a completed tower to enter; slots are reserved while they walk there. Occupants keep their identity, health and housing usage. The tower panel shows each occupant’s health, incoming archers and release controls. Demolition or destruction releases survivors onto free ground. Enemy archers can shoot and kill occupants; melee raiders attack the tower itself. Empty slots can be refilled. Ground army selection excludes occupants until released.
 
 Garrisoned bows have range **16**, and crossbows **18**—four units more than their ground range. Damage and firing intervals stay unchanged. Elevated arrows can cross ground obstacles. Stone towers use timber platforms and thatch; Bronze towers share the settlement’s rounded adobe, ochre trim, timber supports and woven canopy. Advancing upgrades occupants and the tower together.
 
@@ -114,7 +133,7 @@ Combat units within **18 world units of a friendly unit actively fighting** join
 
 The selected-unit panel shows current and maximum health, a health meter, and **Healing · +1 HP/s** during active recovery. Group selections show combined health and the number healing. Pausing replaces the healing indicator with a paused status. Combat units always have overhead health bars; worker and building bars appear only below full health. Each bar has a fixed dark frame and a fill anchored on the left. Bars face the camera throughout rotation and tilting; building bars sit above their model and disappear at full repair or destruction. Damaged completed buildings show **Needs repair**, changing to **Repairing** while workers work. Hovering uses a small cursor tooltip; selecting a building opens its details. Hovered or selected buildings display their rotated footprint and nearby grid, matching placement.
 
-A mixed raid starts beyond the river after 25 seconds, with further raids every 35–55 seconds. Waves grow from two toward six attackers, capped at six living raiders. Raiders approach the settlement, attack nearby people or buildings, and can destroy them. Combat units automatically defend; right-click an enemy to order an attack. Workers fight back only at close range. Surviving player units recover **1 health per second after 8 seconds out of combat**, up to their maximum health. Fighting or taking damage restarts the delay, and pausing freezes recovery. Health bars show damage, and a top-bar **Under attack** button focuses the latest attack. The developer bar can toggle raids or spawn a melee or archer raider. Enemy archers have range 12; melee attacks require close contact. A ?raids=off URL disables automatic raids for peaceful testing.
+Mounted raiders join larger waves from Bronze onward. Iron Age raids can establish a destructible outpost across the river and bring rams against your buildings. The first automatic raid starts after **two minutes** with one melee raider across the river. In Stone the next waves have two, two, then up to three attackers. You get 75–95 seconds to recover after clearing each wave. Bronze schedules raids 55–75 seconds apart with at most four enemies alive. Iron returns to 35–55 seconds and a limit of six. The developer bar can still spawn larger test waves immediately. Raiders approach the settlement, attack nearby people or buildings, and can destroy them. Combat units automatically defend; right-click an enemy to order an attack. Workers fight back only at close range. Surviving player units recover **1 health per second after 8 seconds out of combat**, up to their maximum health. Fighting or taking damage restarts the delay, and pausing freezes recovery. Health bars show damage, and a top-bar **Under attack** button focuses the latest attack. The developer bar can toggle raids or spawn a melee or archer raider. Enemy archers have range 12; melee attacks require close contact. A ?raids=off URL disables automatic raids for peaceful testing.
 
 The right-side context dock combines selection, orders, construction and recruitment. Hover tooltips stay beside the cursor. Worker buttons assign each selected worker the nearest reachable **construction, repair, wood, stone, bronze or iron** task. Task buttons show live settlement-wide assignment counts, including travelling workers. Idle workers use a warm yellow highlight. Bronze remains locked until advancement. After completing a job, workers search within 20 world units of the previous site for reachable work of the same type. Builders continue other unfinished buildings; gatherers deliver their cargo and continue matching resources. If none are available, they become idle. Stop and new orders override this behavior.
 
@@ -131,7 +150,7 @@ The terrain has no preset road. Completed buildings automatically connect along 
 
 ## Age-specific recruitment
 
-Stone Age recruitment uses the wood and stone prices above. Bronze Age adds 5 bronze for a worker, 10 for infantry, or 20 for mounted units. Iron Age uses the same quantities of iron instead of bronze. Each queue entry keeps its original payment for refunds.
+A queued recruit keeps its original payment for refunds across age changes.
 
 Only one government hall may exist, including foundations. Its research progress remains visible above the hall during advancement.
 
@@ -160,4 +179,4 @@ The landscape mixes oak, alder and pine groves, layered stone and ore outcrops, 
 
 Large groups keep to the right while crossing bridges. Units leave room to move forward in a crowd, and recover their route if pushed against a riverbank or rail corner. Worker jobs and queued movement destinations remain intact.
 
-Building shapes change with the age: Stone has round wattle homes, a raised reed granary, a circular council lodge and an open horse corral. Bronze uses adobe courtyards, paired storage silos and a stepped civic hall. Iron introduces a twin-roof granary, a fortified drill court, a columned civic hall, a round stone lookout and a chariot workshop. These visual upgrades retain building activities and footprints.
+Building shapes change with the age: Stone has round wattle homes, a raised reed granary, a circular council lodge and training rings. Bronze uses adobe courtyards, paired storage silos and a stepped civic hall. Iron introduces a twin-roof granary, a fortified drill court, a columned civic hall, a round stone lookout and a chariot workshop. These visual upgrades retain building activities and footprints.

@@ -1,3 +1,4 @@
+import { recruits } from "../game/roster";
 import { hudIcon } from "./hud-icons";
 
 const resources = ["wood", "stone", "bronze", "iron"];
@@ -6,14 +7,8 @@ export const portrait = (age: number, kind: number) =>
 // Matches simulation/training.rs. Browser checks compare the displayed price
 // with the resources actually charged by the simulation.
 export function recruitCost(kind: number, age: number) {
-  const cost = [
-    [20, 10, 0, 0],
-    [30, 0, 0, 0],
-    [40, 20, 0, 0],
-    [30, 20, 0, 0],
-  ][kind].slice();
-  if (age > 0) cost[age + 1] = kind === 1 ? 5 : kind === 2 ? 20 : 10;
-  return cost;
+  const { wood, stone, metal } = recruits[kind];
+  return [wood, stone, age === 1 ? metal : 0, age === 2 ? metal : 0];
 }
 export function updateRecruitButton(
   button: HTMLButtonElement,
@@ -39,7 +34,7 @@ export function updateRecruitButton(
   const blocked =
     reason || (missing.length ? `Not enough ${missing.join(" or ")}` : "");
   button.disabled = !!blocked;
-  button.title = `${blocked ? blocked + ". " : ""}Train ${name.toLowerCase()} · ${costText} · ${kind === 2 ? 14 : 8}s · 1 housing`;
+  button.title = `${blocked ? blocked + ". " : ""}Train ${name.toLowerCase()} · ${costText} · ${recruits[kind].seconds}s · 1 housing`;
   button.setAttribute("aria-label", button.title);
 }
 

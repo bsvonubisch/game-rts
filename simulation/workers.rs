@@ -3,7 +3,8 @@ use super::*;
 // Match the gatherer's local search radius; explicit commands can still reach farther.
 pub(crate) const FOLLOW_UP_RADIUS: f32 = 20.0;
 pub(crate) fn continue_construction(s: &mut Simulation, id: usize, finished: usize) -> bool {
-    if resume_gathering(s, id) {
+    let wall = s.buildings[finished].kind == WALL;
+    if !wall && resume_gathering(s, id) {
         return true;
     }
     let b = &s.buildings[finished];
@@ -15,6 +16,7 @@ pub(crate) fn continue_construction(s: &mut Simulation, id: usize, finished: usi
         .enumerate()
         .filter(|(i, b)| {
             *i != finished
+                && (!wall || b.kind == WALL)
                 && b.active
                 && b.progress < 1.0
                 && (b.x - x).hypot(b.z - z) <= FOLLOW_UP_RADIUS
@@ -39,6 +41,9 @@ pub(crate) fn continue_construction(s: &mut Simulation, id: usize, finished: usi
             u.cursor = 0;
             return true;
         }
+    }
+    if wall && resume_gathering(s, id) {
+        return true;
     }
     s.units[id].job = Job::None;
     s.units[id].phase = 0;

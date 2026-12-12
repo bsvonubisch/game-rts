@@ -42,7 +42,7 @@ export class Roads {
     this.entrances = [];
     for (let i = 0; i < data.length; i += 4) {
       const kind = data[i];
-      if (kind === 3 || data[i + 3] < 1) continue;
+      if (kind === 3 || kind === 10 || data[i + 3] < 1) continue;
       // Aim two units beyond the door. When two lanes are equidistant,
       // favor every other grid line so facing buildings share one street.
       const a = rotations[i / 4] || 0,

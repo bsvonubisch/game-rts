@@ -129,13 +129,9 @@ try {
       [7, 4],
       [-14, 30],
     ]);
-    const stable = await build(6, [
-      [-14, 40],
-      [-24, 32],
-      [7, 4],
-      [-4, -13],
-    ]);
-    const producer = { 0: army, 1: 1, 2: stable, 3: army };
+    await workers();
+    assert.ok(await page.locator("#build-stable").isHidden());
+    const producer = { 0: army, 1: 1, 2: -1, 3: army };
     const button = { 0: "warrior", 1: "worker", 2: "rider", 3: "ranged" };
     async function checkRecruit(kind, age) {
       await select(producer[kind]);
@@ -194,7 +190,7 @@ try {
       );
       assert.deepEqual((await state()).stock, before);
     }
-    for (const kind of [0, 1, 2, 3]) await checkRecruit(kind, 0);
+    for (const kind of [0, 1, 3]) await checkRecruit(kind, 0);
     await select(army);
     for (const id of ["warrior", "ranged", "warrior", "ranged", "warrior"])
       await page.locator("#train-" + id).click();
@@ -278,6 +274,13 @@ try {
     await page.waitForFunction(
       () => !document.querySelector(".world-badge.research"),
     );
+    const stable = await build(6, [
+      [-14, 40],
+      [-24, 32],
+      [7, 4],
+      [-4, -13],
+    ]);
+    producer[2] = stable;
     await select(stable);
     assert.ok(
       await page.locator("#train-rider").isDisabled(),

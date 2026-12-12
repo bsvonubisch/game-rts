@@ -1,3 +1,5 @@
+import { ageBuilding } from "./age-buildings";
+import { BUILDINGS } from "../game/buildings";
 import { createStoneBuilding } from "./stone-buildings";
 import { createIronBuilding, ironHouseChimney } from "./iron-buildings";
 import { createStable, workshopChimney } from "./stable";
@@ -28,7 +30,7 @@ export function createClayBuilding(
     shadows.addShadowCaster(mesh);
     return { root, shell, scaffold };
   }
-  const h = kind === 0 || kind === 5 ? 3 : 4;
+  const h = BUILDINGS[kind].half;
   // Foundations follow the existing collision footprint, without a concrete slab.
   const workplace =
     kind === 7
@@ -41,6 +43,10 @@ export function createClayBuilding(
       mesh.parent = shell;
       shadows.addShadowCaster(mesh);
     }
+  } else if (kind >= 9) {
+    const mesh = ageBuilding(scene, kind, age);
+    mesh.parent = shell;
+    shadows.addShadowCaster(mesh);
   } else if (kind === 6) {
     const stable = createStable(scene, age);
     stable.parent = shell;

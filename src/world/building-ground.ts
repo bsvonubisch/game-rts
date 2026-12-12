@@ -1,3 +1,4 @@
+import { BUILDINGS } from "../game/buildings";
 import { height } from "./world";
 export type BuildingSite = {
   x: number;
@@ -20,7 +21,7 @@ export function foundationLevel(
   z: number,
   rotation: number,
 ) {
-  const h = kind === 0 || kind === 5 ? 3 : 4,
+  const h = BUILDINGS[kind].half,
     c = Math.cos(rotation),
     s = Math.sin(rotation);
   let level = height(x, z);
@@ -41,7 +42,7 @@ export function buildingSites(
     sites.push({
       x,
       z,
-      half: kind === 0 || kind === 5 ? 3 : 4,
+      half: BUILDINGS[kind].half,
       rotation,
       level: foundationLevel(kind, x, z, rotation),
       shaft: kind === 8,

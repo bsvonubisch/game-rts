@@ -11,6 +11,7 @@ pub const MINE_LOAD: [f32; 4] = [0.0, 4.0, 3.0, 3.0];
 #[derive(Default)]
 pub struct Production {
     progress: [f32; SLOTS],
+    pub stored: u8,
 }
 
 fn output(b: &Building) -> usize {
@@ -178,6 +179,16 @@ pub fn advance(s: &mut Simulation, id: usize, site: usize, slot: usize, dt: f32)
     u.angle = (x - u.x).atan2(z - u.z);
     u.phase = 3;
     u.cargo = output(b);
+    if b.production.stored > 0 && !specialists::cart_at(s, site) {
+        s.buildings[site].production.stored -= 1;
+        s.units[id].carry = 10.;
+        if !return_load(s, id) {
+            stop(s, id);
+        }
+        return;
+    }
+    let b = &mut s.buildings[site];
+    let u = &mut s.units[id];
     // One planted sapling matures and is cut for exactly one load. Its bed
     // stays empty until a forester returns from the storehouse to plant again.
     let progress = &mut b.production.progress[slot];
@@ -189,7 +200,7 @@ pub fn advance(s: &mut Simulation, id: usize, site: usize, slot: usize, dt: f32)
         } else {
             10.0
         };
-        if !return_load(s, id) {
+        if !specialists::store_load(s, id, site) && !return_load(s, id) {
             stop(s, id);
         }
     }
@@ -206,6 +217,14 @@ fn stop(s: &mut Simulation, id: usize) {
 pub fn release(s: &mut Simulation, site: usize) {
     for id in 0..s.units.len() {
         let u = &mut s.units[id];
+        if u.kind == CART && u.assignment == Some(site) {
+            u.assignment = None;
+            if u.carry <= 0. {
+                u.path.clear();
+                u.cursor = 0;
+                u.phase = 0;
+            }
+        }
         if matches!(u.after_construction,Some(Job::Produce(at,_)) if at==site) {
             u.after_construction = None;
         }

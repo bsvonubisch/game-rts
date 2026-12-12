@@ -1,0 +1,227 @@
+use super::*;
+
+const CAPACITY: u8 = 4;
+const BUFFER: u8 = 6;
+
+fn workplace(s: &Simulation, site: usize) -> bool {
+    s.buildings.get(site).is_some_and(|b| {
+        b.active && b.progress >= 1. && matches!(b.kind, workplaces::LODGE | workplaces::MINE)
+    })
+}
+pub fn cart_at(s: &Simulation, site: usize) -> bool {
+    s.units
+        .iter()
+        .any(|u| u.hp > 0. && u.kind == CART && u.assignment == Some(site))
+}
+// Return true when the worker can stay at the station for another cycle.
+// A full yard or a missing cart falls back to ordinary worker delivery.
+pub fn store_load(s: &mut Simulation, id: usize, site: usize) -> bool {
+    if !cart_at(s, site) || s.buildings[site].production.stored >= BUFFER {
+        return false;
+    }
+    s.buildings[site].production.stored += 1;
+    s.units[id].carry = 0.;
+    true
+}
+fn pickup_route(s: &Simulation, id: usize, site: usize) -> Option<Vec<(f32, f32, bool)>> {
+    let b = &s.buildings[site];
+    let u = &s.units[id];
+    let p = building_exit(b.x, b.z, b.rotation);
+    let path = route(&s.blocked, (u.x, u.z), p)?;
+    let end = path.last().map_or((u.x, u.z), |v| (v.0, v.1));
+    ((end.0 - p.0).hypot(end.1 - p.1) < 2.6).then_some(path)
+}
+
+#[no_mangle]
+pub extern "C" fn assign_support(unit: u32, target: u32) -> u32 {
+    SIM.with(|store| {
+        let mut borrow = store.borrow_mut();
+        let Some(s) = borrow.as_mut() else { return 0 };
+        let (id, target) = (unit as usize, target as usize);
+        let Some(u) = s.units.get(id).filter(|u| u.hp > 0.) else {
+            return 0;
+        };
+        let path = match u.kind {
+            HEALER
+                if target != id
+                    && s.units
+                        .get(target)
+                        .is_some_and(|t| t.hp > 0. && !t.garrisoned && t.kind != HEALER) =>
+            {
+                vec![]
+            }
+            CART if workplace(s, target)
+                && (!cart_at(s, target) || u.assignment == Some(target)) =>
+            {
+                let Some(path) = pickup_route(s, id, target) else {
+                    return 0;
+                };
+                if u.carry > 0. {
+                    vec![]
+                } else {
+                    path
+                }
+            }
+            _ => return 0,
+        };
+        let u = &mut s.units[id];
+        u.assignment = Some(target);
+        u.path = path;
+        u.cursor = 0;
+        u.move_order = None;
+        u.interrupted = None;
+        u.repath = 0.;
+        u.wait_load = 0.;
+        u.phase = if u.carry > 0. { 4 } else { 1 };
+        1
+    })
+}
+#[no_mangle]
+pub extern "C" fn buffered_loads(site: u32) -> u32 {
+    SIM.with(|store| {
+        store
+            .borrow()
+            .as_ref()
+            .and_then(|s| s.buildings.get(site as usize))
+            .map_or(0, |b| b.production.stored as u32)
+    })
+}
+
+fn freight(s: &mut Simulation, id: usize, dt: f32) {
+    let u = &s.units[id];
+    if !u.path.is_empty() || u.repath > 0. || u.interrupted.is_some() {
+        return;
+    }
+    if u.carry > 0. {
+        if u.assignment.is_none() && u.phase != 4 {
+            return;
+        }
+        if work_sites::at_entrance(s, id) {
+            deposit_cargo(s, id);
+        } else {
+            return_load(s, id);
+            s.units[id].repath = 0.8;
+            return;
+        }
+    }
+    let Some(site) = s.units[id].assignment else {
+        return;
+    };
+    if !workplace(s, site) {
+        s.units[id].assignment = None;
+        return;
+    }
+    let b = &s.buildings[site];
+    let p = building_exit(b.x, b.z, b.rotation);
+    let u = &s.units[id];
+    if (u.x - p.0).hypot(u.z - p.1) > 2.6 {
+        if let Some(path) = pickup_route(s, id, site) {
+            let u = &mut s.units[id];
+            u.path = path;
+            u.cursor = 0;
+            u.phase = 1;
+        } else {
+            s.units[id].repath = 1.;
+        }
+        return;
+    }
+    let loads = b.production.stored.min(CAPACITY);
+    let u = &mut s.units[id];
+    u.phase = 11;
+    u.angle = (b.x - u.x).atan2(b.z - u.z);
+    if loads == 0 {
+        return;
+    }
+    u.wait_load += dt;
+    if loads < CAPACITY && u.wait_load < 4. {
+        return;
+    }
+    u.cargo = if b.kind == workplaces::MINE {
+        workplaces::MIXED_ORE
+    } else {
+        0
+    };
+    u.carry = loads as f32 * 10.;
+    u.wait_load = 0.;
+    s.buildings[site].production.stored -= loads;
+    return_load(s, id);
+}
+
+fn follow(s: &mut Simulation, id: usize) {
+    let u = &s.units[id];
+    let Some(target) = u.assignment else { return };
+    if u.repath > 0. || u.interrupted.is_some() {
+        return;
+    }
+    let t = &s.units[target];
+    if t.hp <= 0. || t.garrisoned {
+        s.units[id].assignment = None;
+        return;
+    }
+    let d = (u.x - t.x).hypot(u.z - t.z);
+    let path = if d > 4.5 {
+        let p = (t.x + (u.x - t.x) * 2.8 / d, t.z + (u.z - t.z) * 2.8 / d);
+        route(&s.blocked, (u.x, u.z), p)
+    } else {
+        Some(Vec::new())
+    };
+    let u = &mut s.units[id];
+    u.repath = 0.6;
+    if let Some(path) = path {
+        u.path = path;
+        u.cursor = 0;
+    }
+}
+
+pub fn advance(s: &mut Simulation, dt: f32) {
+    let mut tended = [false; MAX_UNITS];
+    for id in 0..s.units.len() {
+        if s.units[id].hp <= 0. {
+            continue;
+        }
+        match s.units[id].kind {
+            CART => freight(s, id, dt),
+            HEALER => {
+                follow(s, id);
+                let u = &s.units[id];
+                if u.recover_in > 0. || u.interrupted.is_some() {
+                    continue;
+                }
+                let patient = s
+                    .units
+                    .iter()
+                    .enumerate()
+                    .filter(|(i, t)| {
+                        *i != id
+                            && !tended[*i]
+                            && t.hp > 0.
+                            && t.hp < max_health(t.kind)
+                            && t.recover_in <= 0.
+                            && !t.fighting
+                            && !t.garrisoned
+                            && !matches!(t.kind, CART | RAM)
+                            && (u.x - t.x).hypot(u.z - t.z) <= 6.
+                            && clear_segment(&s.blocked, (u.x, u.z), (t.x, t.z))
+                    })
+                    .min_by(|(_, a), (_, b)| {
+                        (a.hp / max_health(a.kind)).total_cmp(&(b.hp / max_health(b.kind)))
+                    })
+                    .map(|(i, _)| i);
+                if let Some(i) = patient {
+                    tended[i] = true;
+                    let p = &mut s.units[i];
+                    p.hp = (p.hp + dt * 5.).min(max_health(p.kind));
+                    let target = (p.x, p.z);
+                    let u = &mut s.units[id];
+                    u.phase = 12;
+                    if u.path.is_empty() {
+                        u.angle = (target.0 - u.x).atan2(target.1 - u.z)
+                    }
+                } else if s.units[id].phase == 12 {
+                    s.units[id].phase = 0;
+                }
+            }
+            _ => {}
+        }
+    }
+}

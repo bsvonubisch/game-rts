@@ -101,6 +101,9 @@ try {
   await page.keyboard.press("F1");
   await page.locator("#worker-stop").click();
   await page.waitForFunction(() => window.__rts.units.every((u) => !u.moving));
+  await page.locator("#dev-advance").click();
+  await page.waitForFunction(() => window.__rts.age === 1);
+  await page.locator("#dev-bronze").click();
   await page.locator("#build-stable").click();
   const pos = await page.evaluate(() => window.__rts.project(-12, 26));
   await page.mouse.click(pos.x, pos.y);
@@ -120,7 +123,10 @@ try {
   );
   await page.mouse.click(b.screenX, b.screenY);
   assert.equal((await debug()).selectedBuilding, "built:3");
-  assert.equal(await page.locator("#building-name").innerText(), "Stable");
+  assert.equal(
+    await page.locator("#building-name").innerText(),
+    "Cavalry stable",
+  );
   assert.equal(
     await page.locator("#building-cost").textContent(),
     "120 wood · 60 stone",

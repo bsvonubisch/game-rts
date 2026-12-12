@@ -117,14 +117,31 @@ test("defenders automatically attack nearby enemies and resume their queued move
 test("automatic raids start on the opposite riverbank and can be disabled", async () => {
   const s = await setup();
   s.enable_raids(1);
-  run(s, 24);
+  run(s, 119.9);
   assert.equal(s.enemy_count(), 0);
-  run(s, 1.1);
-  assert.equal(s.enemy_count(), 2);
+  run(s, 0.2);
+  assert.equal(s.enemy_count(), 1);
+  assert.equal(array(s, "enemy_info_ptr", 3)[0], 0);
   assert.ok(enemies(s)[0] >= 40);
+  run(s, 120);
+  assert.equal(
+    s.raid_wave(),
+    1,
+    "no second wave while the first raider is alive",
+  );
   s.enable_raids(0);
   run(s, 100);
-  assert.equal(s.enemy_count(), 2);
+  assert.equal(s.enemy_count(), 1);
+});
+test("automatic waves cap living enemies at four in Bronze and six in Iron", async () => {
+  const s = await setup();
+  s.dev_advance();
+  s.enable_raids(1);
+  run(s, 290);
+  assert.equal(s.enemy_count(), 4);
+  s.dev_advance();
+  run(s, 80);
+  assert.equal(s.enemy_count(), 6);
 });
 test("combat units respond when a building is attacked beyond their local sight range", async () => {
   const s = await setup();
