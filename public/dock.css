@@ -490,6 +490,38 @@ body:has(#attack-notice:not([hidden])) #toast { visibility: hidden; }
 .dev-bar .prototype {
   display: none;
 }
+.bottom-strip.dev-bar {
+  gap: 7px;
+  padding: 0 12px;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  white-space: nowrap;
+}
+.dev-bar > * { flex-shrink: 0; }
+#dev-town, #dev-save-layout, #dev-load-layout {
+  border-color: #dfb86e66;
+  color: #efd39f;
+}
+#layout-confirm {
+  background: #1b2b24;
+  color: var(--text);
+  border: 1px solid #bca069;
+  border-radius: 8px;
+  width: min(390px, 90vw);
+  margin: auto;
+  padding: 22px;
+}
+#layout-confirm::backdrop { background: #0c17146b; }
+#layout-confirm p { font-size: 14px; line-height: 1.5; margin: 12px 0 20px; }
+#layout-confirm button { border: 1px solid var(--line); padding: 8px 14px; border-radius: 4px; }
+#layout-accept { background: #e4ba70; color: #18251f; float: right; }
+@media(max-width: 1390px) {
+  .bottom-strip.dev-bar { gap: 4px; padding: 0 6px; }
+  .dev-bar button, .dev-bar select { padding: 5px 4px; }
+  .dev-bar label, .dev-label { display:none; }
+  .dev-fps { min-width: 40px; }
+  .bottom-strip.dev-bar button { padding: 4px; }
+}
 .construction-label {
   position: fixed;
   left: 0;

@@ -1,6 +1,6 @@
 {
   "name": "first-dawn-rts",
-  "version": "0.20.0",
+  "version": "0.21.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -39,6 +39,7 @@
     "test:activity-browser": "node tests/activity-browser.mjs",
     "test:world-art": "node tests/world-art-browser.mjs",
     "test:town-art": "node tests/town-art-browser.mjs",
+    "test:layout": "node tests/layout-browser.mjs",
     "test:resource-art": "node tests/resource-art-browser.mjs",
     "test:bridge-crowds": "node tests/bridge-crowds-browser.mjs",
     "review:buildings": "node scripts/review-buildings.mjs",

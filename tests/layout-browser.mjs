@@ -1,0 +1,98 @@
+import { chromium } from "playwright";
+import assert from "node:assert/strict";
+import { browserExecutable } from "./support/browser.mjs";
+const browser = await chromium.launch({
+  executablePath: browserExecutable,
+  headless: true,
+});
+try {
+  for (const fallback of [false, true]) {
+    const p = await browser.newPage({ viewport: { width: 1280, height: 800 } }),
+      errors = [];
+    p.on("pageerror", (e) => errors.push(String(e)));
+    if (fallback)
+      await p.addInitScript(() =>
+        Object.defineProperty(navigator, "gpu", { value: undefined }),
+      );
+    await p.goto("http://127.0.0.1:4173/?raids=off");
+    const ready = () =>
+      p.waitForFunction(
+        () => window.__rts?.ready && window.__rts.buildings.length === 3,
+      );
+    const town = () =>
+      p.waitForFunction(
+        () =>
+          window.__rts.age === 2 &&
+          window.__rts.buildings.length === 11 &&
+          window.__rts.inspectSmoke().length === 5,
+      );
+    const sites = () => p.evaluate(() => window.__rts.buildings);
+    await ready();
+    assert.ok(await p.isDisabled("#dev-load-layout"));
+    await p.click("#dev-town");
+    await p.keyboard.press("Escape");
+    await ready();
+    await p.click("#dev-town");
+    await p.click("#layout-accept");
+    await town();
+    const initial = await sites();
+    assert.equal(await p.evaluate(() => window.__rts.housing.capacity), 32);
+    assert.ok(
+      await p.evaluate(() =>
+        window.__rts.inspectTowers().models.every((t) => !t.crew),
+      ),
+    );
+    await p.waitForTimeout(2100);
+    await p.screenshot({
+      path:
+        "test-results/screenshots/layout-" + (fallback ? "gl" : "gpu") + ".png",
+    });
+    await p.click("#dev-save-layout");
+    await p.waitForFunction(
+      () => !document.querySelector("#dev-load-layout").disabled,
+    );
+    await p.reload();
+    await ready();
+    await p.click("#dev-save-layout");
+    await p.click('#layout-confirm button[value="no"]');
+    await p.click("#dev-load-layout");
+    await p.click("#layout-accept");
+    await town();
+    assert.deepEqual(await sites(), initial);
+    const model = await p.evaluate(() =>
+      window.__rts.selectableBuildings.find((b) => b.key === "built:0"),
+    );
+    await p.mouse.click(model.screenX, model.screenY);
+    await p.click("#move-building");
+    const dest = await p.evaluate(() => window.__rts.project(-3, 24));
+    await p.mouse.move(dest.x, dest.y);
+    await p.mouse.wheel(0, 120);
+    await p.waitForFunction(
+      () =>
+        window.__rts.placement?.valid && window.__rts.placement.rotation !== 0,
+    );
+    await p.mouse.click(dest.x, dest.y);
+    await p.waitForFunction(() => window.__rts.buildings[0].rotation !== 0);
+    const moved = (await sites())[0];
+    const [x, , z] = await p.evaluate(
+      () => window.__rts.inspectSmoke().find((s) => s.id === 0).origin,
+    );
+    const a = moved.rotation;
+    assert.ok(
+      Math.abs(x - moved.x + 1.4 * Math.cos(a) + 1.2 * Math.sin(a)) < 0.001,
+    );
+    assert.ok(
+      Math.abs(z - moved.z - 1.4 * Math.sin(a) + 1.2 * Math.cos(a)) < 0.001,
+    );
+    await p.click("#demolish-building");
+    await p.waitForFunction(() => window.__rts.inspectSmoke().length === 4);
+    assert.deepEqual(errors, []);
+    console.log(
+      "Town, refresh, load, rotated chimney and demolition passed",
+      await p.evaluate(() => window.__rts.renderer),
+    );
+    await p.close();
+  }
+} finally {
+  await browser.close();
+}

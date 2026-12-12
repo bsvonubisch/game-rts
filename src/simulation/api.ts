@@ -85,6 +85,14 @@ export type API = {
     rotation: number,
   ) => number;
   rotations_ptr: () => number;
+  restore_building: (
+    kind: number,
+    x: number,
+    z: number,
+    rotation: number,
+    progress: number,
+    health: number,
+  ) => number;
   building_flags_ptr: () => number;
   add_starting_building: (
     kind: number,

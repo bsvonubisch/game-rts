@@ -8,8 +8,8 @@ import { reportPath } from "./support/output.mjs";
 const original = await fs.readFile("src/sim.worker.ts", "utf8");
 const source = original
   .replace(
-    "function reset(count: number) {",
-    "function reset(count: number) { count = 200;",
+    "function reset(count: number, layout?: Layout) {",
+    "function reset(count: number, layout?: Layout) { count = 200;",
   )
   .replace(
     "  tick = 0;",

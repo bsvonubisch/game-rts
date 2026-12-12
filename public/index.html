@@ -556,6 +556,9 @@
     <div class="bottom-strip dev-bar" aria-label="Developer tools">
       <span class="dev-label">DEV</span
       ><span class="dev-fps"><b id="fps">—</b> FPS</span>
+      <button id="dev-town" title="Start with the Iron Age riverside settlement and two watchtowers">Iron town</button>
+      <button id="dev-save-layout" title="Save buildings and age in this browser">Save layout</button>
+      <button id="dev-load-layout" disabled>Load layout</button>
       <button id="dev-wood">+500 wood</button
       ><button id="dev-stone">+500 stone</button
       ><button id="dev-bronze">+500 bronze</button
@@ -586,8 +589,16 @@
       ><button id="dev-raid">Spawn raid</button>
       <button id="benchmark" title="Reset the battlefield with 200 warriors">
         Test 200 units</button
-      ><span class="prototype">PROTOTYPE 0.20</span>
+      ><span class="prototype">PROTOTYPE 0.21</span>
     </div>
+    <dialog id="layout-confirm" aria-labelledby="layout-heading">
+      <form method="dialog">
+        <strong id="layout-heading">Settlement layout</strong>
+        <p></p>
+        <button value="no" autofocus>Cancel</button>
+        <button id="layout-accept" value="yes">Load layout</button>
+      </form>
+    </dialog>
     <script type="module" src="./main.js"></script>
   </body>
 </html>

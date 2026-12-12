@@ -63,7 +63,9 @@ Choose **Grid** or **Free** placement while building. Rotate the preview with Q/
 - **Explore a richer landscape.** Oak, alder and pine groves surround layered stone and ore outcrops. Flowing water, shallow edges, reeds and gravel give the river a natural bank. Streets curve between buildings, with earth, clay and stone surfaces as your settlement advances.
 - **Watch the landscape change.** Trees leave stumps and regrow; stone and ore stay depleted. Roads develop between buildings and along traveled routes, and unused trails fade. Building foundations cover roads within their footprint and upgrade with each age.
 
-The bottom **developer bar** is available in this prototype: add resources, advance ages, spawn units or raids, and try the 200-unit scenario. Use Reset to start a fresh settlement.
+The bottom **developer bar** lets you add resources, advance ages, spawn units or raids, and try the 200-unit scenario. **Iron town** starts a ready-built settlement with four houses and two empty towers guarding the bridge.
+
+Use **Save layout** to keep your current town in this browser. **Load layout** starts a fresh match with your saved age, buildings, bridges, rotations, construction progress, health and reachable rally points. Your starting units, stock and queues reset. You can reuse the same layout after refreshing the page.
 
 The initial river bridge works like bridges you build: click it for stats and demolition. Move everyone off the deck before demolishing it. Removing a bridge closes that crossing until you rebuild it.
 
@@ -71,7 +73,7 @@ The initial river bridge works like bridges you build: click it for stats and de
 
 Use a desktop browser with hardware acceleration enabled. The game prefers WebGPU and falls back to WebGL. Performance depends on your device.
 
-**Progress is not saved yet:** refreshing or closing the page starts a new match. Multiplayer, strategic enemy AI, fog of war and later ages are planned. For a quiet building session, [play with automatic raids disabled](https://bsvonubisch.github.io/game-rts/?raids=off).
+**Only manually saved layouts persist.** Refreshing or closing the page ends the current match. Multiplayer, strategic enemy AI, fog of war and later ages are planned. For a quiet building session, [play with automatic raids disabled](https://bsvonubisch.github.io/game-rts/?raids=off).
 
 [Full player guide](docs/gameplay.md) · [Planned ages](docs/age-progression.md) · [Age concept artwork](docs/age-art/README.md)
 

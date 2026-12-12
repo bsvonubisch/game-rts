@@ -1,4 +1,6 @@
 import { Scene } from "@babylonjs/core/scene";
+import { Vector3 } from "@babylonjs/core/Maths/math.vector";
+export const workshopChimney = new Vector3(2.4, 4.17, -2.4);
 import { C, Sculpt } from "./clay";
 import { tiledRoof } from "./iron-buildings";
 import { batteredWall, shade, wheel } from "./building-parts";
@@ -70,9 +72,10 @@ export function createStable(scene: Scene, age: number) {
         [3.1, 2.65, -3.2 + i * 0.45],
         0.09,
       );
-    s.box("#aaa69b", 2.4, 2, -2.4, 0.85, 4, 0.85);
-    s.box("#c5bfb0", 2.4, 4.05, -2.4, 1, 0.2, 1);
-    s.box(C.dark, 2.4, 4.17, -2.4, 0.55, 0.04, 0.55);
+    const { x, y, z } = workshopChimney;
+    s.box("#aaa69b", x, y - 2.17, z, 0.85, 4, 0.85);
+    s.box("#c5bfb0", x, y - 0.12, z, 1, 0.2, 1);
+    s.box(C.dark, x, y, z, 0.55, 0.04, 0.55);
     // Chariot sits beside the clear central exit, with shafts pointing toward the yard.
     s.box(C.wood, 1.65, 1.05, 1.85, 1.4, 0.2, 1.5);
     s.box(C.woodLight, 1.65, 1.5, 1.18, 1.4, 0.75, 0.13);

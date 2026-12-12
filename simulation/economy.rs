@@ -1026,10 +1026,38 @@ pub extern "C" fn building_flags_ptr() -> *const u8 {
 // Scenario setup uses exactly the same structures, navigation and production as construction.
 #[no_mangle]
 pub extern "C" fn add_starting_building(kind: u32, x: f32, z: f32, rotation: f32) -> i32 {
+    insert_site(kind, x, z, rotation, 1.0, 1.0, false)
+}
+
+#[no_mangle]
+pub extern "C" fn restore_building(
+    kind: u32,
+    x: f32,
+    z: f32,
+    rotation: f32,
+    progress: f32,
+    health: f32,
+) -> i32 {
+    insert_site(kind, x, z, rotation, progress, health, true)
+}
+
+fn insert_site(
+    kind: u32,
+    x: f32,
+    z: f32,
+    rotation: f32,
+    progress: f32,
+    health: f32,
+    restored: bool,
+) -> i32 {
+    let limit = if restored { 51.0 } else { 48.0 };
     if kind > 6
         || ![x, z, rotation].iter().all(|v| v.is_finite())
-        || x.abs() > 48.0
-        || z.abs() > 48.0
+        || x.abs() > limit
+        || z.abs() > limit
+        || !(0.0..=1.0).contains(&progress)
+        || !(0.0..=1.0).contains(&health)
+        || health == 0.0
     {
         return -1;
     }
@@ -1044,6 +1072,21 @@ pub extern "C" fn add_starting_building(kind: u32, x: f32, z: f32, rotation: f32
         if s.buildings.len() >= 64 {
             return -1;
         }
+        // A saved foundation can occupy land cleared during the previous match.
+        // Keep resource IDs intact, including deposits hidden beneath that site.
+        if restored {
+            for r in &mut s.resources {
+                let covered = if kind == 3 {
+                    bridge_inside(r.x, r.z, x, z, rotation, r.radius)
+                } else {
+                    inside(r.x, r.z, x, z, rotation, half(kind) + 0.6 + r.radius)
+                };
+                if covered {
+                    r.remaining = 0.0;
+                    r.cleared = true;
+                }
+            }
+        }
         let id = s.buildings.len();
         s.buildings.push(Building {
             rally: None,
@@ -1051,8 +1094,8 @@ pub extern "C" fn add_starting_building(kind: u32, x: f32, z: f32, rotation: f32
             x,
             z,
             rotation,
-            progress: 1.0,
-            hp: building_health(kind),
+            progress,
+            hp: building_health(kind) * health,
             queue: Vec::new(),
             training: 0.0,
             active: true,

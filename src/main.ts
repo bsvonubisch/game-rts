@@ -1,4 +1,6 @@
 import { drawMinimap } from "./ui/minimap";
+import { setupLayoutControls } from "./ui/layout-controls";
+import { captureLayout, type Layout } from "./game/layout";
 import { OverlayLayout } from "./ui/overlay-layout";
 import { ActivityLog } from "./ui/activity-log";
 import { formationSlots } from "./game/formations";
@@ -539,7 +541,9 @@ async function setup() {
   worker.onmessage = (e) => {
     const m = e.data;
     if (m.type === "state") {
-      previous = current.length === m.state.length ? current : m.state;
+      if (m.tick === 0 && buildingState.length) economy.clear();
+      previous =
+        m.tick !== 0 && current.length === m.state.length ? current : m.state;
       current = m.state;
       const oldCombat = combatState;
       combatState = m.combat;
@@ -1872,7 +1876,7 @@ function pause() {
   updateEconomyHUD();
   updateBuildingStats();
 }
-function reset(count = STARTING_WARRIORS) {
+function reset(count = STARTING_WARRIORS, layout?: Layout) {
   clearMovePreview();
   moveOverlay.reset();
   cancelRally();
@@ -1895,7 +1899,7 @@ function reset(count = STARTING_WARRIORS) {
     buildingName,
   );
   blocked.set(baseBlocked);
-  worker.postMessage({ type: "reset", count });
+  worker.postMessage({ type: "reset", count, layout });
   paused = false;
   selected.clear();
   groups.clear();
@@ -2279,6 +2283,8 @@ function setupControls() {
     { passive: false },
   );
   window.addEventListener("keydown", (e) => {
+    if (document.querySelector<HTMLDialogElement>("#layout-confirm")?.open)
+      return;
     if (
       !ready ||
       e.target instanceof HTMLSelectElement ||
@@ -2498,6 +2504,18 @@ function setupControls() {
   };
   $("pause").onclick = pause;
   $("reset").onclick = () => reset();
+  setupLayoutControls(
+    () =>
+      captureLayout(
+        settlementAge,
+        buildingState,
+        buildingRotations,
+        buildingHealth,
+        rallies,
+      ),
+    (layout) => reset(STARTING_WARRIORS, layout),
+    toast,
+  );
   $("benchmark").onclick = () =>
     reset(unitNodes.length === 200 ? STARTING_WARRIORS : 200);
   $("help-toggle").onclick = () => $("guide").classList.toggle("hidden");

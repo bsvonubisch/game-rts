@@ -1,4 +1,5 @@
 import type { API } from "./simulation/api";
+import { validLayout, type Layout } from "./game/layout";
 import { sendSnapshot } from "./simulation/snapshot";
 import {
   terrainBlocked,
@@ -16,7 +17,7 @@ let tick = 0;
 function snapshot(forceRoutes = false) {
   sendSnapshot(api, tick, paused, forceRoutes);
 }
-function reset(count: number) {
+function reset(count: number, layout?: Layout) {
   api.init();
   for (let z = 0; z < 56; z++)
     for (let x = 0; x < 56; x++)
@@ -29,8 +30,16 @@ function reset(count: number) {
       r.radius,
       RESOURCE_CAPACITY[r.kind],
     );
-  for (const b of startingBuildings)
-    api.add_starting_building(b.kind, b.x, b.z, b.rotation);
+  if (layout) {
+    for (const b of layout.buildings)
+      api.restore_building(b.kind, b.x, b.z, b.rotation, b.progress, b.health);
+    for (const [id, b] of layout.buildings.entries())
+      if (b.rally) api.set_rally(id, ...b.rally);
+    for (let i = 0; i < layout.age; i++) api.dev_advance();
+  } else {
+    for (const b of startingBuildings)
+      api.add_starting_building(b.kind, b.x, b.z, b.rotation);
+  }
   const positions = spawnPositions(count);
   for (const [i, p] of positions.entries())
     api.spawn_kind(
@@ -300,7 +309,12 @@ onmessage = (e: MessageEvent) => {
   }
   if (m.type === "reset") {
     paused = false;
-    reset(m.count);
+    reset(m.count, validLayout(m.layout) ? m.layout : undefined);
+    if (m.layout)
+      postMessage({
+        type: "devResult",
+        message: "Layout loaded · " + api.building_count() + " structures",
+      });
   }
   if (m.type === "pause") paused = m.paused;
 };
