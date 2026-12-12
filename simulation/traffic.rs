@@ -136,6 +136,10 @@ pub fn separate_raiders(s: &mut Simulation, hostile: &Navigation) {
                 ((e.x - other.x).hypot(e.z - other.z) + 0.035).min(1.)
             } else if hauling {
                 1.
+            } else if !e.path.is_empty() && !other.path.is_empty() {
+                // Both soldiers may need the same waypoint at a bridge mouth.
+                // Keep the push below a movement step until they pass it.
+                ((e.x - other.x).hypot(e.z - other.z) + 0.1).min(1.32)
             } else {
                 1.32
             };

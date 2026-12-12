@@ -42,6 +42,7 @@ function simulate(playerAge, seconds, coal = true, raids = true) {
   s.enable_raids(Number(raids));
   const arr = (ptr, n) => Array.from(new Float32Array(s.memory.buffer, ptr, n));
   const ages = new Map(),
+    armies = new Map(),
     phases = new Set(),
     sites = new Set();
   let firstVehicle = -1,
@@ -59,6 +60,8 @@ function simulate(playerAge, seconds, coal = true, raids = true) {
     if (!ages.has(age)) ages.set(age, sec);
     crew = town[3];
     let active = 0,
+      guards = 0,
+      workshops = 0,
       beds = 0,
       population = 0;
     let hallActive = false;
@@ -72,11 +75,15 @@ function simulate(playerAge, seconds, coal = true, raids = true) {
         if (phase !== 6) {
           sites.add(kind);
           if (kind === 10) beds += 8;
+          if ([14, 16, 17, 18].includes(kind)) workshops++;
         }
         if (phase === 12) population++;
       } else {
         population++;
-        if (kind !== 1 && kind !== 5 && phase !== 14) active++;
+        if (kind !== 1 && kind !== 5) {
+          if (town[7 + id * 4 + 2] === 1) guards++;
+          else if (phase !== 14) active++;
+        }
       }
       if (kind === 9 && firstVehicle < 0) firstVehicle = sec;
     }
@@ -96,7 +103,9 @@ function simulate(playerAge, seconds, coal = true, raids = true) {
     lastStock = stock;
     advancing = hallActive;
     assembling = town[5] === 9;
-    assert.ok(active <= 6);
+    assert.ok(active <= Math.ceil(crew / 3) + workshops);
+    armies.set(age, Math.max(armies.get(age) ?? 0, active));
+    if (sec === seconds && age === 5) assert.equal(guards, 7);
     assert.ok(population <= beds, "recruits need completed housing");
     if (!raids) {
       assert.equal(active, 0);
@@ -108,7 +117,7 @@ function simulate(playerAge, seconds, coal = true, raids = true) {
       assert.equal(s.enemy_stock(5) + s.enemy_stock(6) + s.enemy_stock(4), 0);
     if (age < 5) assert.equal(s.enemy_stock(7), 0);
   }
-  return { ages, phases, sites, firstVehicle, crew };
+  return { s, ages, armies, phases, sites, firstVehicle, crew };
 }
 test("Rival pays for Bronze while the player remains in Stone", () => {
   const { ages } = simulate(0, 400);
@@ -116,7 +125,8 @@ test("Rival pays for Bronze while the player remains in Stone", () => {
   assert.ok(ages.get(1) <= 400 && ages.get(1) > 120);
 });
 test("Rival delivers, refines, advances, studies and assembles an Industrial vehicle in a full match", () => {
-  const { ages, phases, sites, firstVehicle, crew } = simulate(5, 2800);
+  const { ages, armies, phases, sites, firstVehicle, crew } = simulate(5, 2800);
+  assert.deepEqual([...armies.values()], [1, 4, 6, 7, 10, 12]);
   assert.deepEqual([...ages.keys()], [0, 1, 2, 3, 4, 5]);
   assert.equal(crew, 22);
   for (const phase of [3, 4, 6, 12, 16, 17, 18, 19, 20, 21, 22, 23])
@@ -131,6 +141,81 @@ test("Raids off from launch still pays for an Industrial city and vehicle withou
   assert.deepEqual([...ages.keys()], [0, 1, 2, 3, 4, 5]);
   assert.equal(crew, 22);
   assert.ok(firstVehicle > ages.get(5));
+});
+test("A paid Industrial raid crosses the river while the home guard fights independently and returns to post", () => {
+  const { s } = simulate(5, 2700, true, false);
+  const run = (seconds) => {
+    for (let i = 0; i < seconds * 30; i++) s.step(1 / 30);
+  };
+  function armies() {
+    const n = s.enemy_count();
+    const town = new Float32Array(
+      s.memory.buffer,
+      s.enemy_town_ptr(),
+      8 + 4 * n,
+    );
+    const info = new Float32Array(s.memory.buffer, s.enemy_info_ptr(), 3 * n);
+    const state = new Float32Array(s.memory.buffer, s.enemies_ptr(), 8 * n);
+    const troops = [];
+    for (let id = 0; id < n; id++) {
+      const kind = info[3 * id];
+      if (![0, 2, 3, 7, 9].includes(kind) || state[8 * id + 3] <= 0) continue;
+      troops.push({
+        id,
+        kind,
+        x: state[8 * id],
+        z: state[8 * id + 1],
+        hits: state[8 * id + 6],
+        active: town[7 + 4 * id] !== 14,
+        returning: town[7 + 4 * id + 2] === 2,
+        guard: town[7 + 4 * id + 2] === 1,
+      });
+    }
+    return {
+      troops,
+      guards: troops.filter((e) => e.guard),
+      raiders: troops.filter((e) => !e.guard && e.active),
+    };
+  }
+  const before = armies();
+  assert.equal(before.guards.length, 7);
+  assert.equal(before.raiders.length, 0);
+  s.enable_raids(1);
+  run(121);
+  const party = armies().raiders;
+  assert.equal(party.length, 12);
+  for (const kind of [0, 2, 3, 7, 9])
+    assert.ok(
+      party.some((e) => e.kind === kind),
+      "missing role " + kind,
+    );
+  for (const e of party)
+    assert.ok(before.troops.some((b) => !b.guard && b.id === e.id));
+  run(32);
+  assert.ok(
+    armies().raiders.every((e) => e.x < w.riverX(e.z)),
+    "all raiders crossed",
+  );
+  // An incursion at home still triggers a response with a full force away.
+  const worker = s.spawn_worker(52, 12);
+  assert.ok(worker >= 0);
+  run(1 / 30);
+  assert.ok(armies().guards.every((g) => g.active));
+  assert.equal(armies().raiders.length, 12);
+  run(15);
+  const after = armies();
+  assert.ok(after.guards.some((g) => g.hits > 0));
+  for (const g of before.guards) {
+    const now = after.guards.find((e) => e.id === g.id);
+    assert.ok(!now.active && Math.hypot(now.x - g.x, now.z - g.z) < 3);
+  }
+  s.enable_raids(0);
+  run(1 / 30);
+  assert.equal(armies().troops.filter((e) => e.returning).length, 12);
+  run(30);
+  assert.ok(
+    armies().troops.every((e) => !e.active && !e.returning && e.x > 32),
+  );
 });
 test("Without a coal supply the rival cannot manufacture an armored carriage", () => {
   const { sites, firstVehicle } = simulate(5, 2800, false);

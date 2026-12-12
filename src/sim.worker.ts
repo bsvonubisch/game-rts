@@ -112,7 +112,7 @@ onmessage = (e: MessageEvent) => {
       type: "devResult",
       message: count
         ? `Raid ${api.raid_wave()}: ${count} attackers`
-        : "Six attackers are already active.",
+        : "No open ground for a test raid.",
     });
   }
   if (m.type === "spawnEnemy") {

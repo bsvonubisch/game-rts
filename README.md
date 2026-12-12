@@ -34,7 +34,7 @@ Both settlements start with a house, a storehouse, three workers, two melee troo
 
 Your troops automatically fight active raiders and guards. **Right-click a rival building to order an attack.** Defenders leave the town and its workers alone unless you give that order. Destroying the rival storehouse stops future raids. Soldiers already on the march keep fighting.
 
-Stone Age raids give you 75–95 seconds to recover after each fight. The enemy can field up to three attackers in Stone, four in Bronze and six from Iron onward. Shortages can delay a wave.
+The rival keeps a **home guard** while a separate **raid party** crosses the river. Hover over troops in town to see their assignment. Stone Age raids give you 75–95 seconds to recover after each fight. Bigger settlements can send bigger raids. A fully developed Industrial town can field 12 raiders and keep seven guards at home. Disrupting production and hiring cuts future waves.
 
 ## Five ages to explore
 

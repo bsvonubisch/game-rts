@@ -1,0 +1,250 @@
+//! A force for the town and a separate expedition. Both come from the same
+//! paid recruits. A raid never borrows a sentry, even if its own ranks are thin.
+use super::*;
+
+// Offsets from the storehouse, in the lanes between the rival's buildings.
+// Each age opens one more post. A guard returns to the same post after a fight.
+const POSTS: [(u32, f32, f32); 7] = [
+    (3, -6., 3.),
+    (0, -6., -1.),
+    (3, -6., -10.),
+    (0, -6., 13.),
+    (2, 5., 7.),
+    (3, -6., -22.),
+    (0, -6., 25.),
+];
+
+impl Raider {
+    fn post(&self) -> Option<usize> {
+        match self.task {
+            Task::Sentry(i) | Task::Guard(i) => Some(i),
+            _ => None,
+        }
+    }
+
+    fn assign(&mut self, task: Task) {
+        self.task = task;
+        self.attacking = false;
+        self.raiding_building = false;
+        self.target_unit = -1;
+        self.target_building = -1;
+        self.alternate = None;
+        self.repath = 0.;
+        self.path.clear();
+        self.cursor = 0;
+    }
+}
+
+fn muster(s: &mut Simulation, center: (f32, f32)) -> usize {
+    let count = 2 + s.battle.town.age as usize;
+    let mut filled = [false; POSTS.len()];
+    for e in &s.battle.enemies {
+        if e.hp > 0. {
+            if let Some(i) = e.post() {
+                filled[i] = true;
+            }
+        }
+    }
+    for (i, &(kind, _, _)) in POSTS[..count].iter().enumerate() {
+        if filled[i] {
+            continue;
+        }
+        let candidate = s
+            .battle
+            .enemies
+            .iter_mut()
+            .rev()
+            .filter(|e| {
+                e.waiting()
+                    && !matches!(e.kind, RAM | MOTOR)
+                    && (e.x - center.0).hypot(e.z - center.1) < 36.
+            })
+            .min_by_key(|e| (e.kind != kind, e.kind == 2));
+        if let Some(e) = candidate {
+            e.assign(Task::Sentry(i));
+        }
+    }
+    count
+}
+
+// An alarm is shared by the whole guard. Only units threatening a living
+// site are eligible targets, even if a withdrawing scout is closer.
+fn defend(s: &mut Simulation, grid: &Navigation, center: (f32, f32), dt: f32) {
+    let town = &mut s.battle.town;
+    town.intruders.clear();
+    if s.battle.enabled {
+        for (i, u) in s.units.iter().enumerate() {
+            if u.hp > 0.
+                && s.battle.enemies.iter().any(|e| {
+                    e.hp > 0.
+                        && matches!(e.task, Task::Site(_))
+                        && (u.x - e.x).hypot(u.z - e.z) <= footprint(e.kind) + 17.
+                })
+            {
+                town.intruders.push(i);
+            }
+        }
+    }
+    for e in &mut s.battle.enemies {
+        let Some(i) = e.post() else { continue };
+        if e.hp <= 0. {
+            continue;
+        }
+        if town
+            .intruders
+            .iter()
+            .any(|&id| !s.units[id].garrisoned || e.kind == 3)
+        {
+            if e.task != Task::Guard(i) {
+                e.assign(Task::Guard(i));
+            }
+            continue;
+        }
+        if e.task != Task::Sentry(i) {
+            e.assign(Task::Sentry(i));
+        }
+        e.repath = (e.repath - dt).max(0.);
+        if e.path.is_empty() && e.repath <= 0. {
+            let (_, dx, dz) = POSTS[i];
+            let goal = nearest(grid, center.0 + dx, center.1 + dz);
+            if (e.x - goal.0).hypot(e.z - goal.1) > 1.5 {
+                e.path = route(grid, (e.x, e.z), goal).unwrap_or_default();
+                e.cursor = 0;
+            }
+            e.repath = 1.;
+        }
+        move_raider(e, grid, dt, town.age);
+    }
+}
+
+// One place per three workers (rounded up), plus productive infrastructure.
+// Count living workers and finished sites, not the age or an elapsed-time bonus.
+fn expedition_size(enemies: &[Raider]) -> usize {
+    let mut workers = 0usize;
+    let mut sites = 0;
+    for e in enemies.iter().filter(|e| e.hp > 0.) {
+        match e.task {
+            Task::Labor(_) => workers += 1,
+            Task::Site(1.) if matches!(e.kind, WORKSHOP | METALWORKS | MILL | PLANT) => sites += 1,
+            _ => {}
+        }
+    }
+    workers.div_ceil(3) + sites
+}
+
+pub(in crate::combat) fn recall(s: &mut Simulation) {
+    for e in &mut s.battle.enemies {
+        if e.hp <= 0. {
+            continue;
+        }
+        match e.task {
+            Task::Raid => e.assign(Task::Returning),
+            Task::Guard(post) => e.assign(Task::Sentry(post)),
+            _ => {}
+        }
+    }
+    if !s.battle.enemies.iter().any(|e| e.deployed()) {
+        s.battle.alert = 0.;
+    }
+}
+
+// A returning party can be separated by river traffic or lose a bridge.
+// Replan until it actually reaches town before accepting a new raid order.
+fn regroup(s: &mut Simulation, grid: &Navigation, center: (f32, f32), dt: f32) {
+    for (i, e) in s.battle.enemies.iter_mut().enumerate() {
+        if e.hp <= 0. || e.task != Task::Returning {
+            continue;
+        }
+        e.repath -= dt;
+        if e.repath <= 0. {
+            let goal = nearest(
+                grid,
+                center.0 - 16. - (i % 3) as f32 * 2.,
+                center.1 + (i % 5) as f32 * 2.,
+            );
+            if (e.x - goal.0).hypot(e.z - goal.1) < 2. {
+                e.assign(Task::Forming);
+                continue;
+            }
+            e.path = route(grid, (e.x, e.z), goal).unwrap_or_default();
+            e.cursor = 0;
+            e.repath = 1.;
+        }
+        move_raider(e, grid, dt, s.battle.town.age);
+    }
+}
+
+pub(super) fn advance(s: &mut Simulation, grid: &Navigation, home: usize, dt: f32) {
+    let base = &s.battle.enemies[home];
+    let center = (base.x, base.z);
+    regroup(s, grid, center, dt);
+    let posts = muster(s, center);
+    defend(s, grid, center, dt);
+    let capacity = expedition_size(&s.battle.enemies);
+    let mut ready = 0;
+    let mut active = 0;
+    let mut guards = 0;
+    for e in s.battle.enemies.iter().filter(|e| e.hp > 0.) {
+        match e.task {
+            Task::Forming => ready += 1,
+            Task::Raid | Task::Returning => active += 1,
+            Task::Guard(_) | Task::Sentry(_) => guards += 1,
+            _ => {}
+        }
+    }
+    // A small replacement pool keeps the next wave viable without buying
+    // an entire second expedition while the first is still in the field.
+    let budget = posts + capacity + (capacity / 3).max(1);
+    if ready + active + guards < budget || s.battle.town.recruit.is_some() || vehicle_ready(s) {
+        production::train(s, grid, dt, ready);
+    }
+    let pressure = s.age.min(s.battle.town.age);
+    if !s.battle.enabled || active >= capacity || (pressure == 0 && active > 0) {
+        return;
+    }
+    s.battle.timer -= dt;
+    if s.battle.timer > 0. || ready == 0 {
+        return;
+    }
+    let opening = match s.battle.wave {
+        0 => 1,
+        1 | 2 => 2,
+        3 | 4 => 3,
+        w => (w - 1) as usize,
+    };
+    let strength = if pressure == 0 {
+        capacity.min(opening)
+    } else {
+        capacity
+    };
+    let target = strength.saturating_sub(active);
+    // Allow time for paid reinforcements to assemble instead of trickling
+    // single replacements into a losing battle.
+    if ready < target
+        && (s.battle.timer > -20. || (ready * 3 < target * 2 && s.battle.town.recruit.is_some()))
+    {
+        return;
+    }
+    for slot in 0..target.min(ready) {
+        let preferred = if pressure == 0 && s.battle.town.age > 0 && s.battle.wave < 5 {
+            0
+        } else if pressure == LAST_AGE && slot == 0 {
+            MOTOR
+        } else {
+            wave_kind(pressure, active + slot)
+        };
+        let Some(e) = s
+            .battle
+            .enemies
+            .iter_mut()
+            .filter(|e| e.waiting())
+            .min_by_key(|e| (e.kind != preferred, e.kind != 0, e.kind != 3))
+        else {
+            break;
+        };
+        e.assign(Task::Raid);
+    }
+    s.battle.wave += 1;
+    let interval = [75., 55., 35., 33., 30., 27.][pressure as usize];
+    s.battle.timer = interval + next_random(&mut s.battle) * 20.;
+}

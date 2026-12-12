@@ -307,7 +307,7 @@ test("disabling a live attack recalls the attacker and resumes the raid countdow
   run(s, 23);
   assert.equal(s.raid_wave(), 2);
 });
-test("automatic waves cap fielded raiders at four in Bronze and six in Iron", async () => {
+test("the expedition grows with the rival workforce even when the player stops advancing", async () => {
   const s = await setup();
   s.dev_advance();
   enableSettlement(s);
@@ -316,7 +316,8 @@ test("automatic waves cap fielded raiders at four in Bronze and six in Iron", as
   s.dev_advance();
   // Research takes time and does not reset the prior wave cooldown.
   run(s, 480);
-  assert.equal(deployed(s).length, 6);
+  assert.equal(rival(s)[3], 17);
+  assert.equal(deployed(s).length, 7);
 });
 const rivalAge = (s) =>
   array(s, "enemy_town_ptr", 8 + 4 * s.enemy_count()).at(-1);
@@ -337,8 +338,8 @@ test("rival advances through all six ages with its own workforce, institutions a
   assert.ok(rival(s)[3] >= 17);
   for (const k of [8, 10, 11, 12, 13, 14, 15])
     assert.ok(enemyKinds(s).includes(k));
-  assert.equal(deployed(s).length, 6);
-  assert.ok(rival(s)[4] >= 3);
+  assert.ok(deployed(s).length >= 10);
+  assert.ok(rival(s)[4] >= 7, "the town keeps its own army");
 });
 test("rival advances independently but opening raids stay small and supplies are mandatory", async () => {
   const s = await setup();

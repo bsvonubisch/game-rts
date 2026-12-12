@@ -138,12 +138,12 @@ test("successive mixed waves keep attacking after their first target falls", asy
   const s = await setup();
   const home = s.add_starting_building(0, -4, 6, 0);
   const store = world.startingBuildings.findIndex((b) => b.kind === 1);
-  for (const size of [2, 3, 1]) {
+  for (const size of [2, 3, 4]) {
     assert.equal(s.spawn_raid(), size);
     run(s, 2);
   }
   run(s, 40);
-  for (let i = 0; i < 6; i++)
+  for (let i = 0; i < 9; i++)
     assert.ok(enemies(s)[i * 8 + 6] > 0, `raider ${i} never attacked`);
   const buildings = new Float32Array(
     s.memory.buffer,
@@ -245,16 +245,16 @@ test("every raider in a full mixed wave crosses instead of leaving stragglers on
     s.spawn_worker(23, 0);
     assert.equal(s.spawn_raid(), 2);
     assert.equal(s.spawn_raid(), 3);
-    assert.equal(s.spawn_raid(), 1);
-    assert.equal(s.enemy_count(), 6);
+    assert.equal(s.spawn_raid(), 4);
+    assert.equal(s.enemy_count(), 9);
     const crossed = new Set();
     for (let i = 0; i < 60 * 30; i++) {
       s.step(1 / 30);
       const state = enemies(s);
-      for (let id = 0; id < 6; id++)
+      for (let id = 0; id < 9; id++)
         if (state[id * 8] < world.riverX(state[id * 8 + 1]) - 4.5)
           crossed.add(id);
     }
-    assert.equal(crossed.size, 6, `age ${age}: stranded raiders ${enemies(s)}`);
+    assert.equal(crossed.size, 9, `age ${age}: stranded raiders ${enemies(s)}`);
   }
 });

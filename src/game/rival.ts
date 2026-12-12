@@ -84,7 +84,13 @@ export function enemyHint(id: number, info: Float32Array, town: Float32Array) {
     else if (phase === 6) label += " · Building";
     else if (phase === 22) label += " · Working";
   }
-  return phase === 14
-    ? label + (town[0] === 2 ? " · Raids off" : " · Assembling")
-    : label;
+  // For soldiers the cargo-kind slot identifies the home guard.
+  if (!enemySite(kind) && kind !== 1 && kind !== 5 && town[0] > 0) {
+    if (town[at + 2] === 1)
+      label += phase === 14 ? " · Home guard" : " · Defending town";
+    else if (town[at + 2] === 2) label += " · Returning home";
+    else if (phase === 14) label += " · Raid party";
+    if (phase === 14 && town[0] === 2) label += " · Raids off";
+  }
+  return label;
 }

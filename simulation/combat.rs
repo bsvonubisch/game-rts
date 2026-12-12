@@ -29,6 +29,7 @@ pub struct Raider {
 pub struct Battle {
     town: Town,
     pub enemies: Vec<Raider>,
+    reserved: Vec<(f32, f32)>,
     pub enabled: bool,
     pub timer: f32,
     pub seed: u32,
@@ -48,6 +49,7 @@ impl Battle {
         Self {
             town: Town::default(),
             enemies: Vec::new(),
+            reserved: Vec::new(),
             enabled: false,
             timer: 120.0,
             seed: 713,
@@ -248,15 +250,6 @@ fn outpost_site(s: &Simulation, kind: u32, x: f32, z: f32) -> Option<(f32, f32)>
 }
 
 fn spawn_raider(s: &mut Simulation, kind: u32, x: f32, z: f32) -> i32 {
-    if s.battle
-        .enemies
-        .iter()
-        .filter(|e| e.deployed() || (e.hp > 0. && e.task == Task::Marker))
-        .count()
-        >= 6
-    {
-        return -1;
-    }
     let p = if kind == OUTPOST {
         let Some(p) = outpost_site(s, kind, x, z) else {
             return -1;
@@ -326,25 +319,20 @@ fn next_random(b: &mut Battle) -> f32 {
 }
 fn wave_kind(age: u32, i: usize) -> u32 {
     match i {
-        2 if age >= 1 => 2,
+        2 | 8 if age >= 1 => 2,
         4 if age >= 2 => RAM,
         _ if i % 2 == 1 => 3,
         _ => 0,
     }
 }
 // Instant waves are exclusive to the developer controls.
-fn spawn_wave(s: &mut Simulation, requested: usize, limit: usize) -> u32 {
-    let active = s.battle.enemies.iter().filter(|e| e.deployed()).count();
-    if active >= limit {
-        return 0;
-    }
-    let size = requested.min(limit - active);
+fn spawn_wave(s: &mut Simulation, size: usize) -> u32 {
     let x = 40.0 + next_random(&mut s.battle) * 7.0;
     let z = -24.0 + next_random(&mut s.battle) * 56.0;
     let mut count = 0;
     for i in 0..size {
         let kind = wave_kind(s.age, i);
-        if spawn_raider(s, kind, x + (i % 2) as f32 * 2.0, z + (i / 2) as f32 * 2.4) >= 0 {
+        if spawn_raider(s, kind, x + (i % 4) as f32 * 2.0, z + (i / 4) as f32 * 2.4) >= 0 {
             count += 1;
         }
     }
@@ -356,12 +344,11 @@ fn spawn_wave(s: &mut Simulation, requested: usize, limit: usize) -> u32 {
 }
 #[no_mangle]
 pub extern "C" fn spawn_raid() -> u32 {
-    // The developer action still allows immediate stress tests up to six.
     SIM.with(|store| {
         store
             .borrow_mut()
             .as_mut()
-            .map_or(0, |s| spawn_wave(s, s.battle.wave as usize + 2, 6))
+            .map_or(0, |s| spawn_wave(s, s.battle.wave as usize + 2))
     })
 }
 #[no_mangle]
@@ -429,12 +416,18 @@ fn raid_target(
     grid: &Navigation,
     units: &[Unit],
     buildings: &[Building],
+    intruders: &[usize],
     reserved: &[(f32, f32)],
 ) -> Option<RaidTarget> {
     let from = (e.x, e.z);
     let reach = attack_range(settlement::roster(e.kind, age), age);
     let nearby = units.iter().enumerate().filter_map(|(id, u)| {
-        sees_unit(e.kind, age, from, u).then_some(RaidTarget {
+        let detected = if matches!(e.task, Task::Guard(_)) {
+            u.hp > 0. && (!u.garrisoned || e.kind == 3) && intruders.binary_search(&id).is_ok()
+        } else {
+            sees_unit(e.kind, age, from, u)
+        };
+        detected.then_some(RaidTarget {
             id,
             unit: true,
             position: (u.x, u.z),
@@ -451,7 +444,7 @@ fn raid_target(
         })
     });
     let sites = buildings.iter().enumerate().filter_map(|(id, b)| {
-        (e.task != Task::Guard && b.active && b.kind != 3).then_some(RaidTarget {
+        (!matches!(e.task, Task::Guard(_)) && b.active && b.kind != 3).then_some(RaidTarget {
             id,
             unit: false,
             position: (b.x, b.z),
@@ -831,8 +824,8 @@ pub fn advance_combat(s: &mut Simulation, dt: f32) {
     let hostile = hostile_grid(s);
     settlement::advance(s, &hostile, dt);
     let mut destroyed = false;
-    let mut reserved = [(0.0, 0.0); 6];
-    let mut count = 0;
+    let mut reserved = std::mem::take(&mut s.battle.reserved);
+    reserved.clear();
     for id in 0..s.battle.enemies.len() {
         if !s.battle.enemies[id].deployed() {
             continue;
@@ -850,7 +843,8 @@ pub fn advance_combat(s: &mut Simulation, dt: f32) {
             &hostile,
             &s.units,
             &s.buildings,
-            &reserved[..count],
+            &s.battle.town.intruders,
+            &reserved,
         ) else {
             e.path.clear();
             e.cursor = 0;
@@ -921,9 +915,9 @@ pub fn advance_combat(s: &mut Simulation, dt: f32) {
             move_raider(e, &hostile, dt, s.battle.town.age);
         }
         let e = &s.battle.enemies[id];
-        reserved[count] = e.path.last().map_or((e.x, e.z), |p| (p.0, p.1));
-        count += 1;
+        reserved.push(e.path.last().map_or((e.x, e.z), |p| (p.0, p.1)));
     }
+    s.battle.reserved = reserved;
     if !s.battle.enemies.iter().any(|e| e.deployed()) {
         s.battle.alert = 0.0;
     }

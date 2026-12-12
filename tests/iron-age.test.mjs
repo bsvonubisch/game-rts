@@ -175,18 +175,18 @@ test("temporary construction resumes the original gather job; stop cancels the r
   run(s, 35);
   assert.equal(detail(s, w)[1], 0);
 });
-test("manual test raids grow from two to six, never exceed six living enemies, and reset progression", async () => {
+test("manual test raids can grow past six living enemies and reset progression", async () => {
   const s = await setup();
   assert.equal(s.spawn_raid(), 2);
   assert.equal(s.raid_wave(), 1);
   assert.equal(s.spawn_raid(), 3);
-  assert.equal(s.spawn_raid(), 1);
-  assert.equal(s.spawn_raid(), 0);
-  assert.equal(s.spawn_enemy(40, 0), -1);
-  assert.equal(s.enemy_count(), 6);
+  assert.equal(s.spawn_raid(), 4);
+  assert.equal(s.spawn_raid(), 5);
+  assert.equal(s.spawn_enemy(40, 0), 14);
+  assert.equal(s.enemy_count(), 15);
   s.step(0);
   assert.ok(
-    data(s, "enemy_info_ptr", 18)
+    data(s, "enemy_info_ptr", 45)
       .filter((_, i) => i % 3 === 0)
       .includes(3),
   );

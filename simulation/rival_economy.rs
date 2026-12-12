@@ -320,12 +320,35 @@ pub(super) fn train(s: &mut Simulation, grid: &Navigation, dt: f32, ready: usize
         return;
     };
     if s.battle.town.recruit.is_none() {
-        let preferred = if count(s, 0) < 3 {
+        let age = s.battle.town.age;
+        let ready_count = |kind| {
+            s.battle
+                .enemies
+                .iter()
+                .filter(|e| e.waiting() && e.kind == kind)
+                .count()
+        };
+        let melee = ready_count(0);
+        let ranged = ready_count(3);
+        // Replace missing roles before buying more of an already full rank.
+        // Leave the opening party on foot, and keep siege to one crew.
+        let preferred = if melee == 0
+            || (age == 0 && melee < 2)
+            || (s.age == 0 && s.battle.wave < 5 && melee < 3)
+        {
+            0
+        } else if ranged == 0 {
+            3
+        } else if age >= 1 && ready_count(2) == 0 {
+            2
+        } else if age >= 2 && count(s, RAM) == 0 {
+            RAM
+        } else if melee < ranged {
             0
         } else {
-            wave_kind(s.battle.town.age, ready % 6)
+            3
         };
-        if let Some(kind) = [MOTOR, preferred, 3, 0]
+        if let Some(kind) = [MOTOR, preferred, if melee < ranged { 0 } else { 3 }, 0, 3]
             .into_iter()
             .find(|&kind| (kind != MOTOR || vehicle_ready(s)) && order(s, kind))
         {
@@ -360,8 +383,8 @@ pub(super) fn train(s: &mut Simulation, grid: &Navigation, dt: f32, ready: usize
     };
     let b = &s.battle.enemies[yard];
     let slot = (
-        b.x - 6. - (ready / 3) as f32 * 2.,
-        b.z + (ready % 3) as f32 * 2.,
+        b.x - 6. - (ready / 5) as f32 * 2.,
+        b.z + (ready % 5) as f32 * 2. - 4.,
     );
     let Some(path) = route(grid, exit, slot) else {
         return;

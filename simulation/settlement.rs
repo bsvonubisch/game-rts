@@ -4,8 +4,11 @@ use super::*;
 
 pub(super) const HOUSE: u32 = 10;
 pub(super) const YARD: u32 = 11;
+#[path = "rival_army.rs"]
+mod army;
 #[path = "rival_economy.rs"]
 mod production;
+pub(super) use army::recall;
 pub(crate) use production::roster;
 use production::*;
 const SCHOLAR: u32 = 5;
@@ -30,6 +33,7 @@ pub(super) struct Town {
     teaching: Option<f32>,
     planning: f32,
     recruit: Option<(u32, f32)>,
+    pub(super) intruders: Vec<usize>,
     pub output: Vec<f32>,
 }
 #[derive(Clone, Copy, PartialEq)]
@@ -39,7 +43,9 @@ pub(super) enum Task {
     Study,
     Marker,
     Forming,
-    Guard,
+    Returning,
+    Sentry(usize),
+    Guard(usize),
     Site(f32),
     Labor(Labor),
 }
@@ -59,7 +65,7 @@ enum JobSite {
 }
 impl Raider {
     pub(super) fn deployed(&self) -> bool {
-        self.hp > 0. && matches!(self.task, Task::Raid | Task::Guard | Task::Practice)
+        self.hp > 0. && matches!(self.task, Task::Raid | Task::Guard(_) | Task::Practice)
     }
     fn waiting(&self) -> bool {
         self.hp > 0. && self.task == Task::Forming
@@ -146,8 +152,15 @@ pub(super) fn lost(s: &mut Simulation, id: usize) {
             town.research = None;
             town.recruit = None;
             for e in &mut s.battle.enemies {
-                if matches!(e.task, Task::Labor(_) | Task::Forming | Task::Guard) {
-                    if e.task == Task::Guard {
+                if matches!(
+                    e.task,
+                    Task::Labor(_)
+                        | Task::Forming
+                        | Task::Returning
+                        | Task::Sentry(_)
+                        | Task::Guard(_)
+                ) {
+                    if matches!(e.task, Task::Guard(_) | Task::Sentry(_)) {
                         e.task = Task::Forming;
                     }
                     e.attacking = false;
@@ -372,21 +385,6 @@ fn labor(s: &mut Simulation, grid: &Navigation, id: usize, home: usize, mut w: L
     e.task = Task::Labor(w);
 }
 
-fn formation(age: u32, wave: u32) -> (usize, usize, f32) {
-    let (interval, limit) = match age {
-        0 => (75., 3),
-        1 => (55., 4),
-        _ => (35., 6),
-    };
-    let size = match (age, wave) {
-        (_, 0) => 1,
-        (0, 1 | 2) => 2,
-        (0, _) => 3,
-        (_, w) => (w + 2).min(6) as usize,
-    };
-    (size, limit, interval)
-}
-
 fn open_exit(s: &Simulation, grid: &Navigation, id: usize) -> Option<(f32, f32)> {
     let b = &s.battle.enemies[id];
     let (x, z) = (b.x, b.z);
@@ -414,33 +412,6 @@ fn recruit_site(kind: u32) -> u32 {
         _ => YARD,
     }
 }
-// End hostilities immediately, including guards already in combat.
-// Developer-spawned practice targets are independent of settlement orders.
-pub(super) fn recall(s: &mut Simulation) {
-    let Some(home) = s.battle.town.home else {
-        return;
-    };
-    let (x, z) = (s.battle.enemies[home].x, s.battle.enemies[home].z);
-    let grid = hostile_grid(s);
-    for (i, e) in s.battle.enemies.iter_mut().enumerate() {
-        if e.hp <= 0. || !matches!(e.task, Task::Raid | Task::Guard) {
-            continue;
-        }
-        e.task = Task::Forming;
-        e.attacking = false;
-        e.raiding_building = false;
-        e.target_unit = -1;
-        e.target_building = -1;
-        e.alternate = None;
-        e.repath = 0.;
-        e.cursor = 0;
-        e.path = route(&grid, (e.x, e.z), (x - 7., z + (i % 4) as f32 * 2.)).unwrap_or_default();
-    }
-    if !s.battle.enemies.iter().any(|e| e.deployed()) {
-        s.battle.alert = 0.;
-    }
-}
-
 // Place foundations before combat copies the navigation grid for this tick.
 pub(super) fn plan(s: &mut Simulation, dt: f32) {
     if s.battle.town.defeated {
@@ -483,86 +454,7 @@ pub(super) fn advance(s: &mut Simulation, grid: &Navigation, dt: f32) {
         }
     }
     grow(s, grid, dt);
-    // Recruits intercept intruders locally, then re-form at the yard. A
-    // scouting party must not trigger an early raid on the player's base.
-    let base = &s.battle.enemies[home];
-    let center = (base.x, base.z);
-    let mut room = 6usize.saturating_sub(s.battle.enemies.iter().filter(|e| e.deployed()).count());
-    for guard in &mut s.battle.enemies {
-        if guard.hp <= 0. || guard.kind == RAM || !matches!(guard.task, Task::Forming | Task::Guard)
-        {
-            continue;
-        }
-        let threat = s.battle.enabled
-            && s.units.iter().any(|u| {
-                sees_unit(guard.kind, s.battle.town.age, (guard.x, guard.z), u)
-                    && (u.x - center.0).hypot(u.z - center.1) < 20.
-            });
-        if guard.waiting() && room > 0 && threat {
-            room -= 1;
-            guard.task = Task::Guard;
-            guard.path.clear();
-            guard.cursor = 0;
-            guard.repath = 0.;
-        } else if guard.task == Task::Guard && !threat {
-            room += 1;
-            guard.task = Task::Forming;
-            guard.attacking = false;
-            guard.alternate = None;
-            guard.path =
-                route(grid, (guard.x, guard.z), (center.0 - 12., center.1)).unwrap_or_default();
-            guard.cursor = 0;
-        }
-    }
-    let defending = s
-        .battle
-        .enemies
-        .iter()
-        .any(|e| e.hp > 0. && e.task == Task::Guard);
-    // Home reserves defend the settlement without enlarging early raids.
-    let pressure = s.age.min(s.battle.town.age);
-    let (size, limit, interval) = formation(pressure, s.battle.wave);
-    let active = s.battle.enemies.iter().filter(|e| e.deployed()).count();
-    let ready = s.battle.enemies.iter().filter(|e| e.waiting()).count();
-    let target = size.min(limit.saturating_sub(active));
-    let reserve = 6 + s.battle.town.age.min(3) as usize;
-    if ready < reserve || s.battle.town.recruit.is_some() || vehicle_ready(s) {
-        production::train(s, grid, dt, ready);
-    }
-    if defending || !s.battle.enabled || (pressure == 0 && active > 0) || target == 0 {
-        return;
-    }
-    s.battle.timer -= dt;
-    if s.battle.timer > 0. || ready == 0 || (ready < target && s.battle.timer > -20.) {
-        return;
-    }
-    // Ease into mixed waves. A rider or an advanced vehicle leading the
-    // opening party would outrun the foot troops and the player's warning.
-    for slot in 0..target {
-        let preferred = if pressure == 0 && s.battle.town.age > 0 {
-            // Keep upgraded ranged troops in reserve against a Stone Age town.
-            0
-        } else if pressure > 0 && slot == 0 && s.battle.wave > 0 {
-            MOTOR
-        } else {
-            wave_kind(pressure, slot)
-        };
-        let Some(e) = s
-            .battle
-            .enemies
-            .iter_mut()
-            .filter(|e| e.waiting())
-            .min_by_key(|e| (e.kind != preferred, e.kind != 0))
-        else {
-            break;
-        };
-        e.task = Task::Raid;
-        e.path.clear();
-        e.cursor = 0;
-        e.repath = 0.;
-    }
-    s.battle.wave += 1;
-    s.battle.timer = interval + next_random(&mut s.battle) * 20.;
+    army::advance(s, grid, home, dt);
 }
 
 // Header: status, timber, stone, workers, mustering, recruit type, wave.
@@ -574,7 +466,11 @@ pub(super) fn snapshot(b: &mut Battle) {
         .iter()
         .filter(|e| e.hp > 0. && e.kind == 1)
         .count();
-    let ready = b.enemies.iter().filter(|e| e.waiting()).count();
+    let ready = b
+        .enemies
+        .iter()
+        .filter(|e| e.waiting() || (e.hp > 0. && matches!(e.task, Task::Sentry(_))))
+        .count();
     let status = if town.defeated {
         -1.
     } else if town.home.is_none() {
@@ -602,7 +498,7 @@ pub(super) fn snapshot(b: &mut Battle) {
         let row = match e.task {
             Task::Study => [21., 0., 0., 1.],
             Task::Marker => [15., 0., 0., 1.],
-            Task::Labor(_) | Task::Forming if town.defeated => [0., 0., 0., 1.],
+            Task::Labor(_) | Task::Forming | Task::Returning if town.defeated => [0., 0., 0., 1.],
             Task::Labor(w) => {
                 let phase = match w.goal {
                     Some(JobSite::Construction(_)) if w.working => 6.,
@@ -650,6 +546,10 @@ pub(super) fn snapshot(b: &mut Battle) {
                 [12., 0., 0., town.recruit.unwrap().1]
             }
             Task::Forming => [14., 0., 0., 1.],
+            Task::Returning => [14., 0., 2., 1.],
+            // Soldiers use the otherwise empty cargo-kind field to mark home duty.
+            Task::Sentry(_) => [14., 0., 1., 1.],
+            Task::Guard(_) => [0., 0., 1., 1.],
             _ => [0., 0., 0., 1.],
         };
         output.extend_from_slice(&row);
