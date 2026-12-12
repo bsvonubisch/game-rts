@@ -61,6 +61,7 @@ pub struct Production {
     pub staff: u8,
     pub station: Option<usize>,
     pub signal: usize,
+    pub delivered: u32,
     progress: [f32; SLOTS],
     pub stored: u8,
     // Preserve the actual cargo type of each load even if the mine upgrades.
@@ -504,7 +505,7 @@ pub fn advance(s: &mut Simulation, id: usize, site: usize, slot: usize, dt: f32)
         b.production.progress[slot] = (b.production.progress[slot] + dt / 6.) % 1.;
         return;
     }
-    if b.production.stored > 0 && !specialists::cart_at(s, site) {
+    if b.production.stored > 0 && b.production.station.is_none() && !specialists::cart_at(s, site) {
         s.units[id].cargo = s.buildings[site].production.pickup(1).0;
         s.units[id].carry = 10.;
         if !return_load(s, id) {

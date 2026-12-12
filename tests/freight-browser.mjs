@@ -1,0 +1,128 @@
+import { ageTown } from "./support/age-town.mjs";
+import { chromium } from "playwright";
+import { browserExecutable } from "./support/browser.mjs";
+import assert from "node:assert/strict";
+const browser = await chromium.launch({
+  executablePath: browserExecutable,
+  headless: true,
+});
+try {
+  for (const mode of ["gpu", "gl"]) {
+    const p = await browser.newPage({ viewport: { width: 1440, height: 910 } });
+    p.setDefaultTimeout(11000);
+    const { errors, shot, pan, select } = await ageTown(
+      p,
+      mode,
+      5,
+      "freight",
+      4,
+    );
+    try {
+      await p.goto("http://127.0.0.1:4173/?raids=off");
+      await p.waitForFunction(() => window.__rts?.ready);
+      await p.evaluate(() => {
+        const buildings = [
+          [0, -19, -1],
+          [1, -10, -2],
+          [0, -27, -1],
+          [28, -20, 12],
+          [28, 2, 12],
+          [23, 12, 12],
+          [14, -10, 12],
+        ];
+        for (let x = -18; x <= 2; x += 4) buildings.push([29, x, 20]);
+        localStorage.setItem(
+          "first-dawn.layout.v1",
+          JSON.stringify({
+            version: 1,
+            age: 5,
+            technologies: 2 ** 37 - 1,
+            buildings: buildings.map(([kind, x, z]) => ({
+              kind,
+              x,
+              z,
+              rotation: 0,
+              progress: 1,
+              health: 1,
+            })),
+          }),
+        );
+      });
+      await p.click("#dev-load-layout");
+      await p.click("#layout-accept");
+      await p.waitForFunction(() => window.__rts.age === 5);
+      await p.click("#dev-coal");
+      await pan(-6, 13);
+      for (const id of [3, 4, 5]) {
+        await p.keyboard.press("Escape");
+        await select(id);
+        await p.click("#assign-idle");
+      }
+      await p.waitForFunction(() => window.__rts.inspectRail()[5 * 4] === 14);
+      await p.keyboard.press("Escape");
+      await select(4);
+      await p.waitForFunction(() => window.__rts.inspectRail()[4 * 4] === 11);
+      await shot("shipment");
+      await p.waitForFunction(() => window.__rts.inspectRail()[4 * 4 + 3] > 0);
+      await p.waitForFunction(() =>
+        document
+          .querySelector("#workplace-info")
+          .textContent.includes("delivered"),
+      );
+      assert.ok(
+        await p.evaluate(
+          () => Number(document.querySelector("#coal-count").textContent) > 500,
+        ),
+      );
+      await p.keyboard.press("Escape");
+      await p.selectOption("#dev-unit", "1");
+      await p.click("#dev-spawn");
+      await select(6);
+      await p.click("#assign-idle");
+      await p.waitForFunction(() =>
+        [2, 4, 6].some((i) => window.__rts.inspectWorkplaces()[6 * 10 + i] > 0),
+      );
+      await p.keyboard.press("Escape");
+      await pan(-10, 6);
+      await p.selectOption("#dev-unit", "13");
+      await p.click("#dev-spawn");
+      await p.waitForFunction(() =>
+        window.__rts.units.some((u) => u.kind === 13),
+      );
+      await p.mouse.move(720, 455);
+      for (let i = 0; i < 4; i++) await p.mouse.wheel(0, -210);
+      await shot("mill");
+      for (let i = 0; i < 4; i++) await p.mouse.wheel(0, 210);
+      await pan(1, 9);
+      const tractor = await p.evaluate(() =>
+        window.__rts.units.find((u) => u.kind === 13),
+      );
+      await p.mouse.click(tractor.screenX, tractor.screenY);
+      await select(5, "right");
+      await p.waitForFunction(() =>
+        window.__rts.units.some((u) => u.kind === 13 && u.carry > 0),
+      );
+      await shot("loaded");
+      await p.waitForFunction(() =>
+        window.__rts.units.some((u) => u.kind === 13 && u.carry === 0),
+      );
+      assert.deepEqual(errors, []);
+      console.log("Depot delivery + mill", mode);
+    } catch (e) {
+      await shot("failure");
+      console.log(
+        await p.evaluate(() => [
+          window.__rts?.inspectRail(),
+          window.__rts?.buildings?.map((b) => b.kind),
+          window.__rts?.errors,
+        ]),
+        errors,
+      );
+      throw e;
+    } finally {
+      await p.close();
+    }
+  }
+} finally {
+  await browser.close();
+}

@@ -88,7 +88,7 @@ pub fn building(
 pub fn at_entrance(s: &Simulation, id: usize) -> bool {
     let u = &s.units[id];
     s.buildings.iter().any(|b| {
-        if !b.active || b.kind != 1 || b.progress < 1.0 {
+        if !b.active || !matches!(b.kind, 1 | WAREHOUSE) || b.progress < 1.0 {
             return false;
         }
         let (sn, cs) = b.rotation.sin_cos();

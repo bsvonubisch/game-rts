@@ -1,3 +1,4 @@
+import { steamSawmill } from "./steam-sawmill";
 import { industrialBuilding, industrialFlue } from "./industrial-buildings";
 import { trackModel } from "./railway";
 import { ornament } from "./decorations";
@@ -74,7 +75,9 @@ export function createClayBuilding(
   // Foundations follow the existing collision footprint, without a concrete slab.
   const workplace =
     kind === 14
-      ? createSawmill(scene, age)
+      ? age === 5
+        ? steamSawmill(scene)
+        : createSawmill(scene, age)
       : kind === 7
         ? createLodge(scene, age)
         : kind === 8 || kind === 23

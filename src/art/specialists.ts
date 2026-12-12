@@ -1,6 +1,8 @@
+import { steamTractor } from "./steam-tractor";
 import { createWorkerTemplate } from "./worker-models";
 import { rivalUnit } from "../game/rival";
 import { rivalBuilding } from "./rival-buildings";
+import type { Mesh } from "@babylonjs/core/Meshes/mesh";
 import type { Scene } from "@babylonjs/core/scene";
 import { C, Sculpt } from "./clay";
 import { BRONZE, IRON } from "./unit-outfits";
@@ -264,13 +266,19 @@ function wheel(scene: Scene) {
   s.ball(C.leather, 0, 0, 0, 0.29, 0.31, 0.31);
   return s.finish("oak wheel");
 }
-export function equipment(scene: Scene, kind: number, enemy: boolean, age = 0) {
+export function equipment(
+  scene: Scene,
+  kind: number,
+  enemy: boolean,
+  age = 0,
+): { frame: Mesh; wheel?: Mesh; moving?: Mesh; cargo?: Mesh } {
   if (enemy && (kind >= 10 || kind === 8))
     return { frame: rivalBuilding(scene, kind, age) };
   if (enemy) kind = rivalUnit(kind, age);
   const s = new Sculpt(scene),
     accent = enemy ? red : C.cloth;
-  if (kind >= 13 && kind <= 16) {
+  if (kind === 13) return steamTractor(scene);
+  if (kind >= 14 && kind <= 16) {
     const iron = "#39444b",
       gold = "#dea658",
       color =
@@ -293,16 +301,13 @@ export function equipment(scene: Scene, kind: number, enemy: boolean, age = 0) {
       s.log(iron, [0, 1.8, 0.16], [0, 2.09, 2.3], 0.47);
       s.box(accent, 0, 1.87, 0.14, 1.31, 0.54, 1.16);
     } else {
-      s.box(iron, 0, 1.75, kind === 13 ? 0.59 : -0.51, 1.63, 0.93, 1.34);
-      s.box("#85b2b8", 0, 1.85, kind === 13 ? 0.59 : -0.51, 1.67, 0.54, 1.38);
-      s.box(color, 0, 2.27, kind === 13 ? 0.59 : -0.51, 1.91, 0.16, 1.57);
+      s.box(iron, 0, 1.75, -0.51, 1.63, 0.93, 1.34);
+      s.box("#85b2b8", 0, 1.85, -0.51, 1.67, 0.54, 1.38);
+      s.box(color, 0, 2.27, -0.51, 1.91, 0.16, 1.57);
       if (kind === 14) {
         s.log(gold, [0, 1.52, 0.52], [0, 3.54, 1.33], 0.28);
         s.log(iron, [0, 3.54, 1.33], [0, 1.52, 1.7], 0.07);
         s.box(gold, 0, 1.46, 1.72, 1.31, 0.54, 0.35);
-      } else if (kind === 13) {
-        s.box(C.wood, 0, 1.24, -0.79, 1.89, 0.59, 1.29);
-        s.log(iron, [0.61, 1.31, 1.24], [0.61, 2.59, 1.24], 0.19);
       } else s.box(iron, 0, 1.55, 1.01, 1.76, 0.36, 0.83);
     }
     return { frame: s.finish("Industrial vehicle"), wheel: wheel(scene) };

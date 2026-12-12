@@ -1,6 +1,8 @@
 /** Exported Rust/WASM interface. Keep signatures aligned with simulation/*.rs. */
 export type API = {
   memory: WebAssembly.Memory;
+  rail_report_len: () => number;
+  rail_report_ptr: () => number;
   rail_ptr: () => number;
   rail_len: () => number;
   age: () => number;

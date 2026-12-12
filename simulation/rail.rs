@@ -6,12 +6,14 @@ pub struct Railway {
     scan: f32,
     trains: Vec<Train>,
     pub output: Vec<f32>,
+    report: Vec<f32>,
 }
 struct Train {
     source: usize,
     sink: usize,
     path: Vec<(f32, f32)>,
     distance: f32,
+    wait: f32,
     returning: bool,
     loads: Vec<(usize, u8)>,
 }
@@ -69,6 +71,7 @@ fn network(s: &Simulation, source: usize) -> Option<Train> {
                     path,
                     returning: false,
                     distance: 0.,
+                    wait: 0.,
                     loads: Vec::new(),
                 });
             }
@@ -86,8 +89,11 @@ fn network(s: &Simulation, source: usize) -> Option<Train> {
     }
     None
 }
-fn deliver(stock: &mut [f32; STOCK_COUNT], train: &mut Train) {
+fn deliver(stock: &mut [f32; STOCK_COUNT], buildings: &mut [Building], train: &mut Train) {
     for (cargo, lots) in train.loads.drain(..) {
+        for i in [train.source, train.sink] {
+            buildings[i].production.delivered += lots as u32;
+        }
         if cargo == 0 {
             stock[0] += 10. * lots as f32;
             continue;
@@ -108,10 +114,35 @@ fn refresh(s: &mut Simulation) {
     }
     for i in 0..s.buildings.len() {
         let b = &s.buildings[i];
-        if !ready(b) || b.kind != DEPOT || b.production.staff == 0 {
+        if !ready(b) || b.kind != DEPOT {
+            continue;
+        }
+        if b.production.staff == 0 {
+            s.buildings[i].production.signal = 3;
             continue;
         }
         let Some(mut line) = network(s, i) else {
+            let others = || {
+                s.buildings.iter().enumerate().filter(|(j, d)| {
+                    *j != i && d.kind == DEPOT && ready(d) && d.production.staff > 0
+                })
+            };
+            let issue = if track_at(s, b).is_none() {
+                4
+            } else if others().next().is_none() {
+                5
+            } else if !others().any(|(_, d)| {
+                s.buildings
+                    .iter()
+                    .any(|a| ready(a) && matches!(a.kind, 1 | WAREHOUSE) && distance(a, d) <= 18.)
+            }) {
+                6
+            } else {
+                7
+            };
+            if s.buildings[i].production.signal != 1 {
+                s.buildings[i].production.signal = issue;
+            }
             continue;
         };
         if let Some(at) = previous
@@ -121,30 +152,96 @@ fn refresh(s: &mut Simulation) {
             line = previous.swap_remove(at);
         }
         let mut jobs = false;
+        let mut tractors = false;
         for j in 0..s.buildings.len() {
             let yard = &s.buildings[j];
             if ready(yard)
                 && matches!(yard.kind, workplaces::LODGE | workplaces::MINE | COAL_MINE)
                 && yard.production.station.is_none()
                 && distance(&s.buildings[i], yard) <= 16.
-                && !specialists::cart_at(s, j)
-                && s.stock[COAL] >= 1.
             {
+                if specialists::cart_at(s, j) {
+                    tractors = true;
+                    continue;
+                }
+                if s.stock[COAL] < 1. {
+                    continue;
+                }
                 s.buildings[j].production.station = Some(i);
                 jobs = true;
             }
         }
-        if jobs || !line.loads.is_empty() {
-            s.buildings[line.sink].production.signal = 1;
+        if jobs || !line.loads.is_empty() || line.returning {
+            if s.buildings[line.sink].production.signal != 2 {
+                s.buildings[line.sink].production.signal = 1;
+            }
             s.buildings[i].production.signal = 2;
             s.rail.trains.push(line);
+        } else if s.buildings[i].production.signal != 1 {
+            s.buildings[i].production.signal = if s.stock[COAL] < 1. {
+                8
+            } else if tractors {
+                15
+            } else {
+                16
+            };
         }
     }
     // The crew completes a paid trip on foot if track or staffing is lost.
     for t in &mut previous {
-        deliver(&mut s.stock, t);
+        deliver(&mut s.stock, &mut s.buildings, t);
     }
 }
+const CAPACITY: u8 = 8;
+const WAIT: f32 = 6.;
+
+// Both vehicles sample the same line. The engine backs up on the return
+// trip so the wagon stays on track through bends and at both terminals.
+fn pose(path: &[(f32, f32)], distance: f32) -> [f32; 3] {
+    let i = ((distance / 4.) as usize).min(path.len() - 2);
+    let (x, z) = path[i];
+    let (nx, nz) = path[i + 1];
+    let f = distance / 4. - i as f32;
+    [x + (nx - x) * f, z + (nz - z) * f, (nx - x).atan2(nz - z)]
+}
+
+fn dispatch(t: &mut Train, buildings: &mut [Building], coal: &mut f32, dt: f32) -> u8 {
+    if *coal < 1. {
+        t.wait = 0.;
+        return 0;
+    }
+    let waiting = buildings
+        .iter()
+        .filter(|b| ready(b) && b.production.station == Some(t.source))
+        .map(|b| b.production.stored)
+        .fold(0u8, u8::saturating_add);
+    if waiting == 0 {
+        t.wait = 0.;
+        return 0;
+    }
+    t.wait += dt;
+    if waiting < CAPACITY && t.wait < WAIT {
+        return waiting;
+    }
+    let mut room = CAPACITY;
+    for b in buildings {
+        if !ready(b) || b.production.station != Some(t.source) {
+            continue;
+        }
+        while room > 0 && b.production.stored > 0 {
+            let cargo = b.production.pickup(room);
+            room -= cargo.1;
+            t.loads.push(cargo);
+        }
+        if room == 0 {
+            break;
+        }
+    }
+    t.wait = 0.;
+    *coal -= 1.;
+    0
+}
+
 pub fn advance(s: &mut Simulation, dt: f32) {
     s.rail.output.clear();
     if s.age < 5 {
@@ -155,58 +252,80 @@ pub fn advance(s: &mut Simulation, dt: f32) {
         refresh(s);
         s.rail.scan = 0.5;
     }
+    // Per site: status, load count, seconds to dispatch, total delivered.
+    s.rail.report.clear();
+    for b in &s.buildings {
+        let p = &b.production;
+        s.rail.report.extend_from_slice(&[
+            if p.station.is_some() {
+                14.
+            } else {
+                p.signal as f32
+            },
+            0.,
+            0.,
+            p.delivered as f32,
+        ]);
+    }
     for t in &mut s.rail.trains {
         let staff = s.buildings[t.source]
             .production
             .staff
             .min(s.buildings[t.sink].production.staff);
         let end = (t.path.len() - 1) as f32 * 4.;
-        if !t.returning && t.loads.is_empty() && s.stock[COAL] >= 1. && staff > 0 {
-            let mut room = 8;
-            for b in &mut s.buildings {
-                if b.active
-                    && b.production.station == Some(t.source)
-                    && b.production.stored > 0
-                    && room > 0
-                {
-                    let (cargo, n) = b.production.pickup(room);
-                    t.loads.push((cargo, n));
-                    room -= n;
-                }
-            }
-            if room < 8 {
-                s.stock[COAL] -= 1.;
-            }
-        }
+        let waiting = if !t.returning && t.loads.is_empty() && staff > 0 {
+            dispatch(t, &mut s.buildings, &mut s.stock[COAL], dt)
+        } else {
+            0
+        };
+        let speed = staff as f32 * 5.;
         if t.returning {
-            t.distance = (t.distance - dt * staff as f32 * 5.).max(0.);
+            t.distance = (t.distance - dt * speed).max(0.);
             if t.distance == 0. {
                 t.returning = false;
             }
         } else if !t.loads.is_empty() {
-            t.distance = (t.distance + dt * staff as f32 * 5.).min(end);
+            t.distance = (t.distance + dt * speed).min(end);
             if t.distance >= end {
-                deliver(&mut s.stock, t);
+                deliver(&mut s.stock, &mut s.buildings, t);
                 t.returning = true;
             }
         }
-        let i = ((t.distance / 4.) as usize).min(t.path.len() - 2);
-        let (x, z) = t.path[i];
-        let (nx, nz) = t.path[i + 1];
-        let f = t.distance / 4. - i as f32;
-        let rotation = (nx - x).atan2(nz - z)
-            + if t.returning {
-                std::f32::consts::PI
-            } else {
-                0.
-            };
-        s.rail.output.extend_from_slice(&[
-            x + (nx - x) * f,
-            z + (nz - z) * f,
-            rotation,
-            t.loads.len() as f32,
+        let count: u8 = t.loads.iter().map(|l| l.1).sum();
+        let state = if t.returning {
+            12.
+        } else if count > 0 {
+            11.
+        } else if waiting > 0 {
+            10.
+        } else {
+            9.
+        };
+        let i = t.source * 4;
+        s.rail.report[i..i + 3].copy_from_slice(&[
+            state,
+            (count + waiting) as f32,
+            (WAIT - t.wait).ceil(),
         ]);
+        let j = t.sink * 4;
+        if s.buildings[t.sink].production.signal == 1 {
+            s.rail.report[j] = 13.;
+            s.rail.report[j + 1] += count as f32;
+        }
+        // Keep both vehicles inside even a two-tile line.
+        let back = t.distance / end * (end - 3.5);
+        s.rail.output.extend_from_slice(&pose(&t.path, back + 3.5));
+        s.rail.output.push(count as f32);
+        s.rail.output.extend_from_slice(&pose(&t.path, back));
     }
+}
+#[no_mangle]
+pub extern "C" fn rail_report_len() -> usize {
+    SIM.with(|s| s.borrow().as_ref().unwrap().rail.report.len())
+}
+#[no_mangle]
+pub extern "C" fn rail_report_ptr() -> *const f32 {
+    SIM.with(|s| s.borrow().as_ref().unwrap().rail.report.as_ptr())
 }
 #[no_mangle]
 pub extern "C" fn rail_len() -> usize {

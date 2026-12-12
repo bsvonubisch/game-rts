@@ -180,6 +180,7 @@ let economy: EconomyView;
 let resourceView: ResourceView;
 let growth = new Float32Array(0);
 let training = new Float32Array(0);
+let railReport = new Float32Array(0);
 let workplaces = new Float32Array(0);
 let sawyers: number[] = [];
 let trainingIds = new Uint32Array(0);
@@ -462,6 +463,7 @@ const debug = {
     available: 0,
   },
   training: [] as number[],
+  inspectRail: () => Array.from(railReport),
   inspectWorkplaces: () => Array.from(workplaces),
   trainingIds: [] as number[],
   rallies: [] as number[],
@@ -700,6 +702,7 @@ async function setup() {
       growth = m.growth;
       training = m.training;
       workplaces = m.workplaces;
+      railReport = m.railReport;
       sawyers = m.sawyers;
       trainingIds = m.trainingIds;
       rallies = m.rallies;
@@ -1284,9 +1287,13 @@ function updateBuildingStats() {
       ? training[b.id * 7 + 1] /
           (recruits[training[b.id * 7 + 2]]?.seconds || 1)
       : -1,
+    railReport,
   );
+  const railService = railReport[b.id * 4] === 14;
   const freightGuide =
-    settlementAge === 5 && (b.kind === 6 || freightSite(b.kind));
+    settlementAge === 5 &&
+    !railService &&
+    (b.kind === 6 || freightSite(b.kind));
   $("tractor-guide").hidden = !freightGuide;
   if (freightGuide) {
     const steam = knows(research[0], 21);
@@ -1318,14 +1325,16 @@ function updateBuildingStats() {
     $("freight-status").textContent =
       settlementAge < 2 || !freightSite(b.kind)
         ? ""
-        : cart
-          ? (settlementAge === 5 ? "Tractor" : "Cart") +
-            " handles deliveries · " +
-            freight[b.id] +
-            " / 6 loads waiting"
-          : "Right-click with a " +
-            unitName(settlementAge === 5 ? 13 : 6).toLowerCase() +
-            " to collect loads.";
+        : railService
+          ? "Train collects freight · " + freight[b.id] + " / 6 loads waiting"
+          : cart
+            ? (settlementAge === 5 ? "Tractor" : "Cart") +
+              " handles deliveries · " +
+              freight[b.id] +
+              " / 6 loads waiting"
+            : "Right-click with a " +
+              unitName(settlementAge === 5 ? 13 : 6).toLowerCase() +
+              " to collect loads.";
   }
   if (garrisonSite(b.kind))
     towerPanel.update(

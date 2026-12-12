@@ -46,6 +46,7 @@ The initial river bridge is an entry in `world.ts`'s `startingBuildings`, alongs
 | `workplaces.rs`               | Staffing, station access, sawmill bonuses, harvest progress and pickup yards               |
 | `relocation.rs`               | Validated building transforms, preserved activities, worker rerouting and garrisons        |
 | `roster.rs`                   | Building unlock mask, hall milestone, unit and producer requirements, speeds and durations |
+| `rail.rs`                     | Connected tracks, crew, yard reservations, fuel, train motion and depot reports            |
 | `specialists.rs`              | Healer follow orders and recovery, freight pickup, buffering and delivery                  |
 | `training.rs`                 | Prices, stable recruit IDs, queues, refunds, housing and safe exits                        |
 | `ages.rs`                     | Government research, unlocks and settlement advancement                                    |
@@ -67,26 +68,28 @@ The map is 160 × 160 world units, centered at zero. The navigation grid is 80 �
 
 Frequently used snapshot strides (all floats except where specified):
 
-| Field                        | Elements per item | Purpose                                                                                           |
-| ---------------------------- | ----------------: | ------------------------------------------------------------------------------------------------- |
-| `state`                      |                 4 | Unit position, facing and movement state                                                          |
-| `details`                    |                 5 | Unit kind, worker phase, cargo and job data                                                       |
-| `buildings`                  |                 4 | Kind, X, Z, construction progress; negative progress marks removal                                |
-| `rotations`, `buildingFlags` |                 1 | Orientation and construction-site flags (flags are bytes)                                         |
-| `combat`                     |                 4 | Friendly unit health and combat state                                                             |
-| `enemies`, `enemyInfo`       |              8, 3 | Enemy transform/combat and type metadata                                                          |
-| `rival`                      |   8 + 4 per enemy | Seven town totals, task rows, then the rival age                                                  |
-| `health`                     |                 2 | Building current/max HP                                                                           |
-| `workplaces`                 |                10 | Output, four (worker ID, progress) pairs, then mine level or packed trade routes. Empty ID is −1. |
-| `training`, `trainingIds`    |              7, 5 | Queue/progress data and stable uint32 recruit IDs                                                 |
-| `towers`, `garrison`         |              8, 2 | Four tower slots and each unit's garrison assignment                                              |
-| `rallies`                    |                 3 | Building rally destination/active flag                                                            |
+| Field                        |     Elements per item | Purpose                                                                                           |
+| ---------------------------- | --------------------: | ------------------------------------------------------------------------------------------------- |
+| `state`                      |                     4 | Unit position, facing and movement state                                                          |
+| `details`                    |                     5 | Unit kind, worker phase, cargo and job data                                                       |
+| `buildings`                  |                     4 | Kind, X, Z, construction progress; negative progress marks removal                                |
+| `rotations`, `buildingFlags` |                     1 | Orientation and construction-site flags (flags are bytes)                                         |
+| `combat`                     |                     4 | Friendly unit health and combat state                                                             |
+| `enemies`, `enemyInfo`       |                  8, 3 | Enemy transform/combat and type metadata                                                          |
+| `rival`                      |       8 + 4 per enemy | Seven town totals, task rows, then the rival age                                                  |
+| `health`                     |                     2 | Building current/max HP                                                                           |
+| `rail`                       |           7 per train | Engine X, Z, yaw, number of loads, then wagon X, Z, yaw                                           |
+| `railReport`                 | 4 per Industrial site | Service state, loads, dispatch countdown, cumulative delivered loads                              |
+| `workplaces`                 |                    10 | Output, four (worker ID, progress) pairs, then mine level or packed trade routes. Empty ID is −1. |
+| `training`, `trainingIds`    |                  7, 5 | Queue/progress data and stable uint32 recruit IDs                                                 |
+| `towers`, `garrison`         |                  8, 2 | Four tower slots and each unit's garrison assignment                                              |
+| `rallies`                    |                     3 | Building rally destination/active flag                                                            |
 
 For exact field order, read each Rust `*_ptr` producer alongside `snapshot.ts` and the consuming view. Preserve IDs when units die or buildings are demolished; array positions are identities. Routes have a variable-length encoding owned by `unit_orders.rs` and `render/move-overlay.ts`.
 
-The `unlocks` bit mask uses one bit per building kind. `game/roster.ts` maps recruit IDs to menu labels, producers, minimum ages and costs. `ui/unlocks.ts` renders the next-age previews. Test both sides when editing prices and producers. Worker snapshot strides stay fixed. For healers and carts the job target field identifies their assigned unit or workplace. Phase 11 is waiting for freight and 12 is healing. The one-byte `healing` value is each unit’s current HP gain per second, including healer support. The `freight` array holds buffered load counts by building ID. A full six-load yard keeps each next batch at 100% until pickup. `sawyers` lists active mill workers or effective sawyers per lodge. Both arrays are separate from the seven-field workplace snapshot.
+The `unlocks` bit mask uses one bit per building kind. `game/roster.ts` maps recruit IDs to menu labels, producers, minimum ages and costs. `ui/unlocks.ts` renders the next-age previews. Test both sides when editing prices and producers. Worker snapshot strides stay fixed. For healers and carts the job target field identifies their assigned unit or workplace. Phase 11 is waiting for freight and 12 is healing. The one-byte `healing` value is each unit’s current HP gain per second, including healer support. The `freight` array holds buffered load counts by building ID. A full six-load yard keeps each next batch at 100% until pickup. `sawyers` lists active mill workers or effective sawyers per lodge. Both arrays are separate from the ten-field workplace snapshot.
 
-Cargo types 0 through 4 are wood, stone, bronze, iron and sulfur. Types 5 through 8 represent the four mine grades. A yard queues up to six loads in order. A cart takes consecutive loads of one grade to preserve their value across upgrades. Both jobs use `deposit_cargo` to credit a load at the storehouse. Keep the amounts in `workplaces.rs` and `game/buildings.ts` in sync. Trade orders use 0 for stopped and 1 + export × stock count + import for active routes.
+Cargo types 0 through 4 are wood, stone, bronze, iron and sulfur. Types 5 through 9 represent the five mine grades. Type 10 is pure coal. A yard queues up to six loads in order. A cart takes consecutive loads of one grade to preserve their value across upgrades. Workers and haulers use `deposit_cargo` at the storehouse or warehouse entrance. An active rail station reserves the yard until dispatch. Missing fuel, track or staff releases it for manual delivery. Keep the amounts in `workplaces.rs` and `game/buildings.ts` in sync. Trade orders use 0 for stopped and 1 + export × stock count + import for active routes.
 
 Friendly bridge routes keep right when a clear approach exists. Navigation clips opened river cells to the actual deck, and uses short walkable corner connectors when a displaced unit cannot reach a cell center directly. Traffic recovery replans stalled routes while retaining authored waypoints, jobs, cargo and facing; lateral avoidance always leaves a forward movement budget.
 

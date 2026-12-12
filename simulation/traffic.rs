@@ -201,6 +201,16 @@ pub fn recover_routes(s: &mut Simulation, dt: f32) {
         if u.route_wait < 2.0 + (id % 7) as f32 * 0.07 {
             continue;
         }
+        // Freight uses shared entrances. A stalled vehicle must request a
+        // new pickup or unloading spot instead of retrying an occupied one.
+        if hauler(u.kind) && u.assignment.is_some() && u.interrupted.is_none() {
+            u.path.clear();
+            u.cursor = 0;
+            u.repath = 0.;
+            u.route_cursor = usize::MAX;
+            u.route_wait = 0.;
+            continue;
+        }
         let mut path = Vec::new();
         let mut from = (u.x, u.z);
         let mut valid = true;

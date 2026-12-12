@@ -19,6 +19,52 @@ import {
   MINE_UPGRADES,
 } from "../game/buildings";
 
+// See rail.rs for the four fields per site. Keep setup help visible at
+// the depot that needs attention, including before the first departure.
+function trainStatus(report: Float32Array, site: number) {
+  const at = site * 4,
+    loads = report[at + 1],
+    total = report[at + 3];
+  const progress = () => {
+    switch (report[at]) {
+      case 3:
+        return "Assign a crew member at this depot.";
+      case 4:
+        return "Build track within 10 of this depot.";
+      case 5:
+        return "Build and staff a second depot.";
+      case 6:
+        return "Place a storehouse or warehouse within 18 of the receiving depot.";
+      case 7:
+        return "Join the tracks. Finish every segment and run track within 10 of each depot.";
+      case 8:
+        return "Out of coal. Each trip needs 1 coal.";
+      case 9:
+        return "Waiting for cargo. Staff the nearby mine or forester’s lodge.";
+      case 10:
+        return "Loading " + loads + " / 8 · Departs in " + report[at + 2] + "s";
+      case 11:
+        return "In transit · " + loads + " / 8 loads aboard";
+      case 12:
+        return "Returning empty for the next pickup";
+      case 13:
+        return loads
+          ? "Receiving · " + loads + " loads inbound"
+          : "Receiving depot · Waiting for train";
+      case 15:
+        return "Tractors are collecting nearby freight. Release a tractor for rail pickup.";
+      case 16:
+        return "Place a mine or forester’s lodge within 16 of this depot.";
+      default:
+        return "Checking the freight line…";
+    }
+  };
+  return (
+    progress() +
+    (total ? " · " + total.toLocaleString("en-US") + " loads delivered" : "")
+  );
+}
+
 export class WorkplacePanel {
   private site = -1;
   private root = document.getElementById("workplace-controls")!;
@@ -97,22 +143,14 @@ export class WorkplacePanel {
     age: number,
     tech: number,
     production = -1,
+    railReport: Float32Array,
   ) {
     const changed = this.site !== site;
     this.site = site;
     this.root.classList.toggle("hidden", site < 0 || !workplace(kind, tech));
     if (site < 0 || !workplace(kind, tech)) return;
     const service: Record<number, [string, string]> = {
-      28: [
-        "Train crew",
-        data[site * WORKPLACE_SIZE + 9] === 2
-          ? "Collecting from nearby mines and lodges. Up to 8 loads per coal. Assigned tractors take priority."
-          : data[site * WORKPLACE_SIZE + 9] === 1
-            ? "Receiving deliveries."
-            : stock[7] < 1
-              ? "Add coal to run trains."
-              : "Connect two staffed depots. Track within 10, mine or lodge within 16, storehouse or warehouse within 18 at the far end. One train included.",
-      ],
+      28: ["Train crew", kind === 28 ? trainStatus(railReport, site) : ""],
       9: [
         "Hospital staff",
         "Each worker heals nearby resting units by 3 HP/s within 12 units.",
@@ -251,29 +289,31 @@ export class WorkplacePanel {
                   ? production < 0
                     ? "Awaiting order"
                     : "Assembling"
-                  : colliery
-                    ? "Mining"
-                    : refinery
-                      ? stock[input] < 10
-                        ? smelter
-                          ? "Needs iron"
-                          : "Needs sulfur"
-                        : smelter
-                          ? "Smelting iron"
-                          : "Refining"
-                      : trade
-                        ? tradeState(rank - 1)
-                        : mill
-                          ? "Sawing"
-                          : progress >= 1
-                            ? age === 5
-                              ? "Waiting for tractor"
-                              : "Waiting for cart"
-                            : mine
-                              ? "Mining"
-                              : progress < 0.8
-                                ? "Growing"
-                                : "Cutting";
+                  : railReport[site * 4] === 14 && progress >= 1
+                    ? "Waiting for train"
+                    : colliery
+                      ? "Mining"
+                      : refinery
+                        ? stock[input] < 10
+                          ? smelter
+                            ? "Needs iron"
+                            : "Needs sulfur"
+                          : smelter
+                            ? "Smelting iron"
+                            : "Refining"
+                        : trade
+                          ? tradeState(rank - 1)
+                          : mill
+                            ? "Sawing"
+                            : progress >= 1
+                              ? age === 5
+                                ? "Waiting for tractor"
+                                : "Waiting for cart"
+                              : mine
+                                ? "Mining"
+                                : progress < 0.8
+                                  ? "Growing"
+                                  : "Cutting";
       slot.label.textContent =
         (service[kind]
           ? "Worker "
@@ -336,7 +376,7 @@ export class WorkplacePanel {
       (factory
         ? "Each machinist adds 25% assembly speed. Idle machines use no fuel."
         : colliery
-          ? "Extract 10 coal per load for vehicles and freight trains. Assign a steam tractor for delivery."
+          ? "Extract 10 coal per load for vehicles and freight trains."
           : refinery
             ? `Each worker refines 10 ${smelter ? "iron" : "sulfur"} into ${smelter && knows(tech, 23) ? 6.5 : 5} ${smelter ? "metal" : "gunpowder"} every ${refiningSeconds(tech)}s. ${Math.floor(stock[input] || 0)} ${smelter ? "iron" : "sulfur"} in storage.`
             : trade

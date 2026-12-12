@@ -142,13 +142,77 @@ test("A drag buys a connected freight line. A broken route releases producers", 
   const track = s.build_line(id);
   assert.ok(track >= 0, track);
   run(s, 48);
-  assert.equal(s.rail_len(), 4);
+  assert.equal(s.rail_len(), 7);
   const coal = s.stock(7);
   run(s, 26);
   assert.ok(s.stock(7) > coal);
   assert.equal(s.demolish(track + 3), 1);
   run(s, 1);
   assert.equal(s.rail_len(), 0);
+});
+function freightLine() {
+  const s = game(),
+    source = building(s, 28, -14, -8),
+    sink = building(s, 28, 14, -8),
+    mine = building(s, 23, -25, -8);
+  building(s, 27, 25, -8);
+  for (let x = -14; x <= 14; x += 4) building(s, 29, x, 0);
+  staff(s, source, 1, -14, -3);
+  staff(s, sink, 1, 14, -3);
+  run(s, 4);
+  return { s, source, sink, mine };
+}
+const report = (s, id) =>
+  Array.from(
+    new Float32Array(s.memory.buffer, s.rail_report_ptr() + 16 * id, 4),
+  );
+test("Train batches freight, leaves miners at work, delivers once to a warehouse and backs up empty", () => {
+  const { s, source, sink, mine } = freightLine();
+  assert.equal(report(s, source)[0], 8);
+  s.dev_grant(7, 1);
+  run(s, 1);
+  assert.equal(report(s, mine)[0], 14);
+  staff(s, mine, 3, -25, -3);
+  const states = new Set();
+  let shipment = 0;
+  for (let i = 0; i < 30 * 35; i++) {
+    s.step(1 / 30);
+    const [state, count] = report(s, source);
+    states.add(state);
+    if (state === 11) {
+      assert.ok(count >= 3);
+      if (!shipment) shipment = count;
+      assert.equal(s.stock(7), 0);
+      assert.equal(
+        new Float32Array(s.memory.buffer, s.rail_ptr(), 7)[3],
+        count,
+      );
+    }
+    if (state === 12) break;
+  }
+  assert.deepEqual([...states], [9, 10, 11, 12]);
+  assert.equal(s.stock(7), shipment * 10);
+  run(s, 0.2);
+  for (const id of [source, sink]) assert.equal(report(s, id)[3], shipment);
+});
+test("A tractor repeatedly unloads at a crowded, rotated warehouse", () => {
+  const s = game(),
+    mine = building(s, 23, -18, 0);
+  building(s, 1, 46, 0);
+  s.add_starting_building(27, 12, 0, Math.PI / 2);
+  staff(s, mine, 4, -18, 5);
+  for (const z of [-2, 0, 2]) s.spawn_worker(17, z);
+  const t = s.spawn_kind(13, -18, 10);
+  assert.equal(s.assign_support(t, mine), 1);
+  let drops = 0,
+    previous = 0;
+  for (let i = 0; i < 120; i++) {
+    run(s, 1);
+    if (s.stock(7) > previous) drops++;
+    previous = s.stock(7);
+  }
+  assert.ok(drops >= 4, "Warehouse deliveries: " + drops);
+  assert.ok(s.stock(7) >= 180);
 });
 test("Obsolete troops upgrade in place, including paid orders with refundable prices", () => {
   const s = game(0, 2);

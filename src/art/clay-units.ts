@@ -32,6 +32,7 @@ export type ClayRig = {
   coal?: TransformNode;
   sulfur?: TransformNode;
   wheels: TransformNode[];
+  freight?: TransformNode;
   kind: number;
   appearance?: number;
   operator?: ReturnType<typeof attachOperator>;
@@ -440,18 +441,17 @@ export class ClayUnits {
         }
         instance(this.standard, root);
       }
-      if (kind === 13 && !this.enemy) {
-        const load = instance(this.stone, root);
-        load.position.set(0, 1.33, -0.74);
-        load.scaling.set(1.48, 1.42, 1.66);
-        load.setEnabled(false);
-        root.metadata = { load };
-      }
+      const freight = vehicle.cargo ? instance(vehicle.cargo, root) : undefined;
+      freight?.setEnabled(false);
       if (vehicle.moving) instance(vehicle.moving, torso);
       if (model === 9) torso.position.y = 2.82;
       if (vehicle.wheel)
         for (const side of [-1, 1])
-          for (const end of model === 11 ? [0] : [-1, 1]) {
+          for (const end of model === 11
+            ? [0]
+            : model === 13
+              ? [-1, 1, 2]
+              : [-1, 1]) {
             const wheel = new TransformNode("axle", this.scene);
             wheel.parent = root;
             wheel.position.set(
@@ -459,6 +459,16 @@ export class ClayUnits {
               0.59,
               kind === 6 ? -2.14 + end * 0.79 : end * 0.96,
             );
+            if (model === 13) {
+              const rear = end === -1;
+              const radius = rear ? 0.69 : 0.43;
+              wheel.position.set(
+                side * (rear ? 0.85 : 0.72),
+                radius,
+                rear ? -0.59 : end === 1 ? 1.09 : -2.14,
+              );
+              wheel.scaling.setAll(radius / 0.7);
+            }
             instance(vehicle.wheel, wheel);
             wheels.push(wheel);
           }
@@ -483,6 +493,7 @@ export class ClayUnits {
           arms: [],
           legs: [],
           wheels,
+          freight,
           kind,
         };
     }
@@ -654,7 +665,9 @@ export class ClayUnits {
         : Math.sin(t * 2 + id) * 0.012;
     if (walking)
       for (const wheel of r.wheels)
-        wheel.rotation.x = t * (r.kind === 7 ? 4.7 : 10);
+        wheel.rotation.x =
+          t * (r.kind === 7 ? 4.7 : r.kind === 13 ? 7 / wheel.scaling.x : 10);
+    r.freight?.setEnabled(carry > 0);
     if (r.operator) animateOperator(r.operator, walking, cycle, bob);
     if (r.kind >= 7 && !r.horse && !r.arms.length) {
       if (r.kind === 7 && this.age < 3)
@@ -673,7 +686,6 @@ export class ClayUnits {
         !walking &&
         (phase === 3 || phase === 6 || phase === 9),
       loaded = (r.kind === 1 || r.kind === 6) && carry > 0.01 && !working;
-    if (r.kind === 13) r.root.metadata?.load?.setEnabled(carry > 0);
     r.torso.rotation.x = working ? 0.07 + Math.sin(t * 7 + id) * 0.09 : 0;
     for (let j = 0; j < r.legs.length; j++)
       r.legs[j].rotation.x = walking

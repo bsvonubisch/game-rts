@@ -16,9 +16,32 @@ fn pickup_route(s: &Simulation, id: usize, site: usize) -> Option<Vec<(f32, f32,
     let b = &s.buildings[site];
     let u = &s.units[id];
     let p = building_exit(b.x, b.z, b.rotation);
-    let path = route(&s.blocked, (u.x, u.z), p)?;
-    let end = path.last().map_or((u.x, u.z), |v| (v.0, v.1));
-    ((end.0 - p.0).hypot(end.1 - p.1) < 2.6).then_some(path)
+    // Reserve a free spot in front of the workers, including the two
+    // shoulders of the entrance. Check the actual route end after snapping.
+    let (sn, cs) = b.rotation.sin_cos();
+    let mut fallback = None;
+    for side in [0., 1.95, -1.95] {
+        let goal = (p.0 + side * cs, p.1 - side * sn);
+        let occupied = s.units.iter().enumerate().any(|(other, v)| {
+            let end = v.path.last().map_or((v.x, v.z), |w| (w.0, w.1));
+            other != id
+                && v.hp > 0.
+                && !v.garrisoned
+                && (end.0 - goal.0).hypot(end.1 - goal.1) < 1.55
+        });
+        let Some(path) = route(&s.blocked, (u.x, u.z), goal) else {
+            continue;
+        };
+        let end = path.last().map_or((u.x, u.z), |v| (v.0, v.1));
+        if (end.0 - p.0).hypot(end.1 - p.1) >= 2.6 {
+            continue;
+        }
+        if !occupied {
+            return Some(path);
+        }
+        fallback.get_or_insert(path);
+    }
+    fallback
 }
 
 #[no_mangle]

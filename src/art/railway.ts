@@ -51,26 +51,63 @@ function locomotive(scene: Scene) {
   return mesh;
 }
 
+function rollingStock(scene: Scene) {
+  const base = new Sculpt(scene),
+    load = new Sculpt(scene);
+  base.box(iron, 0, 0.68, 0, 1.81, 0.25, 3.2);
+  for (const side of [-1, 1]) {
+    for (const z of [-1.04, 1.04]) {
+      base.log(iron, [side * 0.52, 0.49, z], [side * 0.86, 0.49, z], 0.4);
+      base.ball(copper, side * 0.88, 0.49, z, 0.14, 0.33, 0.33);
+    }
+    base.box(oak, side * 0.86, 1.04, 0, 0.14, 0.55, 3.06);
+    base.box(oak, 0, 1.04, side * 1.49, 1.75, 0.55, 0.15);
+    for (const z of [-1.31, 0, 1.31])
+      base.box(iron, side * 0.94, 1, z, 0.1, 0.66, 0.15);
+  }
+  for (const z of [-0.88, 0, 0.88]) {
+    load.box("#db9f59", 0, 1.35, z, 1.47, 1.07, 0.81);
+    for (const x of [-0.46, 0.46]) load.box(iron, x, 1.35, z, 0.11, 1.1, 0.84);
+  }
+  const wagon = base.finish("Freight wagon"),
+    cargo = load.finish("Crated shipment");
+  wagon.isPickable = cargo.isPickable = false;
+  cargo.parent = wagon;
+  return { engine: locomotive(scene), wagon, cargo };
+}
 export class RailView {
-  private trains: Mesh[] = [];
+  private trains: ReturnType<typeof rollingStock>[] = [];
   constructor(
     private scene: Scene,
     private shadows: ShadowGenerator,
   ) {}
   update(rows: Float32Array, surface: (x: number, z: number) => number) {
-    for (let i = 0; i < rows.length; i += 4) {
-      const id = i / 4;
+    // Engine pose, loaded lots and wagon pose, in travel order.
+    for (let i = 0; i < rows.length; i += 7) {
+      const id = i / 7;
       if (!this.trains[id]) {
-        const mesh = locomotive(this.scene);
-        this.trains.push(mesh);
-        this.shadows.addShadowCaster(mesh);
+        const stock = rollingStock(this.scene);
+        this.trains.push(stock);
+        this.shadows.addShadowCaster(stock.engine);
+        this.shadows.addShadowCaster(stock.wagon);
       }
-      const train = this.trains[id],
-        x = rows[i],
-        z = rows[i + 1];
-      train.position.set(x, surface(x, z) + 0.13, z);
-      train.rotation.y = rows[i + 2];
+      const { engine, wagon, cargo } = this.trains[id];
+      const position = (m: Mesh, j: number) => {
+        const x = rows[j],
+          z = rows[j + 1];
+        m.position.set(x, surface(x, z) + 0.13, z);
+        m.rotation.y = rows[j + 2];
+      };
+      position(engine, i);
+      position(wagon, i + 4);
+      cargo.setEnabled(rows[i + 3] > 0);
     }
-    while (this.trains.length > rows.length / 4) this.trains.pop()!.dispose();
+    while (this.trains.length > rows.length / 7) {
+      const { engine, wagon } = this.trains.pop()!;
+      for (const m of [engine, wagon]) {
+        this.shadows.removeShadowCaster(m);
+        m.dispose();
+      }
+    }
   }
 }

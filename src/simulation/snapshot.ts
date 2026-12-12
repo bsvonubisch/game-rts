@@ -131,9 +131,15 @@ export function sendSnapshot(
     api.training_ids_ptr(),
     api.building_count() * 5,
   ).slice();
+  const railReport = new Float32Array(
+    api.memory.buffer,
+    api.rail_report_ptr(),
+    api.rail_report_len(),
+  ).slice();
   postMessage(
     {
       type: "state",
+      railReport,
       rail: new Float32Array(
         api.memory.buffer,
         api.rail_ptr(),
@@ -195,15 +201,14 @@ export function sendSnapshot(
         buildings[i * 4] === 7 || buildings[i * 4] === 14 ? api.sawyers(i) : 0,
       ),
       freight: Array.from({ length: buildings.length / 4 }, (_, i) =>
-        buildings[i * 4] === 7 || buildings[i * 4] === 8
-          ? api.buffered_loads(i)
-          : 0,
+        [7, 8, 23].includes(buildings[i * 4]) ? api.buffered_loads(i) : 0,
       ),
       ageProgress: api.age_progress(),
       ageHall: api.age_hall(),
       tick,
     },
     [
+      railReport.buffer,
       state.buffer,
       rallies.buffer,
       combat.buffer,
