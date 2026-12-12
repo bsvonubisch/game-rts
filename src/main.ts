@@ -23,6 +23,7 @@ import {
   BUILD_LIMIT,
   cellIndex,
 } from "./world/map-size";
+import { RailView } from "./art/railway";
 import { lineSites, planLine, wallTool } from "./game/walls";
 import { describeLine } from "./ui/defense-plan";
 import {
@@ -171,6 +172,7 @@ const groups = new Map<string, number[]>();
 let ground: Mesh;
 let ringTemplate: Mesh;
 let shadows: ShadowGenerator;
+let railView: RailView;
 let economy: EconomyView;
 let resourceView: ResourceView;
 let growth = new Float32Array(0);
@@ -640,6 +642,7 @@ async function setup() {
   sun.intensity = 0.85;
   sun.diffuse = new Color3(1, 0.93, 0.8);
   shadows = new ShadowGenerator(2048, sun);
+  railView = new RailView(scene, shadows);
   shadows.usePercentageCloserFiltering = true;
   shadows.filteringQuality = ShadowGenerator.QUALITY_MEDIUM;
   shadows.bias = 0.001;
@@ -776,6 +779,7 @@ async function setup() {
           );
       }
       buildingState = m.buildings;
+      railView.update(m.rail, unitSurface);
       buildingRotations = m.rotations;
       buildingFlags = m.buildingFlags;
       activityLog.update(
@@ -1212,44 +1216,46 @@ function updateBuildingStats() {
   $("building-health-meter").setAttribute("aria-valuemax", String(maxHp));
   $("building-status").textContent = status;
   $("building-purpose").textContent =
-    b.kind === 15
-      ? "Train researchers to work on one settlement-wide technology. Keep them within 12 of any completed academy. Add projects in any age tab. Changing priorities preserves progress."
-      : settlementAge >= 4 && garrisonSite(b.kind)
-        ? "Station up to four musketeers here. Range 20." +
-          (b.kind === 13 ? " Also trains knights." : "")
-        : settlementAge >= 4 && b.kind === 12
-          ? "Train field cannons, trebuchets and rams. Refine sulfur at a powder mill or import gunpowder."
-          : settlementAge >= 4 && b.kind === 2
-            ? "Train warriors, musketeers and pikemen. Get gunpowder from a powder mill or trading post."
-            : b.kind >= 7
-              ? BUILDINGS[b.kind].description
-              : b.kind === 5
-                ? `Up to 4 ${settlementAge ? "crossbow guards" : "archers"} · Range ${settlementAge ? 18 : 16} · ${settlementAge ? 22 : 14} damage per shot. ${complete ? "Starts empty. Move your archers inside to defend it." : "Archers can enter once construction finishes."}`
-                : b.kind === 4
-                  ? settlementAge < AGES.length - 1
-                    ? `Advance your whole settlement to the ${AGES[settlementAge + 1].name}.`
-                    : "Industrial Age reached. The city hall oversees your settlement."
-                  : b.kind === 3
-                    ? complete
-                      ? settlementAge >= 2
-                        ? "A paved stone crossing between the river banks."
-                        : settlementAge === 0
-                          ? "A packed-earth crossing between the river banks."
-                          : "A walkable timber crossing between the river banks."
-                      : "Workers assemble the bridge from the bank. Opens when complete."
-                    : b.kind === 6
-                      ? "Train mounted units here. Riders become armored riders, then chariots as you advance."
-                      : b.kind === 2
-                        ? settlementAge
-                          ? settlementAge === 3
-                            ? "Train warriors, crossbow units and pikemen."
-                            : "Train warriors, crossbow units and spearmen."
-                          : "Train warriors and archers. Spearmen unlock in Bronze."
-                        : b.kind === 0
-                          ? `Houses up to ${placesPerHome()} people when complete.`
-                          : complete
-                            ? "Workers deliver resources here. Train new workers for your settlement."
-                            : "Resource drop-off becomes available when construction is complete.";
+    b.kind >= 16
+      ? BUILDINGS[b.kind].description
+      : b.kind === 15
+        ? "Train researchers to work on one settlement-wide technology. Keep them within 12 of any completed academy. Add projects in any age tab. Changing priorities preserves progress."
+        : settlementAge >= 4 && garrisonSite(b.kind)
+          ? "Station up to four musketeers here. Range 20." +
+            (b.kind === 13 ? " Also trains knights." : "")
+          : settlementAge >= 4 && b.kind === 12
+            ? "Train field cannons, trebuchets and rams. Refine sulfur at a powder mill or import gunpowder."
+            : settlementAge >= 4 && b.kind === 2
+              ? "Train warriors, musketeers and pikemen. Get gunpowder from a powder mill or trading post."
+              : b.kind >= 7
+                ? BUILDINGS[b.kind].description
+                : b.kind === 5
+                  ? `Up to 4 ${settlementAge ? "crossbow guards" : "archers"} · Range ${settlementAge ? 18 : 16} · ${settlementAge ? 22 : 14} damage per shot. ${complete ? "Starts empty. Move your archers inside to defend it." : "Archers can enter once construction finishes."}`
+                  : b.kind === 4
+                    ? settlementAge < AGES.length - 1
+                      ? `Advance your whole settlement to the ${AGES[settlementAge + 1].name}.`
+                      : "Industrial Age reached. The city hall oversees your settlement."
+                    : b.kind === 3
+                      ? complete
+                        ? settlementAge >= 2
+                          ? "A paved stone crossing between the river banks."
+                          : settlementAge === 0
+                            ? "A packed-earth crossing between the river banks."
+                            : "A walkable timber crossing between the river banks."
+                        : "Workers assemble the bridge from the bank. Opens when complete."
+                      : b.kind === 6
+                        ? "Train mounted units here. Riders become armored riders, then chariots as you advance."
+                        : b.kind === 2
+                          ? settlementAge
+                            ? settlementAge === 3
+                              ? "Train warriors, crossbow units and pikemen."
+                              : "Train warriors, crossbow units and spearmen."
+                            : "Train warriors and archers. Spearmen unlock in Bronze."
+                          : b.kind === 0
+                            ? `Houses up to ${placesPerHome()} people when complete.`
+                            : complete
+                              ? "Workers deliver resources here. Train new workers for your settlement."
+                              : "Resource drop-off becomes available when construction is complete.";
   $("building-origin").textContent = b.starting
     ? "Starting settlement"
     : "Built by your workers";
@@ -1268,6 +1274,10 @@ function updateBuildingStats() {
     stock,
     settlementAge,
     research[0],
+    training[b.id * 7]
+      ? training[b.id * 7 + 1] /
+          (recruits[training[b.id * 7 + 2]]?.seconds || 1)
+      : -1,
   );
   if (workplace(b.kind, research[0])) {
     const cart = details.some(
@@ -2092,9 +2102,12 @@ function validPlacement(
         return false;
     }
     const joined =
-      wallTool(kind) &&
-      wallTool(buildingState[i]) &&
-      (isFort(kind) || isFort(buildingState[i]));
+      (kind === 29 && buildingState[i] === 29) ||
+      (kind !== 29 &&
+        buildingState[i] !== 29 &&
+        wallTool(kind) &&
+        wallTool(buildingState[i]) &&
+        (isFort(kind) || isFort(buildingState[i])));
     const pad = joined ? -0.005 : 0.1;
     if (isFort(kind) && buildingState[i] === 3) {
       const dx = x - buildingState[i + 1],

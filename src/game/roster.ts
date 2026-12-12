@@ -28,6 +28,8 @@ export const buildIds = [
   "apartment",
   "yard",
   "warehouse",
+  "depot",
+  "track",
 ];
 export const recruits = [
   {
@@ -354,7 +356,7 @@ export const isFort = (k: number) => k === 10 || k === 11;
 export const freightSite = (k: number) => k === 7 || k === 8 || k === 23;
 export const workplace = (k: number, tech = 0) =>
   (k === 9 && knows(tech, 30)) ||
-  [24, 26, 27].includes(k) ||
+  [24, 26, 27, 28].includes(k) ||
   freightSite(k) ||
   k === 14 ||
   k === 16 ||

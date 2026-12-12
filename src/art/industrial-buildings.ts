@@ -14,7 +14,7 @@ const iron = "#34434a",
   sides = [-1, 1];
 export function industrialFlue(kind: number) {
   if (kind === 0) return new Vector3(1.59, 5.9, -1.15);
-  if ([12, 17, 18, 22, 25, 26].includes(kind))
+  if ([12, 17, 18, 25, 26].includes(kind))
     return new Vector3(-2.39, kind === 18 ? 7.8 : 6.4, -1.91);
 }
 function lamp(s: Sculpt, x: number, z: number) {
@@ -49,6 +49,111 @@ export function industrialBuilding(scene: Scene, k: number) {
     name = INDUSTRIAL_BUILDINGS[k];
   if (k >= 19 && k <= 21) {
     ornament(s, k);
+    return s.finish(name);
+  }
+  if (k === 16) {
+    // An open arcade with three striped stalls, each representing a trade route.
+    s.box("#b48b6a", 0, 0.13, 0, 7.23, 0.25, 7.16);
+    for (const a of sides)
+      for (const b of sides) {
+        s.box(iron, a * 1.29, 1.94, b * 1.29, 0.21, 3.8, 0.21);
+        s.box(cream, a * 1.29, 0.51, b * 1.29, 0.44, 0.74, 0.44);
+      }
+    s.box(colors[0], 0, 3.71, 0, 3.68, 0.28, 3.68);
+    s.ball(colors[1], 0, 3.93, 0, 3.83, 2.44, 3.83, 12);
+    s.ball(brass, 0, 5.32, 0, 0.49, 0.63, 0.49);
+    s.box("#8e5039", 0, 0.63, 0, 1.51, 0.85, 1.51);
+    for (const side of [-1, 0, 1]) {
+      const x = side * 2.59,
+        z = side ? 0.93 : -2.57;
+      for (const sign of sides)
+        s.box(iron, x + sign * 0.94, 1.38, z, 0.14, 2.41, 0.14);
+      const shade = side === 0 ? "#bc5c42" : colors[1];
+      for (let i = -2; i <= 2; i++) {
+        const c = i % 2 ? cream : shade;
+        s.box(c, x + i * 0.47, 2.55, z, 0.48, 0.19, 2.15).rotation.x = 0.18;
+        s.ball(c, x + i * 0.47, 2.29, z + 1, 0.51, 0.49, 0.26, 6);
+      }
+      s.box("#89532d", x, 0.68, z + 0.34, 2.07, 0.88, 0.95);
+      for (let i = 0; i < 5; i++)
+        s.ball(
+          [brass, "#bd4a32", "#94b056"][side + 1],
+          x + (i - 2) * 0.35,
+          1.22,
+          z + 0.45,
+          0.41,
+          0.42,
+          0.49,
+          7,
+        );
+    }
+    for (const a of sides) lamp(s, a * 2.89, -2.62);
+    return s.finish(name);
+  }
+  if (k === 1) {
+    // Broad timber loading shed with working space on both sides.
+    s.box(brick, 0, 1.51, 0, 6.42, 3.03, 4.59);
+    pitchedRoof(s, 0, 3.06, 0, 7.05, 5.04, 1.17, colors);
+    for (const side of sides) {
+      const z = side * 2.36;
+      s.box(iron, 0, 1.27, z, 2.86, 2.55, 0.18);
+      s.box("#73543e", 0, 2.83, z + side * 0.4, 6.51, 0.22, 1.16);
+      for (const a of sides) {
+        s.box(iron, a * 3.06, 1.49, z + 0.69 * side, 0.19, 2.95, 0.19);
+        for (let j = 0; j < (a === side ? 2 : 1); j++) {
+          s.box(
+            "#a76b3c",
+            a * 2.19,
+            0.54 + j * 1.06,
+            z + 0.69 * side,
+            1.26,
+            1.05,
+            1.22,
+          );
+          s.box(
+            "#d29a61",
+            a * 2.19,
+            0.54 + j * 1.06,
+            z + 1.32 * side,
+            1.42,
+            0.12,
+            0.1,
+          ).rotation.z = 0.62;
+        }
+      }
+    }
+    s.box(iron, 2.83, 2.71, -0.19, 0.21, 5.48, 0.21);
+    s.box(brass, 2.83, 5.41, 0.66, 0.31, 0.29, 5.48);
+    s.log(iron, [2.83, 5.41, 3.09], [2.83, 3.54, 3.09], 0.055);
+    s.ring(brass, 2.83, 3.46, 3.09, 0.38, 0.081).rotation.x = Math.PI / 2;
+    return s.finish(name);
+  }
+  if (k === 18) {
+    // Open casting yard, paired hot furnaces and a tall banded stack.
+    s.box("#665b53", 0, 0.21, 0, 6.8, 0.41, 6.4);
+    for (const a of sides) {
+      const x = a * 1.61;
+      s.log(iron, [x, 0.31, 0.05], [x, 2.88, 0.05], 1.29);
+      s.log("#985238", [x, 2.7, 0.05], [x, 4.33, 0.05], 0.96);
+      for (const y of [1.01, 2.44, 3.8])
+        s.ring("#605553", x, y, 0.05, y > 3 ? 1.98 : 2.63, 0.18);
+      s.box("#ff7623", x, 1.14, 1.24, 1.38, 0.96, 0.24);
+      s.box("#ffd252", x, 0.67, 2.24, 0.75, 0.19, 2.07);
+      for (const side of sides)
+        s.box(iron, x + side * 0.51, 0.69, 2.24, 0.21, 0.45, 2.17);
+      const peak = a === -1 ? 7.8 : 6.11;
+      s.log(brick, [a * 2.39, 0, -1.91], [a * 2.39, peak, -1.91], 0.61);
+      for (const dy of [0.2, 1.02])
+        s.log(
+          cream,
+          [a * 2.39, peak - dy - 0.21, -1.91],
+          [a * 2.39, peak - dy, -1.91],
+          0.66,
+        );
+      s.log(iron, [x, 4.32, 0.05], [a * 2.39, 4.82, -1.91], 0.36);
+    }
+    s.box(brick, 0, 1.79, -2.14, 3.48, 3.58, 2.1);
+    pitchedRoof(s, 0, 3.58, -2.14, 3.87, 2.48, 1, colors);
     return s.finish(name);
   }
   const guard = k === 5 || k === 13,
@@ -162,21 +267,36 @@ export function industrialBuilding(scene: Scene, k: number) {
       s.log(iron, [a * 3.17, 0, 3.47], [a * 3.17, 4.27, 3.47], 0.09);
       s.box(colors[1], a * 2.64, 3.79, 3.47, 1.04, 0.74, 0.1);
     }
-  } else if (k === 16 || k === 1) {
-    for (let i = -4; i <= 4; i++)
-      s.box(
-        i % 2 ? colors[2] : cream,
-        i * 0.61,
-        2.69,
-        front + 0.52,
-        0.61,
-        0.17,
-        1.24,
-      ).rotation.x = 0.29;
-    for (const a of sides)
-      s.box("#96603d", a * 2, 0.47, 3.23, 0.99, 0.94, 1.01);
   }
-  if (k === 24) {
+  if (k === 28) {
+    s.box("#424649", 0, 0.23, 3.06, 7.36, 0.41, 1.56);
+    for (const a of sides) {
+      s.box(iron, a * 3.21, 1.46, 3.39, 0.14, 2.93, 0.16);
+      lamp(s, a * 3.37, -2.62);
+    }
+    s.box(colors[0], 0, 2.97, 3.1, 7.47, 0.22, 1.88);
+    s.box(cream, 0, 3.41, 3.42, 3.8, 0.72, 0.16);
+    for (const a of [-1, 0, 1])
+      s.box(iron, a * 0.44, 3.42, 3.55, 0.18, 0.54, 0.08);
+    s.box(iron, 0, 3.42, 3.55, 1.96, 0.14, 0.08);
+  } else if (k === 22) {
+    for (const side of sides) {
+      s.ring(brass, side * 2.06, 2.13, front + 0.32, 1.34, 0.19).rotation.x =
+        Math.PI / 2;
+      for (let j = 0; j < 4; j++)
+        s.box(
+          iron,
+          side * 2.06,
+          2.13,
+          front + 0.31,
+          0.13,
+          1.29,
+          0.19,
+        ).rotation.z = (j * Math.PI) / 4;
+      s.box("#5b625e", side * 1.14, 0.55, front + 0.48, 0.24, 1.05, 1.14);
+    }
+    s.box(brass, 0, 2.78, front + 0.4, 5.87, 0.29, 0.26);
+  } else if (k === 24) {
     for (const a of sides) {
       const x = a * 2.35;
       s.log(iron, [x, 0, 2], [x, 7.44, 2], 0.14);

@@ -1,6 +1,7 @@
 use std::cell::RefCell;
 mod fortifications;
 mod navigation;
+mod rail;
 use navigation::*;
 mod ages;
 use ages::*;
@@ -62,6 +63,7 @@ struct Unit {
     wait_load: f32,
 }
 struct Simulation {
+    rail: rail::Railway,
     terrain: [bool; CELLS],
     blocked: Navigation,
     terrain_bridges: Vec<BridgePassage>,
@@ -99,6 +101,7 @@ thread_local! { static SIM: RefCell<Option<Simulation>> = const { RefCell::new(N
 pub extern "C" fn init() {
     SIM.with(|store| {
         *store.borrow_mut() = Some(Simulation {
+            rail: Default::default(),
             terrain: [false; CELLS],
             blocked: Navigation::new([false; CELLS]),
             terrain_bridges: Vec::new(),
@@ -409,6 +412,7 @@ pub extern "C" fn step(dt: f32) {
             advance_research(s, dt);
             repairs::auto_repair(s, dt);
             advance_economy(s, dt);
+            rail::advance(s, dt);
             advance_training(s, dt);
             academy::update(s, dt);
             towers::advance_garrisons(s);

@@ -47,7 +47,7 @@ export function buildingSites(
       half: BUILDINGS[kind].half,
       rotation,
       level: foundationLevel(kind, x, z, rotation),
-      shaft: kind === 8,
+      shaft: kind === 8 || kind === 23,
     });
   }
   return sites;

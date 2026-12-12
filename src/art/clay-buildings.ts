@@ -1,4 +1,5 @@
 import { industrialBuilding, industrialFlue } from "./industrial-buildings";
+import { trackModel } from "./railway";
 import { ornament } from "./decorations";
 import { decoration } from "../game/buildings";
 import { createAcademy } from "./academy";
@@ -30,6 +31,7 @@ export function buildingShell(
   age: number,
   connections = 0,
 ) {
+  if (kind === 29) return trackModel(scene, connections);
   if (age === 5 && kind !== 10 && kind !== 11)
     return industrialBuilding(scene, kind);
   if (decoration(kind)) return ornament(scene, kind);

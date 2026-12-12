@@ -105,6 +105,8 @@ export const INDUSTRIAL_BUILDINGS = [
   "Apartment block",
   "Construction yard",
   "Warehouse",
+  "Railway depot",
+  "Railway track",
 ];
 export const MEDIEVAL_BUILDINGS = [
   "Timber cottage",

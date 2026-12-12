@@ -169,7 +169,10 @@ export class EconomyView {
         upgraded.root.setEnabled(false);
         this.hiddenWalls.push(upgraded.root);
       }
-      const mask = p.kind === 10 || p.kind === 5 ? neighbors(p, world) : 0;
+      const mask =
+        p.kind === 29 || p.kind === 10 || p.kind === 5
+          ? neighbors(p, world)
+          : 0;
       const key = p.kind + mask * 100;
       let root = this.wallPreview[i];
       if (root?.metadata?.key !== key) {
@@ -389,7 +392,7 @@ export class EconomyView {
         continue;
       }
       const connections =
-        kind === 10 || kind === 5
+        kind === 29 || kind === 10 || kind === 5
           ? neighbors({ kind, x, z, rotation: rotations[i] }, this.sites)
           : 0;
       if (b && (b.kind !== kind || b.connections !== connections)) {

@@ -52,7 +52,9 @@ pub const TELEGRAPH: u32 = 24;
 pub const APARTMENT: u32 = 25;
 pub const YARD: u32 = 26;
 pub const WAREHOUSE: u32 = 27;
-pub const LAST_BUILDING: u32 = WAREHOUSE;
+pub const DEPOT: u32 = 28;
+pub const TRACK: u32 = 29;
+pub const LAST_BUILDING: u32 = TRACK;
 pub const STATUE_BRONZE: f32 = 30.;
 
 pub const TOWER: u32 = 5;
@@ -81,6 +83,7 @@ pub fn building_age(kind: u32) -> u32 {
 pub fn unlocked(s: &Simulation, kind: u32) -> bool {
     kind <= LAST_BUILDING
         && s.academy.knows(match kind {
+            DEPOT | TRACK => academy::RAIL,
             TELEGRAPH => academy::TELEGRAPH,
             APARTMENT => academy::URBAN,
             YARD => academy::CIVIL,

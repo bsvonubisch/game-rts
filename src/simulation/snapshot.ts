@@ -134,6 +134,11 @@ export function sendSnapshot(
   postMessage(
     {
       type: "state",
+      rail: new Float32Array(
+        api.memory.buffer,
+        api.rail_ptr(),
+        api.rail_len(),
+      ).slice(),
       rallies,
       combat,
       towers,

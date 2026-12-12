@@ -28,6 +28,8 @@ const UPGRADE_COSTS: [[f32; 4]; 4] = [
 #[derive(Default)]
 pub struct Production {
     pub staff: u8,
+    pub station: Option<usize>,
+    pub signal: usize,
     progress: [f32; SLOTS],
     pub stored: u8,
     // Preserve the actual cargo type of each load even if the mine upgrades.
@@ -256,6 +258,7 @@ fn available(b: &Building) -> bool {
                 | SMELTER
                 | FACTORY
                 | COAL_MINE
+                | DEPOT
                 | TELEGRAPH
                 | YARD
                 | WAREHOUSE
@@ -355,7 +358,11 @@ pub fn assign(s: &mut Simulation, worker: u32, site: usize) -> i32 {
     } else if b.kind == MINE {
         &[0, 1, 2, 3][..=b.production.level.min(3)]
     } else {
-        &[1, 0, 2][..if b.kind == TELEGRAPH { 2 } else { 3 }]
+        &[1, 0, 2][..if matches!(b.kind, TELEGRAPH | DEPOT) {
+            2
+        } else {
+            3
+        }]
     };
     if slots.iter().all(|i| taken[*i]) {
         return -2;
@@ -414,21 +421,10 @@ pub fn advance(s: &mut Simulation, id: usize, site: usize, slot: usize, dt: f32)
     u.angle = (x - u.x).atan2(z - u.z);
     u.phase = 3;
     u.cargo = output(b);
-    if matches!(b.kind, TELEGRAPH | YARD | WAREHOUSE | CLINIC) {
+    if matches!(b.kind, DEPOT | TELEGRAPH | YARD | WAREHOUSE | CLINIC) {
         return;
     }
     if b.kind == FACTORY {
-        if !b.queue.is_empty() || s.stock[COAL] < 2. || s.stock[3] < 10. {
-            return;
-        }
-        let progress = &mut b.production.progress[slot];
-        *progress += dt / 9.;
-        if *progress >= 1. {
-            s.stock[COAL] -= 2.;
-            s.stock[3] -= 10.;
-            s.stock[METAL] += 8.;
-            *progress = 0.;
-        }
         return;
     }
     if matches!(b.kind, POWDER_MILL | SMELTER) {
@@ -529,7 +525,7 @@ pub fn advance(s: &mut Simulation, id: usize, site: usize, slot: usize, dt: f32)
     };
     if *progress >= 1.0 {
         *progress = 1.;
-        if specialists::cart_at(s, site) {
+        if s.buildings[site].production.station.is_some() || specialists::cart_at(s, site) {
             let yard = &mut s.buildings[site].production;
             if yard.stored < YARD_CAPACITY {
                 yard.loads[yard.stored as usize] = s.units[id].cargo as u8;
@@ -588,7 +584,9 @@ pub fn snapshot(s: &mut Simulation) {
         for progress in b.production.progress {
             s.workplaces.extend_from_slice(&[-1.0, progress.min(1.0)]);
         }
-        let setting = if b.kind == MINE {
+        let setting = if b.kind == DEPOT {
+            b.production.signal
+        } else if b.kind == MINE {
             b.production.level + 1
         } else {
             // Three six-bit order IDs fit exactly into a single float.

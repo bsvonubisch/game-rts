@@ -146,7 +146,7 @@ pub fn building_exit(x: f32, z: f32, rotation: f32) -> (f32, f32) {
 }
 pub(crate) fn clearance(kind: u32) -> f32 {
     // A tower reserves a 6x6 yard but the shaft itself fits one wall section.
-    if defensive_line(kind) {
+    if kind == TRACK || defensive_line(kind) {
         2.0
     } else {
         half(kind) + 0.6
@@ -159,7 +159,7 @@ pub(crate) fn half(kind: u32) -> f32 {
     if kind == 3 {
         return 6.0;
     }
-    if fortification(kind) {
+    if kind == TRACK || fortification(kind) {
         return 2.0;
     }
     if kind == 0 || kind == 5 {
@@ -171,6 +171,8 @@ pub(crate) fn half(kind: u32) -> f32 {
 pub(crate) fn cost(kind: u32) -> [f32; 2] {
     match kind {
         CLINIC => return [100., 60.],
+        DEPOT => return [240., 180.],
+        TRACK => return [8., 4.],
         WALL => return [5., 30.],
         GATE => return [40., 60.],
         WORKSHOP => return [160., 100.],
@@ -301,7 +303,12 @@ pub(crate) fn rebuild_navigation(s: &mut Simulation) {
         }
     }
     for b in &s.buildings {
-        if !b.active || b.clearing || b.kind == 3 || (b.kind == GATE && b.progress >= 1.0) {
+        if !b.active
+            || b.clearing
+            || b.kind == TRACK
+            || b.kind == 3
+            || (b.kind == GATE && b.progress >= 1.0)
+        {
             continue;
         }
         block_site(&mut s.blocked, b.x, b.z, b.rotation, clearance(b.kind));
@@ -650,6 +657,7 @@ pub fn advance_economy(s: &mut Simulation, dt: f32) {
                     } else {
                         1.
                     } / match b.kind {
+                        TRACK => 2.,
                         WALL => 5.,
                         FLAG | STATUE | GARDEN => 4.,
                         KEEP => 30.,
@@ -834,9 +842,10 @@ pub(crate) fn placement_geometry(s: &Simulation, kind: u32, x: f32, z: f32, rota
     }
     let h = clearance(kind);
     for b in &s.buildings {
-        let joined = defensive_line(kind)
-            && defensive_line(b.kind)
-            && (fortification(kind) || fortification(b.kind));
+        let joined = kind == TRACK && b.kind == TRACK
+            || defensive_line(kind)
+                && defensive_line(b.kind)
+                && (fortification(kind) || fortification(b.kind));
         let padding = if joined { -0.005 } else { 0.1 };
         if fortification(kind)
             && b.active

@@ -90,7 +90,11 @@ fn place(
         replace,
     } in plan
     {
-        if !defensive_line(kind) || !unlocked(s, kind) {
+        if (kind != TRACK && !defensive_line(kind))
+            || (kind == TRACK && (replace >= 0 || plan[0].kind != TRACK))
+            || (kind != TRACK && plan[0].kind == TRACK)
+            || !unlocked(s, kind)
+        {
             return Err(-1);
         }
         let mut health = 1.;
@@ -158,7 +162,9 @@ fn place(
             Some(std::mem::replace(&mut s.buildings[index], site))
         };
         staged.push((index, saved));
-        block_site(&mut s.blocked, x, z, angle, clearance(kind));
+        if kind != TRACK {
+            block_site(&mut s.blocked, x, z, angle, clearance(kind));
+        }
         for i in 0..2 {
             total[i] += price[i];
             if total[i] > s.stock[i] + 0.001 {
@@ -173,7 +179,9 @@ fn place(
         let mut sites = Vec::new();
         for &(i, _) in staged.iter() {
             let b = &s.buildings[i];
-            if site_contains(&s.units[unit], b.x, b.z, b.rotation, clearance(b.kind)) {
+            if b.kind != TRACK
+                && site_contains(&s.units[unit], b.x, b.z, b.rotation, clearance(b.kind))
+            {
                 sites.push(i);
                 s.buildings[i].clearing = true;
             }

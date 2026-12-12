@@ -54,6 +54,10 @@ const shapes: Record<string, string> = {
   wood: '<path fill="#a77849" d="m4 8 12-4 5 4v10l-12 4-5-4z"/><path fill="#d5b17b" d="m4 8 5 4v10l-5-4z"/><path fill="none" stroke="#64472f" d="m9 12 12-4M7 10v9m6-10v9m4-10v9"/>',
   stone:
     '<path fill="#a8aaa4" d="m3 17 3-10 10-3 6 9-5 8H8z"/><path fill="#d7d2be" d="m6 7 10-3-3 10-10 4z"/><path fill="#797d78" d="m13 14 9-1-5 8H8z"/>',
+  track:
+    '<path stroke="#b48b69" stroke-width="3" d="M3 4h18M3 12h18M3 20h18"/><path stroke="#d7dbcd" stroke-width="3" d="M7 1v22M17 1v22"/>',
+  depot:
+    '<path fill="#648a62" d="M3 20V4h12v5h5v11z"/><path fill="#f3b659" d="M5 6h7v4H5z"/><g fill="#9b6b46"><circle cx="7" cy="19" r="4"/><circle cx="17" cy="19" r="4"/></g>',
   telegraph:
     '<path stroke="#bc9565" stroke-width="3" d="M12 2v20M3 5h18M5 10h14"/>',
   apartment:
@@ -142,6 +146,7 @@ export function decorateHUD() {
   for (const [group, kinds] of [
     ["Settlement", [0, 1, 3, 4, 9, 15, 24, 25]],
     ["Economy", [7, 8, 14, 17, 18, 16, 22, 23, 26, 27]],
+    ["Railway", [28, 29]],
     ["Army", [2, 6, 12, 13]],
     ["Fortifications", [10, 11, 5]],
     ["Decorations", [19, 20, 21]],

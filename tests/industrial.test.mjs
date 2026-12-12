@@ -55,7 +55,7 @@ test("Coal mine and level five mine both deliver coal with four slots", () => {
     assert.equal(s.stock(5) > coal, k === 8);
   }
 });
-test("Steam power gates factories and only complete batches debit fuel", () => {
+test("Steam power gates factories and an empty queue consumes no metal or fuel", () => {
   assert.equal(game(0).unlocks() & (1 << 22), 0);
   const s = game(2 ** 21);
   assert.ok(s.unlocks() & (1 << 22));
@@ -66,9 +66,9 @@ test("Steam power gates factories and only complete batches debit fuel", () => {
   assert.equal(s.stock(7), 20);
   s.dev_grant(3, 10);
   run(s, 11);
-  assert.equal(s.stock(7), 18);
-  assert.equal(s.stock(6), 8);
-  assert.equal(s.stock(3), 0);
+  assert.equal(s.stock(7), 20);
+  assert.equal(s.stock(6), 0);
+  assert.equal(s.stock(3), 10);
 });
 test("Coal can be imported and exported including the last trade pair", () => {
   const s = game();
@@ -120,4 +120,28 @@ test("An apartment fits 24 people and research gates special recruits", () => {
   const locked = game(0);
   building(locked, 0);
   for (const k of [13, 14, 15, 16]) assert.ok(locked.dev_spawn(k, 10, 5) < 0);
+});
+test("A drag buys a connected freight line. A broken route releases producers", () => {
+  const s = game();
+  fund(s);
+  const a = building(s, 28, -14, -8),
+    b = building(s, 28, 14, -8);
+  const source = building(s, 23, -25, -8);
+  building(s, 1, 25, -8);
+  staff(s, a, 2, -14, -3);
+  staff(s, b, 2, 14, -3);
+  staff(s, source, 2, -25, -3);
+  const id = s.spawn_worker(-14, 4);
+  s.start_line();
+  for (let x = -14; x <= 14; x += 4) s.line_piece(29, x, 0, 0, -1);
+  const track = s.build_line(id);
+  assert.ok(track >= 0, track);
+  run(s, 48);
+  assert.equal(s.rail_len(), 4);
+  const coal = s.stock(7);
+  run(s, 26);
+  assert.ok(s.stock(7) > coal);
+  assert.equal(s.demolish(track + 3), 1);
+  run(s, 1);
+  assert.equal(s.rail_len(), 0);
 });

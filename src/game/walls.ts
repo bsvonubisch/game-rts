@@ -4,7 +4,7 @@ export type Piece = Point & { rotation: number; kind: number };
 type Site = Piece & { id: number };
 export type Planned = Piece & { replace: number; blocked: boolean };
 export const wallTool = (kind: number | null) =>
-  kind === 10 || kind === 11 || kind === 5;
+  kind === 29 || kind === 10 || kind === 11 || kind === 5;
 const quarter = Math.PI / 2;
 const step = 4;
 const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -95,6 +95,7 @@ export function traceLine(
 export function neighbors(p: Piece, sites: Piece[]) {
   let mask = 0;
   for (const q of sites) {
+    if ((p.kind === 29) !== (q.kind === 29)) continue;
     const { u, v } = local(p, q, p.rotation);
     if (Math.abs(Math.abs(u) - step) < 0.04 && Math.abs(v) < 0.04)
       mask |= u > 0 ? 1 : 4;
@@ -113,6 +114,7 @@ export function planLine(
   sites: Site[],
   road: (x: number, z: number) => number,
 ) {
+  sites = sites.filter((site) => (site.kind === 29) === (tool === 29));
   const raw = start ?? cursor,
     a = anchor(raw, sites),
     b = anchor(cursor, sites);
@@ -162,11 +164,13 @@ export function planLine(
   for (const [i, p] of path.entries()) {
     const existing = occupied[i];
     const kind =
-      i === gate
-        ? 11
-        : tool === 5 && (i === 0 || i === path.length - 1)
-          ? 5
-          : 10;
+      tool === 29
+        ? 29
+        : i === gate
+          ? 11
+          : tool === 5 && (i === 0 || i === path.length - 1)
+            ? 5
+            : 10;
     if (existing && (existing.kind !== 10 || kind === 10)) {
       reused++;
       continue;

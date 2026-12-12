@@ -10,6 +10,7 @@ import { workplace } from "../game/roster";
 import { hudIcon } from "./hud-icons";
 import {
   MINE_LOADS,
+  staffing,
   WORKPLACE_SIZE,
   TRADE_LOTS,
   tradeRoutes,
@@ -95,12 +96,23 @@ export class WorkplacePanel {
     stock: number[],
     age: number,
     tech: number,
+    production = -1,
   ) {
     const changed = this.site !== site;
     this.site = site;
     this.root.classList.toggle("hidden", site < 0 || !workplace(kind, tech));
     if (site < 0 || !workplace(kind, tech)) return;
     const service: Record<number, [string, string]> = {
+      28: [
+        "Train crew",
+        data[site * WORKPLACE_SIZE + 9] === 2
+          ? "Freight service active. One coal per loaded trip."
+          : data[site * WORKPLACE_SIZE + 9] === 1
+            ? "Receiving deliveries."
+            : stock[7] < 1
+              ? "Add coal to run trains."
+              : "Connect two staffed depots. Track within 10, mine or lodge within 16, storehouse or warehouse within 18 at the far end. One train included.",
+      ],
       9: [
         "Hospital staff",
         "Each worker heals nearby resting units by 3 HP/s within 12 units.",
@@ -128,13 +140,7 @@ export class WorkplacePanel {
       refinery = kind === 17 || smelter,
       input = smelter ? 3 : 5,
       setting = data[at + 9],
-      capacity = mine
-        ? Math.min(4, setting)
-        : factory || colliery
-          ? 4
-          : kind === 24
-            ? 2
-            : 3;
+      { capacity, count } = staffing(kind, data, at);
     this.yieldRow.classList.toggle("hidden", !mine);
     this.upgrade.classList.toggle("hidden", !mine || setting === 5);
     this.trade.classList.toggle("hidden", !trade);
@@ -224,13 +230,13 @@ export class WorkplacePanel {
           ? "Needs " + GOODS[r[0]].toLowerCase()
           : GOODS[r[0]] + " → " + GOODS[r[1]];
     };
-    let count = 0;
+    let rank = 0;
     this.slots.forEach((slot, i) => {
       slot.id = data[at + 1 + 2 * i];
       const progress = data[at + 2 + 2 * i];
       slot.row.classList.toggle("hidden", slot.id < 0);
       if (slot.id < 0) return;
-      count++;
+      rank++;
       const phase = details[slot.id * 5 + 1];
       const action =
         phase === 4
@@ -242,11 +248,9 @@ export class WorkplacePanel {
               : service[kind]
                 ? "On duty"
                 : factory
-                  ? stock[7] < 2
-                    ? "Needs coal"
-                    : stock[3] < 10
-                      ? "Needs iron"
-                      : "Working"
+                  ? production < 0
+                    ? "Awaiting order"
+                    : "Assembling"
                   : colliery
                     ? "Mining"
                     : refinery
@@ -254,9 +258,11 @@ export class WorkplacePanel {
                         ? smelter
                           ? "Needs iron"
                           : "Needs sulfur"
-                        : "Refining"
+                        : smelter
+                          ? "Smelting iron"
+                          : "Refining"
                       : trade
-                        ? tradeState(count - 1)
+                        ? tradeState(rank - 1)
                         : mill
                           ? "Sawing"
                           : progress >= 1
@@ -270,11 +276,13 @@ export class WorkplacePanel {
         (service[kind]
           ? "Worker "
           : factory
-            ? "Operator "
+            ? "Machinist "
             : colliery
-              ? "Miner "
+              ? "Coal miner "
               : refinery
-                ? "Refiner "
+                ? smelter && age === 5
+                  ? "Steelworker "
+                  : "Refiner "
                 : trade
                   ? "Trader "
                   : mill
@@ -282,20 +290,23 @@ export class WorkplacePanel {
                     : mine
                       ? "Miner "
                       : "Forester ") +
-        count +
+        rank +
         " · " +
         action;
-      slot.bar.style.width = 100 * progress + "%";
+      slot.bar.style.width =
+        100 * (factory ? Math.max(0, production) : progress) + "%";
       slot.release.disabled = paused;
     });
     document.getElementById("workplace-title")!.textContent =
       service[kind]?.[0] ??
       (factory
-        ? "Operators"
+        ? "Machinists"
         : colliery
-          ? "Miners"
+          ? "Coal miners"
           : refinery
-            ? "Refiners"
+            ? smelter && age === 5
+              ? "Steelworkers"
+              : "Refiners"
             : trade
               ? "Traders"
               : mill
@@ -321,9 +332,9 @@ export class WorkplacePanel {
     document.getElementById("workplace-info")!.textContent =
       service[kind]?.[1] ??
       (factory
-        ? "Each operator converts 10 iron and 2 coal into 8 metal every 9s while the queue is empty."
+        ? "Queue a vehicle below. Each machinist adds 25% assembly speed. Idle machines use no fuel."
         : colliery
-          ? "10 coal per load, plus delivery."
+          ? "Extract 10 coal per load for vehicles and freight trains. Assign a cart or tractor for delivery."
           : refinery
             ? `Each worker refines 10 ${smelter ? "iron" : "sulfur"} into ${smelter && knows(tech, 23) ? 6.5 : 5} ${smelter ? "metal" : "gunpowder"} every ${refiningSeconds(tech)}s. ${Math.floor(stock[input] || 0)} ${smelter ? "iron" : "sulfur"} in storage.`
             : trade

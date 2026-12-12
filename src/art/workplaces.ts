@@ -230,6 +230,32 @@ export function createMine(
       s.box("#505556", x, y, -0.87, 0.49, 0.15, 0.51);
   }
   s.box(C.woodLight, 0, 4.53, -0.87, 6.65, 0.43, 0.49);
+  if (coal) {
+    // Steel pit head with two hoist wheels and a dark coal stockpile.
+    for (const a of [-1, 1]) {
+      const x = a * 1.48;
+      s.log("#354346", [a * 2.65, 0.24, -3.04], [x, 7.13, -1.14], 0.21);
+      s.log("#354346", [a * 2.65, 0.24, 1.06], [x, 7.13, -1.14], 0.21);
+      s.ring("#cd8548", x, 6.42, -0.95, 1.62, 0.2).rotation.z = Math.PI / 2;
+      for (let j = 0; j < 4; j++)
+        s.box("#5f493e", x, 6.42, -0.95, 0.16, 0.13, 1.6).rotation.x =
+          (j * Math.PI) / 4;
+      s.log("#323533", [x, 6.42, -0.95], [x, 0.75, 2.36], 0.044);
+      for (let i = 0; i < 8; i++)
+        s.rock(
+          i % 2 ? "#2d303a" : "#22242b",
+          a * (2.85 + 0.36 * Math.sin(i)),
+          0.31 + 0.17 * (i % 3),
+          -2.59 + i * 0.39,
+          1.26,
+          1.15,
+          0.88,
+          i,
+        );
+    }
+    s.box(roofs.production[1], 0, 7.46, -1.1, 4.15, 0.32, 2.33);
+    s.box("#354346", 0, 6.43, -1.06, 3.65, 0.2, 0.2);
+  }
   // A shallow green cover over the hoist keeps the shaft and bins visible.
   for (const side of [-1, 1]) {
     s.box(

@@ -2,6 +2,7 @@ import type { planLine } from "../game/walls";
 export function describeLine(tool: number, plan: ReturnType<typeof planLine>) {
   const summary = [];
   for (const [kind, label] of [
+    [29, "track section"],
     [10, "wall"],
     [11, "gate"],
     [5, "tower"],
@@ -17,10 +18,12 @@ export function describeLine(tool: number, plan: ReturnType<typeof planLine>) {
     plan.problem ||
     (plan.bent
       ? "Tab to switch corner"
-      : tool === 5
-        ? "Drag a tower pair · Click a wall to upgrade"
-        : tool === 11
-          ? "Drag a gated wall · Click a wall to upgrade"
-          : "Drag from open ground or an existing wall, gate or tower");
+      : tool === 29
+        ? "Connect staffed depots · End within 10 of each station"
+        : tool === 5
+          ? "Drag a tower pair · Click a wall to upgrade"
+          : tool === 11
+            ? "Drag a gated wall · Click a wall to upgrade"
+            : "Drag from open ground or an existing wall, gate or tower");
   return `<strong>${caption}</strong> <span>${plan.wood} wood · ${plan.stone} stone</span><small>${tip} · Shift to repeat · Esc to cancel</small>`;
 }

@@ -1,5 +1,18 @@
 // Mirrors the worker cargo and per-trip amounts in simulation/workplaces.rs.
 export const WORKPLACE_SIZE = 10;
+export function staffing(kind: number, data: Float32Array, at: number) {
+  const capacity =
+    kind === 8
+      ? Math.min(4, data[at + 9])
+      : kind === 22 || kind === 23
+        ? 4
+        : kind === 24 || kind === 28
+          ? 2
+          : 3;
+  let count = 0;
+  for (let i = 0; i < capacity; i++) if (data[at + 1 + 2 * i] >= 0) count++;
+  return { capacity, count };
+}
 export const MINE_CARGO = 5;
 export const MINE_LOADS = [
   [0, 10, 0, 0, 0],
@@ -188,7 +201,7 @@ export const BUILDINGS = [
     stone: 140,
     half: 4,
     description:
-      "Assign up to three workers to refine iron into metal for the Industrial Age.",
+      "Three steelworkers refine iron into metal for Industrial advancement and vehicle production.",
   },
   {
     name: "Banner",
@@ -217,14 +230,15 @@ export const BUILDINGS = [
     stone: 180,
     half: 4,
     description:
-      "Employ up to four workers. Each converts 10 iron and 2 coal into 8 metal in 9 seconds.",
+      "Assemble steam tractors, armored carriages and heavy artillery. Each of four machinists contributes 25% of base speed.",
   },
   {
     name: "Coal mine",
     wood: 180,
     stone: 120,
     half: 4,
-    description: "Employ up to four miners to supply coal from underground.",
+    description:
+      "Four coal miners extract fuel for vehicles and freight trains. Each load carries 10 coal.",
   },
   {
     name: "Telegraph office",
@@ -256,6 +270,22 @@ export const BUILDINGS = [
     half: 4,
     description:
       "A second delivery point. Each worker speeds up haulers by 10%.",
+  },
+  {
+    name: "Railway depot",
+    wood: 240,
+    stone: 180,
+    half: 4,
+    description:
+      "Includes a freight train. Connect two staffed depots with tracks within 10 units. Place one by a mine or lodge and one by a storehouse.",
+  },
+  {
+    name: "Railway track",
+    wood: 8,
+    stone: 4,
+    half: 2,
+    description:
+      "Drag a line between depots. Tracks join automatically and allow foot traffic.",
   },
 ];
 export const buildPrice = (kind: number) =>

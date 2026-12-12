@@ -1,4 +1,4 @@
-import { WORKPLACE_SIZE } from "../game/buildings";
+import { staffing, WORKPLACE_SIZE } from "../game/buildings";
 import { workplace } from "../game/roster";
 import { hudIcon } from "./hud-icons";
 import type { OverlayLayout } from "./overlay-layout";
@@ -26,17 +26,7 @@ export class BuildingStatus {
       const at = id * WORKPLACE_SIZE;
       const kind = buildings[id * 4];
       if (workplace(kind, tech)) {
-        const capacity =
-          kind === 8
-            ? Math.min(4, workplaces[at + 9])
-            : kind === 24
-              ? 2
-              : kind === 22 || kind === 23
-                ? 4
-                : 3;
-        let count = 0;
-        for (let slot = 0; slot < capacity; slot++)
-          if (workplaces[at + 1 + slot * 2] >= 0) count++;
+        const { capacity, count } = staffing(kind, workplaces, at);
         if (count < capacity) {
           empty.add(id);
           let el = this.vacancies.get(id);
