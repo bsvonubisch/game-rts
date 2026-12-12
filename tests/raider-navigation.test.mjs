@@ -43,6 +43,66 @@ const run = (s, seconds) => {
   for (let i = 0; i < seconds * 30; i++) s.step(1 / 30);
 };
 
+test("raiders find an attack position when the direct approach ends in a house, rock or river", async () => {
+  for (const [kind, x, z, angle] of [
+    [0, -4, 6, 0],
+    [0, -12, 22, 0],
+    [0, 6, 4, Math.PI / 4],
+    [3, -2, 22, 0],
+    [3, 18, -2, 0],
+    [3, 24, 26, 0],
+  ]) {
+    const s = await setup();
+    assert.equal(s.can_place_rotated(0, x, z, angle), 1);
+    const home = s.add_starting_building(0, x, z, angle);
+    s.spawn_enemy_kind(kind, 43, 13);
+    run(s, 22);
+    const enemy = enemies(s);
+    assert.ok(enemy[6] > 0, `kind ${kind} stalled near ${x},${z}: ${enemy}`);
+    const target = new Float32Array(s.memory.buffer, s.enemy_info_ptr(), 3)[2];
+    assert.equal(target, home);
+    assert.ok(Math.hypot(enemy[0] - x, enemy[1] - z) < (kind === 3 ? 12 : 4.2));
+  }
+});
+
+test("raiders skip cut-off targets and resume crossing when a bridge returns", async () => {
+  const s = await setup();
+  const bridge = world.startingBuildings.findIndex((b) => b.kind === 3);
+  assert.equal(s.demolish(bridge), 1);
+  // A nearby worker on the opposite bank should not distract the raider forever.
+  s.spawn_worker(23, 0);
+  s.spawn_enemy(31.5, 0);
+  const home = s.add_starting_building(0, 45, 12, 0);
+  run(s, 9);
+  assert.ok(enemies(s)[6] > 0, "reachable home attacked");
+  assert.equal(s.demolish(home), 1);
+  run(s, 3);
+  const hits = enemies(s)[6];
+  s.add_starting_building(3, world.riverX(13), 13, 0);
+  run(s, 30);
+  assert.ok(enemies(s)[0] < 24 && enemies(s)[6] > hits, "raid resumed");
+});
+
+test("successive mixed waves keep attacking after their first target falls", async () => {
+  const s = await setup();
+  const home = s.add_starting_building(0, -4, 6, 0);
+  const store = world.startingBuildings.findIndex((b) => b.kind === 1);
+  for (const size of [2, 3, 1]) {
+    assert.equal(s.spawn_raid(), size);
+    run(s, 2);
+  }
+  run(s, 40);
+  for (let i = 0; i < 6; i++)
+    assert.ok(enemies(s)[i * 8 + 6] > 0, `raider ${i} never attacked`);
+  const buildings = new Float32Array(
+    s.memory.buffer,
+    s.buildings_ptr(),
+    s.building_count() * 4,
+  );
+  assert.ok(buildings[home * 4 + 3] < 0, "home destroyed");
+  assert.ok(buildings[store * 4 + 3] < 0, "storehouse destroyed");
+});
+
 test("starting bridge shares demolition, occupancy protection and navigation with constructed bridges", async () => {
   const s = await setup(),
     bridge = world.startingBuildings.findIndex((b) => b.kind === 3),

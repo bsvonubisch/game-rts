@@ -12,6 +12,7 @@ pub struct Raider {
     cursor: usize,
     cooldown: f32,
     repath: f32,
+    alternate: Option<(bool, usize)>,
     hit: u32,
     attacking: bool,
     raiding_building: bool,
@@ -104,6 +105,7 @@ fn spawn_raider(s: &mut Simulation, kind: u32, x: f32, z: f32) -> i32 {
         cursor: 0,
         cooldown: 0.0,
         repath: 0.0,
+        alternate: None,
         hit: 0,
         attacking: false,
         raiding_building: false,
@@ -150,6 +152,118 @@ pub extern "C" fn spawn_raid() -> u32 {
 pub extern "C" fn raid_wave() -> u32 {
     SIM.with(|store| store.borrow().as_ref().map_or(0, |s| s.battle.wave))
 }
+#[derive(Clone, Copy)]
+struct RaidTarget {
+    id: usize,
+    unit: bool,
+    position: (f32, f32),
+    range: f32,
+    needs_clear_path: bool,
+}
+
+impl RaidTarget {
+    fn distance_squared(self, p: (f32, f32)) -> f32 {
+        (self.position.0 - p.0).powi(2) + (self.position.1 - p.1).powi(2)
+    }
+
+    fn can_hit(self, grid: &Navigation, p: (f32, f32)) -> bool {
+        self.distance_squared(p) < self.range * self.range
+            && (!self.needs_clear_path || clear_segment(grid, p, self.position))
+    }
+
+    fn approach(self, grid: &Navigation, at: usize) -> Option<(f32, f32)> {
+        // A 2m cell can straddle attack range. Aim just inside its nearest
+        // edge, so even a narrow strip beside a square foundation is usable.
+        let (x, z) = center(at);
+        let point = (
+            self.position.0.clamp(x - 0.96, x + 0.96),
+            self.position.1.clamp(z - 0.96, z + 0.96),
+        );
+        if self.can_hit(grid, point) && clear_segment(grid, (x, z), point) {
+            return Some(point);
+        }
+        self.can_hit(grid, (x, z)).then_some((x, z))
+    }
+}
+
+fn raid_target(
+    e: &mut Raider,
+    grid: &Navigation,
+    units: &[Unit],
+    buildings: &[Building],
+) -> Option<RaidTarget> {
+    let from = (e.x, e.z);
+    let ranged = e.kind == 3;
+    let nearby = units.iter().enumerate().filter_map(|(id, u)| {
+        (u.hp > 0.0
+            && (!u.garrisoned || ranged)
+            && (u.x - from.0).hypot(u.z - from.1) < if ranged { 14.0 } else { 9.0 })
+        .then_some(RaidTarget {
+            id,
+            unit: true,
+            position: (u.x, u.z),
+            range: if ranged { 12.0 } else { 1.5 },
+            needs_clear_path: !u.garrisoned,
+        })
+    });
+    let sites = buildings.iter().enumerate().filter_map(|(id, b)| {
+        (b.active && b.kind != 3).then_some(RaidTarget {
+            id,
+            unit: false,
+            position: (b.x, b.z),
+            range: if ranged { 12.0 } else { half(b.kind) + 1.2 },
+            needs_clear_path: false,
+        })
+    });
+    let nearest = |a: &RaidTarget, b: &RaidTarget| {
+        a.distance_squared(from)
+            .total_cmp(&b.distance_squared(from))
+    };
+    let preferred = nearby
+        .clone()
+        .min_by(nearest)
+        .or_else(|| sites.clone().min_by(nearest))?;
+    if preferred.can_hit(grid, from) {
+        e.alternate = None;
+        return Some(preferred);
+    }
+    if e.repath > 0.0 {
+        if let Some(key) = e.alternate {
+            return nearby.chain(sites).find(|t| (t.unit, t.id) == key);
+        }
+        return Some(preferred);
+    }
+    e.repath = 0.7;
+    e.alternate = None;
+    e.cursor = 0;
+    if let Some(path) = raid_route(grid, from, preferred.position, |at| {
+        preferred.approach(grid, at)
+    }) {
+        e.path = path;
+        return Some(preferred);
+    }
+
+    // One extra search covers all alternatives, even if a bridge has been
+    // removed or the closest worker is sealed off by buildings.
+    e.path.clear();
+    let alternatives: Vec<_> = nearby
+        .chain(sites)
+        .filter(|t| t.unit != preferred.unit || t.id != preferred.id)
+        .collect();
+    let mut point = from;
+    if !alternatives.iter().any(|t| t.can_hit(grid, from)) {
+        let next = alternatives.iter().copied().min_by(nearest)?;
+        e.path = raid_route(grid, from, next.position, |at| {
+            alternatives.iter().find_map(|t| t.approach(grid, at))
+        })?;
+        let end = e.path.last()?;
+        point = (end.0, end.1);
+    }
+    let target = alternatives.into_iter().find(|t| t.can_hit(grid, point))?;
+    e.alternate = Some((target.unit, target.id));
+    Some(target)
+}
+
 fn move_raider(e: &mut Raider, grid: &Navigation, dt: f32) {
     let mut travel = dt * 3.4;
     while travel > 0.0 && e.cursor < e.path.len() {
@@ -390,61 +504,29 @@ pub fn advance_combat(s: &mut Simulation, dt: f32) {
         e.raiding_building = false;
         let (ex, ez) = (e.x, e.z);
         let ranged = e.kind == 3;
-        let unit_range = if ranged { 12.0 } else { 1.5 };
-        let unit = s
-            .units
-            .iter()
-            .enumerate()
-            .filter(|(_, u)| {
-                u.hp > 0.0
-                    && (!u.garrisoned || ranged)
-                    && (u.x - ex).hypot(u.z - ez) < if ranged { 14.0 } else { 9.0 }
-            })
-            .min_by(|(_, a), (_, b)| {
-                (a.x - ex)
-                    .hypot(a.z - ez)
-                    .total_cmp(&(b.x - ex).hypot(b.z - ez))
-            })
-            .map(|(i, u)| (i, u.x, u.z));
-        let building = s
-            .buildings
-            .iter()
-            .enumerate()
-            .filter(|(_, b)| b.active && b.kind != 3)
-            .min_by(|(_, a), (_, b)| {
-                (a.x - ex)
-                    .hypot(a.z - ez)
-                    .total_cmp(&(b.x - ex).hypot(b.z - ez))
-            })
-            .map(|(i, b)| (i, b.x, b.z, if ranged { 12.0 } else { half(b.kind) + 1.2 }));
-        let Some((target, x, z, range)) = unit
-            .map(|(i, x, z)| (i, x, z, unit_range))
-            .or_else(|| building)
-        else {
+        let Some(goal) = raid_target(e, &s.blocked, &s.units, &s.buildings) else {
+            e.path.clear();
+            e.cursor = 0;
             continue;
         };
-        let distance = (x - ex).hypot(z - ez);
-        if distance <= range + 4.0 {
-            s.battle.alert = 2.0;
-            s.battle.x = x;
-            s.battle.z = z;
+        let (x, z) = goal.position;
+        let target = goal.id;
+        if goal.distance_squared((ex, ez)) <= (goal.range + 4.0).powi(2) {
+            alert(s, x, z);
         }
-        let close = distance < range
-            && (unit.is_none()
-                || (ranged && s.units[target].garrisoned)
-                || clear_segment(&s.blocked, (ex, ez), (x, z)));
-        if close {
+        let e = &mut s.battle.enemies[id];
+        if goal.can_hit(&s.blocked, (ex, ez)) {
             e.path.clear();
             e.cursor = 0;
             e.angle = (x - ex).atan2(z - ez);
             e.attacking = true;
-            e.raiding_building = unit.is_none();
+            e.raiding_building = !goal.unit;
             if e.cooldown <= 0.0 {
                 e.cooldown = if ranged { 1.25 } else { 1.2 };
                 e.hit = e.hit.wrapping_add(1);
-                e.target_unit = if unit.is_some() { target as i32 } else { -1 };
-                e.target_building = if unit.is_none() { target as i32 } else { -1 };
-                if unit.is_some() {
+                e.target_unit = if goal.unit { target as i32 } else { -1 };
+                e.target_building = if goal.unit { -1 } else { target as i32 };
+                if goal.unit {
                     damage_unit(s, target, if ranged { 14.0 } else { 9.0 });
                 } else {
                     s.buildings[target].hp = (s.buildings[target].hp - 12.0).max(0.0);
@@ -463,25 +545,7 @@ pub fn advance_combat(s: &mut Simulation, dt: f32) {
                 }
             }
         } else {
-            if e.repath <= 0.0 {
-                e.repath = 0.7;
-                let d = distance.max(0.01);
-                // A river, bridge rail or other obstacle can block a shot even
-                // inside nominal range. Approach the target through navigation
-                // until a clear attack is possible, rather than repeatedly
-                // choosing the same unreachable firing position on this bank.
-                let back = if unit.is_some() && !clear_segment(&s.blocked, (ex, ez), (x, z)) {
-                    0.0
-                } else {
-                    range - 0.05
-                };
-                let goal = (x + (ex - x) / d * back, z + (ez - z) / d * back);
-                if let Some(path) = raid_route(&s.blocked, (ex, ez), goal) {
-                    e.path = path;
-                    e.cursor = 0;
-                }
-            }
-            move_raider(&mut s.battle.enemies[id], &s.blocked, dt);
+            move_raider(e, &s.blocked, dt);
         }
     }
     if s.battle.enemies.iter().all(|e| e.hp <= 0.0) {

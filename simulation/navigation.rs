@@ -285,21 +285,26 @@ pub(super) fn route(
     from: (f32, f32),
     to: (f32, f32),
 ) -> Option<Vec<(f32, f32, bool)>> {
-    route_with_traffic(grid, from, to, true)
+    let goal = nearest(grid, to.0, to.1);
+    let end = anchor(grid, goal);
+    route_with_traffic(grid, from, end, true, &|at| (at == end).then_some(goal))
 }
+// A raider can finish in any reachable cell with a valid attack position.
+// The target's own cell (often inside a building) only guides the search.
 pub(super) fn raid_route(
     grid: &Navigation,
     from: (f32, f32),
     to: (f32, f32),
+    approach: impl Fn(usize) -> Option<(f32, f32)>,
 ) -> Option<Vec<(f32, f32, bool)>> {
-    // Raiders do not participate in friendly yielding; retain their combat approach.
-    route_with_traffic(grid, from, to, false)
+    route_with_traffic(grid, from, cell(to.0, to.1), false, &approach)
 }
 fn route_with_traffic(
     grid: &Navigation,
     from: (f32, f32),
-    to: (f32, f32),
+    end: usize,
     keep_right: bool,
+    finish: &dyn Fn(usize) -> Option<(f32, f32)>,
 ) -> Option<Vec<(f32, f32, bool)>> {
     let start = center(anchor(grid, from));
     if !clear_segment(grid, from, start) {
@@ -310,7 +315,7 @@ fn route_with_traffic(
                 let angle = direction as f32 * std::f32::consts::TAU / 16.0;
                 let p = (from.0 + angle.cos() * radius, from.1 + angle.sin() * radius);
                 if clear_segment(grid, from, p) && clear_segment(grid, p, center(anchor(grid, p))) {
-                    if let Some(mut path) = route_from_anchor(grid, p, to, keep_right) {
+                    if let Some(mut path) = route_from_anchor(grid, p, end, keep_right, finish) {
                         path.insert(0, (p.0, p.1, false));
                         return Some(path);
                     }
@@ -319,18 +324,17 @@ fn route_with_traffic(
         }
         return None;
     }
-    route_from_anchor(grid, from, to, keep_right)
+    route_from_anchor(grid, from, end, keep_right, finish)
 }
 fn route_from_anchor(
     grid: &Navigation,
     from: (f32, f32),
-    to: (f32, f32),
+    end: usize,
     keep_right: bool,
+    finish: &dyn Fn(usize) -> Option<(f32, f32)>,
 ) -> Option<Vec<(f32, f32, bool)>> {
-    let goal = nearest(grid, to.0, to.1);
     let start = anchor(grid, from);
-    let end = anchor(grid, goal);
-    if start == end && clear_segment(grid, from, goal) {
+    if let Some(goal) = finish(start).filter(|p| clear_segment(grid, from, *p)) {
         return Some(vec![(goal.0, goal.1, true)]);
     }
     let mut costs = [u32::MAX; CELLS];
@@ -342,9 +346,9 @@ fn route_from_anchor(
         if score > costs[at] + heuristic(at, end) {
             continue;
         }
-        if at == end {
+        if let Some(goal) = finish(at) {
             let mut path = vec![(goal.0, goal.1, true)];
-            let mut p = end;
+            let mut p = at;
             while p != start {
                 let c = center(p);
                 path.push((c.0, c.1, false));

@@ -83,7 +83,9 @@ try {
     null,
     { timeout: 15000 },
   );
-  assert.match(await page.locator("#toast").innerText(), /Under attack/);
+  const notice = page.locator("#attack-notice");
+  assert.ok(await notice.isVisible());
+  assert.match(await notice.innerText(), /Under attack/);
   await page.screenshot({ path: "test-results/screenshots/combat.png" });
   await page.waitForFunction(
     () => window.__rts.inspectCombat().battle[4] > 0,

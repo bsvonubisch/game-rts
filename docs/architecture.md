@@ -69,7 +69,9 @@ Frequently used snapshot strides (all floats except where specified):
 
 For exact field order, read each Rust `*_ptr` producer alongside `snapshot.ts` and the consuming view. Preserve IDs when units die or buildings are demolished; array positions are identities. Routes have a variable-length encoding owned by `unit_orders.rs` and `render/move-overlay.ts`.
 
-Friendly bridge routes keep right when a clear approach exists. Navigation clips opened river cells to the actual deck, and uses short walkable corner connectors when a displaced unit cannot reach a cell center directly. Traffic recovery replans stalled routes while retaining authored waypoints, jobs, cargo and facing; lateral avoidance always leaves a forward movement budget. Raiders retain their combat approach routes.
+Friendly bridge routes keep right when a clear approach exists. Navigation clips opened river cells to the actual deck, and uses short walkable corner connectors when a displaced unit cannot reach a cell center directly. Traffic recovery replans stalled routes while retaining authored waypoints, jobs, cargo and facing; lateral avoidance always leaves a forward movement budget.
+
+Raider navigation uses the same grid search with a different stopping condition. A route can finish anywhere it finds a reachable attack position, including just inside a cell edge. Planning and combat share the same range and clearance checks. If the preferred target is cut off, one more search considers all alternatives. Raiders periodically retry so a rebuilt bridge reopens the route.
 
 Road strengths originate from visible building connections/traffic and are sent back as bytes for route preference. Static grid walkability and exact bridge rail checks still decide whether a route is legal. The preference only discounts cost by up to 15%; it does not increase unit speed.
 
