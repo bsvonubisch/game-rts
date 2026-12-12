@@ -17,7 +17,22 @@ try {
       mode,
       1,
       "academy",
+      18,
     );
+    const expectQueue = async (ids) =>
+      p.waitForFunction(
+        (ids) => {
+          const list = Array.from(
+            document.querySelectorAll("#research-list li"),
+            (el) => Number(el.dataset.project),
+          );
+          return (
+            list.length === ids.length && list.every((v, i) => v === ids[i])
+          );
+        },
+        ids,
+        { timeout: 5000 },
+      );
     const review = async (label, age) => {
       await p.waitForFunction(
         (a) => {
@@ -101,13 +116,32 @@ try {
       await train(site, "researcher", 12);
       await select(site);
       await p.click("#research-5");
+      await p.click('[aria-label="Pause Masonry"]');
+      await p.click("#research-6");
+      await expectQueue([5, 6]);
       await advance(2);
       await select(site);
       await p.locator("#research-7:visible").waitFor();
+      await p.click("#research-8");
+      await expectQueue([5, 6, 8]);
+      await p.click('[aria-label="Move up Reinforced wagons"]');
+      await expectQueue([5, 8, 6]);
+      await p.click('[aria-label="Move down Reinforced wagons"]');
+      await expectQueue([5, 6, 8]);
+      await p.click('[aria-label="Remove Herbal medicine"]');
+      await expectQueue([5, 8]);
+      await p.click('[aria-label="Resume Masonry"]');
+      await p
+        .locator(".world-badge.teaching")
+        .first()
+        .waitFor({ state: "attached" });
+      await p.locator('[aria-label="Pause Masonry"]').waitFor();
+      await shot("queue");
       await page(1);
       await p.locator("#research-5.complete").waitFor({ timeout: 80000 });
       await page(2);
-      await study(8);
+      await p.locator("#research-8.complete").waitFor({ timeout: 80000 });
+      await expectQueue([]);
       await review("iron", 2);
       await advance(3);
       await select(site);
@@ -124,7 +158,7 @@ try {
       await review("gunpowder", 4);
       assert.deepEqual(errors, []);
       console.log(
-        "Academy research, saved Bronze discoveries, advancement and earlier projects passed",
+        "Academy queue, automatic handoff, saved Bronze discoveries, advancement and earlier projects passed",
         mode,
       );
     } catch (e) {

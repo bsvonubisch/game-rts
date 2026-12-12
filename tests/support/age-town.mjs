@@ -1,6 +1,6 @@
 import { minimapPoint } from "./map.mjs";
 import assert from "node:assert/strict";
-export async function ageTown(p, mode, age, labelPrefix) {
+export async function ageTown(p, mode, age, labelPrefix, speed = 6) {
   const errors = [];
   p.on("pageerror", (e) => {
     errors.push(e.message);
@@ -39,7 +39,9 @@ export async function ageTown(p, mode, age, labelPrefix) {
     await route.fulfill({
       response,
       body:
-        "const timer=globalThis.setInterval;globalThis.setInterval=(cb,ms)=>timer(()=>{for(let i=0;i<6;i++)cb()},ms);\n" +
+        "const timer=globalThis.setInterval;globalThis.setInterval=(cb,ms)=>timer(()=>{for(let i=0;i<" +
+        speed +
+        ";i++)cb()},ms);\n" +
         (await response.text()),
     });
   });

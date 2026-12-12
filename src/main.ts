@@ -186,8 +186,9 @@ let towerState = new Float32Array(0);
 let garrison = new Float32Array(0),
   enemyInfo = new Float32Array(0);
 let research: number[] = [];
-const academyPanel = new AcademyPanel((building, project) =>
-  worker.postMessage({ type: "selectResearch", building, project }),
+let researchQueue: number[] = [];
+const academyPanel = new AcademyPanel((building, project, action) =>
+  worker.postMessage({ type: "selectResearch", building, project, action }),
 );
 const workplacePanel = new WorkplacePanel((command) =>
   worker.postMessage(command),
@@ -720,7 +721,17 @@ async function setup() {
         if (id >= 0)
           toast(projects[id][0] + " researched · " + projects[id][1]);
       }
+      // Apply queue edits as soon as the worker acknowledges them. The regular
+      // statistics refresh is too slow for several consecutive clicks.
+      const queueChanged =
+        selectedBuilding &&
+        (research[0] !== m.research[0] ||
+          research[1] !== m.research[1] ||
+          research[2] !== m.research[2] ||
+          researchQueue.length !== m.researchQueue.length ||
+          researchQueue.some((item, index) => item !== m.researchQueue[index]));
       research = m.research;
+      researchQueue = m.researchQueue;
       freight = m.freight;
       clayWorld.setAge(settlementAge);
       ageProgress = m.ageProgress;
@@ -798,6 +809,7 @@ async function setup() {
         updateSelection();
       }
       updateEconomyHUD();
+      if (queueChanged && selectedBuilding) updateTraining();
       lastSnapshot = performance.now();
       if (unitNodes.length !== current.length / 4)
         rebuildUnits(current.length / 4);
@@ -1184,7 +1196,7 @@ function updateBuildingStats() {
   $("building-status").textContent = status;
   $("building-purpose").textContent =
     b.kind === 15
-      ? "Train researchers to work on one settlement-wide technology. Keep them within 12 of any completed academy. Switching preserves progress."
+      ? "Train researchers to work on one settlement-wide technology. Keep them within 12 of any completed academy. Add projects in any age tab. Changing priorities preserves progress."
       : settlementAge >= 4 && garrisonSite(b.kind)
         ? "Station up to four musketeers here. Range 20." +
           (b.kind === 13 ? " Also trains knights." : "")
@@ -1703,6 +1715,7 @@ function updateTraining() {
   academyPanel.update(
     b?.kind === 15 && b.progress === 1 ? b.id : -1,
     research,
+    researchQueue,
     paused,
     settlementAge,
   );

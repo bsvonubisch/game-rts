@@ -586,3 +586,20 @@
  .world-badge.teaching .hud-icon{animation:reading-pulse 1.8s ease-in-out infinite}
  @keyframes reading-pulse {50%{transform:translateY(-1px) scale(1.13);opacity:0.73}}
 }
+#research-order {
+  padding: 6px 8px;
+  background: #101f1b85;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+#research-order .queue-caption { display:flex; justify-content:space-between; align-items:center; font-size:11px; }
+#research-list { list-style:none; margin:4px 0 0; padding:0; max-height:120px; overflow-y:auto; scrollbar-width:thin; }
+#research-list li { display:flex; align-items:center; min-height:28px; gap:4px; font-size:11px; }
+#research-list li:first-child { color:#b5eddb; }
+#research-list li > small { width:13px; font-variant-numeric:tabular-nums; }
+#research-list li > span { flex:1; }
+#research-list .hud-icon { width:15px; height:15px; }
+#academy #research-list button { display:block; font-size:12px; min-width:24px; padding:3px 5px; text-align:center; }
+#academy #research-list button:hover { color:var(--gold); border-color:currentColor; }
+#academy button.queued { background:#90c7a80d; border-color:#81ae9470; }
+#academy button.queued b { color:#a0d4bc; }

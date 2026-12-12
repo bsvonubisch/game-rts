@@ -105,6 +105,7 @@ test("Research requires staff, retains progress on switch and unlocks the select
   const work = s.research_info(3);
   assert.ok(work > 0);
   assert.equal(s.select_research(academy, 1), 1);
+  assert.equal(s.edit_research(academy, 0, 0), 1);
   run(s, 181);
   assert.equal(s.research_info(3), work);
   assert.equal(s.train(academy, 10), 1);

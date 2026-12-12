@@ -83,7 +83,7 @@ In Medieval, select the town hall and choose **Advance to Gunpowder Age**. Resea
 
 In the Bronze Age, train a **researcher** at a completed Academy. Keep them stationary within 12 units of any completed Academy. Select the Academy, choose an age tab and click a technology. A book marks each active researcher and the project appears above their Academy. If two Academies are in reach, the nearest one gets credit.
 
-All Academies work together on one project. The table shows base times with one researcher. Two researchers halve them. Click the active project to pause it or choose another to switch. Earlier tabs remain available after advancing. Discoveries apply to the whole settlement and survive saving a layout. Unfinished progress resets on layout load.
+All Academies work together on one project. The table shows base times with one researcher. Two researchers halve them. Click a technology to start, then click more to queue them. A finished technology automatically gives way to the next one. Use the arrows to reorder projects, **Pause** to hold the entire queue or **×** to remove an entry. Moving a project to the front changes the active research. Removing a project keeps its progress if you add it again in the same match. Your queue survives age changes, and earlier tabs remain available. Research waits when no researchers are in range. Discoveries apply to the whole settlement and survive saving a layout. The queue and unfinished progress reset on layout load.
 
 | First age | Technology | Time | Effect |
 | --- | --- | ---: | --- |

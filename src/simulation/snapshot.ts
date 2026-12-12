@@ -172,6 +172,13 @@ export function sendSnapshot(
               api.research_info(i),
             )
           : [],
+      researchQueue:
+        api.age() >= 1
+          ? Array.from(
+              { length: api.research_info(projects.length + 3) },
+              (_, i) => api.research_info(projects.length + 4 + i),
+            )
+          : [],
       sawyers: Array.from({ length: buildings.length / 4 }, (_, i) =>
         buildings[i * 4] === 7 || buildings[i * 4] === 14 ? api.sawyers(i) : 0,
       ),

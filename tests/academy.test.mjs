@@ -58,9 +58,10 @@ test("Academies, paid researchers and saved technologies observe their first age
   assert.ok(work > 0);
   s.dev_advance();
   assert.equal(s.select_research(site, 7), 1);
+  assert.equal(s.edit_research(site, 7, 1), 1);
   run(s, 5);
   assert.equal(s.research_info(7), work);
-  assert.equal(s.select_research(site, 4), 1);
+  assert.equal(s.edit_research(site, 4, 1), 1);
   run(s, 90);
   assert.equal(s.research_info(0), 16);
   assert.equal(s.research_info(2), 1);
@@ -190,4 +191,69 @@ test("Medieval improvements expand housing, speed training and speed later proje
   assert.equal(s.research_info(1), 6);
   run(s, 0.3);
   assert.equal(s.research_info(1), -1);
+});
+test("One settlement queue across Academies, with pause, automatic handoff, reordering and saved work", () => {
+  const s = game(1);
+  const a = s.add_starting_building(15, 0, 0, 0),
+    b = s.add_starting_building(15, 20, 0, 0);
+  const first = projects.length + 3;
+  const queue = () =>
+    Array.from({ length: s.research_info(first) }, (_, i) =>
+      s.research_info(first + 1 + i),
+    );
+  for (const id of [4, 5, 6]) assert.equal(s.select_research(a, id), 1);
+  assert.deepEqual(queue(), [4, 5, 6]);
+  assert.equal(s.select_research(a, 5), 0);
+  assert.equal(s.select_research(b, 7), 0);
+  assert.equal(s.edit_research(42, 5, 1), 0);
+  run(s, 10);
+  assert.equal(s.research_info(7), 0);
+  s.spawn_kind(12, 0, 7);
+  run(s, 12);
+  assert.equal(s.select_research(b, 4), 1);
+  const work = s.research_info(7);
+  run(s, 5);
+  assert.equal(s.research_info(7), work);
+  s.dev_advance();
+  assert.equal(s.select_research(b, 8), 1);
+  assert.equal(s.edit_research(a, 8, 1), 1);
+  assert.equal(s.edit_research(a, 5, 2), 1);
+  assert.deepEqual(queue(), [4, 8, 5, 6]);
+  assert.equal(s.edit_research(a, 4, 0), 1);
+  assert.equal(s.research_info(7), work);
+  assert.equal(s.research_info(1), -1);
+  assert.equal(s.select_research(b, 8), 1);
+  run(s, 121);
+  assert.deepEqual(queue(), [5, 6]);
+  assert.equal(s.research_info(0), 1 << 8);
+  assert.equal(s.edit_research(b, 8, 0), 0);
+  assert.equal(s.select_research(a, 4), 1);
+  assert.equal(s.edit_research(a, 6, 0), 1);
+  run(s, 185);
+  assert.deepEqual(queue(), []);
+  assert.equal(s.research_info(1), -1);
+  assert.equal(s.research_info(0), (1 << 8) | (1 << 5) | (1 << 4));
+});
+test("Losing the last staffed Academy holds the queue until work can resume", () => {
+  const s = game(1);
+  const a = s.add_starting_building(15, 0, 0, 0);
+  const id = s.spawn_kind(12, 0, 7);
+  assert.equal(s.select_research(a, 4), 1);
+  assert.equal(s.select_research(a, 5), 1);
+  run(s, 2);
+  assert.ok(s.research_info(7) > 0);
+  assert.equal(s.move_unit(id, 24, 7, 0), 1);
+  run(s, 10);
+  const walked = s.research_info(7);
+  run(s, 2);
+  assert.equal(s.research_info(7), walked);
+  assert.equal(s.research_info(2), 0);
+  assert.equal(s.demolish(a), 1);
+  run(s, 3);
+  assert.equal(s.research_info(7), walked);
+  assert.ok(s.add_starting_building(15, 24, 0, 0) >= 0);
+  run(s, 3);
+  assert.ok(s.research_info(7) > walked);
+  assert.equal(s.research_info(1), 4);
+  assert.equal(s.research_info(projects.length + 3), 2);
 });

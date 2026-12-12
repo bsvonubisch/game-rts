@@ -313,7 +313,10 @@ onmessage = (e: MessageEvent) => {
     });
   }
   if (m.type === "selectResearch") {
-    if (!paused) api.select_research(m.building, m.project);
+    if (!paused) {
+      if (m.action === undefined) api.select_research(m.building, m.project);
+      else api.edit_research(m.building, m.project, m.action);
+    }
     snapshot();
     return;
   }

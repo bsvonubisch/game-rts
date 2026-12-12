@@ -127,6 +127,7 @@ export type API = {
   training_ptr: () => number;
   research_info: (i: number) => number;
   restore_technologies: (mask: number) => number;
+  edit_research: (site: number, index: number, action: number) => number;
   select_research: (site: number, index: number) => number;
   upgrade_mine: (site: number) => number;
   restore_mine_level: (site: number, level: number) => number;

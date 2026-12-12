@@ -65,11 +65,19 @@ fn available(age: u32) -> u32 {
 #[derive(Default)]
 pub struct Academy {
     pub completed: u32,
-    active: Option<usize>,
+    queue: Vec<usize>,
+    paused: bool,
     work: [f32; PROJECTS.len()],
     staff: u32,
 }
 impl Academy {
+    fn active(&self) -> Option<usize> {
+        if self.paused {
+            None
+        } else {
+            self.queue.first().copied()
+        }
+    }
     pub fn knows(&self, discovery: u32) -> bool {
         self.completed & discovery == discovery
     }
@@ -128,13 +136,13 @@ pub fn update(s: &mut Simulation, dt: f32) {
     let staff = s.units.iter().filter(|u| station(s, u).is_some()).count();
     let a = &mut s.academy;
     a.staff = staff as u32;
-    if let Some(i) = a.active {
+    if let Some(i) = a.active() {
         let duration = PROJECTS[i].1;
         let rate = if a.knows(SCHOLARSHIP) { 1.25 } else { 1. };
         a.work[i] = (a.work[i] + dt * staff as f32 * rate).min(duration);
         if a.work[i] >= duration {
             a.completed |= 1 << i;
-            a.active = None;
+            a.queue.remove(0);
         }
     }
 }
@@ -152,12 +160,45 @@ pub extern "C" fn select_research(site: u32, project: u32) -> u32 {
         {
             return 0;
         }
-        let current = Some(project as usize);
-        s.academy.active = if s.academy.active == current {
-            None
+        let id = project as usize;
+        let a = &mut s.academy;
+        if a.queue.first() == Some(&id) {
+            a.paused = !a.paused;
+        } else if a.queue.contains(&id) {
+            return 0;
         } else {
-            current
+            a.queue.push(id);
+        }
+        1
+    })
+}
+// Address projects by ID so an automatic completion never shifts a pending
+// click onto another entry. Removing a project retains its earned work.
+#[no_mangle]
+pub extern "C" fn edit_research(site: u32, project: u32, action: u32) -> u32 {
+    SIM.with(|store| {
+        let mut borrow = store.borrow_mut();
+        let Some(s) = borrow.as_mut() else {
+            return 0;
         };
+        if !s.buildings.get(site as usize).is_some_and(ready) {
+            return 0;
+        }
+        let a = &mut s.academy;
+        let Some(i) = a.queue.iter().position(|&id| id == project as usize) else {
+            return 0;
+        };
+        match action {
+            0 => {
+                a.queue.remove(i);
+                if a.queue.is_empty() {
+                    a.paused = false;
+                }
+            }
+            1 if i > 0 => a.queue.swap(i, i - 1),
+            2 if i + 1 < a.queue.len() => a.queue.swap(i, i + 1),
+            _ => return 0,
+        }
         1
     })
 }
@@ -185,9 +226,20 @@ pub extern "C" fn research_info(field: u32) -> f32 {
         let a = &s.academy;
         match field {
             0 => a.completed as f32,
-            1 => a.active.map_or(-1., |i| i as f32),
+            1 => a.active().map_or(-1., |i| i as f32),
             2 => a.staff as f32,
-            _ => a.work.get(field as usize - 3).copied().unwrap_or(0.),
+            _ => {
+                let offset = field as usize - 3;
+                if offset < PROJECTS.len() {
+                    a.work[offset]
+                } else if offset == PROJECTS.len() {
+                    a.queue.len() as f32
+                } else {
+                    a.queue
+                        .get(offset - PROJECTS.len() - 1)
+                        .map_or(-1., |&id| id as f32)
+                }
+            }
         }
     })
 }

@@ -67,7 +67,7 @@ Read the roofs from any age. **Ochre** marks homes, **green** marks storage and 
 
 Build an **Academy** for **220 wood and 180 stone**. Train a researcher, leave them within 12 units of a completed Academy and pick a technology. A book marks each active researcher. Look above the Academy for the project and its progress. More researchers finish the work sooner.
 
-Try **Forestry** for a faster wood supply or **Masonry** to build faster. Each age from Bronze onward opens another tab. You can return to earlier projects at any time. Switching keeps your progress and discoveries apply across your town. [Compare all 21 technologies](docs/gameplay.md#academy-research).
+Try **Forestry** for a faster wood supply or **Masonry** to build faster. Each age from Bronze onward opens another tab. You can return to earlier projects at any time. Click more technologies to **queue research** across tabs. Use the arrows to change priorities, **Pause** to hold the queue or **×** to remove a project. All Academies share one queue. Work already done stays with the technology for this match. [Compare all 21 technologies](docs/gameplay.md#academy-research).
 
 ### Where gunpowder comes from
 

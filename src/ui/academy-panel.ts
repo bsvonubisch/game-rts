@@ -10,6 +10,10 @@ const duration = (seconds: number) => {
 export class AcademyPanel {
   private host = document.getElementById("academy")!;
   private status = document.getElementById("research-status")!;
+  private order = document.getElementById("research-order")!;
+  private list = document.getElementById("research-list")!;
+  private orderKey = "";
+  private queue: number[] = [];
   private site = -1;
   private age = -1;
   private page = -1;
@@ -35,7 +39,8 @@ export class AcademyPanel {
     const button = document.createElement("button");
     button.id = "research-" + i;
     button.innerHTML = `${hudIcon(icon)}<span><strong>${title}</strong><small>${description}</small></span><b>${duration(seconds)}</b><i></i>`;
-    button.onclick = () => this.start(this.site, i);
+    button.onclick = () =>
+      this.start(this.site, i, this.queue.indexOf(i) > 0 ? 0 : undefined);
     this.host.append(button);
     return {
       button,
@@ -43,7 +48,51 @@ export class AcademyPanel {
       fill: button.querySelector("i")!,
     };
   });
-  constructor(private start: (site: number, index: number) => void) {}
+  constructor(
+    private start: (site: number, index: number, action?: 0 | 1 | 2) => void,
+  ) {}
+  private updateQueue(queue: number[], active: number, paused: boolean) {
+    const key = [this.site, active, Number(paused), ...queue].join("/");
+    if (this.orderKey === key) return;
+    this.orderKey = key;
+    this.queue = queue;
+    this.order.classList.toggle("hidden", !queue.length);
+    document.getElementById("research-count")!.textContent =
+      queue.length === 1 ? "1 project" : queue.length + " projects";
+    const nodes = queue.map((id, index) => {
+      const [name, , , icon] = projects[id];
+      const row = document.createElement("li");
+      row.dataset.project = String(id);
+      row.innerHTML =
+        "<small>" +
+        (index + 1) +
+        "</small>" +
+        hudIcon(icon) +
+        "<span>" +
+        name +
+        "</span>";
+      const control = (label: string, text: string, action?: 0 | 1 | 2) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.title = label + " " + name;
+        btn.setAttribute("aria-label", btn.title);
+        btn.textContent = text;
+        btn.disabled = paused;
+        btn.onclick = () => this.start(this.site, id, action);
+        row.append(btn);
+      };
+      if (index === 0)
+        control(
+          active < 0 ? "Resume" : "Pause",
+          active < 0 ? "Resume" : "Pause",
+        );
+      if (index > 0) control("Move up", "↑", 1);
+      if (index < queue.length - 1) control("Move down", "↓", 2);
+      control("Remove", "×", 0);
+      return row;
+    });
+    this.list.replaceChildren(...nodes);
+  }
   private showPage() {
     for (const { age, button } of this.tabs) {
       button.classList.toggle("hidden", age > this.age);
@@ -53,7 +102,13 @@ export class AcademyPanel {
       button.classList.toggle("hidden", projects[i][4] !== this.page),
     );
   }
-  update(site: number, info: number[], paused: boolean, age: number) {
+  update(
+    site: number,
+    info: number[],
+    queue: number[],
+    paused: boolean,
+    age: number,
+  ) {
     if (site >= 0 && (this.age !== age || site !== this.site)) {
       this.age = age;
       this.page = age;
@@ -63,6 +118,7 @@ export class AcademyPanel {
     this.host.classList.toggle("hidden", site < 0);
     if (site < 0) return;
     const [mask, active, count] = info;
+    this.updateQueue(queue, active, paused);
     const rate = researchRate(mask);
     let complete = true;
     for (const tab of this.tabs) {
@@ -80,8 +136,8 @@ export class AcademyPanel {
         ? "Train a researcher and keep them within 12 units of an academy."
         : (count === 1 ? "1 researcher" : count + " researchers") +
           " · " +
-          (paused
-            ? "Paused"
+          (paused || (queue.length > 0 && active < 0)
+            ? "Research paused"
             : active < 0
               ? "Choose a technology"
               : projects[active][0] +
@@ -93,22 +149,32 @@ export class AcademyPanel {
     this.choices.forEach(({ button, label, fill }, i) => {
       const seconds = projects[i][2],
         work = info[3 + i],
-        done = !!(mask & (1 << i));
+        done = !!(mask & (1 << i)),
+        rank = queue.indexOf(i);
       button.disabled = paused || done || projects[i][4] > age;
       button.title = done
         ? "Researched"
-        : active === i
-          ? "Pause research"
-          : active >= 0
-            ? "Switch projects and keep progress"
-            : "Start research";
+        : rank === 0
+          ? active === i
+            ? "Pause research"
+            : "Resume research"
+          : rank > 0
+            ? "Remove from queue"
+            : queue.length
+              ? "Add to research queue"
+              : "Start research";
+      button.classList.toggle("queued", rank > 0);
       button.classList.toggle("complete", done);
       button.setAttribute("aria-pressed", String(active === i));
       label.textContent = done
         ? "Done"
-        : active === i && !count
-          ? "Waiting"
-          : duration((seconds - work) / (Math.max(count, 1) * rate));
+        : rank > 0
+          ? "Queued · " + (rank + 1)
+          : rank === 0 && active < 0
+            ? "Paused"
+            : active === i && !count
+              ? "Waiting"
+              : duration((seconds - work) / (Math.max(count, 1) * rate));
       fill.style.width = (done ? 100 : (100 * work) / seconds) + "%";
     });
   }
