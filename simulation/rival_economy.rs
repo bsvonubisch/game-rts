@@ -60,6 +60,29 @@ fn worker_target(age: u32) -> usize {
     [7, 10, 14, 17, 20, 22][age as usize]
 }
 
+const TOWN_PLAN: &[(u32, f32, f32)] = &[
+    (YARD, -12., 0.),
+    (HALL, 0., -12.),
+    (STABLE, -12., -12.),
+    (COLLEGE, 0., 14.),
+    (FORESTER, 0., 34.),
+    (WORKSHOP, -12., 12.),
+    (SHAFT, -12., -46.),
+    (METALWORKS, -6., -28.),
+    (MILL, -14., -22.),
+    (PLANT, -4., 18.),
+];
+
+pub(super) fn built_up(s: &Simulation) -> bool {
+    let t = &s.battle.town;
+    count(s, 1) >= worker_target(t.age)
+        && TOWN_PLAN.iter().all(|&(kind, _, _)| {
+            (kind == FORESTER && t.age == 0)
+                || building_age(building_kind(kind)) > t.age
+                || completed(s, kind)
+        })
+        && (t.age < 2 || !workplaces::upgrade_unlocked(t.mine_level, t.age))
+}
 pub(super) fn develop(s: &mut Simulation, home: usize) {
     let (x, z) = (s.battle.enemies[home].x, s.battle.enemies[home].z);
     let age = s.battle.town.age;
@@ -80,18 +103,7 @@ pub(super) fn develop(s: &mut Simulation, home: usize) {
         );
         return;
     }
-    for (kind, dx, dz) in [
-        (YARD, -12., 0.),
-        (HALL, 0., -12.),
-        (STABLE, -12., -12.),
-        (COLLEGE, 0., 14.),
-        (FORESTER, 0., 34.),
-        (WORKSHOP, -12., 12.),
-        (SHAFT, -12., -46.),
-        (METALWORKS, -6., -28.),
-        (MILL, -14., -22.),
-        (PLANT, -4., 18.),
-    ] {
+    for &(kind, dx, dz) in TOWN_PLAN {
         if (kind == FORESTER && age == 0)
             || completed(s, kind)
             || !can_build(&s.battle.town.academy, age, building_kind(kind))
@@ -112,7 +124,7 @@ pub(super) fn develop(s: &mut Simulation, home: usize) {
     }
     forts::build(s, home);
     let town = &mut s.battle.town;
-    if age < LAST_AGE && town.research.is_none() {
+    if age < town.dev_limit.unwrap_or(LAST_AGE) && town.research.is_none() {
         let bill = age_cost(age);
         if afford(town, &bill) {
             spend(town, &bill);
@@ -262,7 +274,7 @@ fn industry(s: &mut Simulation, dt: f32) {
         academy::progress(&mut town.academy, staff as u32, dt);
     }
 }
-fn order(s: &mut Simulation, kind: u32) -> bool {
+pub(super) fn order(s: &mut Simulation, kind: u32) -> bool {
     let town = &s.battle.town;
     let role = roster(kind, town.age);
     if !completed(s, recruit_site(kind))
@@ -327,7 +339,7 @@ fn hire(s: &mut Simulation, grid: &Navigation, kind: u32, dt: f32) {
 
 pub(super) fn grow(s: &mut Simulation, grid: &Navigation, dt: f32) {
     industry(s, dt);
-    if completed(s, HALL) {
+    if completed(s, HALL) && s.battle.town.dev_limit != Some(s.battle.town.age) {
         let t = &mut s.battle.town;
         if let Some(p) = &mut t.research {
             *p += dt / age_seconds(t.age);

@@ -120,7 +120,7 @@ fn defend(s: &mut Simulation, grid: &Navigation, center: (f32, f32), dt: f32) {
 
 // One place per three workers (rounded up), plus productive infrastructure.
 // Count living workers and finished sites, not the age or an elapsed-time bonus.
-fn expedition_size(enemies: &[Raider]) -> usize {
+pub(super) fn expedition_size(enemies: &[Raider]) -> usize {
     let mut workers = 0usize;
     let mut sites = 0;
     for e in enemies.iter().filter(|e| e.hp > 0.) {

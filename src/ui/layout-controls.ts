@@ -7,7 +7,7 @@ const describe = (layout: Layout) =>
 
 export function setupLayoutControls(
   capture: () => Layout,
-  apply: (l: Layout) => void,
+  apply: (l: Layout, matchRival: boolean) => void,
   toast: (message: string) => void,
 ) {
   const button = (id: string) =>
@@ -30,7 +30,17 @@ export function setupLayoutControls(
       : "Save a layout in this browser first";
   }
   const dialog = document.querySelector<HTMLDialogElement>("#layout-confirm")!;
-  function confirm(message: string, action: string, run: () => void) {
+  const match = document.querySelector<HTMLInputElement>(
+    "#layout-match-rival",
+  )!;
+  function confirm(
+    message: string,
+    action: string,
+    run: () => void,
+    loading = false,
+  ) {
+    document.getElementById("layout-rival")!.hidden = !loading;
+    match.checked = false;
     dialog.querySelector("p")!.textContent = message;
     button("layout-accept").textContent = action;
     dialog.returnValue = "";
@@ -67,7 +77,8 @@ export function setupLayoutControls(
     confirm(
       `${describe(layout)}. Replace this match? Buildings, construction, health and rally points will load with fresh units, supplies and queues.`,
       "Load layout",
-      () => apply(layout),
+      () => apply(layout, match.checked),
+      true,
     );
   }
   load.onclick = () => {

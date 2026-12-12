@@ -52,6 +52,20 @@ try {
       await useTool(p, "#dev-load-layout");
       await p.click("#layout-accept");
       await p.waitForFunction(() => window.__rts.age === 5);
+      await p.click("#enemy-toggle");
+      await shot("rival-menu");
+      await p.click("#dev-match-rival");
+      await p.waitForFunction(
+        () => window.__rts.inspectCombat().rival.at(-1) === 5,
+      );
+      assert.equal(await p.innerText("#dev-raids"), "Raids off");
+      assert.ok(
+        await p.evaluate(() =>
+          window.__rts
+            .inspectCombat()
+            .enemyInfo.some((kind, i) => i % 3 === 0 && kind === 9),
+        ),
+      );
       await useTool(p, "#dev-all");
       await p.waitForFunction(
         () => document.querySelector("#coal-count").textContent === "10,000",

@@ -10,6 +10,8 @@ mod army;
 pub(super) mod forts;
 #[path = "rival_economy.rs"]
 mod production;
+#[path = "rival_scenario.rs"]
+mod scenario;
 pub(super) use army::recall;
 pub(crate) use production::roster;
 use production::*;
@@ -28,6 +30,8 @@ const RAW: usize = 6;
 pub(super) struct Town {
     pub(super) home: Option<usize>,
     defeated: bool,
+    dev_limit: Option<u32>,
+    dev_deposits: Vec<usize>,
     stock: [f32; STOCK_COUNT],
     processing: [[f32; 3]; 2],
     mine_level: usize,
@@ -323,6 +327,15 @@ fn choose_job(s: &mut Simulation, grid: &Navigation, id: usize, home: usize) -> 
         let goal = JobSite::Resource(i);
         if travel(s, grid, id, home, goal) {
             return Some(goal);
+        }
+    }
+    if s.battle.town.dev_limit == Some(age) && age >= 2 {
+        for j in 0..s.battle.town.dev_deposits.len() {
+            let i = s.battle.town.dev_deposits[j];
+            let goal = JobSite::Resource(i);
+            if resource_unlocked(s.resources[i].kind, age) && travel(s, grid, id, home, goal) {
+                return Some(goal);
+            }
         }
     }
     None

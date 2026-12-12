@@ -10,7 +10,7 @@ import {
 } from "../game/roster";
 import { portrait } from "./recruitment";
 import { hudIcon } from "./hud-icons";
-import { GUNPOWDER_BUILDINGS } from "../game/ages";
+import { AGES, GUNPOWDER_BUILDINGS } from "../game/ages";
 import { BUILDINGS } from "../game/buildings";
 
 let last = "";
@@ -24,6 +24,13 @@ export function updateUnlocks(
   const key = age + ":" + mask + ":" + tech + ":" + rivalAge;
   if (key === last) return;
   last = key;
+  document.getElementById("rival-era")!.textContent =
+    "Rival · " + AGES[rivalAge].name;
+  document.getElementById("dev-match-rival")!.textContent =
+    rivalAge >= age ? "Complete rival town" : "Match my age";
+  document
+    .getElementById("dev-advance-rival")!
+    .classList.toggle("hidden", rivalAge === AGES.length - 1);
   for (const id of [
     "cycle-sulfur",
     "task-sulfur",

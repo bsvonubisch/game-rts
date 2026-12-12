@@ -952,7 +952,7 @@ pub fn advance_combat(s: &mut Simulation, dt: f32) {
     if !s.battle.enemies.iter().any(|e| e.deployed()) {
         s.battle.alert = 0.0;
     }
-    traffic::separate_raiders(s, &hostile);
+    traffic::separate_raiders(s, &hostile, true);
     if destroyed {
         rebuild_navigation(s);
         towers::release_invalid(s);

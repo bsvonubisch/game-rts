@@ -92,6 +92,8 @@ button[popovertarget]::after {
   text-align:left;
 }
 .toolbar-menu:popover-open {display:grid;gap:3px}
+#enemy-menu h3:not(:first-child) {margin-top:8px}
+.dev-bar #dev-match-rival {color:var(--gold);background:#e4ba7009}
 .toolbar-menu h3 {
   font:inherit;
   font-size:11px;

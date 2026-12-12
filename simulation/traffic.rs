@@ -101,7 +101,7 @@ pub fn separate(
     }
 }
 
-pub fn separate_raiders(s: &mut Simulation, hostile: &Navigation) {
+pub fn separate_raiders(s: &mut Simulation, hostile: &Navigation, interact_with_player: bool) {
     for i in 0..s.battle.enemies.len() {
         let (before, rest) = s.battle.enemies.split_at_mut(i);
         let e = &mut rest[0];
@@ -150,6 +150,9 @@ pub fn separate_raiders(s: &mut Simulation, hostile: &Navigation) {
                 gap,
                 i * 7 + j,
             );
+        }
+        if !interact_with_player {
+            continue;
         }
         for (j, u) in s.units.iter_mut().enumerate() {
             if u.hp <= 0.0 || u.garrisoned || !u.fighting {

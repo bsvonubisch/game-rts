@@ -246,7 +246,7 @@ pub(crate) fn clear_trees(s: &mut Simulation, kind: u32, x: f32, z: f32, angle: 
     }
     changed
 }
-fn deposit_overlaps(r: &Resource, kind: u32, x: f32, z: f32, a: f32) -> bool {
+pub(crate) fn deposit_overlaps(r: &Resource, kind: u32, x: f32, z: f32, a: f32) -> bool {
     if r.kind == 0 || r.remaining <= 0.001 {
         return false;
     }

@@ -150,6 +150,8 @@ The bottom **developer bar** groups saved towns and the 200-unit test under **La
 
 Use **Save layout** to keep your town in this browser. **Load layout** starts a fresh match with your saved age, buildings, bridges, rotations, construction progress, health and reachable rally points. It also restores mine levels, trade routes and completed research. Units, staff assignments, stock, queues and unfinished research reset.
 
+**Want a developed opponent?** Check **Match rival to my age** when loading a layout. During a match, open **Enemies** and choose **Match my age** or **Advance rival one age**. If the rival is already at your age or ahead, **Complete rival town** finishes its current era without downgrading it. The rival gathers from its side of the map, pays for construction, research and troops, and prepares both guards and a raiding army. Your settlement and raid countdown stay still during catch-up. Your raids setting stays the same. Blocked sites or scarce supplies can leave the town partly developed.
+
 The initial river bridge works like bridges you build: click it for stats and demolition. Move everyone off the deck before demolishing it. Removing a bridge closes that crossing until you rebuild it.
 
 ## Before you play

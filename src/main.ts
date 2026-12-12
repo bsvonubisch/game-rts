@@ -906,6 +906,16 @@ async function setup() {
           ? `${m.accepted} workers assigned to construction`
           : "Select workers near an unfinished building",
       );
+    if (m.type === "rivalResult") {
+      const age = AGES[rival[rival.length - 1]].name;
+      toast(
+        m.result < 0
+          ? "No active rival settlement."
+          : m.result === 0
+            ? "Rival reached " + age + " · Town still developing"
+            : "Rival ready · " + age + " · " + rival[3] + " workers",
+      );
+    }
     if (m.type === "devResult") toast(m.message);
     if (m.type === "demolished") {
       toast(
@@ -2553,7 +2563,7 @@ function pause() {
   updateEconomyHUD();
   updateBuildingStats();
 }
-function reset(count = STARTING_WARRIORS, layout?: Layout) {
+function reset(count = STARTING_WARRIORS, layout?: Layout, matchRival = false) {
   clearMovePreview();
   moveOverlay.reset();
   cancelRally();
@@ -2576,7 +2586,8 @@ function reset(count = STARTING_WARRIORS, layout?: Layout) {
     buildingName,
   );
   blocked.set(baseBlocked);
-  worker.postMessage({ type: "reset", count, layout });
+  if (matchRival) toast("Developing rival settlement…");
+  worker.postMessage({ type: "reset", count, layout, matchRival });
   paused = false;
   selected.clear();
   groups.clear();
@@ -3233,6 +3244,15 @@ function setupControls() {
       worker.postMessage({ type: "clearRally", building: b.id });
     }
   };
+  for (const [id, next] of [
+    ["dev-match-rival", false],
+    ["dev-advance-rival", true],
+  ] as const) {
+    $(id).onclick = () => {
+      toast("Developing rival settlement…");
+      worker.postMessage({ type: "devGrowRival", next });
+    };
+  }
   $("dev-raids").onclick = () =>
     worker.postMessage({ type: "raids", enabled: !battle[3] });
   $("dev-enemy").onclick = () =>
@@ -3286,7 +3306,7 @@ function setupControls() {
         workplaces,
         research[0],
       ),
-    (layout) => reset(STARTING_WARRIORS, layout),
+    (layout, matchRival) => reset(STARTING_WARRIORS, layout, matchRival),
     toast,
   );
   $("benchmark").onclick = () =>

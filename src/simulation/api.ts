@@ -13,6 +13,7 @@ export type API = {
   age_hall: () => number;
   advance_age: (building: number) => number;
   dev_advance: () => number;
+  dev_grow_rival: (next: number) => number;
   dev_grant_all: () => void;
   dev_grant: (kind: number, amount: number) => number;
   dev_spawn: (kind: number, x: number, z: number) => number;

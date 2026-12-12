@@ -16,10 +16,13 @@ import {
 let api: API;
 let paused = false;
 let tick = 0;
+const defaultRaids =
+  new URL(self.location.href).searchParams.get("raids") !== "off";
+let raidsEnabled = defaultRaids;
 function snapshot(forceRoutes = false) {
   sendSnapshot(api, tick, paused, forceRoutes);
 }
-function reset(count: number, layout?: Layout) {
+function reset(count: number, layout?: Layout, matchRival = false) {
   api.init();
   for (let z = 0; z < GRID_SIZE; z++)
     for (let x = 0; x < GRID_SIZE; x++)
@@ -88,19 +91,26 @@ function reset(count: number, layout?: Layout) {
   if (count === STARTING_WARRIORS)
     for (const p of workerPositions) api.spawn_worker(p.x, p.z);
   // The benchmark runs without a rival. Normal matches always have one.
-  if (count === STARTING_WARRIORS)
-    api.enable_raids(
-      Number(new URL(self.location.href).searchParams.get("raids") !== "off"),
-    );
+  if (!layout) raidsEnabled = defaultRaids;
+  if (count === STARTING_WARRIORS) api.enable_raids(Number(raidsEnabled));
   tick = 0;
+  if (layout && matchRival) return growRival(false);
   api.step(0);
   snapshot();
+}
+function growRival(next: boolean) {
+  const result = api.dev_grow_rival(Number(next));
+  api.step(0);
+  snapshot(true);
+  postMessage({ type: "rivalResult", result });
 }
 onmessage = (e: MessageEvent) => {
   if (!api) return;
   const m = e.data;
+  if (m.type === "devGrowRival") return growRival(m.next);
   if (m.type === "raids") {
-    api.enable_raids(Number(m.enabled));
+    raidsEnabled = m.enabled;
+    api.enable_raids(Number(raidsEnabled));
     api.step(0);
     snapshot();
   }
@@ -435,8 +445,8 @@ onmessage = (e: MessageEvent) => {
   }
   if (m.type === "reset") {
     paused = false;
-    reset(m.count, validLayout(m.layout) ? m.layout : undefined);
-    if (m.layout)
+    reset(m.count, validLayout(m.layout) ? m.layout : undefined, m.matchRival);
+    if (m.layout && !m.matchRival)
       postMessage({
         type: "devResult",
         message: "Layout loaded · " + api.building_count() + " structures",

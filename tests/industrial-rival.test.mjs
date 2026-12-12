@@ -152,6 +152,96 @@ function simulate(playerAge, seconds, coal = true, raids = true) {
     loads,
   };
 }
+test("Match rival builds a working settlement in every era without advancing the player or triggering raids", () => {
+  for (let age = 0; age <= 5; age++) {
+    const raids = age % 2 === 1;
+    const { s } = simulate(age, 0, true, raids);
+    s.dev_grant(0, 500);
+    s.spawn_worker(-9, 6);
+    s.step(0);
+    const read = (ptr, n) =>
+      Array.from(new Float32Array(s.memory.buffer, ptr, n));
+    const player = () => [
+      s.age(),
+      s.stock(0),
+      s.raid_wave(),
+      ...read(s.state_ptr(), 4),
+      ...read(s.buildings_ptr(), s.building_count() * 4),
+    ];
+    const before = player();
+    assert.equal(s.dev_grow_rival(0), 1, "matching age " + age);
+    s.step(0);
+    assert.deepEqual(player(), before);
+    const n = s.enemy_count(),
+      town = read(s.enemy_town_ptr(), 8 + 4 * n),
+      kinds = read(s.enemy_info_ptr(), 3 * n).filter((_, i) => i % 3 === 0);
+    assert.equal(town[0], raids ? 1 : 2);
+    assert.equal(town.at(-1), age);
+    assert.equal(town[3], [7, 10, 14, 17, 20, 22][age]);
+    const roles = [];
+    for (const [id, k] of kinds.entries()) {
+      if (k === 8 || k >= 10) assert.notEqual(town[7 + id * 4], 6);
+      if ([0, 2, 3, 7, 9].includes(k)) roles.push(town[9 + id * 4]);
+      if (k === 24) assert.equal(town[9 + id * 4], [0, 0, 3, 3, 4, 5][age]);
+    }
+    for (const [from, required] of [
+      [0, [0, 3, 8, 10, 11, 12]],
+      [1, [5, 13, 15, 21, 23]],
+      [2, [7, 14, 19, 20, 22, 24]],
+      [4, [16, 18]],
+      [5, [9, 17]],
+    ])
+      for (const k of required)
+        assert.equal(
+          kinds.includes(k),
+          age >= from,
+          "role " + k + " at " + age,
+        );
+    assert.equal(roles.filter((v) => v === 4).length, 2 * Math.min(age, 4));
+    assert.equal(roles.filter((v) => v === 1).length, age + 2);
+    assert.ok(roles.filter((v) => v === 0).length >= [3, 4, 6, 7, 10, 12][age]);
+    if (age >= 2)
+      assert.equal(kinds.filter((k) => k >= 19 && k <= 22).length, 52);
+    assert.equal(s.dev_grow_rival(0), 1);
+    assert.equal(s.enemy_count(), n, "no duplicate population on repeat");
+  }
+});
+test("Advance rival grows the same town by one era and matching never downgrades it", () => {
+  const { s } = simulate(0, 1, true, false);
+  for (let i = 1; i <= 5; i++) {
+    assert.equal(s.dev_grow_rival(1), 1, "advance to " + i);
+    s.step(0);
+    const town = () =>
+      new Float32Array(
+        s.memory.buffer,
+        s.enemy_town_ptr(),
+        8 + 4 * s.enemy_count(),
+      );
+    assert.equal(town().at(-1), i);
+    assert.equal(s.age(), 0);
+    assert.equal(s.dev_grow_rival(0), 1);
+    s.step(0);
+    assert.equal(town().at(-1), i);
+    assert.equal(town()[0], 2);
+  }
+  assert.equal(s.raid_wave(), 0);
+});
+
+test("After catch-up the rival resumes normal development with its raid countdown intact", () => {
+  const { s } = simulate(0, 0);
+  assert.equal(s.dev_grow_rival(0), 1);
+  for (let i = 0; i < 60 * 30; i++) s.step(1 / 30);
+  assert.equal(s.raid_wave(), 0);
+  for (let i = 0; i < 320 * 30; i++) s.step(1 / 30);
+  assert.ok(s.raid_wave() > 0);
+  assert.ok(
+    new Float32Array(
+      s.memory.buffer,
+      s.enemy_town_ptr(),
+      8 + 4 * s.enemy_count(),
+    ).at(-1) >= 1,
+  );
+});
 test("Rival pays for Bronze while the player remains in Stone", () => {
   const { ages } = simulate(0, 400);
   assert.deepEqual([...ages.keys()], [0, 1]);

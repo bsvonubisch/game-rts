@@ -718,6 +718,9 @@
       <button id="dev-staff" title="Assign idle workers to open jobs, starting with empty buildings">Assign idle</button>
       <button id="enemy-toggle" popovertarget="enemy-menu" aria-expanded="false" aria-controls="enemy-menu">Enemies</button>
       <section id="enemy-menu" class="toolbar-menu" popover aria-label="Enemies">
+        <h3 id="rival-era">Rival settlement</h3>
+        <button id="dev-match-rival" title="Develop the rival’s town, defenses and army up to your age">Match my age</button>
+        <button id="dev-advance-rival" title="Develop the rival’s town and army one age further">Advance rival one age</button>
         <h3>Practice enemies</h3>
         <select id="dev-enemy-kind" aria-label="Raider type">
         <option value="0">Melee raider</option>
@@ -730,12 +733,16 @@
       </section>
       <button id="dev-raids" title="Turn raids off to recall attackers. The rival keeps gathering, building, training and researching.">Raids on</button
       >
-      <span class="prototype">PROTOTYPE 0.47</span>
+      <span class="prototype">PROTOTYPE 0.48</span>
     </div>
     <dialog id="layout-confirm" aria-labelledby="layout-heading">
       <form method="dialog">
         <strong id="layout-heading">Settlement layout</strong>
         <p></p>
+        <label id="layout-rival" hidden>
+          <input type="checkbox" id="layout-match-rival" />
+          <span>Match rival to my age<small>Develop their town, defenses and army using resources on their side of the river.</small></span>
+        </label>
         <button value="no" autofocus>Cancel</button>
         <button id="layout-accept" value="yes">Load layout</button>
       </form>

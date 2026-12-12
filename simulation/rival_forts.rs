@@ -71,6 +71,39 @@ pub(in crate::combat) fn clear_of_line(s: &Simulation, x: f32, z: f32, h: f32) -
         || z >= 26. + margin
 }
 
+// If the town is already well stocked, miners can still have work to
+// do before the last wall sections can be placed.
+pub(super) fn blocked_plots(s: &Simulation, home: usize) -> Vec<usize> {
+    let base = &s.battle.enemies[home];
+    let pieces = perimeter();
+    s.resources
+        .iter()
+        .enumerate()
+        .filter_map(|(id, r)| {
+            pieces
+                .iter()
+                .any(|p| {
+                    deposit_overlaps(
+                        r,
+                        building_kind(p.kind),
+                        base.x + p.x,
+                        base.z + p.z,
+                        p.angle,
+                    )
+                })
+                .then_some(id)
+        })
+        .collect()
+}
+
+pub(super) fn planned_count(age: u32) -> usize {
+    match age {
+        0 => 0,
+        1 => perimeter().iter().filter(|p| p.kind == LOOKOUT).count(),
+        _ => perimeter().len(),
+    }
+}
+
 pub(super) fn build(s: &mut Simulation, home: usize) {
     let town = &s.battle.town;
     if town.age == 0 || town.fort_delay > 0. {
