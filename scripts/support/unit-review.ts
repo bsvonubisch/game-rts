@@ -11,6 +11,7 @@ import { ShadowGenerator } from "@babylonjs/core/Lights/Shadows/shadowGenerator"
 import { MeshBuilder } from "@babylonjs/core/Meshes/meshBuilder";
 import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial";
 import { ClayUnits } from "../../src/art/clay-units";
+import { WORKER_APPEARANCES } from "../../src/art/worker-appearance";
 const canvas = document.querySelector("canvas");
 let engine;
 window.initReview = async (fallback) => {
@@ -29,6 +30,7 @@ window.renderUnit = async (
   pose = "idle",
   back = false,
   enemy = false,
+  unitId = 0,
 ) => {
   const scene = new Scene(engine);
   scene.clearColor = new Color4(0.89, 0.87, 0.8, 1);
@@ -52,7 +54,13 @@ window.renderUnit = async (
   ground.position.y = -0.02;
   ground.receiveShadows = true;
   const units = new ClayUnits(scene, shadows, age, enemy),
-    rig = units.create(0, kind);
+    rig = units.create(unitId, kind);
+  const repeat = units.create(unitId + WORKER_APPEARANCES.length, kind);
+  const sources = rig.root.getChildMeshes().map((m) => m.sourceMesh);
+  const reusesGeometry = repeat.root
+    .getChildMeshes()
+    .every((m) => sources.includes(m.sourceMesh));
+  repeat.root.dispose();
   const joints = () => [...rig.arms, ...rig.legs].map((j) => j.rotation.x);
   units.animate(rig, 0.2, 0, true, 0, 0, 0, false);
   const before = joints();
@@ -104,6 +112,8 @@ window.renderUnit = async (
     png: canvas.toDataURL(),
     vertices: meshes.reduce((sum, m) => sum + m.getTotalVertices(), 0),
     meshes: meshes.length,
+    appearance: rig.appearance,
+    reusesGeometry,
     min: bounds.min.asArray(),
     max: bounds.max.asArray(),
     animation: { before, after, paused, cargo },

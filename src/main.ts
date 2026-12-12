@@ -297,6 +297,7 @@ const debug = {
     buildingBars: economy.inspectHealthBars(),
   }),
   inspectArt: (id = 0) => ({
+    appearance: clayRigs[id]?.appearance,
     position: clayRigs[id]?.root.position.asArray(),
     pick: debug.selectableBuildings.map((b) => {
       const hit = scene.pick(

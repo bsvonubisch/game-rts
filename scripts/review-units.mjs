@@ -15,9 +15,12 @@ const browser = await chromium.launch({
   }),
   dir = "test-results/unit-art";
 await mkdir(dir, { recursive: true });
-const label = process.env.ART_LABEL || "after";
-const roles = ["Worker", "Melee", "Ranged", "Mounted"],
-  kinds = [1, 0, 3, 2];
+const workers = process.argv.includes("--workers");
+const label = process.env.ART_LABEL || (workers ? "workers" : "after");
+const roles = workers
+    ? Array.from({ length: 6 }, (_, i) => `Worker ${i + 1}`)
+    : ["Worker", "Melee", "Ranged", "Mounted"],
+  kinds = workers ? Array(6).fill(1) : [1, 0, 3, 2];
 try {
   for (const fallback of process.env.ART_BASELINE ? [false] : [false, true]) {
     const p = await browser.newPage({ viewport: { width: 560, height: 400 } }),
@@ -37,10 +40,12 @@ try {
     for (const [row, kind] of kinds.entries())
       for (let age = 0; age < 3; age++) {
         const r = await p.evaluate(
-          ([a, k]) => window.renderUnit(a, k),
-          [age, kind],
+          ([a, k, id]) => window.renderUnit(a, k, "idle", false, false, id),
+          [age, kind, workers ? row : 0],
         );
         assert.ok(r.vertices > 0);
+        assert.ok(r.reusesGeometry, "repeated appearances share geometry");
+        if (workers) assert.equal(r.appearance, row);
         assert.ok(r.meshes <= (kind === 2 ? 14 : kind === 3 ? 6 : 5));
         assert.notDeepEqual(
           r.animation.before,
@@ -58,12 +63,19 @@ try {
             [0, 1, 2, 3].map((i) => kind === 1 && i === resource),
           );
         assert.ok([...r.min, ...r.max].every(Number.isFinite));
-        stats.push({ age, kind, vertices: r.vertices, min: r.min, max: r.max });
+        stats.push({
+          age,
+          kind,
+          variant: r.appearance,
+          vertices: r.vertices,
+          min: r.min,
+          max: r.max,
+        });
         cells.push(
           `<figure><img src="${r.png}"><figcaption>${roles[row]}</figcaption></figure>`,
         );
         await writeFile(
-          `${dir}/${label}-${age}-${kind}-${renderer}.png`,
+          `${dir}/${label}-${age}-${kind}-${workers ? row + "-" : ""}${renderer}.png`,
           Buffer.from(r.png.split(",")[1], "base64"),
         );
       }

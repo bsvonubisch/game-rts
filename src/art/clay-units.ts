@@ -1,5 +1,7 @@
 import { unitOutfit, unitCloth, IRON } from "./unit-outfits";
-import { workerTool, warriorWeapon, warriorShield } from "./unit-equipment";
+import { warriorWeapon, warriorShield } from "./unit-equipment";
+import { createUnitFoot, createWorkerTemplate } from "./worker-models";
+import { workerAppearanceIndex } from "./worker-appearance";
 import { Scene } from "@babylonjs/core/scene";
 import { Mesh } from "@babylonjs/core/Meshes/mesh";
 import { TransformNode } from "@babylonjs/core/Meshes/transformNode";
@@ -19,9 +21,11 @@ export type ClayRig = {
   iron: TransformNode;
   wheels: TransformNode[];
   kind: number;
+  appearance?: number;
 };
 export class ClayUnits {
   private bodies: Mesh[] = [];
+  private workers = new Map<number, ReturnType<typeof createWorkerTemplate>>();
   private arms: Mesh[][] = [];
   private foot: Mesh;
   private horseFoot: Mesh;
@@ -41,7 +45,7 @@ export class ClayUnits {
     public age = 0,
     enemy = false,
   ) {
-    for (const kind of [0, 1, 3]) {
+    for (const kind of [0, 3]) {
       const cloth = unitCloth(age, kind, enemy),
         s = new Sculpt(scene);
       s.ball(cloth, 0, 1.04, 0, 0.92, 1.06, 0.65, 10);
@@ -105,11 +109,7 @@ export class ClayUnits {
       this.bodies.push(
         s.finish(
           ["Stone ", "Bronze ", "Iron "][age] +
-            (kind === 1
-              ? "clay worker body"
-              : kind === 3
-                ? "clay ranged body"
-                : "clay warrior body"),
+            (kind === 3 ? "clay ranged body" : "clay warrior body"),
         ),
       );
       if (kind === 3) continue;
@@ -119,26 +119,9 @@ export class ClayUnits {
         a.ball(C.skin, 0, -0.17, 0, 0.29, 0.48, 0.31);
         a.ball(C.skin, 0, -0.4, 0.07, 0.27, 0.24, 0.3);
         a.ball(cloth, 0, 0.015, 0, 0.32, 0.2, 0.32);
-        if (kind && age) {
-          a.ball(cloth, 0, -0.07, 0, 0.34, 0.3, 0.34, 6);
-          a.ball(
-            age === 1 ? "#f1e4c4" : "#b3b8a4",
-            0,
-            -0.18,
-            0,
-            0.35,
-            0.1,
-            0.34,
-            6,
-          );
-        }
-        if (side === 1) {
-          if (kind) workerTool(a, age);
-          else warriorWeapon(a, age);
-        } else if (!kind) warriorShield(a, age, cloth);
-        arms.push(
-          a.finish(kind ? "worker sculpted arm" : "warrior sculpted arm"),
-        );
+        if (side === 1) warriorWeapon(a, age);
+        else warriorShield(a, age, cloth);
+        arms.push(a.finish("warrior sculpted arm"));
       }
       this.arms.push(arms);
     }
@@ -192,17 +175,7 @@ export class ClayUnits {
     }
     this.quiver = q.finish("archer arrow quiver");
     this.quiver.setEnabled(false);
-    const f = new Sculpt(scene);
-    f.ball(C.skin, 0, -0.18, 0, 0.27, 0.45, 0.28);
-    f.ball(C.leather, 0, -0.43, 0.09, 0.34, 0.26, 0.48);
-    if (age === 1) {
-      for (const y of [-0.12, -0.25])
-        f.log("#b88d51", [-0.13, y, 0.11], [0.13, y, 0.11], 0.025);
-    } else if (age >= 2) {
-      f.ball("#69796e", 0, -0.12, 0, 0.3, 0.3, 0.31, 6);
-      f.ball(C.leather, 0, -0.3, 0, 0.32, 0.34, 0.34, 6);
-    }
-    this.foot = f.finish("soft leather boot");
+    this.foot = createUnitFoot(scene, age);
     const hf = new Sculpt(scene);
     hf.log("#a1714c", [0, 0, 0], [0, -0.6, 0.03], 0.12);
     hf.ball(C.dark, 0, -0.7, 0.06, 0.3, 0.22, 0.35);
@@ -325,6 +298,14 @@ export class ClayUnits {
       m.setEnabled(false);
     });
   }
+  private workerTemplate(variant: number) {
+    let template = this.workers.get(variant);
+    if (!template) {
+      template = createWorkerTemplate(this.scene, this.age, variant);
+      this.workers.set(variant, template);
+    }
+    return template;
+  }
   create(id: number, kind: number): ClayRig {
     const root = new TransformNode("clay unit " + id, this.scene),
       torso = new TransformNode("animated torso", this.scene);
@@ -338,8 +319,11 @@ export class ClayUnits {
       return m;
     };
     const worker = kind === 1,
-      rider = kind === 2;
-    instance(this.bodies[worker ? 1 : kind === 3 ? 2 : 0], torso);
+      rider = kind === 2,
+      appearance = worker ? workerAppearanceIndex(id) : undefined,
+      workerModel =
+        appearance === undefined ? undefined : this.workerTemplate(appearance);
+    instance(workerModel?.body ?? this.bodies[kind === 3 ? 1 : 0], torso);
     if (kind === 3) instance(this.quiver, torso);
     const arms: TransformNode[] = [],
       legs: TransformNode[] = [];
@@ -348,14 +332,18 @@ export class ClayUnits {
       a.parent = torso;
       a.position.set(j ? 0.49 : -0.49, 1.38, 0.03);
       instance(
-        kind === 3 ? this.rangedArms[j] : this.arms[worker ? 1 : 0][j],
+        workerModel
+          ? workerModel.arms[j]
+          : kind === 3
+            ? this.rangedArms[j]
+            : this.arms[0][j],
         a,
       );
       arms.push(a);
       const l = new TransformNode("hip " + j, this.scene);
       l.parent = rider ? torso : root;
       l.position.set(j ? 0.21 : -0.21, 0.57, 0);
-      instance(this.foot, l);
+      instance(workerModel?.foot ?? this.foot, l);
       if (rider) {
         l.position.x = j ? 0.49 : -0.49;
         l.rotation.z = j ? -0.2 : 0.2;
@@ -424,6 +412,7 @@ export class ClayUnits {
       iron,
       wheels,
       kind,
+      appearance,
     };
   }
   animate(

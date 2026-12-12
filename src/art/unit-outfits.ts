@@ -1,5 +1,6 @@
 import { MeshBuilder } from "@babylonjs/core/Meshes/meshBuilder";
 import { C, Sculpt } from "./clay";
+import { WORKER_APPEARANCES, type WorkerAppearance } from "./worker-appearance";
 
 export const IRON = "#727e7b";
 export const BRONZE = "#bd8a43";
@@ -45,10 +46,23 @@ function belt(s: Sculpt, color: string, y = 0.94) {
   b.scaling.z = 0.73;
 }
 
-function workerOutfit(s: Sculpt, age: number) {
+export function workerOutfit(
+  s: Sculpt,
+  age: number,
+  p: WorkerAppearance = WORKER_APPEARANCES[0],
+) {
   if (age === 0) {
     // Broad, asymmetric hide shoulder and a rope-bound bedroll read from above.
-    s.ball("#b77f3f", -0.22, 1.4, -0.02, 0.69, 0.3, 0.73, 6);
+    s.ball(
+      p.leather,
+      p.alternate ? 0.22 : -0.22,
+      1.4,
+      -0.02,
+      0.69,
+      0.3,
+      0.73,
+      6,
+    );
     for (let i = 0; i < 5; i++)
       s.ball(C.strawLight, -0.48 + i * 0.12, 1.33, 0.3, 0.14, 0.2, 0.13, 4);
     s.log(C.leather, [-0.31, 1.43, 0.21], [0.26, 0.88, 0.32], 0.045);
@@ -58,21 +72,34 @@ function workerOutfit(s: Sculpt, age: number) {
     belt(s, C.leather);
   } else if (age === 1) {
     // Wide woven reed hat, linen skirt and basket: a distinct agricultural silhouette.
-    const skirt = disc(s, LINEN, 0.74, 0.94, 0.48, 0.76);
+    const skirt = disc(
+      s,
+      p.cloth[1],
+      0.74,
+      0.94,
+      p.alternate ? 0.38 : 0.48,
+      0.76,
+    );
     skirt.scaling.z = 0.74;
-    s.ball("#cc933a", 0, 0.89, 0.32, 0.52, 0.73, 0.12, 6);
-    s.log("#ca933e", [-0.3, 1.44, 0.2], [0.26, 0.94, 0.36], 0.075);
+    s.ball(p.trim, 0, 0.89, 0.32, 0.52, 0.73, 0.12, 6);
+    s.log(p.trim, [-0.3, 1.44, 0.2], [0.26, 0.94, 0.36], 0.075);
     belt(s, "#b77b35");
-    disc(s, "#c99d50", 2.035, 1.3, 0.075).scaling.z = 0.9;
-    disc(s, "#e0bc71", 2.2, 0.78, 0.32, 0.2).scaling.z = 0.92;
-    for (let i = 0; i < 12; i++) {
-      const a = (i * Math.PI) / 6;
-      s.log(
-        "#f0d293",
-        [Math.sin(a) * 0.1, 2.36, Math.cos(a) * 0.09],
-        [Math.sin(a) * 0.61, 2.08, Math.cos(a) * 0.55],
-        0.017,
-      );
+    if (p.headwear === "hat") {
+      disc(s, p.trim, 2.035, 1.3, 0.075).scaling.z = 0.9;
+      disc(s, "#e0bc71", 2.2, 0.78, 0.32, 0.2).scaling.z = 0.92;
+      for (let i = 0; i < 12; i++) {
+        const a = (i * Math.PI) / 6;
+        s.log(
+          "#f0d293",
+          [Math.sin(a) * 0.1, 2.36, Math.cos(a) * 0.09],
+          [Math.sin(a) * 0.61, 2.08, Math.cos(a) * 0.55],
+          0.017,
+        );
+      }
+    } else if (p.headwear === "wrap") {
+      s.ball(p.trim, 0, 2.06, -0.04, 0.82, 0.25, 0.7, 8);
+      disc(s, p.cloth[1], 2.015, 0.82, 0.1).scaling.z = 0.85;
+      s.ball(p.trim, -0.32, 1.86, -0.14, 0.16, 0.38, 0.18, 6);
     }
     s.ball("#b88d51", 0, 1.07, -0.4, 0.76, 0.85, 0.42, 6);
     for (let row = 0; row < 5; row++)
@@ -88,19 +115,37 @@ function workerOutfit(s: Sculpt, age: number) {
       s.log(C.leather, [x, 1.45, -0.2], [x, 0.98, 0.31], 0.035);
   } else {
     // A fitted leather cap and long craftsman's apron replace hat, basket and fur.
-    s.ball("#87553a", 0, 0.94, 0.32, 0.79, 0.96, 0.16, 8);
-    s.box("#a36b40", 0, 0.65, 0.36, 0.62, 0.35, 0.09);
+    s.ball(p.leather, 0, 0.94, 0.32, 0.79, 0.96, 0.16, 8);
+    s.box(
+      p.leather,
+      0,
+      p.alternate ? 0.73 : 0.65,
+      0.36,
+      0.62,
+      p.alternate ? 0.2 : 0.35,
+      0.09,
+    );
     for (const x of [-0.24, 0.24]) {
       s.log("#a97748", [x, 1.47, 0.17], [x, 1.08, 0.37], 0.045);
       s.ball(IRON, x, 1.24, 0.39, 0.08, 0.08, 0.04, 4);
     }
+    if (p.alternate) {
+      s.box(p.trim, 0.15, 1.1, 0.42, 0.23, 0.2, 0.045);
+      s.log(p.trim, [-0.28, 0.64, 0.42], [0.28, 0.64, 0.42], 0.018);
+    }
     belt(s, "#533e30");
     s.box("#b6b9a2", 0, 0.95, 0.39, 0.18, 0.13, 0.05);
-    s.ball("#76533a", 0, 2.055, -0.035, 0.82, 0.33, 0.72, 8);
-    disc(s, "#ad8052", 1.99, 0.81, 0.08).scaling.z = 0.87;
-    for (const x of [-0.31, 0.31])
-      s.ball("#76533a", x, 1.79, -0.07, 0.15, 0.42, 0.25, 6);
-    s.log("#d2b88a", [0, 2.19, -0.23], [0, 2.2, 0.19], 0.018);
+    if (p.headwear === "hat") {
+      s.ball(p.leather, 0, 2.055, -0.035, 0.82, 0.33, 0.72, 8);
+      disc(s, p.trim, 1.99, 0.81, 0.08).scaling.z = 0.87;
+      for (const x of [-0.31, 0.31])
+        s.ball(p.leather, x, 1.79, -0.07, 0.15, 0.42, 0.25, 6);
+      s.log("#d2b88a", [0, 2.19, -0.23], [0, 2.2, 0.19], 0.018);
+    } else if (p.headwear === "wrap") {
+      s.ball(p.trim, 0, 2.04, -0.05, 0.82, 0.24, 0.72, 8);
+      disc(s, p.leather, 2.01, 0.81, 0.08).scaling.z = 0.88;
+      s.ball(p.trim, 0.3, 1.94, -0.18, 0.25, 0.18, 0.21, 6);
+    }
     s.ball("#b78243", -0.33, 0.91, -0.16, 0.28, 0.44, 0.3, 6);
     s.log(C.woodLight, [0.41, 0.67, -0.04], [0.41, 1.1, -0.04], 0.035);
     s.box(IRON, 0.41, 1.1, -0.04, 0.26, 0.13, 0.15);
