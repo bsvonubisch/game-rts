@@ -141,7 +141,7 @@ Click any building to see its purpose, construction progress, cost, builders, bu
 
 The top bar shows total people / completed housing capacity. Click Housing for housed, unhoused, and vacant-place counts; there is no separate shortage line in the counter. Every recruit uses one place, including carts and rams. The starting hut provides eight places for all eight starting people. Each completed new hut adds eight places; foundations add none. Select a hut to see its assigned residents, capacity, and available places. Residents are assigned to completed huts in order. Housing is required for recruitment and dev spawning. Queued recruits reserve places immediately across all production buildings; cancelling a recruit releases its place. If houses are demolished, existing people remain and training waits for housing before producing more units. Incomplete houses provide no capacity. People do not physically move inside houses.
 
-A 160 × 160 map gives raiders room for outposts east of the river. Placing or moving a building clears trees at its site, with no timber payout. Cancel a preview to leave the trees untouched. Stone, bronze and iron deposits must be mined out first.
+The 232 × 232 valley has a wider river and a larger eastern plain. The rival reserves space for its walls before placing buildings. Placing or moving a building clears trees at its site, with no timber payout. Cancel a preview to leave the trees untouched. Stone, bronze and iron deposits must be mined out first.
 
 Each wild tree holds 300 wood and each stone deposit holds 800 stone. Trees lose foliage while harvested and deposits shrink. When exhausted, all wild trees and surface deposits disappear permanently. Their footprints become open ground.
 
@@ -270,6 +270,8 @@ To withdraw, select troops who are fighting and right-click open ground. The who
 
 The landscape mixes oak, alder and pine groves, layered stone and ore outcrops, and a flowing river with shallow margins, reeds and gravel. Tree appearance changes as wood is harvested. The lodge grows replacement timber in its nursery. Streets bend smoothly around obstacles, with foundations remaining visually distinct in every age.
 
+
+Bridge spans fit the local river width automatically. Use the **−** and **+** buttons or bracket keys to shorten or lengthen the preview in two-unit steps. **G** toggles free placement and **Auto fit** restores bank alignment. Both ends must reach land. Saved layouts retain the chosen span.
 
 Large groups keep to the right while crossing bridges. Units leave room to move forward in a crowd, and recover their route if pushed against a riverbank or rail corner. Worker jobs and queued movement destinations remain intact.
 

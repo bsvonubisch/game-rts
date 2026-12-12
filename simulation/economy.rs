@@ -120,6 +120,7 @@ pub struct Resource {
     pub cleared: bool,
 }
 pub struct Building {
+    pub span: u32,
     pub production: workplaces::Production,
     pub rally: Option<(f32, f32)>,
     pub kind: u32,
@@ -225,16 +226,23 @@ pub(crate) fn cost(kind: u32) -> [f32; 2] {
 // order of resource IDs intact so gatherers can finish carrying their loads.
 pub(crate) fn clear_site(s: &mut Simulation, id: usize) -> bool {
     let b = &s.buildings[id];
-    clear_trees(s, b.kind, b.x, b.z, b.rotation)
+    clear_trees(s, b.kind, b.x, b.z, b.rotation, b.span)
 }
-pub(crate) fn clear_trees(s: &mut Simulation, kind: u32, x: f32, z: f32, angle: f32) -> bool {
+pub(crate) fn clear_trees(
+    s: &mut Simulation,
+    kind: u32,
+    x: f32,
+    z: f32,
+    angle: f32,
+    span: u32,
+) -> bool {
     let mut changed = false;
     for r in &mut s.resources {
         if r.kind != 0 || r.cleared {
             continue;
         }
         let covered = if kind == 3 {
-            bridge_inside(r.x, r.z, x, z, angle, 1.85)
+            bridge_inside(r.x, r.z, x, z, angle, span, 1.85)
         } else {
             inside(r.x, r.z, x, z, angle, clearance(kind) + 1.45)
         };
@@ -246,14 +254,14 @@ pub(crate) fn clear_trees(s: &mut Simulation, kind: u32, x: f32, z: f32, angle: 
     }
     changed
 }
-pub(crate) fn deposit_overlaps(r: &Resource, kind: u32, x: f32, z: f32, a: f32) -> bool {
+pub(crate) fn deposit_overlaps(r: &Resource, kind: u32, x: f32, z: f32, a: f32, span: u32) -> bool {
     if r.kind == 0 || r.remaining <= 0.001 {
         return false;
     }
     let (sn, cs) = a.sin_cos();
     let (dx, dz) = (r.x - x, r.z - z);
     let (w, h) = if kind == 3 {
-        (6., 2.4)
+        (span as f32 * 0.5, 2.4)
     } else {
         (half(kind), half(kind))
     };
@@ -290,7 +298,7 @@ pub(crate) fn rebuild_navigation(s: &mut Simulation) {
     for b in &s.buildings {
         if b.active && b.kind == 3 && b.progress >= 1.0 {
             s.blocked
-                .add_bridge(BridgePassage::new(b.x, b.z, b.rotation, 2.57));
+                .add_bridge(BridgePassage::new(b.x, b.z, b.rotation, 2.57, b.span));
         }
     }
     for r in &s.resources {
@@ -360,8 +368,11 @@ pub(crate) fn access_path(
     if let Some(b) = s
         .buildings
         .iter()
-        .find(|b| b.active && b.kind != 3 && (b.x - x).abs() < 0.01 && (b.z - z).abs() < 0.01)
+        .find(|b| b.active && (b.x - x).abs() < 0.01 && (b.z - z).abs() < 0.01)
     {
+        if b.kind == 3 {
+            return work_sites::bank(s, id, x, z, b.rotation, b.span);
+        }
         return work_sites::building(s, id, x, z, b.rotation, half(b.kind), false);
     }
     work_sites::circle(s, id, x, z, radius)
@@ -834,10 +845,24 @@ pub extern "C" fn gather(id: u32, node: u32) -> u32 {
         accepted as u32
     })
 }
-pub(crate) fn placement(s: &Simulation, kind: u32, x: f32, z: f32, rotation: f32) -> bool {
-    unlocked(s, kind) && placement_geometry(s, kind, x, z, rotation)
+pub(crate) fn placement(
+    s: &Simulation,
+    kind: u32,
+    x: f32,
+    z: f32,
+    rotation: f32,
+    span: u32,
+) -> bool {
+    unlocked(s, kind) && placement_geometry(s, kind, x, z, rotation, span)
 }
-pub(crate) fn placement_geometry(s: &Simulation, kind: u32, x: f32, z: f32, rotation: f32) -> bool {
+pub(crate) fn placement_geometry(
+    s: &Simulation,
+    kind: u32,
+    x: f32,
+    z: f32,
+    rotation: f32,
+    span: u32,
+) -> bool {
     if kind == 4 && s.buildings.iter().any(|b| b.active && b.kind == 4) {
         return false;
     }
@@ -846,6 +871,9 @@ pub(crate) fn placement_geometry(s: &Simulation, kind: u32, x: f32, z: f32, rota
     }
     if kind > LAST_BUILDING || !x.is_finite() || !z.is_finite() || !rotation.is_finite() {
         return false;
+    }
+    if kind == 3 {
+        return bridge_placement(s, x, z, rotation, span);
     }
     site_geometry(s, kind, x, z, rotation)
 }
@@ -862,12 +890,9 @@ pub(crate) fn site_geometry(s: &Simulation, kind: u32, x: f32, z: f32, rotation:
     }
     if s.resources
         .iter()
-        .any(|r| deposit_overlaps(r, kind, x, z, rotation))
+        .any(|r| deposit_overlaps(r, kind, x, z, rotation, 0))
     {
         return false;
-    }
-    if kind == 3 {
-        return bridge_placement(s, x, z, rotation);
     }
     let h = clearance(kind);
     for b in &s.buildings {
@@ -876,12 +901,20 @@ pub(crate) fn site_geometry(s: &Simulation, kind: u32, x: f32, z: f32, rotation:
                 && defensive_line(b.kind)
                 && (fortification(kind) || fortification(b.kind));
         let padding = if joined { -0.005 } else { 0.1 };
-        if fortification(kind)
-            && b.active
-            && b.kind == 3
-            && bridge_inside(x, z, b.x, b.z, b.rotation, 3.0)
-        {
-            return false;
+        if b.active && b.kind == 3 {
+            if rectangles_overlap(
+                x,
+                z,
+                rotation,
+                (half(kind) + padding, half(kind) + padding),
+                b.x,
+                b.z,
+                b.rotation,
+                (b.span as f32 * 0.5 + 0.1, 2.6),
+            ) {
+                return false;
+            }
+            continue;
         }
         if b.active
             && footprints_overlap(
@@ -925,6 +958,18 @@ pub(crate) fn site_geometry(s: &Simulation, kind: u32, x: f32, z: f32, rotation:
     true
 }
 fn footprints_overlap(x: f32, z: f32, a: f32, ha: f32, bx: f32, bz: f32, b: f32, hb: f32) -> bool {
+    rectangles_overlap(x, z, a, (ha, ha), bx, bz, b, (hb, hb))
+}
+fn rectangles_overlap(
+    x: f32,
+    z: f32,
+    a: f32,
+    ha: (f32, f32),
+    bx: f32,
+    bz: f32,
+    b: f32,
+    hb: (f32, f32),
+) -> bool {
     for angle in [
         a,
         a + std::f32::consts::FRAC_PI_2,
@@ -932,8 +977,8 @@ fn footprints_overlap(x: f32, z: f32, a: f32, ha: f32, bx: f32, bz: f32, b: f32,
         b + std::f32::consts::FRAC_PI_2,
     ] {
         let distance = ((x - bx) * angle.cos() - (z - bz) * angle.sin()).abs();
-        let ra = ha * ((a - angle).cos().abs() + (a - angle).sin().abs());
-        let rb = hb * ((b - angle).cos().abs() + (b - angle).sin().abs());
+        let ra = ha.0 * (a - angle).cos().abs() + ha.1 * (a - angle).sin().abs();
+        let rb = hb.0 * (b - angle).cos().abs() + hb.1 * (b - angle).sin().abs();
         if distance >= ra + rb {
             return false;
         }
@@ -1020,23 +1065,32 @@ pub(crate) fn clearing_path(
 }
 #[no_mangle]
 pub extern "C" fn can_place(kind: u32, x: f32, z: f32) -> u32 {
-    can_place_rotated(kind, x, z, 0.0)
+    can_place_rotated(kind, x, z, 0.0, 0)
 }
 #[no_mangle]
-pub extern "C" fn can_place_rotated(kind: u32, x: f32, z: f32, rotation: f32) -> u32 {
+pub extern "C" fn can_place_rotated(kind: u32, x: f32, z: f32, rotation: f32, span: u32) -> u32 {
+    let span = site_span(kind, span);
     SIM.with(|store| {
         store
             .borrow()
             .as_ref()
-            .is_some_and(|s| placement(s, kind, x, z, rotation)) as u32
+            .is_some_and(|s| placement(s, kind, x, z, rotation, span)) as u32
     })
 }
 #[no_mangle]
 pub extern "C" fn build(id: u32, kind: u32, x: f32, z: f32) -> i32 {
-    build_rotated(id, kind, x, z, 0.0)
+    build_rotated(id, kind, x, z, 0.0, 0)
 }
 #[no_mangle]
-pub extern "C" fn build_rotated(id: u32, kind: u32, x: f32, z: f32, rotation: f32) -> i32 {
+pub extern "C" fn build_rotated(
+    id: u32,
+    kind: u32,
+    x: f32,
+    z: f32,
+    rotation: f32,
+    span: u32,
+) -> i32 {
+    let span = site_span(kind, span);
     SIM.with(|store| {
         let mut b = store.borrow_mut();
         let Some(s) = b.as_mut() else {
@@ -1059,14 +1113,14 @@ pub extern "C" fn build_rotated(id: u32, kind: u32, x: f32, z: f32, rotation: f3
         {
             return -3;
         }
-        if !placement(s, kind, x, z, rotation) {
+        if !placement(s, kind, x, z, rotation, span) {
             return -4;
         }
         if s.buildings.iter().filter(|b| b.active).count() >= 64 {
             return -6;
         }
         if kind == 3 {
-            return build_bridge(s, id, x, z, rotation);
+            return build_bridge(s, id, x, z, rotation, span);
         }
         let previous_gather = match s.units[id].job {
             job @ (Job::Gather(_) | Job::Produce(_, _)) => Some(job),
@@ -1110,6 +1164,7 @@ pub extern "C" fn build_rotated(id: u32, kind: u32, x: f32, z: f32, rotation: f3
             .position(|b| !b.active)
             .unwrap_or(s.buildings.len());
         let building = Building {
+            span: 0,
             production: Default::default(),
             rally: None,
             kind,
@@ -1272,8 +1327,15 @@ pub extern "C" fn building_flags_ptr() -> *const u8 {
 }
 // Scenario setup uses exactly the same structures, navigation and production as construction.
 #[no_mangle]
-pub extern "C" fn add_starting_building(kind: u32, x: f32, z: f32, rotation: f32) -> i32 {
-    insert_site(kind, x, z, rotation, 1.0, 1.0, false)
+pub extern "C" fn add_starting_building(
+    kind: u32,
+    x: f32,
+    z: f32,
+    rotation: f32,
+    span: u32,
+) -> i32 {
+    let span = site_span(kind, span);
+    insert_site(kind, x, z, rotation, 1.0, 1.0, false, span)
 }
 
 #[no_mangle]
@@ -1284,8 +1346,18 @@ pub extern "C" fn restore_building(
     rotation: f32,
     progress: f32,
     health: f32,
+    span: u32,
 ) -> i32 {
-    insert_site(kind, x, z, rotation, progress, health, true)
+    insert_site(
+        kind,
+        x,
+        z,
+        rotation,
+        progress,
+        health,
+        true,
+        site_span(kind, span),
+    )
 }
 
 fn insert_site(
@@ -1296,7 +1368,11 @@ fn insert_site(
     progress: f32,
     health: f32,
     restored: bool,
+    span: u32,
 ) -> i32 {
+    if kind == 3 && !valid_span(span, x, z, rotation) {
+        return -1;
+    }
     let limit = if !restored {
         HALF_MAP - 8.
     } else if fortification(kind) {
@@ -1333,7 +1409,7 @@ fn insert_site(
         if restored {
             for r in &mut s.resources {
                 let covered = if kind == 3 {
-                    bridge_inside(r.x, r.z, x, z, rotation, r.radius)
+                    bridge_inside(r.x, r.z, x, z, rotation, span, r.radius)
                 } else {
                     inside(r.x, r.z, x, z, rotation, half(kind) + 0.6 + r.radius)
                 };
@@ -1348,6 +1424,7 @@ fn insert_site(
             s.hall_completed = true;
         }
         s.buildings.push(Building {
+            span,
             production: Default::default(),
             rally: None,
             kind,
@@ -1389,19 +1466,18 @@ pub extern "C" fn demolish(building: u32) -> u32 {
             if b.active
                 && b.kind == 3
                 && b.progress >= 1.0
-                && s.units
-                    .iter()
-                    .any(|u| u.hp > 0.0 && bridge_inside(u.x, u.z, b.x, b.z, b.rotation, 0.8))
+                && s.units.iter().any(|u| {
+                    u.hp > 0.0 && bridge_inside(u.x, u.z, b.x, b.z, b.rotation, b.span, 0.8)
+                })
             {
                 return 3;
             }
             if b.active
                 && b.kind == 3
                 && b.progress >= 1.0
-                && s.battle
-                    .enemies
-                    .iter()
-                    .any(|e| e.hp > 0.0 && bridge_inside(e.x, e.z, b.x, b.z, b.rotation, 0.8))
+                && s.battle.enemies.iter().any(|e| {
+                    e.hp > 0.0 && bridge_inside(e.x, e.z, b.x, b.z, b.rotation, b.span, 0.8)
+                })
             {
                 return 3;
             }
@@ -1574,13 +1650,38 @@ pub extern "C" fn dev_spawn(kind: u32, x: f32, z: f32) -> i32 {
 }
 
 // Bridges are walkable terrain overlays, never solid building obstacles.
-pub(crate) fn bridge_inside(px: f32, pz: f32, x: f32, z: f32, a: f32, pad: f32) -> bool {
+fn site_span(kind: u32, span: u32) -> u32 {
+    if kind != 3 {
+        0
+    } else if span == 0 {
+        12
+    } else {
+        span
+    }
+}
+fn valid_span(span: u32, x: f32, z: f32, a: f32) -> bool {
+    let (sn, cs) = a.sin_cos();
+    let h = span as f32 * 0.5;
+    (12..=44).contains(&span)
+        && span % 2 == 0
+        && x.abs() + cs.abs() * h + sn.abs() * 2.6 < BUILD_LIMIT
+        && z.abs() + sn.abs() * h + cs.abs() * 2.6 < BUILD_LIMIT
+}
+pub(crate) fn bridge_inside(px: f32, pz: f32, x: f32, z: f32, a: f32, span: u32, pad: f32) -> bool {
     let dx = px - x;
     let dz = pz - z;
     let (sn, cs) = a.sin_cos();
-    (dx * cs - dz * sn).abs() < 6.0 + pad && (dx * sn + dz * cs).abs() < 2.4 + pad
+    (dx * cs - dz * sn).abs() < span as f32 * 0.5 + pad && (dx * sn + dz * cs).abs() < 2.4 + pad
 }
-fn bridge_placement(s: &Simulation, x: f32, z: f32, a: f32) -> bool {
+fn bridge_placement(s: &Simulation, x: f32, z: f32, a: f32, span: u32) -> bool {
+    let h = span as f32 * 0.5;
+    if !valid_span(span, x, z, a)
+        || s.resources
+            .iter()
+            .any(|r| deposit_overlaps(r, 3, x, z, a, span))
+    {
+        return false;
+    }
     if s.terrain_bridges
         .iter()
         .any(|b| (b.x - x).hypot(b.z - z) < 12.0)
@@ -1588,14 +1689,14 @@ fn bridge_placement(s: &Simulation, x: f32, z: f32, a: f32) -> bool {
         return false;
     }
     let (sn, cs) = a.sin_cos();
-    if x.abs() + 7.0 >= BUILD_LIMIT || z.abs() + 7.0 >= BUILD_LIMIT || !s.terrain[cell(x, z)] {
+    if !s.terrain[cell(x, z)] {
         return false;
     }
     // Both full-width abutments must be on reachable, unobstructed land.
     for side in [-1.0, 1.0] {
         for lateral in [-2.0, 0.0, 2.0] {
-            let px = x + side * 6.0 * cs + lateral * sn;
-            let pz = z - side * 6.0 * sn + lateral * cs;
+            let px = x + side * h * cs + lateral * sn;
+            let pz = z - side * h * sn + lateral * cs;
             if (!free(&s.blocked, px, pz) && !s.blocked.tree_only[cell(px, pz)])
                 || s.terrain[cell(px, pz)]
             {
@@ -1605,7 +1706,7 @@ fn bridge_placement(s: &Simulation, x: f32, z: f32, a: f32) -> bool {
     }
     for i in 0..CELLS {
         let p = center(i);
-        if bridge_inside(p.0, p.1, x, z, a, 0.35)
+        if bridge_inside(p.0, p.1, x, z, a, span, 0.35)
             && s.blocked[i]
             && !s.blocked.tree_only[i]
             && !s.terrain[i]
@@ -1614,14 +1715,28 @@ fn bridge_placement(s: &Simulation, x: f32, z: f32, a: f32) -> bool {
         }
     }
     for b in &s.buildings {
-        if b.active && footprints_overlap(x, z, a, 6.1, b.x, b.z, b.rotation, half(b.kind) + 0.1) {
+        if !b.active {
+            continue;
+        }
+        if producer(b.kind) {
+            let p = building_exit(b.x, b.z, b.rotation);
+            if bridge_inside(p.0, p.1, x, z, a, span, 1.4) {
+                return false;
+            }
+        }
+        let size = if b.kind == 3 {
+            (b.span as f32 * 0.5 + 0.1, 2.6)
+        } else {
+            (half(b.kind) + 0.1, half(b.kind) + 0.1)
+        };
+        if rectangles_overlap(x, z, a, (h + 0.1, 2.6), b.x, b.z, b.rotation, size) {
             return false;
         }
     }
     true
 }
-fn build_bridge(s: &mut Simulation, id: usize, x: f32, z: f32, a: f32) -> i32 {
-    let Some(path) = access_path(s, id, x, z, 6.6) else {
+fn build_bridge(s: &mut Simulation, id: usize, x: f32, z: f32, a: f32, span: u32) -> i32 {
+    let Some(path) = work_sites::bank(s, id, x, z, a, span) else {
         return -5;
     };
     let index = s
@@ -1630,6 +1745,7 @@ fn build_bridge(s: &mut Simulation, id: usize, x: f32, z: f32, a: f32) -> i32 {
         .position(|b| !b.active)
         .unwrap_or(s.buildings.len());
     let b = Building {
+        span,
         production: Default::default(),
         rally: None,
         kind: 3,

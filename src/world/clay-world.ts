@@ -68,14 +68,17 @@ export function createClayWorld(scene: Scene, shadows: ShadowGenerator) {
   const grass = createMeadowDetails(scene);
   let sites: BuildingSite[] = [],
     siteKey = "";
-  let bridges: { x: number; z: number; rotation: number }[] = [];
+  let bridges: { x: number; z: number; rotation: number; span: number }[] = [];
   const onBridge = (x: number, z: number) =>
     bridges.some((b) => {
       const dx = x - b.x,
         dz = z - b.z,
         c = Math.cos(b.rotation),
         s = Math.sin(b.rotation);
-      return Math.abs(dx * c - dz * s) < 6.6 && Math.abs(dx * s + dz * c) < 2.9;
+      return (
+        Math.abs(dx * c - dz * s) < b.span / 2 + 0.6 &&
+        Math.abs(dx * s + dz * c) < 2.9
+      );
     });
   const roads = new Roads();
   let style = roadStyle(0),
@@ -111,6 +114,7 @@ export function createClayWorld(scene: Scene, shadows: ShadowGenerator) {
       navigation: Uint8Array,
       enemies: Float32Array,
       enemyInfo: Float32Array,
+      bridgeSpan: (id: number) => number,
     ) => {
       roads.update(data, rotations, navigation);
       // Include rival foundations in the terrain without connecting them to
@@ -130,7 +134,9 @@ export function createClayWorld(scene: Scene, shadows: ShadowGenerator) {
           ",",
         ) +
         "|" +
-        Array.from(rotations).join(",") +
+        Array.from(rotations, (v, i) =>
+          data[4 * i] === 3 ? `${v}/${bridgeSpan(i)}` : String(v),
+        ).join(",") +
         "|" +
         rivals.join(",");
       if (key === siteKey) return;
@@ -142,8 +148,9 @@ export function createClayWorld(scene: Scene, shadows: ShadowGenerator) {
             x: data[i + 1],
             z: data[i + 2],
             rotation: rotations[i / 4] || 0,
+            span: bridgeSpan(i / 4),
           });
-      river.updateBuildings(data, rotations);
+      river.updateBuildings(data, rotations, bridgeSpan);
       sites = buildingSites(data, rotations);
       for (let i = 0; i < rivals.length; i += 3) {
         const x = rivals[i],

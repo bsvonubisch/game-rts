@@ -131,13 +131,14 @@ fn place(
         if index >= 64 {
             return Err(-6);
         }
-        if !placement(s, kind, x, z, angle) {
+        if !placement(s, kind, x, z, angle, 0) {
             if replace >= 0 {
                 s.buildings[index].active = true;
             }
             return Err(-4);
         }
         let site = Building {
+            span: 0,
             kind,
             x,
             z,

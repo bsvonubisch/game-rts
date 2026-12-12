@@ -1,3 +1,11 @@
+import {
+  crossing,
+  EAST_SHIFT,
+  oldRiverX,
+  riverHalfWidth,
+  riverX,
+} from "./river";
+export { riverX, riverHalfWidth };
 import { placeResourcesOnDryLand } from "./resource-placement";
 import { GRID_SIZE, EDGE, BUILD_LIMIT, cellIndex } from "./map-size";
 export { MAP_SIZE, GRID_SIZE } from "./map-size";
@@ -11,12 +19,9 @@ export function height(x: number, z: number) {
   const h =
     0.32 * Math.sin(x * 0.095) * Math.cos(z * 0.11) +
     0.12 * Math.sin(z * 0.23 + x * 0.08);
-  const d = Math.abs(x - riverX(z));
-  const bank = Math.max(0, Math.min(1, (d - 2.8) / 1.3));
-  return d < 4.1 ? -0.65 + (h + 0.65) * bank * bank * (3 - 2 * bank) : h;
-}
-export function riverX(z: number) {
-  return 27 + Math.sin(z * 0.065) * 5;
+  const d = Math.abs(x - riverX(z)) - riverHalfWidth(z);
+  const bank = Math.max(0, Math.min(1, (d + 0.8) / 1.3));
+  return d < 0.5 ? -0.65 + (h + 0.65) * bank * bank * (3 - 2 * bank) : h;
 }
 let seed = 7281;
 function random() {
@@ -64,10 +69,16 @@ for (const [x, z, r] of [
 ])
   obstacles.push({ x, z, radius: r, kind: "rock" });
 export const STARTING_WARRIORS = 5;
-export const startingBuildings = [
+export const startingBuildings: {
+  kind: number;
+  x: number;
+  z: number;
+  rotation: number;
+  span?: number;
+}[] = [
   { kind: 0, x: -19, z: -1, rotation: 0 },
   { kind: 1, x: -10, z: -2, rotation: 0 },
-  { kind: 3, x: riverX(13), z: 13, rotation: 0 },
+  { kind: 3, ...crossing(13, 0), rotation: 0 },
 ];
 // Extra groves and quarry clusters keep the central settlement and crossing open.
 for (const [cx, cz] of [
@@ -100,7 +111,7 @@ for (const [x, z] of [
 for (let i = obstacles.length - 1; i >= 0; i--)
   if (
     obstacles[i].kind === "tree" &&
-    Math.abs(obstacles[i].x - riverX(obstacles[i].z)) < 5
+    Math.abs(obstacles[i].x - oldRiverX(obstacles[i].z)) < 5
   )
     obstacles.splice(i, 1);
 // Bronze is a deliberately simplified game resource, represented by copper-colored mineral seams.
@@ -125,7 +136,7 @@ for (const [x, z] of [
   [13, 38],
   [-33, 14],
   [43, -17],
-  [42, 43],
+  [43, 54],
 ]) {
   for (let i = obstacles.length - 1; i >= 0; i--)
     if (
@@ -136,7 +147,7 @@ for (const [x, z] of [
   obstacles.push({ x, z, radius: 1.8, kind: "iron" });
 }
 // Append frontier resources so existing gathering orders and layouts keep
-// their node IDs. The eastern plain (x 50–76, z 2–28) stays open for camps.
+// their node IDs. The eastern sites move together once all original nodes exist.
 for (const [cx, cz] of [
   [-66, -56],
   [-65, -11],
@@ -197,7 +208,7 @@ for (const [x, z] of [
   [9, 46],
   [9, -44],
   [50, -22],
-  [54, 48],
+  [60, 54],
 ])
   obstacles.push({ x, z, radius: 1.75, kind: "sulfur" });
 for (const [x, z] of [
@@ -220,7 +231,57 @@ for (const [x, z] of [
   [-68, 54],
 ])
   obstacles.push({ x, z, radius: 1.8, kind: "rock" });
-placeResourcesOnDryLand(obstacles, riverX, startingBuildings);
+for (const node of obstacles)
+  if (node.x > oldRiverX(node.z)) node.x += EAST_SHIFT;
+
+// Fill the expanded frontier without renumbering the original deposits.
+for (const [cx, cz] of [
+  [-95, -86],
+  [-90, -44],
+  [-99, 2],
+  [-95, 54],
+  [-76, 95],
+  [-35, 87],
+  [2, 100],
+  [27, 82],
+  [-48, -99],
+  [-8, -89],
+  [18, -103],
+  [69, -96],
+  [98, -78],
+  [101, 73],
+  [64, 89],
+  [90, 99],
+]) {
+  for (let i = 0; i < 9; i++) {
+    const a = 2.4 * i,
+      r = 2 + random() * 8;
+    obstacles.push({
+      x: cx + Math.cos(a) * r,
+      z: cz + Math.sin(a) * r,
+      radius: 1.25,
+      kind: "tree",
+    });
+  }
+}
+for (const [x, z, kind] of [
+  [-101, -68, "coal"],
+  [-85, -12, "iron"],
+  [-101, 28, "rock"],
+  [-89, 78, "sulfur"],
+  [-58, 97, "iron"],
+  [-11, 84, "bronze"],
+  [-69, -96, "rock"],
+  [-23, -98, "sulfur"],
+  [7, -100, "coal"],
+  [91, -99, "iron"],
+  [64, -74, "coal"],
+  [105, 54, "rock"],
+  [77, 80, "sulfur"],
+  [102, 92, "bronze"],
+] as const)
+  obstacles.push({ x, z, radius: 1.8, kind });
+placeResourcesOnDryLand(obstacles, riverX, startingBuildings, riverHalfWidth);
 
 export const RESOURCE_CAPACITY = {
   tree: 300,
@@ -273,7 +334,7 @@ for (let gz = 0; gz < GRID_SIZE; gz++) {
   for (let gx = 0; gx < GRID_SIZE; gx++) {
     const x = gx * 2 - EDGE,
       z = gz * 2 - EDGE;
-    const water = Math.abs(x - riverX(z)) < 3.6;
+    const water = Math.abs(x - riverX(z)) < riverHalfWidth(z);
     terrainBlocked[gz * GRID_SIZE + gx] = Number(water);
     blocked[gz * GRID_SIZE + gx] = Number(
       water ||

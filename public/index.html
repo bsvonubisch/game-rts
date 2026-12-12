@@ -733,15 +733,19 @@
       </section>
       <button id="dev-raids" title="Turn raids off to recall attackers. The rival keeps gathering, building, training and researching.">Raids on</button
       >
-      <span class="prototype">PROTOTYPE 0.48</span>
+      <span class="prototype">PROTOTYPE 0.49</span>
     </div>
     <dialog id="layout-confirm" aria-labelledby="layout-heading">
       <form method="dialog">
         <strong id="layout-heading">Settlement layout</strong>
         <p></p>
+        <label id="layout-staff" hidden>
+          <input type="checkbox" id="layout-with-staff" checked />
+          <span>Load staffed<small>Fill completed workplaces and towers as housing allows. Each academy gets a researcher.</small></span>
+        </label>
         <label id="layout-rival" hidden>
           <input type="checkbox" id="layout-match-rival" />
-          <span>Match rival to my age<small>Develop their town, defenses and army using resources on their side of the river.</small></span>
+          <span>Match rival to my age<small>Develop their town and army. Their towers start with the same crew per tower as yours.</small></span>
         </label>
         <button value="no" autofocus>Cancel</button>
         <button id="layout-accept" value="yes">Load layout</button>

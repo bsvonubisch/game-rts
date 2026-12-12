@@ -50,6 +50,7 @@ try {
         );
       });
       await useTool(p, "#dev-load-layout");
+      await p.uncheck("#layout-with-staff");
       await p.click("#layout-accept");
       await p.waitForFunction(() => window.__rts.age === 5);
       await p.click("#enemy-toggle");

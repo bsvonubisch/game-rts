@@ -32,7 +32,7 @@ async function setup(age = 0) {
       world.RESOURCE_CAPACITY[r.kind],
     );
   for (const b of world.startingBuildings)
-    s.add_starting_building(b.kind, b.x, b.z, b.rotation);
+    s.add_starting_building(b.kind, b.x, b.z, b.rotation, b.span);
   for (let a = 0; a < age; a++) s.dev_advance();
   return s;
 }
@@ -106,7 +106,7 @@ test("raiders find an attack position when the direct approach ends in a house, 
     const s = await setup();
     assert.equal(s.can_place_rotated(0, x, z, angle), 1);
     const home = s.add_starting_building(0, x, z, angle);
-    s.spawn_enemy_kind(kind, 43, 13);
+    s.spawn_enemy_kind(kind, 63, 13);
     run(s, 22);
     const enemy = enemies(s);
     assert.ok(enemy[6] > 0, `kind ${kind} stalled near ${x},${z}: ${enemy}`);
@@ -122,14 +122,20 @@ test("raiders skip cut-off targets and resume crossing when a bridge returns", a
   assert.equal(s.demolish(bridge), 1);
   // A nearby worker on the opposite bank should not distract the raider forever.
   s.spawn_worker(23, 0);
-  s.spawn_enemy(31.5, 0);
-  const home = s.add_starting_building(0, 45, 12, 0);
+  s.spawn_enemy(55.5, 0);
+  const home = s.add_starting_building(0, 67, 12, 0);
   run(s, 9);
   assert.ok(enemies(s)[6] > 0, "reachable home attacked");
   assert.equal(s.demolish(home), 1);
   run(s, 3);
   const hits = enemies(s)[6];
-  s.add_starting_building(3, world.riverX(13), 13, 0);
+  s.add_starting_building(
+    3,
+    world.riverX(13),
+    13,
+    0,
+    world.startingBuildings[2].span,
+  );
   run(s, 30);
   assert.ok(enemies(s)[0] < 24 && enemies(s)[6] > hits, "raid resumed");
 });
@@ -161,19 +167,19 @@ test("starting bridge shares demolition, occupancy protection and navigation wit
   const unit = s.spawn(x, 13);
   s.step(0);
   assert.equal(s.demolish(bridge), 3, "occupied crossing is protected");
-  assert.equal(s.move_unit(unit, x - 10, 13, 0), 1);
-  run(s, 5);
+  assert.equal(s.move_unit(unit, x - 21, 13, 0), 1);
+  run(s, 10);
   assert.equal(s.demolish(bridge), 1);
   assert.equal(
-    s.move_unit(unit, x + 10, 13, 0),
+    s.move_unit(unit, x + 21, 13, 0),
     0,
     "demolition closes the crossing, without an invisible terrain bridge",
   );
-  const worker = s.spawn_worker(x - 9, 13);
+  const worker = s.spawn_worker(x - 21, 13);
   s.dev_grant(0, 100);
   s.dev_grant(1, 100);
   assert.equal(
-    s.build_rotated(worker, 3, x, 13, 0),
+    s.build_rotated(worker, 3, x, 13, 0, world.startingBuildings[2].span),
     bridge,
     "the same site can be rebuilt in the vacated slot",
   );
@@ -187,7 +193,7 @@ test("starting bridge shares demolition, occupancy protection and navigation wit
     1,
   );
   assert.equal(
-    s.move_unit(unit, x + 10, 13, 0),
+    s.move_unit(unit, x + 21, 13, 0),
     1,
     "rebuilt crossing restores navigation",
   );
@@ -201,12 +207,12 @@ test("starting bridge shares demolition, occupancy protection and navigation wit
   );
 });
 
-test("ranged raiders cross the actual river when a worker is in range but the shot is blocked", async () => {
+test("ranged raiders cross the wider river to reach the worker at the western landing", async () => {
   for (const age of [0, 1, 2])
     for (const z of [-24, 0, 24]) {
       const s = await setup(age),
-        worker = s.spawn_worker(24, z);
-      s.spawn_enemy_kind(3, 43, z);
+        worker = s.spawn_worker(23, 10);
+      s.spawn_enemy_kind(3, 63, z);
       run(s, 55);
       const hp = new Float32Array(
         s.memory.buffer,
@@ -224,7 +230,7 @@ test("melee and ranged raiders from both ends of the far bank reach the settleme
   for (const kind of [0, 3])
     for (const z of [-24, 13, 32]) {
       const s = await setup();
-      s.spawn_enemy_kind(kind, 43, z);
+      s.spawn_enemy_kind(kind, 63, z);
       run(s, 35);
       const enemy = enemies(s);
       assert.ok(
@@ -252,7 +258,12 @@ test("every raider in a full mixed wave crosses instead of leaving stragglers on
       s.step(1 / 30);
       const state = enemies(s);
       for (let id = 0; id < 9; id++)
-        if (state[id * 8] < world.riverX(state[id * 8 + 1]) - 4.5)
+        if (
+          state[id * 8] <
+          world.riverX(state[id * 8 + 1]) -
+            world.riverHalfWidth(state[id * 8 + 1]) -
+            0.9
+        )
           crossed.add(id);
     }
     assert.equal(crossed.size, 9, `age ${age}: stranded raiders ${enemies(s)}`);

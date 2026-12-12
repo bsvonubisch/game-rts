@@ -29,11 +29,11 @@ try {
   await useTool(page, "#dev-wood");
   await useTool(page, "#dev-stone");
   const map = await page.locator("#minimap").boundingBox();
-  await page.mouse.click(...minimapPoint(map, 26, 4));
+  await page.mouse.click(...minimapPoint(map, 34, 4));
   await page.locator("#battlefield").focus();
   await page.keyboard.press("F1");
   await page.locator("#build-bridge").click();
-  const p = await page.evaluate(() => window.__rts.project(26, -4));
+  const p = await page.evaluate(() => window.__rts.project(34, -4));
   await page.mouse.move(p.x, p.y);
   await page.waitForTimeout(100);
   assert.equal(
@@ -45,6 +45,24 @@ try {
     await page.evaluate(() => window.__rts.exitVisible),
     false,
     "bridges do not recruit units",
+  );
+  const automatic = await page.evaluate(() => window.__rts.placement.span);
+  assert.ok(automatic > 24);
+  await page.getByRole("button", { name: "Lengthen bridge" }).click();
+  assert.equal(
+    await page.evaluate(() => window.__rts.placement.span),
+    automatic + 2,
+  );
+  await page.getByRole("button", { name: "Auto fit" }).click();
+  assert.equal(
+    await page.evaluate(() => window.__rts.placement.span),
+    automatic,
+  );
+  await page.mouse.move(p.x, p.y);
+  await page.keyboard.press("]");
+  assert.equal(
+    await page.evaluate(() => window.__rts.placement.span),
+    automatic + 2,
   );
   await page.mouse.click(p.x, p.y);
   await page.waitForFunction(
@@ -78,14 +96,14 @@ try {
   await page.screenshot({ path: "test-results/screenshots/clay-bridge.png" });
   // Order a worker onto the finished deck; visual elevation must stay above the river.
   await page.keyboard.press("F1");
-  const dest = await page.evaluate(() => window.__rts.project(26, -4));
+  const dest = await page.evaluate(() => window.__rts.project(34, -4));
   await page.mouse.click(dest.x, dest.y, { button: "right" });
   await page.waitForFunction(
     () =>
       window.__rts.units.some(
         (u) =>
           u.kind === 1 &&
-          Math.abs(u.x - 26) < 2 &&
+          Math.abs(u.x - 34) < 2 &&
           Math.abs(u.z + 4) < 2 &&
           !u.moving,
       ),
@@ -94,7 +112,7 @@ try {
   );
   const worker = await page.evaluate(() =>
     window.__rts.units.findIndex(
-      (u) => u.kind === 1 && Math.abs(u.x - 26) < 2 && Math.abs(u.z + 4) < 2,
+      (u) => u.kind === 1 && Math.abs(u.x - 34) < 2 && Math.abs(u.z + 4) < 2,
     ),
   );
   assert.ok(

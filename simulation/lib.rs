@@ -1,5 +1,6 @@
 use std::cell::RefCell;
 mod fortifications;
+mod layout;
 mod navigation;
 mod rail;
 use navigation::*;
@@ -24,7 +25,7 @@ mod work_sites;
 mod workers;
 mod workplaces;
 use combat::*;
-const GRID: usize = 80;
+const GRID: usize = 116;
 const HALF_MAP: f32 = GRID as f32;
 const EDGE: f32 = HALF_MAP - 1.;
 const BUILD_LIMIT: f32 = HALF_MAP - 2.;

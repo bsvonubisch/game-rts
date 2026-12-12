@@ -196,7 +196,24 @@ try {
       await shot("failure");
       console.log(
         await p.evaluate(() => ({
-          t: window.__rts?.inspectCombat().rival,
+          town: window.__rts?.inspectCombat().rival.slice(0, 7),
+          age: window.__rts?.inspectCombat().rival.at(-1),
+          sites: window.__rts
+            ?.inspectCombat()
+            .enemyInfo.filter((_, i) => i % 3 === 0)
+            .flatMap((k, i) => {
+              const combat = window.__rts.inspectCombat();
+              return k >= 10 && (k < 19 || k > 22)
+                ? [
+                    [
+                      k,
+                      combat.enemies[8 * i],
+                      combat.enemies[8 * i + 1],
+                      combat.rival[7 + 4 * i],
+                    ],
+                  ]
+                : [];
+            }),
           errors: window.__rts?.errors,
         })),
       );

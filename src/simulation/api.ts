@@ -13,7 +13,8 @@ export type API = {
   age_hall: () => number;
   advance_age: (building: number) => number;
   dev_advance: () => number;
-  dev_grow_rival: (next: number) => number;
+  dev_staff_layout: () => number;
+  dev_grow_rival: (next: number, matchCrews?: number) => number;
   dev_grant_all: () => void;
   dev_grant: (kind: number, amount: number) => number;
   dev_spawn: (kind: number, x: number, z: number) => number;
@@ -33,12 +34,14 @@ export type API = {
     x: number,
     z: number,
     rotation: number,
+    span?: number,
   ) => number;
   relocate_building: (
     building: number,
     x: number,
     z: number,
     rotation: number,
+    span?: number,
   ) => number;
   work_nearest: (id: number, task: number) => number;
   assign_repair: (id: number, building: number) => number;
@@ -102,6 +105,7 @@ export type API = {
     x: number,
     z: number,
     rotation: number,
+    span?: number,
   ) => number;
   rotations_ptr: () => number;
   restore_building: (
@@ -111,6 +115,7 @@ export type API = {
     rotation: number,
     progress: number,
     health: number,
+    span?: number,
   ) => number;
   building_flags_ptr: () => number;
   add_starting_building: (
@@ -118,6 +123,7 @@ export type API = {
     x: number,
     z: number,
     rotation: number,
+    span?: number,
   ) => number;
   demolish: (building: number) => number;
   assign_build: (id: number, building: number) => number;

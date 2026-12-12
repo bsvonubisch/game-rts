@@ -213,38 +213,42 @@ fn outpost_site(s: &Simulation, kind: u32, x: f32, z: f32) -> Option<(f32, f32)>
     let role = settlement::building_kind(kind);
     let h = half(role);
     let origin = ((x / 2.).round() * 2., (z / 2.).round() * 2.);
-    for r in 0i32..=22 {
-        for dx in -r..=r {
-            for dz in -r..=r {
-                if dx.abs().max(dz.abs()) != r {
-                    continue;
-                }
-                let (x, z) = (origin.0 + 2. * dx as f32, origin.1 + 2. * dz as f32);
-                if settlement::forts::clear_of_line(s, x, z, h)
-                    && site_geometry(s, role, x, z, 0.)
-                    && !s.resources.iter().any(|r| {
-                        r.kind == 0
-                            && r.remaining > 0.001
-                            && inside(r.x, r.z, x, z, 0., clearance(role) + 1.45)
-                    })
-                    && !s.units.iter().any(|u| site_contains(u, x, z, 0., h))
-                    && !s.battle.enemies.iter().any(|e| {
-                        e.hp > 0.
-                            && inside(
-                                e.x,
-                                e.z,
-                                x,
-                                z,
-                                0.,
-                                if enemy_structure(e.kind) {
-                                    h + settlement::footprint(e.kind) + 0.1
-                                } else {
-                                    h + 0.5
-                                },
-                            )
-                    })
-                {
-                    return Some((x, z));
+    // Prefer open land. A full town can clear timber inside its walls just like a player.
+    for clear in [false, true] {
+        for r in 0i32..=22 {
+            for dx in -r..=r {
+                for dz in -r..=r {
+                    if dx.abs().max(dz.abs()) != r {
+                        continue;
+                    }
+                    let (x, z) = (origin.0 + 2. * dx as f32, origin.1 + 2. * dz as f32);
+                    if settlement::forts::clear_of_line(s, x, z, h)
+                        && site_geometry(s, role, x, z, 0.)
+                        && (clear
+                            || !s.resources.iter().any(|r| {
+                                r.kind == 0
+                                    && r.remaining > 0.001
+                                    && inside(r.x, r.z, x, z, 0., clearance(role) + 1.45)
+                            }))
+                        && !s.units.iter().any(|u| site_contains(u, x, z, 0., h))
+                        && !s.battle.enemies.iter().any(|e| {
+                            e.hp > 0.
+                                && inside(
+                                    e.x,
+                                    e.z,
+                                    x,
+                                    z,
+                                    0.,
+                                    if enemy_structure(e.kind) {
+                                        h + settlement::footprint(e.kind) + 0.1
+                                    } else {
+                                        h + 0.5
+                                    },
+                                )
+                        })
+                    {
+                        return Some((x, z));
+                    }
                 }
             }
         }
@@ -330,7 +334,7 @@ fn wave_kind(age: u32, i: usize) -> u32 {
 }
 // Instant waves are exclusive to the developer controls.
 fn spawn_wave(s: &mut Simulation, size: usize) -> u32 {
-    let x = 40.0 + next_random(&mut s.battle) * 7.0;
+    let x = 59.0 + next_random(&mut s.battle) * 7.0;
     let z = -24.0 + next_random(&mut s.battle) * 56.0;
     let mut count = 0;
     for i in 0..size {

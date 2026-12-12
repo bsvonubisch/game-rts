@@ -65,12 +65,12 @@ const TOWN_PLAN: &[(u32, f32, f32)] = &[
     (HALL, 0., -12.),
     (STABLE, -12., -12.),
     (COLLEGE, 0., 14.),
-    (FORESTER, 0., 34.),
+    (FORESTER, 0., 26.),
     (WORKSHOP, -12., 12.),
-    (SHAFT, -12., -46.),
+    (SHAFT, -14., -42.),
     (METALWORKS, -6., -28.),
     (MILL, -14., -22.),
-    (PLANT, -4., 18.),
+    (PLANT, 6., -28.),
 ];
 
 pub(super) fn built_up(s: &Simulation) -> bool {

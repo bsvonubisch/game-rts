@@ -59,6 +59,7 @@ export function createClayBuilding(
   kind: number,
   age = 0,
   connections = 0,
+  span = 12,
 ) {
   const root = new TransformNode("clay building " + kind, scene),
     shell = new TransformNode("building shell", scene),
@@ -66,7 +67,7 @@ export function createClayBuilding(
   shell.parent = root;
   scaffold.parent = root;
   if (kind === 3) {
-    const mesh = createClayBridge(scene, age);
+    const mesh = createClayBridge(scene, age, span);
     mesh.parent = shell;
     shadows.addShadowCaster(mesh);
     return { root, shell, scaffold };

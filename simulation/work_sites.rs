@@ -30,6 +30,32 @@ fn choose(
     }
     None
 }
+pub fn bank(
+    s: &Simulation,
+    id: usize,
+    x: f32,
+    z: f32,
+    angle: f32,
+    span: u32,
+) -> Option<Vec<(f32, f32, bool)>> {
+    let (sn, cs) = angle.sin_cos();
+    let mut spots = Vec::new();
+    for side in [-1., 1.] {
+        for layer in 0..5 {
+            let offset = 1.0 + layer as f32 * 0.35;
+            let along = side * (span as f32 * 0.5 + offset);
+            for j in -4..=4 {
+                let lateral = j as f32 * 0.5;
+                spots.push((
+                    x + along * cs + lateral * sn,
+                    z - along * sn + lateral * cs,
+                    offset,
+                ));
+            }
+        }
+    }
+    choose(s, id, spots)
+}
 pub fn circle(
     s: &Simulation,
     id: usize,
@@ -103,7 +129,10 @@ pub fn near_building(s: &Simulation, id: usize, index: usize) -> bool {
     let b = &s.buildings[index];
     let u = &s.units[id];
     if b.kind == 3 {
-        return (u.x - b.x).hypot(u.z - b.z) <= 8.8;
+        let (sn, cs) = b.rotation.sin_cos();
+        let (dx, dz) = (u.x - b.x, u.z - b.z);
+        return ((dx * cs - dz * sn).abs() - b.span as f32 * 0.5).abs() <= 2.8
+            && (dx * sn + dz * cs).abs() <= 2.6;
     }
     let (sn, cs) = b.rotation.sin_cos();
     let dx = u.x - b.x;

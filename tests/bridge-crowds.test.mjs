@@ -39,7 +39,7 @@ async function simulation(realWorld = false, angle = 0) {
         world.RESOURCE_CAPACITY[r.kind],
       );
     for (const b of world.startingBuildings)
-      s.add_starting_building(b.kind, b.x, b.z, b.rotation);
+      s.add_starting_building(b.kind, b.x, b.z, b.rotation, b.span);
   } else s.add_starting_building(3, 0, 0, angle);
   return s;
 }
@@ -59,7 +59,7 @@ for (const opposing of [false, true])
       const side = opposing && i >= 100 ? 1 : -1,
         k = opposing ? i % 100 : i;
       const west = [6 + (k % 10) * 1.7, -18 + Math.floor(k / 10) * 1.7],
-        east = [39 + (k % 7) * 1.7, -13 + Math.floor(k / 7) * 1.7];
+        east = [65 + (k % 7) * 1.7, -13 + Math.floor(k / 7) * 1.7];
       const start = side < 0 ? west : east,
         goal = side < 0 ? east : west;
       const id = s.spawn_kind(i % 10 === 0 ? 2 : i % 3 === 0 ? 3 : 0, ...start);
@@ -70,7 +70,11 @@ for (const opposing of [false, true])
       bridge = world.riverX(13);
     run(s, 70, (p) => {
       for (let i = 0; i < 200; i++) {
-        if ((p[i * 4] - bridge) * sides[i] < -6.5) crossed.add(i);
+        if (
+          (p[i * 4] - bridge) * sides[i] <
+          -world.startingBuildings[2].span / 2 - 0.5
+        )
+          crossed.add(i);
         // The opened bridge cells must never make water outside its rails walkable.
         const x = p[i * 4],
           z = p[i * 4 + 1],
@@ -80,7 +84,8 @@ for (const opposing of [false, true])
             Math.floor(Math.fround(Math.fround(x + GRID_SIZE) / 2));
         if (world.terrainBlocked[cell])
           assert.ok(
-            Math.abs(x - bridge) < 6.21 && Math.abs(z - 13) < 2.2,
+            Math.abs(x - bridge) < world.startingBuildings[2].span / 2 + 0.21 &&
+              Math.abs(z - 13) < 2.2,
             `unit ${i} left bridge into water: ${x},${z}`,
           );
       }
@@ -153,17 +158,17 @@ test("crowds finish crossing rotated bridges and retain queued destinations and 
 });
 test("units beside rail corners can walk out and resume their route", async () => {
   for (const start of [
-    [35.19, 15.98],
+    [55.19, 15.98],
     [25.97, 9.47],
-    [36.1, 16.09],
+    [56.1, 16.09],
   ]) {
     const s = await simulation(true);
     s.spawn(...start);
-    assert.equal(s.move_unit(0, 42, 13, 0), 1);
+    assert.equal(s.move_unit(0, 65, 13, 0), 1);
     run(s, 12);
     const p = state(s);
     assert.ok(
-      Math.hypot(p[0] - 42, p[1] - 13) < 0.1,
+      Math.hypot(p[0] - 65, p[1] - 13) < 0.1,
       `corner ${start} remained trapped: ${p}`,
     );
   }

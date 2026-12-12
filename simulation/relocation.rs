@@ -2,7 +2,7 @@ use super::*;
 
 // Moving changes a building's transform, never its identity or activity state.
 // Validation removes only the moving footprint and restores navigation exactly.
-fn validate(s: &mut Simulation, id: usize, x: f32, z: f32, a: f32) -> i32 {
+fn validate(s: &mut Simulation, id: usize, x: f32, z: f32, a: f32, span: u32) -> i32 {
     let Some(b) = s.buildings.get(id).filter(|b| b.active && !b.clearing) else {
         return -1;
     };
@@ -10,29 +10,33 @@ fn validate(s: &mut Simulation, id: usize, x: f32, z: f32, a: f32) -> i32 {
         return -2;
     }
     let kind = b.kind;
+    let span = if span == 0 { b.span } else { span };
     if kind == 3
         && (s
             .units
             .iter()
-            .any(|u| u.hp > 0.0 && bridge_inside(u.x, u.z, b.x, b.z, b.rotation, 0.8))
+            .any(|u| u.hp > 0.0 && bridge_inside(u.x, u.z, b.x, b.z, b.rotation, b.span, 0.8))
             || s.battle
                 .enemies
                 .iter()
-                .any(|e| e.hp > 0.0 && bridge_inside(e.x, e.z, b.x, b.z, b.rotation, 0.8)))
+                .any(|e| e.hp > 0.0 && bridge_inside(e.x, e.z, b.x, b.z, b.rotation, b.span, 0.8)))
     {
         return -3;
     }
-    if s.battle
-        .enemies
-        .iter()
-        .any(|e| e.hp > 0.0 && inside(e.x, e.z, x, z, a, half(kind) + 1.2))
-    {
+    if s.battle.enemies.iter().any(|e| {
+        e.hp > 0.0
+            && if kind == 3 {
+                bridge_inside(e.x, e.z, x, z, a, span, 1.2)
+            } else {
+                inside(e.x, e.z, x, z, a, half(kind) + 1.2)
+            }
+    }) {
         return -4;
     }
     let nav = s.blocked;
     s.buildings[id].active = false;
     rebuild_navigation(s);
-    let valid = placement_geometry(s, kind, x, z, a);
+    let valid = placement_geometry(s, kind, x, z, a, span);
     s.buildings[id].active = true;
     s.blocked = nav;
     if valid {
@@ -43,24 +47,24 @@ fn validate(s: &mut Simulation, id: usize, x: f32, z: f32, a: f32) -> i32 {
 }
 
 #[no_mangle]
-pub extern "C" fn can_relocate(id: u32, x: f32, z: f32, a: f32) -> i32 {
+pub extern "C" fn can_relocate(id: u32, x: f32, z: f32, a: f32, span: u32) -> i32 {
     SIM.with(|store| {
         store
             .borrow_mut()
             .as_mut()
-            .map_or(-1, |s| validate(s, id as usize, x, z, a))
+            .map_or(-1, |s| validate(s, id as usize, x, z, a, span))
     })
 }
 
 #[no_mangle]
-pub extern "C" fn relocate_building(id: u32, x: f32, z: f32, a: f32) -> i32 {
+pub extern "C" fn relocate_building(id: u32, x: f32, z: f32, a: f32, span: u32) -> i32 {
     SIM.with(|store| {
         let mut borrow = store.borrow_mut();
         let Some(s) = borrow.as_mut() else {
             return -1;
         };
         let id = id as usize;
-        let valid = validate(s, id, x, z, a);
+        let valid = validate(s, id, x, z, a, span);
         if valid != 1 {
             return valid;
         }
@@ -80,6 +84,9 @@ pub extern "C" fn relocate_building(id: u32, x: f32, z: f32, a: f32) -> i32 {
             }
         }
         let b = &mut s.buildings[id];
+        if kind == 3 && span != 0 {
+            b.span = span;
+        }
         b.x = x;
         b.z = z;
         b.rotation = a.rem_euclid(std::f32::consts::TAU);

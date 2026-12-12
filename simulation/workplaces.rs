@@ -305,7 +305,7 @@ fn assignment(u: &Unit) -> Option<(usize, usize)> {
     })
 }
 
-fn available(b: &Building) -> bool {
+pub(crate) fn available(b: &Building) -> bool {
     b.active
         && b.progress >= 1.0
         && matches!(
@@ -411,6 +411,19 @@ pub extern "C" fn assign_workplace(worker: u32, building: u32) -> i32 {
         assign(s, worker, building as usize)
     })
 }
+pub(crate) fn crew_slots(b: &Building) -> &'static [usize] {
+    if matches!(b.kind, FACTORY | COAL_MINE) {
+        &[0, 1, 2, 3]
+    } else if b.kind == MINE {
+        &[0, 1, 2, 3][..=b.production.level.min(3)]
+    } else {
+        &[1, 0, 2][..if matches!(b.kind, TELEGRAPH | DEPOT) {
+            2
+        } else {
+            3
+        }]
+    }
+}
 pub fn assign(s: &mut Simulation, worker: u32, site: usize) -> i32 {
     let Some(b) = s.buildings.get(site).filter(|b| available(b)) else {
         return -1;
@@ -439,17 +452,7 @@ pub fn assign(s: &mut Simulation, worker: u32, site: usize) -> i32 {
             candidates.push(((u.x - b.x).hypot(u.z - b.z), id));
         }
     }
-    let slots: &[usize] = if matches!(b.kind, FACTORY | COAL_MINE) {
-        &[0, 1, 2, 3]
-    } else if b.kind == MINE {
-        &[0, 1, 2, 3][..=b.production.level.min(3)]
-    } else {
-        &[1, 0, 2][..if matches!(b.kind, TELEGRAPH | DEPOT) {
-            2
-        } else {
-            3
-        }]
-    };
+    let slots = crew_slots(b);
     if slots.iter().all(|i| taken[*i]) {
         return -2;
     }
@@ -632,7 +635,9 @@ pub fn snapshot(s: &mut Simulation) {
         for progress in b.production.progress {
             s.workplaces.extend_from_slice(&[-1.0, progress.min(1.0)]);
         }
-        let setting = if b.kind == DEPOT {
+        let setting = if b.kind == 3 {
+            b.span as usize
+        } else if b.kind == DEPOT {
             b.production.signal
         } else if b.kind == MINE {
             b.production.level + 1

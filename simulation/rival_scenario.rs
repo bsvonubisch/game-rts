@@ -16,7 +16,7 @@ fn missing_role(s: &Simulation) -> Option<u32> {
         }
     }
     if !field[3]
-        || stationed < 2 * age.min(4)
+        || stationed < 2 * forts::crew(&s.battle.town)
             && !s.battle.enemies.iter().any(|e| e.kind == 3 && e.waiting())
     {
         return Some(3);
@@ -66,16 +66,29 @@ fn established(s: &Simulation) -> bool {
     }
     guards >= 2 + age
         && troops >= army::expedition_size(&s.battle.enemies)
-        && stationed >= 2 * age.min(4)
+        && stationed >= 2 * forts::crew(&s.battle.town)
         && defenses >= forts::planned_count(age)
         && (age < LAST_AGE || vehicle)
 }
 
 #[no_mangle]
-pub extern "C" fn dev_grow_rival(next: u32) -> i32 {
+pub extern "C" fn dev_grow_rival(next: u32, match_crews: u32) -> i32 {
     SIM.with(|store| {
         let mut borrow = store.borrow_mut();
         let Some(s) = borrow.as_mut() else { return -1 };
+        let opening = if match_crews != 0 {
+            let crew = s
+                .buildings
+                .iter()
+                .enumerate()
+                .filter(|(_, b)| b.active && matches!(b.kind, 5 | KEEP) && b.progress >= 1.)
+                .map(|(i, _)| towers::slots(s, i).iter().filter(|&&id| id >= 0).count() as u32)
+                .min()
+                .unwrap_or(0);
+            Some((crew, 120.))
+        } else {
+            None
+        };
         let t = &mut s.battle.town;
         let Some(home) = t.home else { return -1 };
         if t.defeated || next > 1 {
@@ -86,6 +99,7 @@ pub extern "C" fn dev_grow_rival(next: u32) -> i32 {
         } else {
             t.age.max(s.age)
         };
+        t.opening_crew = opening;
         t.dev_limit = Some(target);
         s.battle.town.dev_deposits = forts::blocked_plots(s, home);
         let raids = s.battle.enabled;

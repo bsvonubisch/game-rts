@@ -34,7 +34,7 @@ function simulate(playerAge, seconds, coal = true, raids = true) {
         w.RESOURCE_CAPACITY[r.kind],
       );
   for (const b of w.startingBuildings)
-    s.add_starting_building(b.kind, b.x, b.z, b.rotation);
+    s.add_starting_building(b.kind, b.x, b.z, b.rotation, b.span);
   for (let i = 0; i < playerAge; i++) s.dev_advance();
 
   // A hall belongs to one settlement and must never block the other.
@@ -48,6 +48,16 @@ function simulate(playerAge, seconds, coal = true, raids = true) {
     mineLevels = new Set(),
     working = new Set(),
     loads = new Set();
+  // Track actual incoming timber independently of the purchase price.
+  const inboundWood = () => {
+    const n = s.enemy_count(),
+      rows = new Float32Array(s.memory.buffer, s.enemy_town_ptr(), 8 + 4 * n);
+    const loads = [];
+    for (let i = 0; i < n; i++)
+      if (rows[7 + 4 * i] === 4 && rows[9 + 4 * i] === 0)
+        loads.push([i, rows[8 + 4 * i]]);
+    return loads;
+  };
   let firstVehicle = -1,
     crew = 0;
   let lastStock,
@@ -56,14 +66,20 @@ function simulate(playerAge, seconds, coal = true, raids = true) {
   for (let sec = 1; sec <= seconds; sec++) {
     for (let i = 0; i < 30; i++) {
       // Check the payment on the actual order tick. The mine can deliver
-      // four coal during the same second as a vehicle purchase.
+      // coal or a lumber crew can return ten wood on the purchase tick.
       if (ages.has(5) && !assembling) {
+        const returning = inboundWood();
         const before = [s.enemy_stock(0), s.enemy_stock(6), s.enemy_stock(7)];
         s.step(1 / 30);
         if (new Float32Array(s.memory.buffer, s.enemy_town_ptr(), 6)[5] === 9) {
+          const remaining = new Map(inboundWood());
+          const delivered = returning.reduce(
+            (sum, [id, wood]) => sum + (remaining.has(id) ? 0 : wood),
+            0,
+          );
           assert.deepEqual(
             [
-              before[0] - s.enemy_stock(0),
+              before[0] - s.enemy_stock(0) + delivered,
               before[1] - s.enemy_stock(6),
               before[2] - s.enemy_stock(7),
             ],
@@ -201,7 +217,7 @@ test("Match rival builds a working settlement in every era without advancing the
     assert.equal(roles.filter((v) => v === 1).length, age + 2);
     assert.ok(roles.filter((v) => v === 0).length >= [3, 4, 6, 7, 10, 12][age]);
     if (age >= 2)
-      assert.equal(kinds.filter((k) => k >= 19 && k <= 22).length, 52);
+      assert.equal(kinds.filter((k) => k >= 19 && k <= 22).length, 66);
     assert.equal(s.dev_grow_rival(0), 1);
     assert.equal(s.enemy_count(), n, "no duplicate population on repeat");
   }
@@ -311,7 +327,7 @@ test("A paid Industrial raid crosses the river while the home guard fights indep
     };
   }
   const before = armies();
-  assert.equal(before.forts.length, 52);
+  assert.equal(before.forts.length, 66);
   assert.equal(before.forts.filter((f) => f.kind === 20).length, 3);
   const towers = before.forts.filter((f) => f.kind === 21);
   assert.equal(towers.length, 2);
@@ -344,7 +360,7 @@ test("A paid Industrial raid crosses the river while the home guard fights indep
     "all raiders crossed",
   );
   // An incursion at home still triggers a response with a full force away.
-  const worker = s.spawn_worker(52, 12);
+  const worker = s.spawn_worker(78, 12);
   assert.ok(worker >= 0);
   run(1 / 30);
   assert.ok(armies().guards.every((g) => g.active));
@@ -361,7 +377,7 @@ test("A paid Industrial raid crosses the river while the home guard fights indep
   assert.equal(armies().troops.filter((e) => e.returning).length, 12);
   run(30);
   assert.ok(
-    armies().troops.every((e) => !e.active && !e.returning && e.x > 32),
+    armies().troops.every((e) => !e.active && !e.returning && e.x > 58),
   );
 });
 test("A staffed rival lodge and upgraded mine supply industry even without surface coal", () => {

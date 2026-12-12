@@ -116,10 +116,10 @@ test("defenders automatically attack nearby enemies and resume their queued move
   assert.equal(s.attack_enemy(0, 0), 0);
 });
 function enableSettlement(s, raids = true, supplies = 10000) {
-  s.add_resource(0, 66, -4, 1.25, supplies);
-  s.add_resource(1, 48, 20, 1.8, supplies);
-  s.add_resource(2, 58, -30, 1.8, 3500);
-  s.add_resource(3, 57, 62, 1.8, 3500);
+  s.add_resource(0, 92, -4, 1.25, supplies);
+  s.add_resource(1, 74, 20, 1.8, supplies);
+  s.add_resource(2, 84, -30, 1.8, 3500);
+  s.add_resource(3, 83, 62, 1.8, 3500);
   s.enable_raids(Number(raids));
 }
 const rival = (s) => array(s, "enemy_town_ptr", 7 + s.enemy_count() * 4);
@@ -139,13 +139,13 @@ test("both sides start housed with eight units and no free income or reinforceme
   run(s, 150);
   assert.deepEqual(enemyKinds(s), [8, 10, 1, 1, 1, 0, 0, 3, 3, 2]);
   assert.deepEqual(rival(s).slice(0, 7), [2, 0, 0, 3, 5, -1, 0]);
-  s.add_resource(0, 66, -4, 1.25, 39);
-  s.add_resource(1, 48, 20, 1.8, 20);
+  s.add_resource(0, 92, -4, 1.25, 39);
+  s.add_resource(1, 74, 20, 1.8, 20);
   run(s, 90);
   assert.ok(Math.abs(s.enemy_stock(0) - 39) < 0.01);
   assert.equal(s.enemy_count(), 10, "one timber short of a house");
   assert.equal(s.stock(0), 0);
-  s.add_resource(0, 66, -8, 1.25, 1);
+  s.add_resource(0, 92, -8, 1.25, 1);
   run(s, 65);
   assert.equal(s.enemy_count(), 11);
   assert.equal(enemyKinds(s)[10], 10);
@@ -237,7 +237,7 @@ test("destroying the outpost stops production permanently, even after re-enablin
 test("guards stand down on Raids off even with a worker beside the rival house", async () => {
   const s = await setup();
   s.enable_raids(0);
-  s.spawn_worker(52, 12);
+  s.spawn_worker(78, 12);
   run(s, 20);
   assert.equal(fight(s)[0], 60);
   s.enable_raids(1);
@@ -286,7 +286,7 @@ test("disabling a live attack recalls the attacker and resumes the raid countdow
   const s = await setup();
   s.add_starting_building(0, 0, 0, 0);
   enableSettlement(s);
-  run(s, 136);
+  run(s, 142);
   const id = deployed(s)[0];
   const hp = () => array(s, "building_health_ptr", 2)[0];
   const injured = hp();
@@ -614,12 +614,12 @@ test("Defenders can stop a raid beside a settlement without automatically attack
 test("The rival cannot skip metal deliveries to advance", async () => {
   const s = await setup();
   for (let i = 0; i < 4; i++) s.dev_advance();
-  s.add_resource(0, 66, -4, 1.25, 3000);
-  s.add_resource(1, 48, 20, 1.8, 3000);
+  s.add_resource(0, 92, -4, 1.25, 3000);
+  s.add_resource(1, 74, 20, 1.8, 3000);
   s.enable_raids(1);
   run(s, 360);
   assert.equal(rivalAge(s), 1);
-  s.add_resource(2, 58, -30, 1.8, 900);
+  s.add_resource(2, 84, -30, 1.8, 900);
   run(s, 520);
   assert.equal(rivalAge(s), 2);
 });

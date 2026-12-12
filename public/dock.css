@@ -600,9 +600,9 @@ body:has(#attack-notice:not([hidden])) #toast { top: 182px; }
 }
 #layout-confirm::backdrop { background: #0c17146b; }
 #layout-confirm p { font-size: 14px; line-height: 1.5; margin: 12px 0 20px; }
-#layout-rival:not([hidden]) {display:flex;align-items:flex-start;gap:10px;padding:13px 12px;margin:0 0 20px;background:#ffffff06;border:1px solid var(--line);border-radius:5px;font-size:14px;cursor:pointer}
-#layout-rival input {margin:2px 0;accent-color:var(--gold);width:15px;height:15px;flex-shrink:0}
-#layout-rival small {display:block;margin-top:4px;color:var(--muted);font-size:12px;line-height:1.45}
+:is(#layout-rival,#layout-staff):not([hidden]) {display:flex;align-items:flex-start;gap:10px;padding:13px 12px;margin:0 0 20px;background:#ffffff06;border:1px solid var(--line);border-radius:5px;font-size:14px;cursor:pointer}
+:is(#layout-rival,#layout-staff) input {margin:2px 0;accent-color:var(--gold);width:15px;height:15px;flex-shrink:0}
+:is(#layout-rival,#layout-staff) small {display:block;margin-top:4px;color:var(--muted);font-size:12px;line-height:1.45}
 #layout-confirm button { border: 1px solid var(--line); padding: 8px 14px; border-radius: 4px; }
 #layout-accept { background: #e4ba70; color: #18251f; float: right; }
 @media(max-width: 1390px) {

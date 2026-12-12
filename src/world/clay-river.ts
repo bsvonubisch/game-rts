@@ -7,7 +7,7 @@ import { Color3 } from "@babylonjs/core/Maths/math.color";
 import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial";
 import { DynamicTexture } from "@babylonjs/core/Materials/Textures/dynamicTexture";
 import { Sculpt } from "../art/clay";
-import { height, riverX } from "./world";
+import { height, riverHalfWidth, riverX } from "./world";
 
 /** Opaque river: depth colors, two scrolling texture layers and instanced banks.
  * No reflections pass, transparency sorting or per-frame geometry rebuilds. */
@@ -37,7 +37,7 @@ export function createClayRiver(scene: Scene) {
   }
   flow.update(false);
   flow.uScale = MAP_SIZE / 9.3;
-  flow.vScale = 1;
+  flow.vScale = 3.6;
   material.diffuseTexture = flow;
   const normal = new DynamicTexture("water ripple normals", 256, scene, true),
     nc = normal.getContext() as CanvasRenderingContext2D,
@@ -55,15 +55,15 @@ export function createClayRiver(scene: Scene) {
     }
   nc.putImageData(pixels, 0, 0);
   normal.update(false);
-  normal.uScale = 22;
-  normal.vScale = 2;
+  normal.uScale = 32;
+  normal.vScale = 7;
   normal.level = 0.32;
   material.bumpTexture = normal;
   const paths = Array.from({ length: 13 }, () => [] as Vector3[]);
   for (let z = -HALF_MAP; z <= HALF_MAP; z += 0.5)
     for (let j = 0; j < paths.length; j++) {
       const t = j / (paths.length - 1),
-        edge = 3.45 + 0.07 * Math.sin(z * 1.7);
+        edge = riverHalfWidth(z) - 0.15 + 0.07 * Math.sin(z * 1.7);
       paths[j].push(new Vector3(riverX(z) + (t * 2 - 1) * edge, -0.12, z));
     }
   const water = MeshBuilder.CreateRibbon(
@@ -77,7 +77,7 @@ export function createClayRiver(scene: Scene) {
     shallow = Color3.FromHexString("#91afa0");
   for (let i = 0; i < positions.length; i += 3) {
     const z = positions[i + 2],
-      d = Math.abs(positions[i] - riverX(z)) / 3.5;
+      d = Math.abs(positions[i] - riverX(z)) / riverHalfWidth(z);
     const color = Color3.Lerp(deep, shallow, Math.pow(d, 2.4) * 0.85);
     const variation = 0.95 + 0.05 * Math.sin(z * 0.39 + positions[i] * 0.8);
     colors.push(
@@ -92,9 +92,9 @@ export function createClayRiver(scene: Scene) {
   water.isPickable = false;
   water.receiveShadows = true;
   const ripples = new Sculpt(scene);
-  for (let i = 0; i < (MAP_SIZE - 2) / 1.38; i++) {
-    const z = -EDGE + i * 1.38,
-      x = riverX(z) + Math.sin(i * 17) * 2.1;
+  for (let i = 0; i < (MAP_SIZE - 2) / 0.65; i++) {
+    const z = -EDGE + i * 0.65,
+      x = riverX(z) + Math.sin(i * 17) * (riverHalfWidth(z) - 1.9);
     for (let j = 0; j < 3; j++)
       ripples.log(
         i % 3 ? "#78a19e" : "#a0bcb0",
@@ -155,7 +155,7 @@ export function createClayRiver(scene: Scene) {
       side = rand() < 0.5 ? -1 : 1,
       band = rand();
     if (Math.sin(z * 0.38 + side * 2) < -0.35 && band > 0.3) continue;
-    const x = riverX(z) + side * (3.65 + rand() * 0.65),
+    const x = riverX(z) + side * (riverHalfWidth(z) + 0.05 + rand() * 0.65),
       kind = band < 0.5 ? 0 : band < 0.8 ? 1 : 2;
     const m = templates[kind].createInstance("riverbank detail");
     m.position.set(x, height(x, z), z);
@@ -172,7 +172,11 @@ export function createClayRiver(scene: Scene) {
       normal.vOffset = Math.sin(time * 0.09) * 0.04;
       highlights.position.z = Math.sin(time * 0.5) * 0.12;
     },
-    updateBuildings(data: Float32Array, rotations: Float32Array) {
+    updateBuildings(
+      data: Float32Array,
+      rotations: Float32Array,
+      bridgeSpan: (id: number) => number,
+    ) {
       for (const m of details) {
         let covered = false;
         for (let i = 0; i < data.length; i += 4) {
@@ -183,7 +187,10 @@ export function createClayRiver(scene: Scene) {
             lx = Math.abs(dx * Math.cos(a) - dz * Math.sin(a)),
             lz = Math.abs(dx * Math.sin(a) + dz * Math.cos(a)),
             bridge = data[i] === 3;
-          if (lx < (bridge ? 6.6 : 5) && lz < (bridge ? 3 : 5)) {
+          if (
+            lx < (bridge ? bridgeSpan(i / 4) / 2 + 0.6 : 5) &&
+            lz < (bridge ? 3 : 5)
+          ) {
             covered = true;
             break;
           }

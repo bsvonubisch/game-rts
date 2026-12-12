@@ -48,6 +48,7 @@ export class EconomyView {
     progress: number;
     healthBar: HealthBar;
     connections: number;
+    span: number;
     healthOffset: number;
     kind: number;
   } | null)[] = [];
@@ -115,8 +116,15 @@ export class EconomyView {
     arrow.isPickable = false;
     this.exitMarker.setEnabled(false);
   }
-  private createBuildingModel(kind: number, mask = 0) {
-    return createClayBuilding(this.scene, this.shadows, kind, this.age, mask);
+  private createBuildingModel(kind: number, mask = 0, span = 12) {
+    return createClayBuilding(
+      this.scene,
+      this.shadows,
+      kind,
+      this.age,
+      mask,
+      span,
+    );
   }
   private showGrid(show: boolean, x: number, z: number) {
     if (!show) {
@@ -270,11 +278,16 @@ export class EconomyView {
       exitVisible: this.exitMarker.isEnabled(),
     };
   }
-  private previewFor(kind: number, mask = 0) {
+  private previewFor(kind: number, mask = 0, span = 12) {
     const key = kind + mask * 100;
     let preview = this.previews.get(key);
+    if (preview && kind === 3 && preview.metadata?.span !== span) {
+      preview.dispose();
+      preview = undefined;
+    }
     if (!preview) {
-      const model = this.createBuildingModel(kind, mask);
+      const model = this.createBuildingModel(kind, mask, span);
+      if (kind === 3) model.root.metadata = { span };
       preview = model.root;
       model.scaffold.dispose();
       for (const mesh of preview.getChildMeshes()) {
@@ -294,12 +307,13 @@ export class EconomyView {
     valid: boolean,
     rotation = 0,
     grid = true,
+    span = 12,
   ) {
     for (const root of this.wallPreview) root.setEnabled(false);
     this.restoreWalls();
     this.showGrid(grid, x, z);
     for (const [key, root] of this.previews) root.setEnabled(key === kind);
-    const preview = this.previewFor(kind);
+    const preview = this.previewFor(kind, 0, span);
     this.previewKind = kind;
     preview.setEnabled(true);
     preview.position.set(
@@ -308,9 +322,9 @@ export class EconomyView {
       z,
     );
     preview.rotation.y = rotation;
-    if (kind === 3) fitBridge(preview, x, z, rotation, this.age);
+    if (kind === 3) fitBridge(preview, x, z, rotation, this.age, span);
     this.showExit(x, z, rotation, producer(kind));
-    this.showFootprint(kind, x, z, rotation, valid);
+    this.showFootprint(kind, x, z, rotation, valid, span);
   }
   private showFootprint(
     kind: number,
@@ -318,11 +332,12 @@ export class EconomyView {
     z: number,
     rotation: number,
     valid: boolean,
+    span = 12,
   ) {
     this.ghost.setEnabled(true);
     this.ghost.rotation.y = rotation;
     this.ghost.scaling.set(
-      (BUILDINGS[kind].half + 0.6) * 2,
+      kind === 3 ? span + 1.2 : (BUILDINGS[kind].half + 0.6) * 2,
       0.08,
       kind === 3 ? 5.5 : (BUILDINGS[kind].half + 0.6) * 2,
     );
@@ -346,7 +361,7 @@ export class EconomyView {
       return;
     }
     const p = b.root.position;
-    this.showFootprint(b.kind, p.x, p.z, b.root.rotation.y, true);
+    this.showFootprint(b.kind, p.x, p.z, b.root.rotation.y, true, b.span);
     this.showGrid(false, p.x, p.z);
   }
   inspectFootprint() {
@@ -395,7 +410,11 @@ export class EconomyView {
         kind === 29 || kind === 10 || kind === 5
           ? neighbors({ kind, x, z, rotation: rotations[i] }, this.sites)
           : 0;
-      if (b && (b.kind !== kind || b.connections !== connections)) {
+      const span = kind === 3 ? workplaces[i * WORKPLACE_SIZE + 9] || 12 : 0;
+      if (
+        b &&
+        (b.kind !== kind || b.connections !== connections || b.span !== span)
+      ) {
         b.root.dispose();
         b.healthBar.dispose();
         this.buildings[i] = b = null;
@@ -403,7 +422,7 @@ export class EconomyView {
       if (!b) {
         this.gridKey = "";
         const { root, shell, scaffold, chimney, workplace } =
-          this.createBuildingModel(kind, connections);
+          this.createBuildingModel(kind, connections, span);
         root.position.set(
           x,
           kind === 3 ? 0 : foundationLevel(kind, x, z, rotations[i] || 0),
@@ -421,6 +440,7 @@ export class EconomyView {
           workplace,
           kind,
           connections,
+          span,
           healthBar: this.healthBars.create("building health"),
           healthOffset:
             shell.getHierarchyBoundingVectors(true).max.y -
@@ -444,7 +464,8 @@ export class EconomyView {
         this.gridKey = "";
       }
       b.root.rotation.y = angle;
-      if (kind === 3) fitBridge(b.shell, x, z, b.root.rotation.y, this.age);
+      if (kind === 3)
+        fitBridge(b.shell, x, z, b.root.rotation.y, this.age, span);
       if (b.chimney && b.progress < 1 && progress >= 1) {
         this.smoke ??= new ChimneySmoke(this.scene);
         this.smoke.attach(i, b.root, b.chimney);

@@ -10,6 +10,7 @@ pub struct BridgePassage {
     pub sin: f32,
     pub cos: f32,
     pub width: f32,
+    pub rail_end: f32,
 }
 impl BridgePassage {
     const EMPTY: Self = Self {
@@ -18,8 +19,9 @@ impl BridgePassage {
         sin: 0.0,
         cos: 1.0,
         width: 0.0,
+        rail_end: 0.0,
     };
-    pub fn new(x: f32, z: f32, angle: f32, width: f32) -> Self {
+    pub fn new(x: f32, z: f32, angle: f32, width: f32, span: u32) -> Self {
         let (sin, cos) = angle.sin_cos();
         Self {
             x,
@@ -27,6 +29,7 @@ impl BridgePassage {
             sin,
             cos,
             width,
+            rail_end: span as f32 * 0.5 + 0.2,
         }
     }
     pub fn local(self, p: (f32, f32)) -> (f32, f32) {
@@ -42,13 +45,13 @@ impl BridgePassage {
     }
     fn rail(self, p: (f32, f32)) -> bool {
         let (x, z) = self.local(p);
-        x.abs() < 6.2 && (z.abs() - self.width).abs() < 0.38
+        x.abs() < self.rail_end && (z.abs() - self.width).abs() < 0.38
     }
     fn blocks(self, a: (f32, f32), b: (f32, f32)) -> bool {
-        if a.0.min(b.0) > self.x + 9.0
-            || a.0.max(b.0) < self.x - 9.0
-            || a.1.min(b.1) > self.z + 9.0
-            || a.1.max(b.1) < self.z - 9.0
+        if a.0.min(b.0) > self.x + (self.rail_end + self.width + 0.4)
+            || a.0.max(b.0) < self.x - (self.rail_end + self.width + 0.4)
+            || a.1.min(b.1) > self.z + (self.rail_end + self.width + 0.4)
+            || a.1.max(b.1) < self.z - (self.rail_end + self.width + 0.4)
         {
             return false;
         }
@@ -63,7 +66,7 @@ impl BridgePassage {
             let mut leave = 1.0_f32;
             let mut hit = true;
             for (p, d, lo, hi) in [
-                (a.0, b.0 - a.0, -6.2, 6.2),
+                (a.0, b.0 - a.0, -self.rail_end, self.rail_end),
                 (
                     a.1,
                     b.1 - a.1,
@@ -124,7 +127,7 @@ impl Navigation {
         self.count += 1;
         for i in 0..CELLS {
             let (x, z) = bridge.local(center(i));
-            if x.abs() < 6.2 && z.abs() < bridge.width - 0.38 {
+            if x.abs() < bridge.rail_end && z.abs() < bridge.width - 0.38 {
                 self.bridge_cells[i] |= self.cells[i];
                 self.cells[i] = false;
             }
@@ -139,7 +142,7 @@ impl Navigation {
         !self.bridge_cells[cell(x, z)]
             || self.bridges().iter().any(|b| {
                 let (x, z) = b.local((x, z));
-                x.abs() < 6.2 && z.abs() < b.width - 0.38
+                x.abs() < b.rail_end && z.abs() < b.width - 0.38
             })
     }
     pub fn off_rails(&self, x: f32, z: f32) -> bool {
@@ -215,7 +218,7 @@ pub extern "C" fn add_terrain_bridge(x: f32, z: f32, angle: f32, width: f32) -> 
             return 0;
         }
         s.terrain_bridges
-            .push(BridgePassage::new(x, z, angle, width));
+            .push(BridgePassage::new(x, z, angle, width, 12));
         rebuild_navigation(s);
         1
     })
@@ -424,14 +427,15 @@ fn bridge_lanes(grid: &Navigation, from: (f32, f32), path: &mut Vec<(f32, f32, b
             .collect();
         let Some(inside) = points.iter().position(|p| {
             let (x, z) = bridge.local(*p);
-            x.abs() < 6.2 && z.abs() < bridge.width - 0.38
+            x.abs() < bridge.rail_end && z.abs() < bridge.width - 0.38
         }) else {
             continue;
         };
         let before = (0..inside)
             .rev()
-            .find(|i| bridge.local(points[*i]).0.abs() >= 6.2);
-        let after = (inside + 1..points.len()).find(|i| bridge.local(points[*i]).0.abs() >= 6.2);
+            .find(|i| bridge.local(points[*i]).0.abs() >= bridge.rail_end);
+        let after = (inside + 1..points.len())
+            .find(|i| bridge.local(points[*i]).0.abs() >= bridge.rail_end);
         let (Some(a), Some(b)) = (before, after) else {
             continue;
         };
@@ -440,8 +444,8 @@ fn bridge_lanes(grid: &Navigation, from: (f32, f32), path: &mut Vec<(f32, f32, b
             continue;
         }
         let lane = -dir * (bridge.width * 0.4).min(1.05);
-        let entry = bridge.world(-dir * 6.8, lane);
-        let exit = bridge.world(dir * 6.8, lane);
+        let entry = bridge.world(-dir * (bridge.rail_end + 0.6), lane);
+        let exit = bridge.world(dir * (bridge.rail_end + 0.6), lane);
         if !clear_segment(grid, entry, exit) {
             continue;
         }

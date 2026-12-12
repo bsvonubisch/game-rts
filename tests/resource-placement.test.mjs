@@ -22,7 +22,7 @@ test("all tree roots and full mineral footprints stay clear of water and steep b
         x = r.x + Math.cos(a) * radius,
         z = r.z + Math.sin(a) * radius;
       assert.ok(
-        Math.abs(x - w.riverX(z)) >= 4.39,
+        Math.abs(x - w.riverX(z)) >= w.riverHalfWidth(z) + 0.79,
         `${r.kind} at ${r.x},${r.z} reaches the river`,
       );
       assert.ok(
@@ -30,8 +30,8 @@ test("all tree roots and full mineral footprints stay clear of water and steep b
       );
     }
   }
-  assert.equal(w.resources.filter((r) => r.kind === "bronze").length, 9);
-  assert.equal(w.resources.filter((r) => r.kind === "iron").length, 9);
+  assert.equal(w.resources.filter((r) => r.kind === "bronze").length, 11);
+  assert.equal(w.resources.filter((r) => r.kind === "iron").length, 12);
 });
 test("workers can reach every relocated shoreline deposit from its bank", async () => {
   const { instance } = await WebAssembly.instantiate(
@@ -51,10 +51,13 @@ test("workers can reach every relocated shoreline deposit from its bank", async 
       w.RESOURCE_CAPACITY[r.kind],
     );
   for (const b of w.startingBuildings)
-    s.add_starting_building(b.kind, b.x, b.z, b.rotation);
+    s.add_starting_building(b.kind, b.x, b.z, b.rotation, b.span);
   for (let i = 0; i < 5; i++) s.dev_advance();
   const id = s.spawn_worker(-3, 0);
   for (const [i, r] of w.resources.entries())
-    if (r.kind !== "tree" && Math.abs(r.x - w.riverX(r.z)) < 12)
+    if (
+      r.kind !== "tree" &&
+      Math.abs(r.x - w.riverX(r.z)) < w.riverHalfWidth(r.z) + 8.4
+    )
       assert.equal(s.gather(id, i), 1, `${r.kind} ${i} is unreachable`);
 });

@@ -35,25 +35,24 @@ fn perimeter() -> Vec<Piece> {
     add(CORNER, -24, -10, TURN);
     add(CORNER, -20, 14, PI);
     add(CORNER, -24, 14, 0.);
-    for dz in [-14, 18, -18, 22, -26, -30, -34] {
+    for dz in [-14, 18, -18, 22, -26, -30, -34, -38, -42, -46, 26, 30] {
         add(MASONRY, -24, dz, TURN);
     }
-    for (dz, west, east) in [(-38, 0., -TURN), (26, TURN, PI)] {
+    for (dz, west, east) in [(-50, 0., -TURN), (34, TURN, PI)] {
         add(CORNER, -24, dz, west);
         add(PASSAGE, -8, dz, 0.);
-        for dx in [-20, -16, -12, -4, 0, 4, 8] {
+        for dx in [-20, -16, -12, -4, 0, 4, 8, 12, 16] {
             add(MASONRY, dx, dz, 0.);
         }
-        add(CORNER, 12, dz, east);
+        add(CORNER, 20, dz, east);
     }
-    for dz in (-34..26).step_by(4) {
-        add(MASONRY, 12, dz, TURN);
+    for dz in (-46..34).step_by(4) {
+        add(MASONRY, 20, dz, TURN);
     }
     pieces
 }
 
-// Keep civilian plots clear of the future four-unit wall corridor. On
-// crowded maps, allow overflow beyond the ring without blocking its gates.
+// All town plots must fit inside the future wall, including the stepped west face.
 pub(in crate::combat) fn clear_of_line(s: &Simulation, x: f32, z: f32, h: f32) -> bool {
     let Some(base) = s.battle.town.home else {
         return true;
@@ -66,9 +65,7 @@ pub(in crate::combat) fn clear_of_line(s: &Simulation, x: f32, z: f32, h: f32) -
     } else {
         -24.
     };
-    (x >= west + margin && x <= 12. - margin && z >= -38. + margin && z <= 26. - margin)
-        || z <= -38. - margin
-        || z >= 26. + margin
+    x >= west + margin && x <= 20. - margin && z >= -50. + margin && z <= 34. - margin
 }
 
 // If the town is already well stocked, miners can still have work to
@@ -89,6 +86,7 @@ pub(super) fn blocked_plots(s: &Simulation, home: usize) -> Vec<usize> {
                         base.x + p.x,
                         base.z + p.z,
                         p.angle,
+                        0,
                     )
                 })
                 .then_some(id)
@@ -150,7 +148,7 @@ pub(super) fn build(s: &mut Simulation, home: usize) {
         {
             continue;
         }
-        clear_trees(s, role, x, z, p.angle);
+        clear_trees(s, role, x, z, p.angle, 0);
         let id = insert_enemy(s, p.kind, (x, z), Task::Site(0.));
         s.battle.enemies[id].angle = p.angle;
         spend(&mut s.battle.town, &bill);
@@ -194,10 +192,18 @@ pub(super) fn release(s: &mut Simulation, torn_down: usize) {
     }
 }
 
+pub(super) fn crew(t: &Town) -> u32 {
+    if t.age == 0 {
+        return 0;
+    }
+    t.opening_crew.map_or(t.age.min(4), |(limit, _)| limit)
+}
+
 // Reserve actual archers before they start walking. A fallen archer frees
 // one slot. The training yard replaces them through its normal paid queue.
 pub(super) fn garrison(s: &mut Simulation, grid: &Navigation, dt: f32) {
     let age = s.battle.town.age;
+    let slots = crew(&s.battle.town);
     let army = &mut s.battle.enemies;
     for id in 0..army.len() {
         if army[id].kind != LOOKOUT || army[id].hp <= 0. || army[id].task != Task::Site(1.) {
@@ -212,7 +218,7 @@ pub(super) fn garrison(s: &mut Simulation, grid: &Navigation, dt: f32) {
                 }
             }
         }
-        for (slot, &filled) in occupied.iter().take(age as usize).enumerate() {
+        for (slot, &filled) in occupied.iter().take(slots as usize).enumerate() {
             if filled {
                 continue;
             }

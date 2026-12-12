@@ -31,6 +31,7 @@ pub(super) struct Town {
     pub(super) home: Option<usize>,
     defeated: bool,
     dev_limit: Option<u32>,
+    opening_crew: Option<(u32, f32)>,
     dev_deposits: Vec<usize>,
     stock: [f32; STOCK_COUNT],
     processing: [[f32; 3]; 2],
@@ -121,6 +122,7 @@ pub(crate) fn footprint(kind: u32) -> f32 {
 }
 fn foundation(s: &mut Simulation, kind: u32, at: (f32, f32)) -> Option<usize> {
     let p = outpost_site(s, kind, at.0, at.1)?;
+    clear_trees(s, building_kind(kind), p.0, p.1, 0., 0);
     let id = insert_enemy(s, kind, p, Task::Site(0.));
     rebuild_navigation(s);
     reroute_units(s);
@@ -132,7 +134,7 @@ pub(super) fn found(s: &mut Simulation) {
     }
     // Try another clearing if a custom player layout occupies the plain.
     for z in [12., -10., 26., -28.] {
-        let Some(id) = foundation(s, OUTPOST, (HALF_MAP - 18., z)) else {
+        let Some(id) = foundation(s, OUTPOST, (HALF_MAP - 28., z)) else {
             continue;
         };
         s.battle.town.home = Some(id);
@@ -304,7 +306,7 @@ fn choose_job(s: &mut Simulation, grid: &Navigation, id: usize, home: usize) -> 
         .enumerate()
         .filter_map(|(i, r)| {
             if !resource_unlocked(r.kind, age)
-                || r.x < 32.
+                || r.x < 54.
                 || r.remaining <= 0.001
                 || needs[r.kind] < 0.00001
             {
@@ -496,6 +498,12 @@ pub(super) fn plan(s: &mut Simulation, dt: f32) {
     let Some(home) = s.battle.town.home else {
         return;
     };
+    let town = &mut s.battle.town;
+    if town.dev_limit.is_none() {
+        if let Some((limit, time)) = town.opening_crew {
+            town.opening_crew = (time > dt).then_some((limit, time - dt));
+        }
+    }
     s.battle.town.fort_delay -= dt;
     s.battle.town.planning -= dt;
     if s.battle.town.planning <= 0. {

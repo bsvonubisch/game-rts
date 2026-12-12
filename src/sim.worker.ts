@@ -1,7 +1,7 @@
 import { GRID_SIZE } from "./world/map-size";
 import { unitLabel } from "./game/roster";
 import type { API } from "./simulation/api";
-import { validLayout, type Layout } from "./game/layout";
+import { adaptLayout, validLayout, type Layout } from "./game/layout";
 import { sendSnapshot } from "./simulation/snapshot";
 import {
   terrainBlocked,
@@ -22,7 +22,12 @@ let raidsEnabled = defaultRaids;
 function snapshot(forceRoutes = false) {
   sendSnapshot(api, tick, paused, forceRoutes);
 }
-function reset(count: number, layout?: Layout, matchRival = false) {
+function reset(
+  count: number,
+  layout?: Layout,
+  matchRival = false,
+  staffed = false,
+) {
   api.init();
   for (let z = 0; z < GRID_SIZE; z++)
     for (let x = 0; x < GRID_SIZE; x++)
@@ -36,6 +41,7 @@ function reset(count: number, layout?: Layout, matchRival = false) {
       RESOURCE_CAPACITY[r.kind],
     );
   if (layout) {
+    layout = adaptLayout(layout);
     for (let i = 0; i < layout.age; i++) api.dev_advance();
     if (layout.age >= 1)
       api.restore_technologies(
@@ -50,6 +56,7 @@ function reset(count: number, layout?: Layout, matchRival = false) {
         b.rotation,
         b.progress,
         b.health,
+        b.span,
       );
       if (site < 0) continue;
       if (b.kind === 8) api.restore_mine_level(site, b.mineLevel ?? 3);
@@ -64,7 +71,7 @@ function reset(count: number, layout?: Layout, matchRival = false) {
       if (b.rally) api.set_rally(id, ...b.rally);
   } else {
     for (const b of startingBuildings)
-      api.add_starting_building(b.kind, b.x, b.z, b.rotation);
+      api.add_starting_building(b.kind, b.x, b.z, b.rotation, b.span);
   }
   const positions = spawnPositions(count);
   for (const [i, p] of positions.entries())
@@ -94,15 +101,27 @@ function reset(count: number, layout?: Layout, matchRival = false) {
   if (!layout) raidsEnabled = defaultRaids;
   if (count === STARTING_WARRIORS) api.enable_raids(Number(raidsEnabled));
   tick = 0;
-  if (layout && matchRival) return growRival(false);
+  const vacant = layout && staffed ? api.dev_staff_layout() : 0;
+  const summary = vacant
+    ? " · " + vacant + " unfilled posts"
+    : staffed
+      ? " · Staffed"
+      : "";
+  if (layout && matchRival) return growRival(false, true, summary);
+  if (layout)
+    postMessage({
+      type: "devResult",
+      message:
+        "Layout loaded · " + api.building_count() + " structures" + summary,
+    });
   api.step(0);
   snapshot();
 }
-function growRival(next: boolean) {
-  const result = api.dev_grow_rival(Number(next));
+function growRival(next: boolean, matchCrews = false, summary = "") {
+  const result = api.dev_grow_rival(Number(next), Number(matchCrews));
   api.step(0);
   snapshot(true);
-  postMessage({ type: "rivalResult", result });
+  postMessage({ type: "rivalResult", result, summary });
 }
 onmessage = (e: MessageEvent) => {
   if (!api) return;
@@ -126,7 +145,7 @@ onmessage = (e: MessageEvent) => {
     });
   }
   if (m.type === "spawnEnemy") {
-    api.spawn_enemy_kind(m.kind ?? 0, 43, 13);
+    api.spawn_enemy_kind(m.kind ?? 0, 59, 13);
     api.step(0);
     snapshot();
   }
@@ -298,13 +317,13 @@ onmessage = (e: MessageEvent) => {
     postMessage({
       type: "relocationCheck",
       key: m.key,
-      result: api.can_relocate(m.building, m.x, m.z, m.rotation),
+      result: api.can_relocate(m.building, m.x, m.z, m.rotation, m.span),
     });
   }
   if (m.type === "relocate") {
     const result = paused
       ? -6
-      : api.relocate_building(m.building, m.x, m.z, m.rotation);
+      : api.relocate_building(m.building, m.x, m.z, m.rotation, m.span);
     api.step(0);
     snapshot();
     postMessage({ type: "relocated", result });
@@ -426,7 +445,14 @@ onmessage = (e: MessageEvent) => {
         api.line_piece(p.kind, p.x, p.z, p.rotation, p.replace);
       id = api.build_line(m.ids[0] ?? -1);
     } else
-      id = api.build_rotated(m.ids[0] ?? -1, m.kind, m.x, m.z, m.rotation ?? 0);
+      id = api.build_rotated(
+        m.ids[0] ?? -1,
+        m.kind,
+        m.x,
+        m.z,
+        m.rotation ?? 0,
+        m.span,
+      );
     const sections = id < 0 ? 0 : (line?.length ?? 1);
     if (id >= 0) for (const unit of m.ids.slice(1)) api.assign_build(unit, id);
     api.step(0);
@@ -445,12 +471,12 @@ onmessage = (e: MessageEvent) => {
   }
   if (m.type === "reset") {
     paused = false;
-    reset(m.count, validLayout(m.layout) ? m.layout : undefined, m.matchRival);
-    if (m.layout && !m.matchRival)
-      postMessage({
-        type: "devResult",
-        message: "Layout loaded · " + api.building_count() + " structures",
-      });
+    reset(
+      m.count,
+      validLayout(m.layout) ? m.layout : undefined,
+      m.matchRival,
+      m.staffed,
+    );
   }
   if (m.type === "pause") paused = m.paused;
 };

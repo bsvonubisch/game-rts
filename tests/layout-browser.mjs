@@ -43,7 +43,7 @@ try {
     assert.equal(await p.evaluate(() => window.__rts.housing.capacity), 32);
     assert.ok(
       await p.evaluate(() =>
-        window.__rts.inspectTowers().models.every((t) => !t.crew),
+        window.__rts.inspectTowers().models.every((t) => t.crew === 4),
       ),
     );
     await p.waitForTimeout(2100);

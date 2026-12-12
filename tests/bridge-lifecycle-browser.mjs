@@ -39,7 +39,9 @@ try {
       await p.mouse.click(...minimapPoint(b, x, z));
       await p.waitForTimeout(600);
     };
-    const x = 27 + Math.sin(13 * 0.065) * 5;
+    const x = await p.evaluate(
+      () => window.__rts.buildings.find((b) => b.kind === 3).x,
+    );
     for (let age = 0; age < 3; age++) {
       if (age) await p.locator("#dev-advance").click();
       await pan(x, 13);

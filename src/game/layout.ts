@@ -1,3 +1,10 @@
+import {
+  crossing,
+  EAST_SHIFT,
+  oldRiverX,
+  MIN_SPAN,
+  MAX_SPAN,
+} from "../world/river";
 import { availableProjects } from "./technologies";
 import { HALF_MAP, EDGE } from "../world/map-size";
 import { AGES } from "./ages";
@@ -27,6 +34,7 @@ type Site = {
   rotation: number;
   progress: number;
   health: number;
+  span?: number;
   mineLevel?: number;
   trade?: TradeRoute; // Layouts before 0.31
   routes?: (TradeRoute | null)[];
@@ -34,14 +42,14 @@ type Site = {
 };
 export type Layout = {
   technologies?: number;
-  version: 1;
+  version: 1 | 2;
   age: number;
   buildings: Site[];
 };
 
 // A ready-made version of the riverside town, available before the first save.
 export const ironTown: Layout = {
-  version: 1,
+  version: 2,
   age: 2,
   buildings: [
     ...startingBuildings,
@@ -71,6 +79,7 @@ export function captureLayout(
     if (progress < 0) continue;
     const setting = workplaces?.[id * WORKPLACE_SIZE + 9] ?? 0;
     buildings.push({
+      span: kind === 3 ? setting || crossing(z, rotations[id]).span : undefined,
       mineLevel: kind === 8 && setting ? setting : undefined,
       routes: kind === 16 && setting ? tradeRoutes(setting) : undefined,
       kind,
@@ -85,10 +94,33 @@ export function captureLayout(
     });
   }
   return {
-    version: 1,
+    version: 2,
     age,
     buildings,
     technologies: age >= 1 ? technologies : undefined,
+  };
+}
+
+// Move old eastern sites and their rally points with the plain, exactly once.
+export function adaptLayout(layout: Layout): Layout {
+  if (layout.version === 2) return layout;
+  const shift = (x: number, z: number) =>
+    x + (x > oldRiverX(z) ? EAST_SHIFT : 0);
+  return {
+    ...layout,
+    version: 2,
+    buildings: layout.buildings.map((b) => {
+      if (b.kind === 3) {
+        // A very oblique old bridge may no longer fit between the new banks.
+        const angle = Math.abs(Math.cos(b.rotation)) < 0.92 ? 0 : b.rotation;
+        return { ...b, ...crossing(b.z, angle), rotation: angle };
+      }
+      return {
+        ...b,
+        x: shift(b.x, b.z),
+        rally: b.rally ? [shift(...b.rally), b.rally[1]] : undefined,
+      };
+    }),
   };
 }
 
@@ -97,7 +129,7 @@ export function validLayout(value: unknown): value is Layout {
   const within = (n: number, limit: number) =>
     Number.isFinite(n) && Math.abs(n) <= limit;
   if (
-    layout?.version !== 1 ||
+    (layout?.version !== 1 && layout?.version !== 2) ||
     !Number.isInteger(layout.age) ||
     !AGES[layout.age] ||
     (layout.technologies !== undefined &&
@@ -117,6 +149,13 @@ export function validLayout(value: unknown): value is Layout {
         Number.isInteger(b.kind) &&
         BUILDINGS[b.kind] &&
         layout.age >= buildingAge(b.kind) &&
+        (b.span === undefined
+          ? b.kind !== 3 || layout.version === 1
+          : b.kind === 3 &&
+            Number.isInteger(b.span) &&
+            b.span % 2 === 0 &&
+            b.span >= MIN_SPAN &&
+            b.span <= MAX_SPAN) &&
         (b.mineLevel === undefined ||
           (b.kind === 8 &&
             Number.isInteger(b.mineLevel) &&

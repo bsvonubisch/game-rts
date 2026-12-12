@@ -1,6 +1,6 @@
 import { enemySite, taskAt } from "../game/rival";
 import { EDGE, HALF_MAP, MAP_SIZE } from "../world/map-size";
-import { riverX, resources } from "../world/world";
+import { riverX, riverHalfWidth, resources } from "../world/world";
 import { BUILDINGS } from "../game/buildings";
 type MinimapState = {
   growth: Float32Array;
@@ -13,6 +13,7 @@ type MinimapState = {
   selected: ReadonlySet<number>;
   buildingState: Float32Array;
   buildingRotations: Float32Array;
+  bridgeSpan: (id: number) => number;
   rival: Float32Array;
   canvas: HTMLCanvasElement;
   viewGround: (x: number, y: number) => { x: number; z: number };
@@ -66,14 +67,14 @@ export function drawMinimap(mini: HTMLCanvasElement, state: MinimapState) {
     ctx.ellipse(px(x), pz(z), 18, 10, i, 0, Math.PI * 2);
     ctx.fill();
   }
-  ctx.strokeStyle = "#86b3ac";
-  ctx.lineWidth = (6.4 * w) / MAP_SIZE;
+  ctx.fillStyle = "#86b3ac";
   ctx.beginPath();
-  for (let z = -HALF_MAP; z <= HALF_MAP; z += 2) {
-    if (z === -HALF_MAP) ctx.moveTo(px(riverX(z)), pz(z));
-    else ctx.lineTo(px(riverX(z)), pz(z));
-  }
-  ctx.stroke();
+  for (let z = -HALF_MAP; z <= HALF_MAP; z += 2)
+    ctx.lineTo(px(riverX(z) - riverHalfWidth(z)), pz(z));
+  for (let z = HALF_MAP; z >= -HALF_MAP; z -= 2)
+    ctx.lineTo(px(riverX(z) + riverHalfWidth(z)), pz(z));
+  ctx.closePath();
+  ctx.fill();
   for (const [resourceId, o] of resources.entries()) {
     if (growth[resourceId] < 0 || remaining[resourceId] <= 0.001) continue;
     ctx.fillStyle =
@@ -127,7 +128,12 @@ export function drawMinimap(mini: HTMLCanvasElement, state: MinimapState) {
   for (let i = 0; i < buildingState.length; i += 4) {
     if (buildingState[i + 3] < 0) continue;
     ctx.fillStyle = buildingState[i + 3] >= 1 ? "#dfc894" : "#b69159";
-    const size = ((BUILDINGS[buildingState[i]].half * 2) / MAP_SIZE) * w;
+    const size =
+      ((buildingState[i] === 3
+        ? state.bridgeSpan(i / 4)
+        : BUILDINGS[buildingState[i]].half * 2) /
+        MAP_SIZE) *
+      w;
     const depth = buildingState[i] === 3 ? (5 / MAP_SIZE) * h : size;
     ctx.save();
     ctx.translate(px(buildingState[i + 1]), pz(buildingState[i + 2]));

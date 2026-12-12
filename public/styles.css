@@ -1581,6 +1581,15 @@ kbd {
   color: #f1d49a;
   font-size: 11px;
 }
+#placement-banner.bridge-plan {pointer-events:auto;font-size:12px;padding:9px 16px}
+#placement-banner.bridge-plan div {display:flex;align-items:center;justify-content:center;gap:8px;margin-bottom:4px}
+#placement-banner.bridge-plan strong {color:#f1e7cf;font-size:14px;margin-right:6px}
+#placement-banner.bridge-plan b {font-size:15px;min-width:24px}
+#placement-banner.bridge-plan button {height:29px;min-width:30px;padding:2px 9px;border-radius:4px}
+#placement-banner.bridge-plan button[aria-pressed=true] {border-color:var(--gold);color:var(--gold)}
+#placement-banner.bridge-plan small {font-size:12px}
+#placement-banner.bridge-plan .issue {color:#ffad90}
+#placement-banner.bridge-plan .ok {color:#a7dbb9}
 #placement-banner {
   max-width: calc(100vw - 420px);
   text-align: center;

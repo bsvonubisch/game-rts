@@ -4,7 +4,7 @@ import { Scene } from "@babylonjs/core/scene";
 import { DynamicTexture } from "@babylonjs/core/Materials/Textures/dynamicTexture";
 import { Texture } from "@babylonjs/core/Materials/Textures/texture";
 import { Roads } from "./roads";
-import { riverX, resources } from "./world";
+import { riverX, riverHalfWidth, resources } from "./world";
 import { FoundationSurface, FOUNDATION_STYLES } from "./foundation-surface";
 import type { BuildingSite } from "./building-ground";
 
@@ -97,7 +97,11 @@ export class TerrainSurface {
         for (let i = 0; i <= MAP_SIZE / 0.4; i++) {
           const z = side === -1 ? -HALF_MAP + i * 0.4 : HALF_MAP - i * 0.4;
           const edge =
-            width + 0.13 * Math.sin(z * 1.6) + 0.11 * Math.sin(z * 3.1 + side);
+            riverHalfWidth(z) -
+            3.6 +
+            width +
+            0.13 * Math.sin(z * 1.6) +
+            0.11 * Math.sin(z * 3.1 + side);
           const x = pixel(riverX(z) + side * edge),
             y = pixel(z);
           if (side === -1 && i === 0) c.moveTo(x, y);
@@ -110,7 +114,7 @@ export class TerrainSurface {
     for (let i = 0; i < 6500; i++) {
       const z = rand() * MAP_SIZE - HALF_MAP,
         side = rand() < 0.5 ? -1 : 1,
-        x = riverX(z) + side * (3.52 + rand() * 0.95);
+        x = riverX(z) + side * (riverHalfWidth(z) - 0.08 + rand() * 0.95);
       c.fillStyle = ["#ded1aa60", "#6d725240", "#bbaa7f60"][i % 3];
       c.beginPath();
       c.ellipse(
@@ -168,7 +172,7 @@ export class TerrainSurface {
         y = rand() * SIZE,
         wx = x / SCALE - HALF_MAP,
         wz = y / SCALE - HALF_MAP;
-      if (Math.abs(wx - riverX(wz)) < 4) continue;
+      if (Math.abs(wx - riverX(wz)) < riverHalfWidth(wz) + 0.4) continue;
       c.strokeStyle = ["#637d3b55", "#b3bb7955", "#d0c28a44", "#71864144"][
         i % 4
       ];

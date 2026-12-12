@@ -73,6 +73,13 @@ import { SelectionHealth } from "./ui/selection-health";
 import { MoveOverlay } from "./render/move-overlay";
 import { RallyView } from "./render/rally-view";
 import { ConstructionView } from "./ui/construction-view";
+import {
+  crossing,
+  riverHalfWidth,
+  riverX,
+  MIN_SPAN,
+  MAX_SPAN,
+} from "./world/river";
 import { bridgeSurface } from "./art/clay-bridge";
 import { showCoverage } from "./ui/coverage";
 import { setupToolbars } from "./ui/toolbars";
@@ -258,10 +265,32 @@ let towerPreview: { x: number; z: number } | undefined;
 let flipBend = false;
 let wallStart: { x: number; z: number } | null = null;
 let placementRotation = 0;
+let manualSpan = 0,
+  placementSpan = 0;
+const bridgeSpan = (id: number) => workplaces[id * WORKPLACE_SIZE + 9] || 12;
+function resizeSpan(direction: number) {
+  if (placementKind !== 3) return;
+  if (!direction && !gridPlacement) setGridPlacement(true);
+  manualSpan = direction
+    ? Math.min(MAX_SPAN, Math.max(MIN_SPAN, placementSpan + direction * 2))
+    : 0;
+  refreshPlacement();
+}
 let gridPlacement = true;
 let rawPlacementPoint: { x: number; z: number } | null = null;
 function setPlacementPoint(p: { x: number; z: number }) {
   rawPlacementPoint = { x: p.x, z: p.z };
+  if (placementKind === 3) {
+    const row = gridPlacement ? Math.round(p.z) : p.z;
+    const fit = crossing(row, placementRotation, manualSpan);
+    placementSpan = fit.span;
+    placementPoint =
+      gridPlacement && Math.abs(p.x - riverX(row)) <= riverHalfWidth(row) + 4
+        ? { x: fit.x, z: fit.z }
+        : { x: p.x, z: row };
+    return;
+  }
+  placementSpan = 0;
   const half = BUILDINGS[placementKind ?? 0].half;
   placementPoint = gridPlacement
     ? {
@@ -459,6 +488,7 @@ const debug = {
     meshes: number;
     vertices: number;
     visible: boolean;
+    span: number;
     gridVisible: boolean;
     line?: import("./game/walls").Planned[];
     wood?: number;
@@ -815,6 +845,7 @@ async function setup() {
         blocked,
         enemies,
         enemyInfo,
+        bridgeSpan,
       );
       if (m.routes) moveOverlay.updateRoutes(m.routes, unitSurface, selected);
       clayWorld.updateTraffic(current);
@@ -909,11 +940,12 @@ async function setup() {
     if (m.type === "rivalResult") {
       const age = AGES[rival[rival.length - 1]].name;
       toast(
-        m.result < 0
+        (m.result < 0
           ? "No active rival settlement."
           : m.result === 0
             ? "Rival reached " + age + " · Town still developing"
-            : "Rival ready · " + age + " · " + rival[3] + " workers",
+            : "Rival ready · " + age + " · " + rival[3] + " workers") +
+          m.summary,
       );
     }
     if (m.type === "devResult") toast(m.message);
@@ -1416,7 +1448,7 @@ function updateBuildingStats() {
         : "Repairing"
       : "Needs repair";
   $("building-size").textContent =
-    b.kind === 3 ? "12 × 5" : `${b.half * 2} × ${b.half * 2}`;
+    b.kind === 3 ? `${bridgeSpan(b.id)} × 5` : `${b.half * 2} × ${b.half * 2}`;
   $("building-storage").classList.toggle(
     "hidden",
     b.kind !== 1 && b.kind !== 27,
@@ -2022,6 +2054,7 @@ function cancelPlacement() {
   relocationValid = false;
   placementKind = null;
   placementPoint = null;
+  manualSpan = placementSpan = 0;
   rawPlacementPoint = null;
   placementRotation = 0;
   placementCursor.active = false;
@@ -2060,6 +2093,7 @@ function beginPlacement(kind: number) {
   wallStart = null;
   flipBend = false;
   placementKind = kind;
+  manualSpan = 0;
   placementRotation = 0;
   setPlacementPoint(camera.target);
   placementCursor.active = false;
@@ -2096,14 +2130,14 @@ function exitPoint(x: number, z: number, rotation: number) {
 function siteResources(kind: number, x: number, z: number, rotation: number) {
   const cs = Math.cos(rotation),
     sn = Math.sin(rotation);
-  const w = BUILDINGS[kind].half,
+  const w = kind === 3 ? placementSpan / 2 : BUILDINGS[kind].half,
     h = kind === 3 ? 2.4 : w;
   const margin = kind === 3 ? 1.85 : wallTool(kind) ? 1.45 : 2.05;
   let trees = 0;
   for (let id = 0; id < resources.length; id++) {
     if (!(remaining[id] > 0.001)) continue;
     const r = resources[id];
-    if (Math.abs(x - r.x) > 13 || Math.abs(z - r.z) > 13) continue;
+    if (Math.abs(x - r.x) > w + 10 || Math.abs(z - r.z) > w + 10) continue;
     const dx = r.x - x,
       dz = r.z - z,
       u = Math.abs(dx * cs - dz * sn),
@@ -2130,7 +2164,7 @@ function validPlacement(
   replace = -1,
 ) {
   if (movingBuilding !== null) {
-    const key = [movingBuilding, x, z, rotation].join(":");
+    const key = [movingBuilding, x, z, rotation, placementSpan].join(":");
     if (
       key !== relocationKey ||
       performance.now() - relocationCheckedAt > 500
@@ -2140,6 +2174,7 @@ function validPlacement(
       relocationCheckedAt = performance.now();
       worker.postMessage({
         type: "checkRelocation",
+        span: placementSpan,
         key,
         building: movingBuilding,
         x,
@@ -2151,10 +2186,13 @@ function validPlacement(
   }
   if (kind === 4 && hasGovernment()) return false;
   const b = BUILDINGS[kind],
+    length = kind === 3 ? placementSpan / 2 : b.half,
     h = wallTool(kind) ? 2 : b.half + 0.6,
     extent =
-      Math.max(b.half, h) *
-      (Math.abs(Math.sin(rotation)) + Math.abs(Math.cos(rotation)));
+      kind === 3
+        ? 0
+        : Math.max(b.half, h) *
+          (Math.abs(Math.sin(rotation)) + Math.abs(Math.cos(rotation)));
   for (let i = 0; i < buildingState.length; i += 4) {
     if (buildingState[i + 3] < 0 || i / 4 === replace) continue;
     const actualAngle = buildingRotations[i / 4] ?? 0;
@@ -2164,7 +2202,19 @@ function validPlacement(
         buildingState[i + 2],
         actualAngle,
       );
-      if (rotatedInside(exit.x, exit.z, x, z, rotation, b.half + 1.4))
+      if (
+        kind === 3
+          ? Math.abs(
+              (exit.x - x) * Math.cos(rotation) -
+                (exit.z - z) * Math.sin(rotation),
+            ) <
+              length + 1.4 &&
+            Math.abs(
+              (exit.x - x) * Math.sin(rotation) +
+                (exit.z - z) * Math.cos(rotation),
+            ) < 3.8
+          : rotatedInside(exit.x, exit.z, x, z, rotation, b.half + 1.4)
+      )
         return false;
     }
     const joined =
@@ -2175,15 +2225,13 @@ function validPlacement(
         wallTool(buildingState[i]) &&
         (isFort(kind) || isFort(buildingState[i])));
     const pad = joined ? -0.005 : 0.1;
-    if (isFort(kind) && buildingState[i] === 3) {
-      const dx = x - buildingState[i + 1],
-        dz = z - buildingState[i + 2];
-      const sn = Math.sin(actualAngle),
-        cs = Math.cos(actualAngle);
-      if (Math.abs(dx * cs - dz * sn) < 9 && Math.abs(dx * sn + dz * cs) < 5.5)
-        return false;
-    }
-    const bh = (joined ? 2 : BUILDINGS[buildingState[i]].half) + pad;
+    const otherBridge = buildingState[i] === 3;
+    const bh =
+      (joined
+        ? 2
+        : otherBridge
+          ? bridgeSpan(i / 4) / 2
+          : BUILDINGS[buildingState[i]].half) + pad;
     let overlaps = true;
     for (const axis of [
       rotation,
@@ -2195,14 +2243,13 @@ function validPlacement(
         (x - buildingState[i + 1]) * Math.cos(axis) -
           (z - buildingState[i + 2]) * Math.sin(axis),
       );
+      const width = (joined ? 2 : length) + pad;
       const ra =
-        ((joined ? 2 : b.half) + pad) *
-        (Math.abs(Math.cos(rotation - axis)) +
-          Math.abs(Math.sin(rotation - axis)));
+        width * Math.abs(Math.cos(rotation - axis)) +
+        (kind === 3 ? 2.6 : width) * Math.abs(Math.sin(rotation - axis));
       const rb =
-        bh *
-        (Math.abs(Math.cos(actualAngle - axis)) +
-          Math.abs(Math.sin(actualAngle - axis)));
+        bh * Math.abs(Math.cos(actualAngle - axis)) +
+        (otherBridge ? 2.6 : bh) * Math.abs(Math.sin(actualAngle - axis));
       if (distance >= ra + rb) {
         overlaps = false;
         break;
@@ -2224,16 +2271,22 @@ function validPlacement(
     const cell = cellIndex;
     if (
       !terrainBlocked[cell(x, z)] ||
-      Math.abs(x) + 7 >= BUILD_LIMIT ||
-      Math.abs(z) + 7 >= BUILD_LIMIT
+      Math.abs(x) +
+        length * Math.abs(Math.cos(rotation)) +
+        2.6 * Math.abs(Math.sin(rotation)) >=
+        BUILD_LIMIT ||
+      Math.abs(z) +
+        length * Math.abs(Math.sin(rotation)) +
+        2.6 * Math.abs(Math.cos(rotation)) >=
+        BUILD_LIMIT
     )
       return false;
     const sn = Math.sin(rotation),
       cs = Math.cos(rotation);
     for (const side of [-1, 1])
       for (const lateral of [-2, 0, 2]) {
-        const px = x + side * 6 * cs + lateral * sn,
-          pz = z - side * 6 * sn + lateral * cs;
+        const px = x + side * length * cs + lateral * sn,
+          pz = z - side * length * sn + lateral * cs;
         if (
           (isBlocked(px, pz) && !treeCells[cell(px, pz)]) ||
           terrainBlocked[cell(px, pz)]
@@ -2244,7 +2297,7 @@ function validPlacement(
       const dx = (i % GRID_SIZE) * 2 - EDGE - x,
         dz = Math.floor(i / GRID_SIZE) * 2 - EDGE - z;
       if (
-        Math.abs(dx * cs - dz * sn) < 6.35 &&
+        Math.abs(dx * cs - dz * sn) < length + 0.35 &&
         Math.abs(dx * sn + dz * cs) < 2.75 &&
         blocked[i] &&
         !treeCells[i] &&
@@ -2349,6 +2402,8 @@ function currentWall() {
 }
 function refreshPlacement() {
   if (placementKind === null || !placementPoint) return;
+  if (placementKind === 3 && rawPlacementPoint)
+    setPlacementPoint(rawPlacementPoint);
   const wall = currentWall(),
     first = wall?.pieces[0],
     { x, z } = first ?? placementPoint,
@@ -2359,6 +2414,7 @@ function refreshPlacement() {
   towerPreview = wall?.pieces.find((p) => p.kind === 5);
   const banner = $("placement-banner");
   banner.classList.toggle("defense-plan", !!wall);
+  banner.classList.toggle("bridge-plan", placementKind === 3);
   banner.classList.toggle(
     "blocked-plan",
     !!wall && !valid && !!wall.pieces.length,
@@ -2375,6 +2431,7 @@ function refreshPlacement() {
       valid,
       placementRotation,
       gridPlacement,
+      placementSpan,
     );
     const degrees = Math.round((placementRotation * 180) / Math.PI) % 360;
     const { trees, mineral } = info!;
@@ -2385,10 +2442,37 @@ function refreshPlacement() {
         : trees
           ? "Clears " + trees + " tree" + (trees === 1 ? "" : "s")
           : "Units move clear";
-    banner.textContent = `${movingBuilding === null ? "Place" : "Move"} ${b.name} · ${gridPlacement ? "Grid" : "Free"} (G) · ${degrees}° · Q/E or wheel: rotate · Shift: fine · Click to ${movingBuilding === null ? "build" : "move"} · ${note} · Esc to cancel`;
+    if (placementKind === 3) {
+      const label = mineral
+        ? note
+        : valid
+          ? "Both banks clear"
+          : "Span the river with both ends on clear ground";
+      const key = [placementSpan, manualSpan, gridPlacement, valid, label].join(
+        "|",
+      );
+      if (
+        banner.dataset.bridge !== key ||
+        !banner.querySelector("[data-span]")
+      ) {
+        banner.dataset.bridge = key;
+        banner.innerHTML = `
+          <div>
+            <strong>Bridge span</strong>
+            <button data-span="-1" aria-label="Shorten bridge" ${placementSpan <= MIN_SPAN ? "disabled" : ""}>−</button>
+            <b>${placementSpan}</b>
+            <button data-span="1" aria-label="Lengthen bridge" ${placementSpan >= MAX_SPAN ? "disabled" : ""}>+</button>
+            <button data-span="0" aria-pressed="${!manualSpan}">Auto fit</button>
+          </div>
+          <small class="${valid ? "ok" : "issue"}">${label}</small>
+          · G ${gridPlacement ? "free placement" : "snap to river"} · Q/E rotate · [ ] resize`;
+      }
+    } else
+      banner.textContent = `${movingBuilding === null ? "Place" : "Move"} ${b.name} · ${gridPlacement ? "Grid" : "Free"} (G) · ${degrees}° · Q/E or wheel: rotate · Shift: fine · Click to ${movingBuilding === null ? "build" : "move"} · ${note} · Esc to cancel`;
   }
   debug.placement = {
     kind: placementKind,
+    span: placementSpan,
     mode: gridPlacement ? "grid" : "free",
     x,
     z,
@@ -2563,7 +2647,12 @@ function pause() {
   updateEconomyHUD();
   updateBuildingStats();
 }
-function reset(count = STARTING_WARRIORS, layout?: Layout, matchRival = false) {
+function reset(
+  count = STARTING_WARRIORS,
+  layout?: Layout,
+  matchRival = false,
+  staffed = false,
+) {
   clearMovePreview();
   moveOverlay.reset();
   cancelRally();
@@ -2587,7 +2676,7 @@ function reset(count = STARTING_WARRIORS, layout?: Layout, matchRival = false) {
   );
   blocked.set(baseBlocked);
   if (matchRival) toast("Developing rival settlement…");
-  worker.postMessage({ type: "reset", count, layout, matchRival });
+  worker.postMessage({ type: "reset", count, layout, matchRival, staffed });
   paused = false;
   selected.clear();
   groups.clear();
@@ -2760,6 +2849,7 @@ function setupControls() {
             ids: workerIds(),
             kind: placementKind,
             line: wall?.pieces,
+            span: placementSpan,
             repeat: !!wall && e.shiftKey,
             rotation: placementRotation,
             x,
@@ -2771,7 +2861,9 @@ function setupControls() {
               ? wall.problem
               : siteResources(placementKind, x, z, placementRotation).mineral
                 ? "Mine the deposit before building here."
-                : "Choose clear land and leave room for the marked unit exit.",
+                : placementKind === 3
+                  ? "Choose clear banks or increase the bridge span."
+                  : "Choose clear land and leave room for the marked unit exit.",
           );
       }
       return;
@@ -3065,6 +3157,11 @@ function setupControls() {
       e.preventDefault();
     keys.add(k);
     if (e.repeat) return;
+    if (placementKind === 3 && ["[", "]", "0"].includes(k)) {
+      resizeSpan(k === "[" ? -1 : k === "]" ? 1 : 0);
+      e.preventDefault();
+      return;
+    }
     if (k === "tab" && defenseMode()) {
       e.preventDefault();
       flipBend = !flipBend;
@@ -3198,12 +3295,19 @@ function setupControls() {
     relocationKey = "";
     relocationValid = false;
     placementKind = b.kind;
+    manualSpan = b.kind === 3 ? bridgeSpan(b.id) : 0;
     placementRotation = b.rotation;
     setPlacementPoint({ x: b.x, z: b.z });
     placementCursor.active = false;
     refreshPlacement();
     $("placement-banner").classList.remove("hidden");
     canvas.classList.add("moving-cursor");
+  };
+  $("placement-banner").onclick = (e) => {
+    const target = (e.target as HTMLElement).closest<HTMLButtonElement>(
+      "button[data-span]",
+    );
+    if (target) resizeSpan(Number(target.dataset.span));
   };
   $("placement-grid").onclick = () => setGridPlacement(true);
   $("placement-free").onclick = () => setGridPlacement(false);
@@ -3306,7 +3410,8 @@ function setupControls() {
         workplaces,
         research[0],
       ),
-    (layout, matchRival) => reset(STARTING_WARRIORS, layout, matchRival),
+    (layout, matchRival, staffed) =>
+      reset(STARTING_WARRIORS, layout, matchRival, staffed),
     toast,
   );
   $("benchmark").onclick = () =>
@@ -3347,7 +3452,7 @@ function unitSurface(x: number, z: number) {
       dz = z - buildingState[i + 2],
       lx = dx * Math.cos(a) - dz * Math.sin(a),
       lz = dx * Math.sin(a) + dz * Math.cos(a);
-    if (Math.abs(lx) < 6.2 && Math.abs(lz) < 2.75)
+    if (Math.abs(lx) < bridgeSpan(i / 4) / 2 + 0.2 && Math.abs(lz) < 2.75)
       return bridgeSurface(
         lx,
         lz,
@@ -3356,6 +3461,7 @@ function unitSurface(x: number, z: number) {
         a,
         settlementAge,
         clayWorld.groundAt,
+        bridgeSpan(i / 4),
       );
   }
   return clayWorld.groundAt(x, z);
@@ -3768,6 +3874,7 @@ function render() {
       selected,
       buildingState,
       buildingRotations,
+      bridgeSpan,
       rival,
       canvas,
       viewGround,

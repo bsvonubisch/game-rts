@@ -7,7 +7,7 @@ const describe = (layout: Layout) =>
 
 export function setupLayoutControls(
   capture: () => Layout,
-  apply: (l: Layout, matchRival: boolean) => void,
+  apply: (l: Layout, matchRival: boolean, staffed: boolean) => void,
   toast: (message: string) => void,
 ) {
   const button = (id: string) =>
@@ -33,6 +33,7 @@ export function setupLayoutControls(
   const match = document.querySelector<HTMLInputElement>(
     "#layout-match-rival",
   )!;
+  const staff = document.querySelector<HTMLInputElement>("#layout-with-staff")!;
   function confirm(
     message: string,
     action: string,
@@ -40,6 +41,8 @@ export function setupLayoutControls(
     loading = false,
   ) {
     document.getElementById("layout-rival")!.hidden = !loading;
+    document.getElementById("layout-staff")!.hidden = !loading;
+    staff.checked = true;
     match.checked = false;
     dialog.querySelector("p")!.textContent = message;
     button("layout-accept").textContent = action;
@@ -75,9 +78,9 @@ export function setupLayoutControls(
   };
   function start(layout: Layout) {
     confirm(
-      `${describe(layout)}. Replace this match? Buildings, construction, health and rally points will load with fresh units, supplies and queues.`,
+      `${describe(layout)}. Replace this match? Keeps buildings, progress, health and rally points. Supplies and queues reset.`,
       "Load layout",
-      () => apply(layout, match.checked),
+      () => apply(layout, match.checked, staff.checked),
       true,
     );
   }
