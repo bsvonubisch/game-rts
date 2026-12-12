@@ -162,7 +162,7 @@ try {
       await workers();
       assert.equal(
         await p.locator(".building-buttons button:visible").count(),
-        10,
+        13,
       );
       const clinic = await build("healer", 0, 12);
       await pan(4, 8);
@@ -175,7 +175,7 @@ try {
       await workers();
       assert.equal(
         await p.locator(".building-buttons button:visible").count(),
-        14,
+        17,
       );
       await shot("iron");
       await pan(-12, 16);

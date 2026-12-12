@@ -18,6 +18,10 @@ export const buildIds = [
   "academy",
   "trade",
   "refinery",
+  "smelter",
+  "flag",
+  "statue",
+  "garden",
 ];
 export const recruits = [
   {
@@ -233,5 +237,5 @@ export const specialistInfo = (
 export const isFort = (k: number) => k === 10 || k === 11;
 export const freightSite = (k: number) => k === 7 || k === 8;
 export const workplace = (k: number) =>
-  freightSite(k) || k === 14 || k === 16 || k === 17;
+  freightSite(k) || k === 14 || k === 16 || k === 17 || k === 18;
 export const garrisonSite = (k: number | null) => k === 5 || k === 13;

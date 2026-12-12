@@ -71,7 +71,7 @@ try {
       await workers();
       assert.equal(
         await p.locator(".building-buttons button:visible").count(),
-        17,
+        21,
       );
       await shot("menu");
       await pan(-6, 21);

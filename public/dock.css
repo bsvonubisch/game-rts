@@ -558,7 +558,7 @@
 #attack-notice strong { display: block; font-size: 15px; }
 #attack-notice small { display: block; margin-top: 3px; font-size: 10px; }
 #attack-notice[hidden] { display: none; }
-body:has(#attack-notice:not([hidden])) #toast { visibility: hidden; }
+body:has(#attack-notice:not([hidden])) #toast { top: 182px; }
 .hud .hidden {
   display: none !important;
 }
@@ -921,3 +921,10 @@ body:has(#attack-notice:not([hidden])) #toast { visibility: hidden; }
 .production-action {grid-column:1/-1; width:100%; padding:8px; color:var(--gold); border:1px solid #dcb76373; background:#d6a9570c; border-radius:4px; font-size:12px;}
 #mine-upgrade { margin-bottom:12px; }
 #task-sulfur {grid-column:span 6;}
+#trade-routes{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;}
+#trade-routes button{min-width:0;font:inherit;font-size:11px;padding:5px 3px;color:var(--text);border-radius:5px;background:#23342e;border:1px solid var(--line);white-space:normal;}
+#trade-routes button[aria-pressed=true]{border-color:#e5b960;background:#394636;}
+#trade-routes button.waiting{color:#efc57b}
+#trade-action{grid-column:1/-1;}
+@media(max-width:1470px){.trade-age .topbar .stat-button{min-width:48px;padding-inline:5px}.trade-age .topbar .brand span{display:none}}
+@media(max-width:1320px){.trade-age .topbar .stat-button{min-width:36px;padding-inline:4px}.trade-age .topbar .brand{display:none}.trade-age .dev-bar button[id^="dev-"] span{display:none}}

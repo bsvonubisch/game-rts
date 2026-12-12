@@ -1,6 +1,6 @@
 use super::*;
 #[path = "settlement.rs"]
-mod settlement;
+pub(crate) mod settlement;
 use settlement::{Task, Town};
 pub(crate) fn enemy_structure(kind: u32) -> bool {
     matches!(kind, OUTPOST | settlement::HOUSE..=settlement::COLLEGE)
@@ -109,7 +109,9 @@ pub fn building_health(kind: u32) -> f32 {
         KEEP => 1000.,
         SAWMILL => 420.,
         ACADEMY => 550.,
-        TRADING_POST | POWDER_MILL => 440.,
+        TRADING_POST | POWDER_MILL | SMELTER => 440.,
+        FLAG | GARDEN => 60.,
+        STATUE => 150.,
         _ => 400.0,
     }
 }
@@ -135,25 +137,37 @@ fn enemy_hp(kind: u32) -> f32 {
     }
 }
 // Camps occupy two by two navigation cells, clear of units, exits and bridges.
-fn outpost_site(s: &Simulation, x: f32, z: f32) -> Option<(f32, f32)> {
+fn outpost_site(s: &Simulation, kind: u32, x: f32, z: f32) -> Option<(f32, f32)> {
+    let role = settlement::building_kind(kind);
+    let h = half(role);
     let origin = ((x / 2.).round() * 2., (z / 2.).round() * 2.);
-    for r in 0i32..=4 {
+    for r in 0i32..=9 {
         for dx in -r..=r {
             for dz in -r..=r {
                 if dx.abs().max(dz.abs()) != r {
                     continue;
                 }
                 let (x, z) = (origin.0 + 2. * dx as f32, origin.1 + 2. * dz as f32);
-                if placement_geometry(s, WALL, x, z, 0.)
+                if placement_geometry(s, role, x, z, 0.)
                     && !s.resources.iter().any(|r| {
-                        r.kind == 0 && r.remaining > 0.001 && inside(r.x, r.z, x, z, 0., 3.45)
+                        r.kind == 0 && r.remaining > 0.001 && inside(r.x, r.z, x, z, 0., h + 1.45)
                     })
-                    && !s.units.iter().any(|u| site_contains(u, x, z, 0., 2.))
-                    && !s
-                        .battle
-                        .enemies
-                        .iter()
-                        .any(|e| e.hp > 0. && inside(e.x, e.z, x, z, 0., 2.5))
+                    && !s.units.iter().any(|u| site_contains(u, x, z, 0., h))
+                    && !s.battle.enemies.iter().any(|e| {
+                        e.hp > 0.
+                            && inside(
+                                e.x,
+                                e.z,
+                                x,
+                                z,
+                                0.,
+                                if enemy_structure(e.kind) {
+                                    h + settlement::footprint(e.kind) + 1.9
+                                } else {
+                                    h + 0.5
+                                },
+                            )
+                    })
                 {
                     return Some((x, z));
                 }
@@ -174,7 +188,7 @@ fn spawn_raider(s: &mut Simulation, kind: u32, x: f32, z: f32) -> i32 {
         return -1;
     }
     let p = if kind == OUTPOST {
-        let Some(p) = outpost_site(s, x, z) else {
+        let Some(p) = outpost_site(s, kind, x, z) else {
             return -1;
         };
         p
@@ -493,7 +507,8 @@ fn clear_approach(grid: &Navigation, from: (f32, f32), enemy: &Raider) -> bool {
     let (mut x, mut z) = (enemy.x, enemy.z);
     if enemy_structure(enemy.kind) {
         let (dx, dz) = (from.0 - x, from.1 - z);
-        let scale = 2.01 / dx.abs().max(dz.abs()).max(2.01);
+        let edge = settlement::footprint(enemy.kind) + 0.01;
+        let scale = edge / dx.abs().max(dz.abs()).max(edge);
         x += dx * scale;
         z += dz * scale;
     }
@@ -556,6 +571,12 @@ pub fn advance_combat(s: &mut Simulation, dt: f32) {
                 .iter()
                 .enumerate()
                 .filter(|(enemy, e)| {
+                    // Defense must never turn into an assault. Only a direct order
+                    // can target the settlement, its workers or mustering troops.
+                    // Standalone dev targets are practice markers with no town.
+                    if !e.deployed() && e.task != Task::Marker {
+                        return false;
+                    }
                     if u.garrisoned {
                         return e.hp > 0.0
                             && (e.x - u.x).hypot(e.z - u.z) <= attack_range(u.kind, s.age) + 4.0;
@@ -631,7 +652,7 @@ pub fn advance_combat(s: &mut Simulation, dt: f32) {
             + if u.garrisoned {
                 4.0
             } else if enemy_structure(e.kind) {
-                1.8
+                settlement::footprint(e.kind) - 0.2
             } else {
                 0.0
             };

@@ -408,7 +408,7 @@ export class ClayUnits {
         for (const part of Object.values(vehicle)) part?.setEnabled(false);
       }
       instance(vehicle.frame, root);
-      if (this.enemy && enemySite(kind) && (this.age || kind >= 12)) {
+      if (this.enemy && enemySite(kind)) {
         if (!this.standard) {
           this.standard = rivalStandard(this.scene);
           this.standard.setEnabled(false);

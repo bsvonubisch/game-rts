@@ -60,6 +60,7 @@ Additional focused checks are listed in `package.json`. Run the suites affected 
 - `npm run test:roads` checks a 13-building Iron Age town in both renderers, including overlapping deliveries, trail coverage and grass clearance. It advances the simulation six steps per snapshot.
 - `npm run test:resource-art`: tree harvest stages, permanent clearing and mineral depletion.
 - `npm run test:medieval-browser` advances a saved Iron settlement through paid research, builds a keep and sawmill, checks automatic staffing, trains a knight and takes down a raider outpost with a trebuchet in both renderers.
+- `npm run test:town` checks the smelter, three concurrent trade routes, saving and reloading, decorations, and feedback on disabled buttons.
 - `npm run test:academy` checks Bronze Academy construction, researcher portraits, activity badges, saving, upgrades and earlier projects in both renderers.
 - `npm run test:gunpowder-browser` checks paid Age V advancement, research, staffing, imports, refining, training, toolbar widths and saved layouts in both renderers.
 - `npm run test:minimap` checks the north-up terrain, camera orientation, click targets and draggable panel across rotations, reloads and resizes.

@@ -1,5 +1,5 @@
 import { HALF_MAP, EDGE } from "./map-size";
-import { BUILDINGS } from "../game/buildings";
+import { BUILDINGS, decoration } from "../game/buildings";
 import {
   SIZE,
   COUNT,
@@ -43,7 +43,8 @@ export class Roads {
     this.entrances = [];
     for (let i = 0; i < data.length; i += 4) {
       const kind = data[i];
-      if (kind === 3 || kind === 10 || data[i + 3] < 1) continue;
+      if (decoration(kind) || kind === 3 || kind === 10 || data[i + 3] < 1)
+        continue;
       // Aim two units beyond the door. When two lanes are equidistant,
       // favor every other grid line so facing buildings share one street.
       const a = rotations[i / 4] || 0,

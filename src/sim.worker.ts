@@ -50,7 +50,12 @@ function reset(count: number, layout?: Layout) {
       );
       if (site < 0) continue;
       if (b.kind === 8) api.restore_mine_level(site, b.mineLevel ?? 3);
-      if (b.kind === 16 && b.trade) api.set_trade(site, ...b.trade);
+      if (b.kind === 16) {
+        if (b.trade) api.set_trade(site, ...b.trade);
+        b.routes?.forEach((route, index) => {
+          if (route) api.set_trade_route(site, index, ...route);
+        });
+      }
     }
     for (const [id, b] of layout.buildings.entries())
       if (b.rally) api.set_rally(id, ...b.rally);
@@ -236,7 +241,9 @@ onmessage = (e: MessageEvent) => {
       type: "devResult",
       message: result
         ? "Added 500 " +
-          ["wood", "stone", "bronze", "iron", "gunpowder", "sulfur"][m.kind]
+          ["wood", "stone", "bronze", "iron", "gunpowder", "sulfur", "metal"][
+            m.kind
+          ]
         : "Resource grant failed",
     });
   }
@@ -315,7 +322,7 @@ onmessage = (e: MessageEvent) => {
     const level =
       m.type === "mineUpgrade"
         ? api.upgrade_mine(m.building)
-        : api.set_trade(m.building, m.from, m.to);
+        : api.set_trade_route(m.building, m.index ?? 0, m.from, m.to);
     api.step(0);
     snapshot();
     postMessage({

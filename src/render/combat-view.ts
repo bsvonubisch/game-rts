@@ -131,7 +131,8 @@ export class CombatView {
       const bar = this.enemyBars[i];
       bar.position.copyFrom(r.root.position);
       bar.position.y += enemySite(kind)
-        ? 4.9 * r.root.scaling.y
+        ? (kind === 12 || kind === 15 ? (theirAge === 4 ? 11 : 8) : 6.6) *
+          r.root.scaling.y
         : kind === 2
           ? 3.5
           : 2.6;

@@ -1,3 +1,4 @@
+import { missingStock } from "./action-feedback";
 import {
   sawyerBonus,
   timberRate,
@@ -10,6 +11,7 @@ import {
   MINE_LOADS,
   WORKPLACE_SIZE,
   TRADE_LOTS,
+  tradeRoutes,
   GOODS,
   RAW_GOODS,
   MINE_UPGRADES,
@@ -23,6 +25,19 @@ export class WorkplacePanel {
   private add = document.getElementById("assign-idle") as HTMLButtonElement;
   private upgrade = document.querySelector<HTMLButtonElement>("#mine-upgrade")!;
   private trade = document.getElementById("trade-controls")!;
+  private selectedRoute = 0;
+  private tabs = [0, 1, 2].map((i) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.id = "route-" + i;
+    button.onclick = () => {
+      this.selectedRoute = i;
+      this.newTab = true;
+    };
+    document.getElementById("trade-routes")!.append(button);
+    return button;
+  });
+  private newTab = false;
   private from = document.querySelector<HTMLSelectElement>("#trade-from")!;
   private to = document.querySelector<HTMLSelectElement>("#trade-to")!;
   private start = document.querySelector<HTMLButtonElement>("#trade-action")!;
@@ -62,6 +77,7 @@ export class WorkplacePanel {
     this.start.onclick = () =>
       send({
         type: "trade",
+        index: this.selectedRoute,
         building: this.site,
         from: this.from.disabled ? -1 : Number(this.from.value),
         to: this.to.disabled ? -1 : Number(this.to.value),
@@ -87,7 +103,9 @@ export class WorkplacePanel {
       mine = kind === 8,
       mill = kind === 14,
       trade = kind === 16,
-      refinery = kind === 17,
+      smelter = kind === 18,
+      refinery = kind === 17 || smelter,
+      input = smelter ? 3 : 5,
       setting = data[at + 9],
       capacity = mine ? setting : 3;
     this.yieldRow.classList.toggle("hidden", !mine);
@@ -110,6 +128,9 @@ export class WorkplacePanel {
         const locked = level === 2 && age < 4;
         this.upgrade.disabled =
           paused || locked || cost.some((n, i) => stock[i] < n);
+        this.upgrade.dataset.blocked = locked
+          ? "Advance to Gunpowder to unlock sulfur."
+          : missingStock(cost, stock);
         this.upgrade.textContent = locked
           ? "Sulfur · Requires Gunpowder Age"
           : "Add " +
@@ -121,24 +142,55 @@ export class WorkplacePanel {
               .join(" · ");
       }
     }
-    let tradeState = "Waiting";
+    const routes = trade ? tradeRoutes(setting) : [],
+      orders = routes.filter((r) => r !== null);
     if (trade) {
-      const active = setting > 0,
-        from = Math.floor((setting - 1) / GOODS.length),
-        to = (setting - 1) % GOODS.length;
-      if (changed || active) {
-        this.from.value = String(active ? from : 0);
-        this.to.value = String(active ? to : 4);
+      if (changed) this.selectedRoute = 0;
+      const active = routes[this.selectedRoute];
+      let assigned = 0;
+      for (let j = 1; j <= 5; j += 2) if (data[at + j] >= 0) assigned++;
+      let rank = 0;
+      this.tabs.forEach((tab, i) => {
+        const r = routes[i],
+          available = r && rank++ < assigned;
+        tab.setAttribute("aria-pressed", String(i === this.selectedRoute));
+        tab.textContent = r
+          ? GOODS[r[0]] + " → " + GOODS[r[1]]
+          : "＋ Route " + (i + 1);
+        tab.classList.toggle("waiting", !!r && !available);
+        tab.title = !r
+          ? "Set an exchange"
+          : available
+            ? "View or stop this exchange"
+            : "Assign another trader for this route";
+      });
+      if (changed || this.newTab || active) {
+        this.from.value = String(active?.[0] ?? 0);
+        this.to.value = String(active?.[1] ?? 4);
+        this.newTab = false;
       }
-      this.from.disabled = this.to.disabled = paused || active;
-      this.start.disabled = paused;
-      this.start.textContent = active ? "Stop trade" : "Start trade";
-      if (active)
-        tradeState =
-          stock[from] < TRADE_LOTS[from]
-            ? "Needs " + GOODS[from].toLowerCase()
-            : "Trading";
+      this.from.disabled = this.to.disabled = paused || !!active;
+      const duplicate =
+        !active &&
+        orders.some(
+          ([a, b]) =>
+            a === Number(this.from.value) && b === Number(this.to.value),
+        );
+      this.start.disabled = paused || duplicate;
+      this.start.textContent = active
+        ? "Stop trade"
+        : duplicate
+          ? "Route already active"
+          : "Start trade";
     }
+    const tradeState = (rank: number) => {
+      const r = orders[rank % orders.length];
+      return !r
+        ? "Waiting"
+        : stock[r[0]] < TRADE_LOTS[r[0]]
+          ? "Needs " + GOODS[r[0]].toLowerCase()
+          : GOODS[r[0]] + " → " + GOODS[r[1]];
+    };
     let count = 0;
     this.slots.forEach((slot, i) => {
       slot.id = data[at + 1 + 2 * i];
@@ -155,11 +207,13 @@ export class WorkplacePanel {
             : phase !== 3
               ? "Away"
               : refinery
-                ? stock[5] < 10
-                  ? "Needs sulfur"
+                ? stock[input] < 10
+                  ? smelter
+                    ? "Needs iron"
+                    : "Needs sulfur"
                   : "Refining"
                 : trade
-                  ? tradeState
+                  ? tradeState(count - 1)
                   : mill
                     ? "Sawing"
                     : progress >= 1
@@ -210,11 +264,12 @@ export class WorkplacePanel {
       (12 / timberRate(tech) / (1 + (boost * sawyers) / 100)).toFixed(1),
     );
     document.getElementById("workplace-info")!.textContent = refinery
-      ? `Each worker refines 10 sulfur into 5 gunpowder every ${refiningSeconds(tech)}s. ` +
-        Math.floor(stock[5] || 0) +
-        " sulfur in storage."
+      ? `Each worker refines 10 ${smelter ? "iron" : "sulfur"} into 5 ${smelter ? "metal" : "gunpowder"} every ${refiningSeconds(tech)}s. ${Math.floor(stock[input] || 0)} ${smelter ? "iron" : "sulfur"} in storage.`
       : trade
-        ? `Each trader repeats this exchange every ${tradeSeconds(tech)}s until stopped. Trade waits when exports run out.`
+        ? (orders.length > count
+            ? orders.length - count + " routes waiting for staff. "
+            : "") +
+          `Each trader exchanges a lot every ${tradeSeconds(tech)}s. Extra traders repeat routes in order.`
         : mill
           ? `+${boost * sawyers}% timber production at lodges within 20 units. Each active sawyer adds ${boost}%, up to ${boost * 3}%.`
           : mine
@@ -223,6 +278,10 @@ export class WorkplacePanel {
               ? `10 wood every ${seconds}s per forester · Sawmill +${boost * sawyers}%`
               : `One tree planted for every tree cut. Each yields 10 wood in ${seconds}s, plus travel.`;
     this.add.disabled = paused || count === capacity || !idle;
+    this.add.dataset.blocked =
+      count === capacity
+        ? `Fully staffed. All ${capacity} positions are filled.`
+        : "No idle workers. Train one at a storehouse or reassign a worker.";
     this.add.textContent =
       count === capacity
         ? "Fully staffed"

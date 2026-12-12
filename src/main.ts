@@ -1,3 +1,10 @@
+import {
+  actionFeedback,
+  housingHint,
+  missingStock,
+} from "./ui/action-feedback";
+import { buildPrice, STATUE_BRONZE } from "./game/buildings";
+import { INDUSTRIAL_METAL } from "./game/ages";
 import { AcademyPanel } from "./ui/academy-panel";
 import {
   projects,
@@ -319,7 +326,7 @@ function workersByActivity(activity: string) {
     if (
       phase !== 4 &&
       target <= -2 &&
-      [16, 17].includes(buildingState[(-2 - target) * 4])
+      [16, 17, 18].includes(buildingState[(-2 - target) * 4])
     )
       continue;
     // A miner contributes to each mineral counter, but occupies one workplace.
@@ -512,6 +519,13 @@ const debug = {
 window.addEventListener("error", (e) => debug.errors.push(e.message));
 window.addEventListener("unhandledrejection", (e) =>
   debug.errors.push(String(e.reason)),
+);
+actionFeedback(
+  () => paused,
+  (message) => {
+    sounds.command("knock", 0.72, 0.59);
+    toast(message);
+  },
 );
 function toast(message: string) {
   $("toast").textContent = message;
@@ -1253,7 +1267,7 @@ function updateBuildingStats() {
   $("building-progress").setAttribute("aria-valuenow", String(percent));
   $("building-cost").textContent = b.starting
     ? "Included at start"
-    : `${BUILDINGS[b.kind].wood} wood · ${BUILDINGS[b.kind].stone} stone`;
+    : buildPrice(b.kind);
   $("building-builders").textContent = complete
     ? "Complete"
     : `${active} building · ${assigned - active} approaching`;
@@ -1308,6 +1322,7 @@ function updateBuildingStats() {
       ? `${Math.max(0, placesPerHome() - housed - Math.min(placesPerHome() - housed, Math.max(0, queuedPopulation() - Math.max(0, houseIndex * placesPerHome() - population()))))} places available · ${queuedPopulation()} recruits reserved settlement-wide`
       : `${placesPerHome()} places become available when construction is complete.`;
   }
+  $("building-stored-metal").textContent = formatCount(stock[6] || 0);
   $("building-stored-sulfur").textContent = formatCount(stock[5] || 0);
   $("building-stored-gunpowder").textContent = formatCount(stock[4] || 0);
   $("building-stored-wood").textContent = formatCount(stock[0]);
@@ -1354,6 +1369,7 @@ type EconomyInfo =
   | "stone"
   | "bronze"
   | "iron"
+  | "metal"
   | "gunpowder"
   | "sulfur"
   | "housing"
@@ -1375,6 +1391,7 @@ function closeEconomyInfo() {
     "info-iron",
     "info-sulfur",
     "info-gunpowder",
+    "info-metal",
     "housing-summary",
     "info-population",
   ])
@@ -1405,6 +1422,7 @@ function updateEconomyInfo() {
     bronze: "Bronze stock",
     iron: "Iron stock",
     gunpowder: "Gunpowder supply",
+    metal: "Refined metal",
     sulfur: "Raw sulfur",
     housing: "Settlement housing",
     population: "Your people",
@@ -1452,6 +1470,13 @@ function updateEconomyInfo() {
           : kind === 0
             ? "Felled trees disappear. Staff a forester’s lodge to plant and harvest a steady supply of wood."
             : "Workers deliver stone to storehouses. Exhausted stone deposits disappear permanently.";
+  } else if (economyInfo === "metal") {
+    rows = [
+      ["Metal in storage", formatCount(stock[6] || 0)],
+      ["Iron available", formatCount(stock[3] || 0)],
+      ["Industrial goal", formatCount(INDUSTRIAL_METAL)],
+    ];
+    note = `Staff a smelter to turn 10 iron into 5 metal every ${refiningSeconds(research[0])}s per worker. You can also trade metal. Industrial is a future age.`;
   } else if (economyInfo === "gunpowder" || economyInfo === "sulfur") {
     let posts = 0,
       traders = 0;
@@ -1581,17 +1606,32 @@ function updateEconomyHUD() {
   }
   $("iron-count").textContent = formatCount(stock[3]);
   $("sulfur-count").textContent = formatCount(stock[5] ?? 0);
+  $("metal-count").textContent = formatCount(stock[6] ?? 0);
   $("gunpowder-count").textContent = formatCount(stock[4] ?? 0);
   const workers = workerIds().length;
   $("construction-controls").classList.toggle("hidden", workers === 0);
   for (const [kind, id] of buildIds.entries()) {
-    $<HTMLButtonElement>("build-" + id).disabled =
-      workers === 0 ||
-      (kind === 4 && hasGovernment()) ||
-      !(unlocks & (1 << kind)) ||
-      paused ||
-      stock[0] + 0.001 < BUILDINGS[kind].wood - (wallCredit(kind) ? 5 : 0) ||
-      stock[1] + 0.001 < BUILDINGS[kind].stone - (wallCredit(kind) ? 30 : 0);
+    const btn = $<HTMLButtonElement>("build-" + id);
+    const credit = wallCredit(kind);
+    const reason =
+      workers === 0
+        ? "Select a worker first."
+        : kind === 4 && hasGovernment()
+          ? "Your settlement already has a government hall."
+          : !(unlocks & (1 << kind))
+            ? "This building is locked."
+            : paused
+              ? "Resume to build."
+              : missingStock(
+                  [
+                    BUILDINGS[kind].wood - (credit ? 5 : 0),
+                    BUILDINGS[kind].stone - (credit ? 30 : 0),
+                    kind === 20 ? STATUE_BRONZE : 0,
+                  ],
+                  stock,
+                );
+    btn.disabled = !!reason;
+    if (btn.dataset.blocked !== reason) btn.dataset.blocked = reason;
   }
 }
 function updateAgeUI() {
@@ -1618,13 +1658,20 @@ function updateAgeUI() {
     ageHall >= 0 ||
     paused ||
     age.cost.some((cost, i) => stock[i] + 0.001 < cost);
+  button.dataset.blocked = latest
+    ? "Industrial is planned. Gunpowder is the last playable age."
+    : ageHall >= 0
+      ? "Advancement is already underway."
+      : b && b.progress < 1
+        ? "Finish building the government hall."
+        : missingStock(age.cost, stock);
   button.textContent = latest
     ? "Gunpowder Age reached"
     : ageHall >= 0
       ? "Advancing…"
       : "Advance to " + AGES[settlementAge + 1].name;
   $("age-status").textContent = latest
-    ? "Refine sulfur at a powder mill. Train researchers at the academy to unlock technologies."
+    ? `Industrial Age · Coming later. Metal stored ${formatCount(stock[6] || 0)} / ${INDUSTRIAL_METAL}. Refine iron at a smelter or import metal.`
     : ageHall >= 0
       ? (paused ? "Paused · " : "") +
         Math.floor(ageProgress * 100) +
@@ -1711,9 +1758,9 @@ function updateTraining() {
     : b.progress < 1
       ? "Complete construction first"
       : count >= 5
-        ? "Training queue full"
+        ? "Training queue full. Wait or cancel a queued unit"
         : housingSpace() === 0
-          ? "Build more housing"
+          ? housingHint
           : population() + queuedPopulation() >= 512
             ? "Unit limit reached"
             : "";
@@ -1766,6 +1813,12 @@ function workerDescription(ids: number[]) {
     if (cargo >= MINE_CARGO && carry)
       return `${states[phase]} · ${loadLabel(cargo)}`;
     if (details[id * 5 + 4] <= -2) {
+      if (!carry && buildingState[(-2 - details[id * 5 + 4]) * 4] === 18)
+        return phase !== 3
+          ? "Going to the smelter"
+          : stock[3] >= 10
+            ? "Smelting iron"
+            : "Waiting for iron";
       if (!carry && buildingState[(-2 - details[id * 5 + 4]) * 4] === 17)
         return phase !== 3
           ? "Going to the powder mill"
@@ -1846,10 +1899,11 @@ function beginPlacement(kind: number) {
   }
   const b = BUILDINGS[kind];
   if (
+    (kind === 20 && stock[2] < STATUE_BRONZE) ||
     stock[0] + 0.001 < b.wood - (wallCredit(kind) ? 5 : 0) ||
     stock[1] + 0.001 < b.stone - (wallCredit(kind) ? 30 : 0)
   ) {
-    toast(`Requires ${b.wood} wood and ${b.stone} stone.`);
+    toast(`Requires ${buildPrice(kind)}.`);
     return;
   }
   setMoveMode(false);
@@ -2006,6 +2060,7 @@ function validPlacement(
   if (
     paused ||
     !workerIds().length ||
+    (kind === 20 && stock[2] < STATUE_BRONZE) ||
     stock[0] + 0.001 < b.wood - (replace >= 0 ? 5 : 0) ||
     stock[1] + 0.001 < b.stone - (replace >= 0 ? 30 : 0) ||
     Math.abs(x) + extent >= BUILD_LIMIT ||
@@ -2927,6 +2982,7 @@ function setupControls() {
     "iron",
     "sulfur",
     "gunpowder",
+    "metal",
     "population",
     "housing",
   ] as const)
@@ -2943,6 +2999,8 @@ function setupControls() {
     worker.postMessage({ type: "devGrant", kind: 3 });
   $("dev-sulfur").onclick = () =>
     worker.postMessage({ type: "devGrant", kind: 5 });
+  $("dev-metal").onclick = () =>
+    worker.postMessage({ type: "devGrant", kind: 6 });
   $("dev-gunpowder").onclick = () =>
     worker.postMessage({ type: "devGrant", kind: 4 });
   $("dev-raid").onclick = () => worker.postMessage({ type: "spawnRaid" });

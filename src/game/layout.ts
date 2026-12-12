@@ -1,10 +1,24 @@
 import { availableProjects } from "./technologies";
 import { HALF_MAP, EDGE } from "../world/map-size";
 import { AGES } from "./ages";
-import { BUILDINGS, GOODS, WORKPLACE_SIZE } from "./buildings";
+import {
+  BUILDINGS,
+  GOODS,
+  WORKPLACE_SIZE,
+  tradeRoutes,
+  type TradeRoute,
+} from "./buildings";
 import { isFort } from "./roster";
 import { startingBuildings } from "../world/world";
 
+function validRoute(route: unknown): route is TradeRoute {
+  return (
+    Array.isArray(route) &&
+    route.length === 2 &&
+    route[0] !== route[1] &&
+    route.every((i) => Number.isInteger(i) && i >= 0 && i < GOODS.length)
+  );
+}
 type Site = {
   kind: number;
   x: number;
@@ -13,7 +27,8 @@ type Site = {
   progress: number;
   health: number;
   mineLevel?: number;
-  trade?: [number, number];
+  trade?: TradeRoute; // Layouts before 0.31
+  routes?: (TradeRoute | null)[];
   rally?: [number, number];
 };
 export type Layout = {
@@ -56,13 +71,7 @@ export function captureLayout(
     const setting = workplaces?.[id * WORKPLACE_SIZE + 9] ?? 0;
     buildings.push({
       mineLevel: kind === 8 && setting ? setting : undefined,
-      trade:
-        kind === 16 && setting
-          ? [
-              Math.floor((setting - 1) / GOODS.length),
-              (setting - 1) % GOODS.length,
-            ]
-          : undefined,
+      routes: kind === 16 && setting ? tradeRoutes(setting) : undefined,
       kind,
       x,
       z,
@@ -106,7 +115,7 @@ export function validLayout(value: unknown): value is Layout {
         b &&
         Number.isInteger(b.kind) &&
         BUILDINGS[b.kind] &&
-        (b.kind === 15
+        (b.kind === 15 || b.kind >= 19
           ? layout.age >= 1
           : ((b.kind !== 8 && b.kind < 10) || layout.age >= 2) &&
             (b.kind !== 9 || layout.age >= 1) &&
@@ -118,13 +127,14 @@ export function validLayout(value: unknown): value is Layout {
             b.mineLevel >= 1 &&
             b.mineLevel <= (layout.age >= 4 ? 4 : 3))) &&
         (b.trade === undefined ||
+          (b.kind === 16 && b.routes === undefined && validRoute(b.trade))) &&
+        (b.routes === undefined ||
           (b.kind === 16 &&
-            Array.isArray(b.trade) &&
-            b.trade.length === 2 &&
-            b.trade[0] !== b.trade[1] &&
-            b.trade.every(
-              (i) => Number.isInteger(i) && i >= 0 && i < GOODS.length,
-            ))) &&
+            Array.isArray(b.routes) &&
+            b.routes.length === 3 &&
+            b.routes.every((r) => r === null || validRoute(r)) &&
+            new Set(b.routes.filter(Boolean).map(String)).size ===
+              b.routes.filter(Boolean).length)) &&
         within(b.x, HALF_MAP - (isFort(b.kind) ? 4 : 5)) &&
         within(b.z, HALF_MAP - (isFort(b.kind) ? 4 : 5)) &&
         within(b.rotation, Math.PI * 2 + 0.001) &&

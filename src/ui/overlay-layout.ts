@@ -30,6 +30,8 @@ export class OverlayLayout {
       ".minimap-panel",
       "#economy-info",
       "#sound-panel",
+      "#toast.visible",
+      "#attack-notice:not([hidden])",
     ]) {
       const el = document.querySelector<HTMLElement>(selector);
       if (el && !el.hidden && el.getClientRects().length)

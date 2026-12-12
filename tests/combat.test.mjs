@@ -118,6 +118,8 @@ test("defenders automatically attack nearby enemies and resume their queued move
 function enableSettlement(s) {
   s.add_resource(0, 66, -4, 1.25, 1200);
   s.add_resource(1, 48, 20, 1.8, 1200);
+  s.add_resource(2, 58, -30, 1.8, 900);
+  s.add_resource(3, 57, 62, 1.8, 900);
   s.enable_raids(1);
 }
 const rival = (s) => array(s, "enemy_town_ptr", 7 + s.enemy_count() * 4);
@@ -294,6 +296,9 @@ test("rival advances through five ages with its own workforce, institutions and 
     if (sec < 45) assert.equal(rivalAge(s), 0);
   }
   assert.deepEqual([...ages], [0, 1, 2, 3, 4]);
+  const [, , bronze, iron] = array(s, "resources_ptr", 4);
+  assert.ok(bronze <= 900 - 82 && iron <= 900 - 88);
+  assert.equal(s.stock(2) + s.stock(3), 0);
   assert.equal(rival(s)[3], 7);
   for (const k of [8, 10, 11, 12, 13, 14, 15])
     assert.ok(enemyKinds(s).includes(k));
@@ -552,4 +557,32 @@ test("new recruits defend on the way to their rally point", async () => {
   run(s, 35);
   assert.equal(enemies(s)[3], 0);
   assert.ok(Math.hypot(unit(s, 0)[0], unit(s, 0)[1] - 35) < 0.2);
+});
+test("Defenders can stop a raid beside a settlement without automatically attacking its buildings or workers", async () => {
+  const s = await setup();
+  s.enable_raids(1);
+  run(s, 1);
+  const [x, z] = enemies(s);
+  s.spawn_kind(3, x - 8, z);
+  s.spawn_kind(3, x - 9, z);
+  s.spawn_enemy(x - 10, z);
+  run(s, 15);
+  const state = enemies(s);
+  assert.equal(state[4 * 8 + 3], 0);
+  for (let i = 0; i < 4; i++) assert.equal(state[i * 8 + 3], state[i * 8 + 4]);
+  assert.equal(s.attack_enemy(0, 0), 1);
+  run(s, 3);
+  assert.ok(enemies(s)[3] < state[3]);
+});
+test("The rival cannot skip metal deliveries to advance", async () => {
+  const s = await setup();
+  for (let i = 0; i < 4; i++) s.dev_advance();
+  s.add_resource(0, 66, -4, 1.25, 3000);
+  s.add_resource(1, 48, 20, 1.8, 3000);
+  s.enable_raids(1);
+  run(s, 360);
+  assert.equal(rivalAge(s), 1);
+  s.add_resource(2, 58, -30, 1.8, 900);
+  run(s, 250);
+  assert.equal(rivalAge(s), 2);
 });

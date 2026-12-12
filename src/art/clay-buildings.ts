@@ -1,3 +1,5 @@
+import { ornament } from "./decorations";
+import { decoration } from "../game/buildings";
 import { createAcademy } from "./academy";
 import {
   medievalBuilding,
@@ -27,6 +29,7 @@ export function buildingShell(
   age: number,
   connections = 0,
 ) {
+  if (decoration(kind)) return ornament(scene, kind);
   if (age >= 4 && kind !== 10 && kind !== 11)
     return gunpowderBuilding(scene, kind);
   if (kind === 15) return createAcademy(scene, age);
@@ -89,6 +92,7 @@ export function createClayBuilding(
     frame.log(C.woodLight, [-h + 0.2, 3, z], [h - 0.2, 3, z], 0.08);
   const fm = frame.finish("clay construction frame");
   fm.parent = scaffold;
+  if (decoration(kind)) fm.scaling.y = kind === 21 ? 0.27 : 0.65;
   shadows.addShadowCaster(fm);
   const chimney =
     age >= 4

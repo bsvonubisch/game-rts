@@ -28,9 +28,9 @@ The **speaker** on the top bar opens the master volume, mute and four sliders fo
 
 ## Across the river
 
-Three rival workers build an outpost on the eastern bank and carry wood and stone back from the same trees and deposits you can harvest. They spend those deliveries on a lodge, a training yard and recruits. Watch for soldiers gathering west of the yard. Those are the troops that will cross the bridge. As the town grows, it can hire up to seven workers and build a council, stables, workshop and college. It pays for advances from its own deliveries. Scout a building to see the rival’s age and current activity.
+Three rival workers build a storehouse on the eastern bank, then a home and training grounds. Look for red pennants on buildings like yours. The rival uses the same five ages, building unlocks and advancement times. It gathers wood, stone, bronze and iron on the map. Its smaller workforce has a lower resource bill. Scout a building to see its age and activity.
 
-Disrupt deliveries to slow recruitment or destroy the yard to cancel training. Workers can rebuild the yard and lodge. **Destroy the central red-roofed outpost to stop future raids.** Soldiers already on the march keep fighting.
+Your troops automatically fight active raiders and guards. **Right-click a rival building to order an attack.** Defenders leave the town and its workers alone unless you give that order. Destroying the rival storehouse stops future raids. Soldiers already on the march keep fighting.
 
 Stone Age raids give you 75–95 seconds to recover after each fight. The enemy can field up to three attackers in Stone, four in Bronze and six from Iron onward. Shortages can delay a wave.
 
@@ -73,7 +73,11 @@ Try **Forestry** for a faster wood supply or **Masonry** to build faster. Each a
 
 Gather **sulfur** at yellow deposits or upgrade a deep mine to level 4. Assign workers to a **Powder mill** to turn the raw stock into gunpowder. Each worker processes 10 sulfur into 5 gunpowder every 10 seconds.
 
-In the Gunpowder tab, choose **Trade charter** to build trading posts and exchange any two resources, including sulfur and finished gunpowder. The other projects unlock field engineers, field cannons or faster mine production. Switching projects preserves your work.
+### Smelting and trade
+
+Build a **Smelter** in the Gunpowder Age. Each worker refines **10 iron into 5 metal**. Select the government building to track the planned **200 metal** requirement for Industrial. Gunpowder is the last playable age today.
+
+Research **Trade charter** at the Academy. Build a trading post and choose an export and an import. Each post can run **three routes**. Assign a worker for each simultaneous trade. You can import or export every resource, including metal.
 
 A new **musketeer** costs 5 gunpowder at the drill square. A **field cannon** costs 20 at the foundry. Each cannon comes with one operator and uses one housing place. You pay once when you queue the recruit. Your existing ranged units upgrade for free.
 
@@ -106,7 +110,9 @@ Choose **Grid** or **Free** placement while building. Rotate the preview with Q/
 - **Rearrange your settlement.** Select a building and choose Move building. Its queue, health, research and workers stay with it; use Grid or Free placement and Q/E to rotate. Occupied bridges must be cleared first.
 - **Check recent events.** Open Activity (≡) in the top bar for completed buildings, new units and losses. It stays closed until you open it.
 - **Explore a richer landscape.** Oak, alder and pine groves surround layered stone and ore outcrops. Flowing water, shallow edges, reeds and gravel give the river a natural bank. Streets curve between buildings, with earth, clay and stone surfaces as your settlement advances.
-- **Watch for the amber worker badge.** A completed lodge, mine or sawmill has no workers assigned. Select it and click **Assign idle worker**, or select a worker and right-click the building.
+- **Check staffing.** An amber badge marks an empty workplace. A count like **2/3** shows a partially staffed one. Select the building and click **Assign idle worker**, or select a worker and right-click the building.
+- **Decorate your town.** From Bronze onward, select workers and scroll to **Decorations**. Place banners, bronze statues or flower beds. Move and rotate them like buildings.
+- **Check a disabled button.** Press it to hear a soft knock and see what you need, such as a free housing slot or more stone.
 - **Grow your own timber.** Wild trees disappear permanently when cut. A forester’s lodge plants one tree for each one harvested in its nursery.
 - **Mine underground.** An Iron Age mine opens with one stone miner. Each upgrade adds a worker slot and a material. Bronze comes second, iron third and sulfur fourth in Age V. Assign workers from the building panel or right-click with selected workers.
 - **Use your specialists.** Select a healer and right-click an ally to follow them. Train a freight cart at the Iron Age chariot workshop, then select it and right-click a staffed lodge or mine to collect up to four loads per trip, or six with Reinforced wagons. An idle cart shows a yellow clock. While assigned, the cart handles all new deliveries. Workers wait for pickup if the yard fills.

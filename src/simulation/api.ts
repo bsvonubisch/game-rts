@@ -130,6 +130,12 @@ export type API = {
   select_research: (site: number, index: number) => number;
   upgrade_mine: (site: number) => number;
   restore_mine_level: (site: number, level: number) => number;
+  set_trade_route: (
+    site: number,
+    index: number,
+    from: number,
+    to: number,
+  ) => number;
   set_trade: (site: number, from: number, to: number) => number;
   workplaces_ptr: () => number;
   sawyers: (site: number) => number;

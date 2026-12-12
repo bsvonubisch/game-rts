@@ -1,7 +1,16 @@
-import { BUILDINGS } from "../game/buildings";
+import { BUILDINGS, STATUE_BRONZE, buildPrice } from "../game/buildings";
 import { buildIds } from "../game/roster";
 // One lightweight SVG vocabulary, shared by stocks, worker roles and dev grants.
 const shapes: Record<string, string> = {
+  metal:
+    '<path fill="#576979" d="M1 15h22l-1 6H2z"/><path fill="#a2c3d7" d="M5 10h14l4 5H1z"/><path fill="#ddeafa" d="M6 4h12l3 5H3z"/><path fill="#7394a9" d="M3 9h18v3H3z"/>',
+  smelter:
+    '<path fill="#c88356" d="M5 2h6l1 7h6l3 12H2z"/><path fill="#593b36" d="M6 21v-5a5 5 0 0 1 10 0v5z"/><path fill="#ffd367" d="M8 21l2-7 2 3 2-1v5z"/>',
+  flag: '<path stroke="#dbb882" stroke-width="2" d="M5 2v20"/><path fill="#69c8b3" d="M6 4q6-4 15 0v10q-8-4-15 0z"/><path fill="#f3c363" d="M13 5l3 3-3 3-3-3z"/>',
+  statue:
+    '<circle cx="12" cy="5" r="4" fill="#d29557"/><path fill="#bf804a" d="M9 8h6l5 4-4 3H8l-4-3z"/><path fill="#cfc8ad" d="M6 16h12v3h3v3H3v-3h3z"/>',
+  garden:
+    '<path fill="#79b473" d="M12 22q-9-1-10-9 7 0 10 6 2-6 10-6-2 8-10 9"/><path fill="#f39084" d="M12 4c5-7 10 3 5 4 5 6-4 8-5 4-4 6-10 0-5-4-7-3 0-10 5-4"/><circle fill="#fcd58a" cx="12" cy="8" r="3"/>',
   gunpowder:
     '<ellipse cx="12" cy="19" rx="8" ry="3" fill="#60422e"/><path fill="#9d6841" d="M5 5h14l1 7-1 7H5l-1-7z"/><path d="M4 8q8 3 16 0M4 16q8 3 16 0" fill="none" stroke="#dac69d" stroke-width="2"/><ellipse cx="12" cy="5" rx="7" ry="3" fill="#d5aa64"/><ellipse cx="12" cy="5" rx="5.4" ry="2" fill="#383940"/><path fill="#ffdb83" d="m12 9 2.5 4-2.5 3-2.5-3z"/>',
   book: '<path fill="#f3d9ac" d="M1 4q6-2 10 2v15q-4-4-10-2zm22 0q-6-2-10 2v15q4-4 10-2z"/><path d="M4 8l4 1m-4 2 4 1m8-3 4-1m-4 4 4-1" stroke="#996338" stroke-width="1.3"/><path fill="#df874d" d="M17 3.9h3v7l-1.5-1.5-1.5 1.5z"/>',
@@ -78,6 +87,7 @@ export function decorateHUD() {
     "iron",
     "sulfur",
     "gunpowder",
+    "metal",
     "population",
     "housing",
     "idle",
@@ -117,9 +127,10 @@ export function decorateHUD() {
   const buildings = document.querySelector(".building-buttons")!;
   for (const [group, kinds] of [
     ["Settlement", [0, 1, 3, 4, 9, 15]],
-    ["Economy", [7, 8, 14, 17, 16]],
+    ["Economy", [7, 8, 14, 17, 18, 16]],
     ["Army", [2, 6, 12, 13]],
     ["Fortifications", [10, 11, 5]],
+    ["Decorations", [19, 20, 21]],
   ] as const) {
     const heading = document.createElement("span");
     heading.className = "build-group";
@@ -133,11 +144,17 @@ export function decorateHUD() {
       const button = document.getElementById("build-" + id)!;
       button.querySelector(".building-icon")?.remove();
       button.insertAdjacentHTML("afterbegin", hudIcon(icon));
-      button.querySelector("small")!.innerHTML =
-        `<span>${hudIcon("wood")}${wood}</span><span>${hudIcon("stone")}${stone}</span>`;
+      button.querySelector("small")!.innerHTML = [
+        ["wood", wood],
+        ["stone", stone],
+        ["bronze", kind === 20 ? STATUE_BRONZE : 0],
+      ]
+        .filter(([, n]) => n)
+        .map(([k, n]) => `<span>${hudIcon(String(k))}${n}</span>`)
+        .join("");
       button
         .querySelector("small")!
-        .setAttribute("aria-label", `${wood} wood, ${stone} stone`);
+        .setAttribute("aria-label", buildPrice(kind));
       button.title = BUILDINGS[kind].description;
       buildings.append(button);
     }

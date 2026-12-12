@@ -60,6 +60,9 @@ Start with zero resources. Assign some workers to trees and others to stone depo
 | Defense tower | 160 wood + 100 stone | Bronze · Room for four existing archers, adds 4 range |
 | Healer’s house | 100 wood + 60 stone | Bronze · Train healers |
 | Academy | 220 wood + 180 stone | Bronze · Train researchers and choose technologies for your town |
+| Banner | 10 wood | Bronze · Decorative flag |
+| Bronze statue | 20 stone + 30 bronze | Bronze · Cast bust on a plinth |
+| Flower bed | 5 wood + 5 stone | Bronze · Decorative planting |
 | Deep mine | 160 wood + 120 stone | Iron · Expand from one miner to four |
 | Stone wall | 5 wood + 30 stone per section | Iron · Drag to build a line |
 | Gatehouse | 40 wood + 60 stone | Iron · Friendly passage through a wall |
@@ -67,6 +70,7 @@ Start with zero resources. Assign some workers to trees and others to stone depo
 | Keep | 220 wood + 300 stone | Medieval · Train knights and station up to four existing crossbow guards |
 | Sawmill | 160 wood + 80 stone | Medieval · Employ up to three sawyers |
 | Trading post | 140 wood + 100 stone | Gunpowder · Research Trade charter, then assign up to three traders |
+| Smelter | 180 wood + 140 stone | Gunpowder · Assign up to three workers to refine iron into metal |
 | Powder mill | 160 wood + 120 stone | Gunpowder · Assign up to three refiners |
 
 You begin with a single horse rider. Your first chance to replace that rider comes when you unlock the stable in Bronze. The government hall shows the next age’s buildings, new recruits and training locations. Existing riders upgrade automatically to armored riders in Bronze and chariots in Iron. Research preserves active orders and paid queues.
@@ -109,7 +113,9 @@ All Academies work together on one project. The table shows base times with one 
 
 **Powder mills.** Gather raw sulfur from yellow deposits or level 4 mines, then assign workers to a powder mill. Each worker draws 10 sulfur from storage and adds 5 gunpowder when their 10-second batch finishes. Without enough sulfur, production waits. Only finished gunpowder counts toward recruitment.
 
-**Trading posts.** Choose what to export and what to import, then press **Start trade**. Each assigned worker exchanges one lot every 12 seconds until you stop the route or supplies run out. A lot is 20 wood, 15 stone, 10 bronze, 8 iron, 12 sulfur or 5 gunpowder. Each post runs one route. Build another to run two at once.
+**Smelters.** A worker turns 10 iron into 5 metal every 10 seconds. Efficient refining reduces both the smelter and powder mill cycle to 8 seconds. Watch the metal counter or the government hall to see how close you are to the provisional 200 metal requirement for Industrial. That age is still in development.
+
+**Trading posts.** Choose a route, set an export and an import, then press **Start trade**. Each post saves three independent routes. Traders run them in order, one route per trader. If you have more traders than routes, the extra traders repeat the routes in order. With fewer traders, the last routes wait for workers. Select a route and press **Stop trade** to end it. An exchange takes 12 seconds, or 9 with Merchant guilds. A lot is 20 wood, 15 stone, 10 bronze, 8 iron, 12 sulfur, 5 gunpowder or 4 metal. Insufficient stock pauses that exchange.
 
 **Field engineers** repair nearby damaged buildings automatically. Select one and right-click a damaged building to choose the next repair. Engineers restore 24 HP per second to ordinary buildings and 36 to towers, citadels, walls, gates and bridges. They take one housing place like workers.
 
@@ -121,7 +127,7 @@ Stone Age huts have round thatched roofs, storehouses are rectangular storage lo
 
 Building sites level the terrain across the rotated footprint, blend into the surrounding slope, and remove decorative grass beneath them. Demolition restores the original terrain and grass. Terrain is rebuilt only when sites change.
 
-Select workers to see the construction buttons. A green footprint marks a valid site, while red indicates blocked terrain, existing buildings, or unavailable resources. Costs are deducted once when a foundation is accepted. Workers must reach the site to build, and additional workers speed up construction. Buildings can be placed over units. Occupants walk clear at their normal speed; the reserved foundation shows Clearing site and construction waits until everyone is outside before blocking movement. Selected builders then construct it; other displaced units resume gathering, delivery, construction, or queued movement after the site clears. Carried resources are retained and credited only at a reachable storehouse. New player orders override the interrupted task. If no escape route exists, placement is rejected without spending resources. Empty foundations block movement immediately. If construction is interrupted, right-click the foundation with workers selected to resume. Escape cancels an unplaced preview. Select a foundation or completed building and choose Demolish building to remove it. Construction costs are not refunded; queued recruits are refunded. Workers assigned to the demolished structure stop, delivery routes are recalculated, and the space can be rebuilt. At least one functioning storehouse must remain: finish its replacement before demolishing the existing drop-off.
+Press a disabled action to hear a short knock and see what is missing. Select workers to see the construction buttons. Decorations appear in their own section starting in Bronze. They occupy a 2×2 footprint and do not generate roads. A green footprint marks a valid site, while red indicates blocked terrain, existing buildings, or unavailable resources. Costs are deducted once when a foundation is accepted. Workers must reach the site to build, and additional workers speed up construction. Buildings can be placed over units. Occupants walk clear at their normal speed; the reserved foundation shows Clearing site and construction waits until everyone is outside before blocking movement. Selected builders then construct it; other displaced units resume gathering, delivery, construction, or queued movement after the site clears. Carried resources are retained and credited only at a reachable storehouse. New player orders override the interrupted task. If no escape route exists, placement is rejected without spending resources. Empty foundations block movement immediately. If construction is interrupted, right-click the foundation with workers selected to resume. Escape cancels an unplaced preview. Select a foundation or completed building and choose Demolish building to remove it. Construction costs are not refunded; queued recruits are refunded. Workers assigned to the demolished structure stop, delivery routes are recalculated, and the space can be rebuilt. At least one functioning storehouse must remain: finish its replacement before demolishing the existing drop-off.
 
 Choose Grid or Free in the workers panel, or press G to toggle. Grid mode shows a local grid and aligns each unrotated footprint to two-unit tiles (huts occupy 3 × 3 tiles, storehouses and training grounds 4 × 4). Different building sizes therefore use different center offsets while sharing the same grid edges. Leave one empty tile between parallel unrotated foundations for a walkable passage; Free mode retains the exact position under the pointer. Both allow continuous rotation.
 
@@ -156,7 +162,7 @@ In Medieval, place a **Sawmill** within 20 units of your lodges. Each sawyer at 
 
 Buildings with vacancies display a staffing count. Select one to see how many more workers it needs. A building without staff shows a worker warning.
 
-Idle builders automatically take open jobs when they complete a lodge, mine, sawmill, powder mill or trading post. Workers borrowed from other jobs return to their previous tasks. Select workers and right-click a completed building, or click **Assign idle worker** in its panel to call the nearest available worker. **Release** frees one worker. Moving a building preserves its staffing and progress. Loading a saved layout starts with fresh workers, and mines in older layouts automatically produce all three minerals.
+Idle builders automatically take open jobs when they complete a lodge, mine, sawmill, powder mill, smelter or trading post. Workers borrowed from other jobs return to their previous tasks. Select workers and right-click a completed building, or click **Assign idle worker** in its panel to call the nearest available worker. **Release** frees one worker. Moving a building preserves its staffing and progress. Loading a saved layout starts with fresh workers, and mines in older layouts automatically produce all three minerals.
 
 ## Train units
 
@@ -191,7 +197,7 @@ In Stone you can train workers, warriors and archers for wood and stone alone. I
 - **Gatehouse** adds a passage along a dragged line, favoring a road where possible. Click a straight wall to convert it for 35 wood and 30 stone. Only friendly units pass through a completed gate.
 - **Tower** builds a tower at each end of a drag with walls between them. Click a wall or corner to replace it for 155 wood and 70 stone. Assign archers once construction finishes.
 - A pulsing green plus marks units gaining health. **Repairing** appears above a damaged building while workers are restoring it and changes to **Repair paused** when the game is paused.
-- **Rams** attack rival buildings. Select a ram and right-click the training yard, lodge or outpost across the river. Escort it with troops to defend against mobile enemies.
+- **Rams** attack rival buildings. Select a ram and right-click the training grounds, house or outpost across the river. Escort it with troops to defend against mobile enemies.
 
 ## Combat, roads and worker commands
 
@@ -205,13 +211,13 @@ Combat units within **18 world units of a friendly unit actively fighting** join
 
 The selected-unit panel shows current and maximum health, a health meter, and the healing rate during active recovery. Group selections show combined health and the number healing. Pausing replaces the healing indicator with a paused status. Combat units always have overhead health bars; worker and building bars appear only below full health. Each bar has a fixed dark frame and a fill anchored on the left. Bars face the camera throughout rotation and tilting; building bars sit above their model and disappear at full repair or destruction. Damaged completed buildings show **Needs repair**, changing to **Repairing** while workers work. Hovering uses a small cursor tooltip; selecting a building opens its details. Hovered or selected buildings display their rotated footprint and nearby grid, matching placement.
 
-**Rival settlement.** The minimap shows active raiders in red. Scout the eastern bank and hover over rivals to see their activity and health. Three workers establish an outpost, then collect timber and stone from finite deposits on the map. Loads are worth up to 16 resources and enter the rival stockpile only on delivery. Workers build the lodge for 16 wood and 6 stone, then the training yard for 24 wood and 14 stone. Each building takes 10 seconds of work.
+**Rival settlement.** The minimap shows active raiders in red. Scout the eastern bank and hover over rivals to see their activity and health. Three workers establish a storehouse marked by a red pennant, then collect timber and stone from finite deposits on the map. Loads are worth up to 16 resources and enter the rival stockpile only on delivery. Workers build their first home for 16 wood and 6 stone, then the training yard for 24 wood and 14 stone. Each building takes 10 seconds of work.
 
-The rival council spends wood and stone on advancement. The town can get one age ahead on a long game and starts its next project sooner when behind. It can hire one extra worker per age, up to seven. Its stables, workshop and college support later advancement. Hover over the council to check progress.
+The rival council uses the same age sequence, materials and advancement times as yours. Its age costs are one eighth of yours, rounded up per resource, to suit its smaller workforce. Workers gather bronze starting in Bronze and iron starting in Iron. It can get one age ahead in a long match and starts its next project sooner when behind. It can hire one extra worker per age, up to seven. Its stable and Academy unlock in Bronze and its workshop in Iron. Hover over the council to check progress.
 
 The completed yard needs housing and both resources to train. A foot soldier costs 16 wood and 8 stone, an archer 20 and 8, a rider 24 and 12 and a ram 36 and 18. Training takes 7 seconds per recruit or 11 for a ram. The earlier of the two ages sets raid strength. Mounted raiders need completed stables and rams need a workshop. Recruits wait west of the yard and can defend the town.
 
-**Disrupting raids.** Destroy the yard to cancel its current recruit or the lodge to suspend training. Surviving workers can rebuild after an eight-second delay and must pay the building cost again. Destroying a building adds 35 seconds to the next raid timer. Destroying the central outpost ends the settlement's economy and stops all future automatic raids. Troops already in the field continue fighting.
+**Disrupting raids.** Automatic defense targets active raiders and guards. Right-click a building, civilian or mustering soldier to target them explicitly. Destroy the training grounds to cancel the current recruit or the home to suspend training. Surviving workers can rebuild after an eight-second delay and must pay the building cost again. Destroying a building adds 35 seconds to the next raid timer. Destroying the rival storehouse ends the settlement's economy and stops all future automatic raids. Troops already in the field continue fighting.
 
 The first automatic raid can leave after **two minutes** with one melee raider. In Stone the next waves have two, two, then up to three attackers. You get 75–95 seconds to recover after clearing each wave. Bronze schedules raids 55–75 seconds apart with at most four raiders in the field. Iron and later ages use 35–55 seconds and a limit of six. A wave needs trained soldiers and may arrive late or understrength. The developer bar can still spawn test waves immediately.
 

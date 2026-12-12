@@ -35,6 +35,8 @@ export const AGES = [
     seconds: 0,
   },
 ] as const;
+// The sixth age is planned. Keep its stock goal separate from playable ages.
+export const INDUSTRIAL_METAL = 200;
 export const ageCostLabel = (age: number) =>
   AGES[age].cost
     .map((amount, i) =>
@@ -61,6 +63,10 @@ export const GUNPOWDER_BUILDINGS = [
   "Academy",
   "Trading post",
   "Powder mill",
+  "Smelter",
+  "Banner",
+  "Bronze statue",
+  "Flower bed",
 ];
 export const MEDIEVAL_BUILDINGS = [
   "Timber cottage",

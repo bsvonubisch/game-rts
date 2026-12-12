@@ -100,6 +100,7 @@
         >
           <strong id="iron-count">0</strong><small>Iron</small>
         </button>
+        <button id="info-metal" class="stat-button hidden" aria-expanded="false" title="Metal · Refined iron"><strong id="metal-count">0</strong><small>Metal</small></button>
         <button id="info-sulfur" class="stat-button hidden" aria-expanded="false" title="Raw sulfur · Powder mill input"><strong id="sulfur-count">0</strong><small>Sulfur</small></button>
         <button id="info-gunpowder" class="stat-button hidden" aria-expanded="false" title="Gunpowder · Refining and trade">
           <strong id="gunpowder-count">0</strong><small>Gunpowder</small>
@@ -301,6 +302,7 @@
             <p id="workplace-info"></p>
             <button type="button" class="hidden production-action" id="mine-upgrade"></button>
             <div class="hidden" id="trade-controls">
+              <div id="trade-routes" role="group" aria-label="Trade routes"></div>
               <label>Export<select id="trade-from"></select></label>
               <label>Import<select id="trade-to"></select></label>
               <button type="button" class="production-action" id="trade-action">Start trade</button>
@@ -367,6 +369,7 @@
               <strong id="building-stored-stone">0</strong> stone
               <strong id="building-stored-bronze">0</strong> bronze
               <strong id="building-stored-iron">0</strong> iron
+              <span id="metal-storage" class="hidden"><strong id="building-stored-metal">0</strong> Metal</span>
               <span id="sulfur-storage" class="hidden"><strong id="building-stored-sulfur">0</strong> sulfur</span>
               <span id="powder-storage" class="hidden"><strong id="building-stored-gunpowder">0</strong> gunpowder</span>
             </div>
@@ -557,6 +560,10 @@
               <strong>Keep</strong><small></small>
             </button>
             <button id="build-academy" disabled><strong>Academy</strong><small></small></button>
+            <button id="build-smelter" disabled><strong>Smelter</strong><small></small></button>
+            <button id="build-flag" disabled><strong>Banner</strong><small></small></button>
+            <button id="build-statue" disabled><strong>Bronze statue</strong><small></small></button>
+            <button id="build-garden" disabled><strong>Flower bed</strong><small></small></button>
             <button id="build-refinery" disabled><strong>Powder mill</strong><small></small></button>
             <button id="build-trade" disabled><strong>Trading post</strong><small></small></button>
             <button id="build-sawmill" disabled>
@@ -635,6 +642,7 @@
       ><button id="dev-stone" title="Add 500 stone">+500<span> stone</span></button
       ><button id="dev-bronze" title="Add 500 bronze">+500<span> bronze</span></button
       ><button id="dev-iron" title="Add 500 iron">+500<span> iron</span></button
+      ><button id="dev-metal" class="hidden" title="Add 500 refined metal">+500<span> metal</span></button
       ><button id="dev-sulfur" class="hidden" title="Add 500 sulfur">+500<span> sulfur</span></button
       ><button id="dev-gunpowder" class="hidden" title="Add 500 gunpowder">+500<span> gunpowder</span></button
       ><button
@@ -674,7 +682,7 @@
       ><button id="dev-raid">Spawn raid</button>
       <button id="benchmark" title="Reset the battlefield with 200 warriors">
         Test 200 units</button
-      ><span class="prototype">PROTOTYPE 0.30</span>
+      ><span class="prototype">PROTOTYPE 0.31</span>
     </div>
     <dialog id="layout-confirm" aria-labelledby="layout-heading">
       <form method="dialog">

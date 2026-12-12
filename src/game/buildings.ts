@@ -12,9 +12,29 @@ export const MINE_UPGRADES = [
   [120, 80, 0, 0],
   [160, 120, 0, 60],
 ] as const;
-export const GOODS = ["Wood", "Stone", "Bronze", "Iron", "Gunpowder", "Sulfur"];
+export const GOODS = [
+  "Wood",
+  "Stone",
+  "Bronze",
+  "Iron",
+  "Gunpowder",
+  "Sulfur",
+  "Metal",
+];
 export const RAW_GOODS = ["Wood", "Stone", "Bronze", "Iron", "Sulfur"];
-export const TRADE_LOTS = [20, 15, 10, 8, 5, 12];
+export const TRADE_LOTS = [20, 15, 10, 8, 5, 12, 4];
+export type TradeRoute = [number, number];
+// Each of the three positions uses six bits in the workplace settings field.
+export function tradeRoutes(setting: number) {
+  return [0, 6, 12].map((shift): TradeRoute | null => {
+    const route = ((setting >> shift) & 63) - 1;
+    return route < 0
+      ? null
+      : [Math.floor(route / GOODS.length), route % GOODS.length];
+  });
+}
+export const STATUE_BRONZE = 30;
+export const decoration = (kind: number) => kind >= 19 && kind <= 21;
 export function loadLabel(cargo: number) {
   return MINE_LOADS[cargo - MINE_CARGO]
     .map((n, i) => (n ? n + " " + RAW_GOODS[i].toLowerCase() : ""))
@@ -149,7 +169,7 @@ export const BUILDINGS = [
     stone: 100,
     half: 4,
     description:
-      "Choose an export and an import. Each assigned trader completes one exchange every 12 seconds.",
+      "Set up to three trade routes. Assign one worker for each simultaneous exchange.",
   },
   {
     name: "Powder mill",
@@ -158,4 +178,42 @@ export const BUILDINGS = [
     half: 4,
     description: "Assign up to three workers to refine sulfur into gunpowder.",
   },
+  {
+    name: "Smelter",
+    wood: 180,
+    stone: 140,
+    half: 4,
+    description:
+      "Assign up to three workers to refine iron into metal for the future Industrial Age.",
+  },
+  {
+    name: "Banner",
+    wood: 10,
+    stone: 0,
+    half: 1,
+    description: "Mark a road, gate or plaza with your settlement’s flag.",
+  },
+  {
+    name: "Bronze statue",
+    wood: 0,
+    stone: 20,
+    half: 1,
+    description: "A cast bronze monument on a stone plinth.",
+  },
+  {
+    name: "Flower bed",
+    wood: 5,
+    stone: 5,
+    half: 1,
+    description: "Plant a small bed of wildflowers.",
+  },
 ];
+export const buildPrice = (kind: number) =>
+  kind === 20
+    ? "20 stone · " + STATUE_BRONZE + " bronze"
+    : [
+        BUILDINGS[kind].wood ? BUILDINGS[kind].wood + " wood" : "",
+        BUILDINGS[kind].stone ? BUILDINGS[kind].stone + " stone" : "",
+      ]
+        .filter(Boolean)
+        .join(" · ");

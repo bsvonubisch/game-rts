@@ -162,7 +162,7 @@ export function sendSnapshot(
         api.stock(1),
         api.stock(2),
         api.stock(3),
-        ...(api.age() >= 4 ? [api.stock(4), api.stock(5)] : []),
+        ...(api.age() >= 4 ? [api.stock(4), api.stock(5), api.stock(6)] : []),
       ],
       age: api.age(),
       unlocks: api.unlocks(),

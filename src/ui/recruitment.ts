@@ -1,3 +1,4 @@
+import { missingStock } from "./action-feedback";
 import { recruits } from "../game/roster";
 import { hudIcon } from "./hud-icons";
 
@@ -31,16 +32,10 @@ export function updateRecruitButton(
     .map((v, i) => (v ? `${v} ${resources[i]}` : ""))
     .filter(Boolean)
     .join(", ");
-  const missing = cost
-    .map((v, i) => (stock[i] + 0.001 < v ? resources[i] : ""))
-    .filter(Boolean);
-  const blocked =
-    reason ||
-    (missing.length
-      ? `Not enough ${missing.join(" or ")}${missing.includes("gunpowder") ? ". Refine sulfur in a powder mill or import gunpowder" : ""}`
-      : "");
+  const blocked = reason || missingStock(cost, stock);
+  button.dataset.blocked = blocked;
   button.disabled = !!blocked;
-  button.title = `${blocked ? blocked + ". " : ""}Train ${name.toLowerCase()} · ${costText} · ${recruits[kind].seconds / rate}s · 1 housing`;
+  button.title = `${blocked ? blocked + (blocked.endsWith(".") ? " " : ". ") : ""}Train ${name.toLowerCase()} · ${costText} · ${recruits[kind].seconds / rate}s · 1 housing`;
   button.setAttribute("aria-label", button.title);
 }
 

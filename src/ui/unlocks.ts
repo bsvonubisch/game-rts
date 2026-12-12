@@ -24,6 +24,9 @@ export function updateUnlocks(
     "info-gunpowder",
     "powder-storage",
     "dev-gunpowder",
+    "info-metal",
+    "dev-metal",
+    "metal-storage",
   ])
     document.getElementById(id)!.classList.toggle("hidden", age < 4);
   document.body.classList.toggle("trade-age", age >= 4);
@@ -65,7 +68,12 @@ export function updateUnlocks(
     if (menu.selectedOptions[0]?.disabled) menu.selectedIndex = 0;
   }
   const next = document.getElementById("age-unlocks")!;
-  const buildings = [[6, 5, 9, 15], [8, 10, 11, 12], [13, 14], [17]][age];
+  const buildings = [
+    [6, 5, 9, 15],
+    [8, 10, 11, 12],
+    [13, 14],
+    [17, 18],
+  ][age];
   const units = recruits.flatMap((r, k) => (r.age === age + 1 ? [k] : []));
   const producer = (k: number) =>
     age === 3

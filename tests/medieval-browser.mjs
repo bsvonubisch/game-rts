@@ -59,7 +59,7 @@ try {
       await workers();
       assert.equal(
         await p.locator(".building-buttons button:visible").count(),
-        16,
+        19,
       );
       await shot("menu");
       const keep = await build("keep", 0, 12);

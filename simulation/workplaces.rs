@@ -4,16 +4,16 @@ pub const LODGE: u32 = 7;
 pub const MINE: u32 = 8;
 const SLOTS: usize = 4;
 const STRIDE: usize = 10; // output, four (worker, progress) pairs, mine level or trade order
-const LOTS: [f32; STOCK_COUNT] = [20., 15., 10., 8., 5., 12.];
+const LOTS: [f32; STOCK_COUNT] = [20., 15., 10., 8., 5., 12., 4.];
 const YARD_CAPACITY: u8 = 6;
 // A mixed load is a cargo type, never a stock index. It stays intact even
 // if the worker receives a different job before reaching the storehouse.
 pub const MINE_CARGO: usize = 5;
 pub const MINE_LOADS: [[f32; STOCK_COUNT]; 4] = [
-    [0., 10., 0., 0., 0., 0.],
-    [0., 6., 4., 0., 0., 0.],
-    [0., 4., 3., 3., 0., 0.],
-    [0., 3., 2., 2., 0., 3.],
+    [0., 10., 0., 0., 0., 0., 0.],
+    [0., 6., 4., 0., 0., 0., 0.],
+    [0., 4., 3., 3., 0., 0., 0.],
+    [0., 3., 2., 2., 0., 3., 0.],
 ];
 const UPGRADE_COSTS: [[f32; 4]; 3] = [
     [60., 40., 0., 0.],
@@ -28,7 +28,10 @@ pub struct Production {
     // Preserve the actual cargo type of each load even if the mine upgrades.
     loads: [u8; YARD_CAPACITY as usize],
     level: usize,
-    trade: Option<(usize, usize)>,
+    routes: [Option<(usize, usize)>; 3],
+    // Work belongs to the exchange being performed, even as workers move.
+    jobs: [Option<(usize, usize)>; 3],
+    traders: u8,
     // At a mill, the number of sawyers at their stations. At a lodge,
     // the number supporting its timber output, capped across nearby mills.
     sawyers: u8,
@@ -101,6 +104,14 @@ pub extern "C" fn restore_mine_level(site: u32, level: u32) -> u32 {
 }
 #[no_mangle]
 pub extern "C" fn set_trade(site: u32, export: u32, import: u32) -> u32 {
+    set_trade_route(site, 0, export, import)
+}
+#[no_mangle]
+pub extern "C" fn set_trade_route(site: u32, index: u32, export: u32, import: u32) -> u32 {
+    let index = index as usize;
+    if index >= 3 {
+        return 0;
+    }
     SIM.with(|store| {
         let mut borrow = store.borrow_mut();
         let Some(s) = borrow.as_mut() else {
@@ -123,9 +134,21 @@ pub extern "C" fn set_trade(site: u32, export: u32, import: u32) -> u32 {
         } else {
             return 0;
         };
-        if b.production.trade != order {
-            b.production.progress.fill(0.);
-            b.production.trade = order;
+        if order.is_some()
+            && b.production
+                .routes
+                .iter()
+                .enumerate()
+                .any(|(i, r)| i != index && *r == order)
+        {
+            return 0;
+        }
+        b.production.routes[index] = order;
+        for (i, job) in b.production.jobs.iter_mut().enumerate() {
+            if job.is_some() && !b.production.routes.contains(job) {
+                *job = None;
+                b.production.progress[i] = 0.;
+            }
         }
         1
     })
@@ -137,12 +160,16 @@ pub fn update_mills(s: &mut Simulation) {
     }
     for b in &mut s.buildings {
         b.production.sawyers = 0;
+        b.production.traders = 0;
     }
     for u in &s.units {
-        let Job::Produce(site, _) = u.job else {
+        let Job::Produce(site, slot) = u.job else {
             continue;
         };
         let b = &mut s.buildings[site];
+        if u.hp > 0. && b.kind == TRADING_POST {
+            b.production.traders |= 1 << slot;
+        }
         if u.hp > 0. && u.phase == 3 && b.kind == SAWMILL && available(b) && !b.clearing {
             b.production.sawyers += 1;
         }
@@ -203,7 +230,10 @@ fn assignment(u: &Unit) -> Option<(usize, usize)> {
 fn available(b: &Building) -> bool {
     b.active
         && b.progress >= 1.0
-        && matches!(b.kind, LODGE | MINE | SAWMILL | TRADING_POST | POWDER_MILL)
+        && matches!(
+            b.kind,
+            LODGE | MINE | SAWMILL | TRADING_POST | POWDER_MILL | SMELTER
+        )
 }
 
 fn station(b: &Building, slot: usize, d: f32) -> (f32, f32) {
@@ -352,10 +382,13 @@ pub fn advance(s: &mut Simulation, id: usize, site: usize, slot: usize, dt: f32)
     u.angle = (x - u.x).atan2(z - u.z);
     u.phase = 3;
     u.cargo = output(b);
-    if b.kind == POWDER_MILL {
-        // Transfer one game batch atomically. Multiple workers can finish on
-        // the same tick without overbooking the last available sulfur.
-        if s.stock[SULFUR] >= 10. {
+    if matches!(b.kind, POWDER_MILL | SMELTER) {
+        let (input, output) = if b.kind == SMELTER {
+            (3, METAL)
+        } else {
+            (SULFUR, POWDER)
+        };
+        if s.stock[input] >= 10. {
             let progress = &mut b.production.progress[slot];
             *progress += dt
                 / if s.academy.knows(academy::REFINING) {
@@ -364,8 +397,8 @@ pub fn advance(s: &mut Simulation, id: usize, site: usize, slot: usize, dt: f32)
                     10.
                 };
             if *progress >= 1. {
-                s.stock[SULFUR] -= 10.;
-                s.stock[POWDER] += 5.;
+                s.stock[input] -= 10.;
+                s.stock[output] += 5.;
                 *progress = 0.;
             }
         }
@@ -375,7 +408,15 @@ pub fn advance(s: &mut Simulation, id: usize, site: usize, slot: usize, dt: f32)
         // Imported lots are settled immediately. These traders never hold
         // physical cargo. Charge only at completion, rechecking shared stock
         // for every slot so simultaneous trades cannot overdraw the treasury.
-        let Some((export, import)) = b.production.trade else {
+        // Fill configured routes in order. Extra workers repeat them.
+        let yard = &mut b.production;
+        let rank = (yard.traders & ((1 << slot) - 1)).count_ones() as usize;
+        let job = yard.routes.iter().flatten().copied().cycle().nth(rank);
+        if yard.jobs[slot] != job {
+            yard.jobs[slot] = job;
+            yard.progress[slot] = 0.;
+        }
+        let Some((export, import)) = job else {
             return;
         };
         if s.stock[export] < LOTS[export] {
@@ -493,9 +534,14 @@ pub fn snapshot(s: &mut Simulation) {
         let setting = if b.kind == MINE {
             b.production.level + 1
         } else {
+            // Three six-bit order IDs fit exactly into a single float.
             b.production
-                .trade
-                .map_or(0, |(from, to)| 1 + from * STOCK_COUNT + to)
+                .routes
+                .iter()
+                .enumerate()
+                .fold(0, |mask, (i, order)| {
+                    mask | (order.map_or(0, |(from, to)| 1 + from * STOCK_COUNT + to) << (6 * i))
+                })
         };
         s.workplaces.push(setting as f32);
     }

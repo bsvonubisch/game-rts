@@ -1,5 +1,6 @@
 import { MAP_SIZE } from "./map-size";
-import { enemySite } from "../game/rival";
+import { BUILDINGS } from "../game/buildings";
+import { enemySite, rivalRole } from "../game/rival";
 import { createClayRiver } from "./clay-river";
 import { createResourceModels } from "./resource-models";
 import { TerrainSurface } from "./terrain-surface";
@@ -118,7 +119,11 @@ export function createClayWorld(scene: Scene, shadows: ShadowGenerator) {
       for (let id = 0; id < enemies.length / 8; id++) {
         const i = id * 8;
         if (enemies[i + 3] > 0 && enemySite(enemyInfo[id * 3]))
-          rivals.push(enemies[i], enemies[i + 1]);
+          rivals.push(
+            enemies[i],
+            enemies[i + 1],
+            BUILDINGS[rivalRole(enemyInfo[id * 3])].half,
+          );
       }
       const key =
         Array.from(data, (v, i) => (i % 4 === 3 ? Number(v >= 0) : v)).join(
@@ -140,10 +145,11 @@ export function createClayWorld(scene: Scene, shadows: ShadowGenerator) {
           });
       river.updateBuildings(data, rotations);
       sites = buildingSites(data, rotations);
-      for (let i = 0; i < rivals.length; i += 2) {
+      for (let i = 0; i < rivals.length; i += 3) {
         const x = rivals[i],
-          z = rivals[i + 1];
-        sites.push({ x, z, half: 2, rotation: 0, level: padLevel(2, x, z, 0) });
+          z = rivals[i + 1],
+          half = rivals[i + 2];
+        sites.push({ x, z, half, rotation: 0, level: padLevel(half, x, z, 0) });
       }
       terrainSurface.setSites(sites);
       repaintRoads = true;

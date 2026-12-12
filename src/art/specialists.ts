@@ -217,7 +217,7 @@ function wheel(scene: Scene) {
   return s.finish("oak wheel");
 }
 export function equipment(scene: Scene, kind: number, enemy: boolean, age = 0) {
-  if (enemy && (kind >= 10 || (kind === 8 && age > 0)))
+  if (enemy && (kind >= 10 || kind === 8))
     return { frame: rivalBuilding(scene, kind, age) };
   const s = new Sculpt(scene),
     accent = enemy ? red : C.cloth;
@@ -272,27 +272,7 @@ export function equipment(scene: Scene, kind: number, enemy: boolean, age = 0) {
       moving: beam.finish("Trebuchet swing"),
     };
   }
-  if (kind === 8) {
-    for (let j = 0; j < 20; j++) {
-      const a = (j * Math.PI) / 10;
-      if (j === 0 || j === 19) continue;
-      s.log(
-        j % 2 ? C.wood : C.woodLight,
-        [1.66 * Math.sin(a), 0.05, 1.66 * Math.cos(a)],
-        [1.66 * Math.sin(a), 1.25, 1.66 * Math.cos(a)],
-        0.262,
-      );
-    }
-    s.box(C.wood, 0, 1.26, -0.33, 2.12, 2.5, 1.89);
-    s.box(C.dark, 0, 1, 0.65, 1.09, 2, 0.07);
-    for (const side of [-1, 1])
-      s.box(red, 0.63 * side, 2.79, -0.33, 1.5, 0.22, 2.49).rotation.z =
-        -side * 0.56;
-    s.log(C.woodLight, [0, 3, -0.24], [0, 4.52, -0.24], 0.064);
-    s.box(red, 0.66, 4.08, -0.24, 1.22, 0.72, 0.12);
-    s.box(ivory, 0.66, 4.08, -0.16, 0.33, 0.33, 0.05).rotation.z = 0.785;
-    return { frame: s.finish("raider outpost") };
-  }
+
   if (kind === 6) {
     s.box(C.wood, 0, 0.68, -2.16, 1.56, 0.18, 2.31);
     for (const side of [-1, 1]) {

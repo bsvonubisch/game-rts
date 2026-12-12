@@ -15,7 +15,7 @@ Keep the current starting party of **3 workers, 2 warriors, 2 bow archers and 1 
 | II · Bronze | Stable, defense tower, healer’s house, Academy | Academy → researcher. Stable → armored rider. Training grounds → spearman. Healer’s house → healer. Workers can gather surface bronze. |
 | III · Iron | Deep mine, stone wall, gatehouse, siege workshop | Siege workshop → ram. Stable → freight cart alongside the chariot. Workers can gather surface iron and staff mines. |
 | IV · Medieval | Keep and sawmill | Keep → knight. Siege workshop → trebuchet. Spearmen upgrade to pikemen. Workers can become sawyers. |
-| V · Gunpowder | Powder mill and trading post | Academy researchers unlock trade, field engineers, field cannons and mine hoists. Crossbow units upgrade to musketeers. |
+| V · Gunpowder | Powder mill, smelter and trading post | Academy researchers unlock trade, field engineers, field cannons and mine hoists. Crossbow units upgrade to musketeers. |
 
 ### I · Stone — grow the village
 
@@ -54,6 +54,8 @@ Staff a wind-powered sawmill to speed up forester’s lodges within 20 units. Ea
 ### V · Gunpowder — connect trade to recruitment
 
 Research the Gunpowder Age at the town hall for **1,000 wood, 800 stone, 250 bronze and 400 iron over 75 seconds**. The town hall becomes a council palace, the defense tower becomes a bastion, and the siege workshop becomes a foundry. Existing guards keep their posts as musketeers.
+
+Staff a smelter to refine iron into metal. The current Industrial advancement target is **200 metal**. The age itself remains planned.
 
 Gather sulfur from yellow deposits or level 4 mines and refine it at a staffed powder mill. Researchers unlock a trading post that can exchange any pair of resources, including raw sulfur and finished gunpowder. Additional research unlocks engineers, field cannons and faster mining. New musketeers cost 5 gunpowder and field cannons cost 20 in addition to wood, stone and iron.
 

@@ -11,7 +11,8 @@ pub const CANNON: u32 = 11;
 pub const RESEARCHER: u32 = 12;
 pub const POWDER: usize = 4;
 pub const SULFUR: usize = 5;
-pub const STOCK_COUNT: usize = 6;
+pub const METAL: usize = 6;
+pub const STOCK_COUNT: usize = 7;
 // The raider roster has its own IDs, independent of player recruitment.
 pub const OUTPOST: u32 = 8;
 pub fn siege(kind: u32) -> bool {
@@ -27,6 +28,12 @@ pub const SAWMILL: u32 = 14;
 pub const ACADEMY: u32 = 15;
 pub const TRADING_POST: u32 = 16;
 pub const POWDER_MILL: u32 = 17;
+pub const SMELTER: u32 = 18;
+pub const FLAG: u32 = 19;
+pub const STATUE: u32 = 20;
+pub const GARDEN: u32 = 21;
+pub const LAST_BUILDING: u32 = GARDEN;
+pub const STATUE_BRONZE: f32 = 30.;
 
 pub const TOWER: u32 = 5;
 pub fn defensive_line(kind: u32) -> bool {
@@ -40,15 +47,15 @@ pub fn producer(kind: u32) -> bool {
 }
 pub fn building_age(kind: u32) -> u32 {
     match kind {
-        5 | 6 | CLINIC | ACADEMY => 1,
+        5 | 6 | CLINIC | ACADEMY | FLAG | STATUE | GARDEN => 1,
         workplaces::MINE | WALL | GATE | WORKSHOP => 2,
         KEEP | SAWMILL => 3,
-        TRADING_POST | POWDER_MILL => 4,
+        TRADING_POST | POWDER_MILL | SMELTER => 4,
         _ => 0,
     }
 }
 pub fn unlocked(s: &Simulation, kind: u32) -> bool {
-    kind <= POWDER_MILL
+    kind <= LAST_BUILDING
         && (kind != TRADING_POST || s.academy.completed & academy::CHARTER != 0)
         && s.age >= building_age(kind)
         && (kind != workplaces::LODGE
@@ -62,7 +69,7 @@ pub fn unlocked(s: &Simulation, kind: u32) -> bool {
 pub extern "C" fn unlocks() -> u32 {
     SIM.with(|store| {
         store.borrow().as_ref().map_or(0, |s| {
-            (0..=POWDER_MILL)
+            (0..=LAST_BUILDING)
                 .filter(|k| unlocked(s, *k))
                 .fold(0, |mask, k| mask | (1 << k))
         })

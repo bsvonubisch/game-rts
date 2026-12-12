@@ -9,7 +9,14 @@ pub(super) const HALL: u32 = 12;
 pub(super) const STABLE: u32 = 13;
 const WORKSHOP: u32 = 14;
 pub(super) const COLLEGE: u32 = 15;
-const ADVANCE: [[f32; 2]; 4] = [[48., 24.], [72., 36.], [96., 48.], [128., 64.]];
+// The rival has at most seven gatherers. Use the same materials, unlock
+// order and research times with a budget scaled for that smaller workforce.
+fn advancement(age: u32) -> [f32; 4] {
+    if age >= LAST_AGE {
+        return [0.; 4];
+    }
+    age_cost(age).map(|amount| (amount / 8.).ceil())
+}
 const WORKER_COST: [f32; 2] = [16., 4.];
 const HOUSE_COST: [f32; 2] = [16., 6.];
 const YARD_COST: [f32; 2] = [24., 14.];
@@ -18,7 +25,7 @@ const YARD_COST: [f32; 2] = [24., 14.];
 pub(super) struct Town {
     home: Option<usize>,
     defeated: bool,
-    stock: [f32; 2],
+    stock: [f32; 4],
     pub(super) age: u32,
     age_time: f32,
     research: Option<f32>,
@@ -64,16 +71,33 @@ fn site(s: &Simulation, kind: u32) -> Option<usize> {
         .iter()
         .position(|e| e.hp > 0. && e.kind == kind && matches!(e.task, Task::Site(_)))
 }
-fn can_pay(s: &Simulation, cost: [f32; 2]) -> bool {
-    (0..2).all(|i| s.battle.town.stock[i] + 0.001 >= cost[i])
+fn can_pay<const N: usize>(s: &Simulation, cost: [f32; N]) -> bool {
+    (0..N).all(|i| s.battle.town.stock[i] + 0.001 >= cost[i])
 }
-fn pay(s: &mut Simulation, cost: [f32; 2]) {
+fn pay<const N: usize>(s: &mut Simulation, cost: [f32; N]) {
     for (v, c) in s.battle.town.stock.iter_mut().zip(cost) {
         *v = (*v - c).max(0.);
     }
 }
+// Rival combat IDs differ from construction IDs. Reuse the player's
+// placement rules, silhouettes, access distances and age gates.
+pub(super) fn building_kind(kind: u32) -> u32 {
+    match kind {
+        OUTPOST => 1,
+        HOUSE => 0,
+        YARD => 2,
+        HALL => 4,
+        STABLE => 6,
+        WORKSHOP => crate::roster::WORKSHOP,
+        COLLEGE => ACADEMY,
+        _ => unreachable!(),
+    }
+}
+pub(crate) fn footprint(kind: u32) -> f32 {
+    half(building_kind(kind))
+}
 fn foundation(s: &mut Simulation, kind: u32, at: (f32, f32)) -> Option<usize> {
-    let p = outpost_site(s, at.0, at.1)?;
+    let p = outpost_site(s, kind, at.0, at.1)?;
     let id = insert_enemy(s, kind, p, Task::Site(0.));
     rebuild_navigation(s);
     reroute_units(s);
@@ -91,7 +115,7 @@ pub(super) fn found(s: &mut Simulation) {
         s.battle.town.home = Some(id);
         let (x, z) = (s.battle.enemies[id].x, s.battle.enemies[id].z);
         for dx in [0., -2., 2.] {
-            let p = nearest(&s.blocked, x + dx, z + 3.4);
+            let p = nearest(&s.blocked, x + dx, z + 5.4);
             insert_enemy(s, 1, p, Task::Labor(Labor::default()));
         }
         break;
@@ -147,15 +171,15 @@ fn develop(s: &mut Simulation, home: usize) {
     let town = &s.battle.town;
     let age = town.age;
     let expand = age > 0 || town.age_time >= 80. || s.age > 0 && town.age_time >= 48.;
-    for (kind, cost, p, enabled) in [
-        (HOUSE, HOUSE_COST, (x + 8., z + 2.), true),
-        (YARD, YARD_COST, (x - 8., z), true),
-        (HALL, [32., 16.], (x, z - 8.), expand),
-        (STABLE, [32., 12.], (x - 8., z - 8.), age >= 1),
-        (WORKSHOP, [40., 20.], (x + 8., z - 8.), age >= 2),
-        (COLLEGE, [48., 24.], (x + 8., z + 10.), age >= 3),
+    for (kind, cost, p) in [
+        (HOUSE, HOUSE_COST, (x + 10., z + 2.)),
+        (YARD, YARD_COST, (x - 12., z)),
+        (HALL, [32., 16.], (x, z - 12.)),
+        (STABLE, [32., 12.], (x - 12., z - 12.)),
+        (COLLEGE, [48., 24.], (x + 10., z + 12.)),
+        (WORKSHOP, [40., 20.], (x + 10., z - 12.)),
     ] {
-        if !enabled {
+        if kind == HALL && !expand || age < building_age(building_kind(kind)) {
             break;
         }
         if let Some(id) = site(s, kind) {
@@ -169,9 +193,10 @@ fn develop(s: &mut Simulation, home: usize) {
             return;
         }
     }
-    let Some(&cost) = ADVANCE.get(age as usize) else {
+    if age >= LAST_AGE {
         return;
-    };
+    }
+    let cost = advancement(age);
     let wait = if age < s.age {
         40.
     } else {
@@ -196,7 +221,7 @@ fn grow(s: &mut Simulation, grid: &Navigation, home: usize, dt: f32) {
     if completed(s, HALL) {
         let town = &mut s.battle.town;
         if let Some(progress) = &mut town.research {
-            *progress += dt / (24. + 6. * town.age as f32);
+            *progress += dt / age_seconds(town.age);
             if *progress >= 1. {
                 town.age += 1;
                 town.age_time = 0.;
@@ -233,11 +258,15 @@ fn destination(s: &Simulation, home: usize, goal: JobSite) -> Option<(f32, f32, 
         }
         JobSite::Construction(i) => {
             let b = &s.battle.enemies[i];
-            (b.hp > 0. && matches!(b.task,Task::Site(p) if p<1.)).then_some((b.x, b.z, 3.55))
+            (b.hp > 0. && matches!(b.task,Task::Site(p) if p<1.)).then_some((
+                b.x,
+                b.z,
+                footprint(b.kind) + 1.55,
+            ))
         }
         JobSite::Depot => {
             let b = &s.battle.enemies[home];
-            Some((b.x, b.z + 2.9, 1.65))
+            Some((b.x, b.z + 4.9, 1.65))
         }
     }
 }
@@ -298,23 +327,32 @@ fn choose_job(s: &mut Simulation, grid: &Navigation, id: usize, home: usize) -> 
             }
         }
     }
-    let reserve = [
-        112. + 32. * s.battle.town.age as f32,
-        56. + 16. * s.battle.town.age as f32,
-    ];
-    if supplies[0] >= reserve[0] && supplies[1] >= reserve[1] {
+    let town = &s.battle.town;
+    let mut reserve = advancement(town.age);
+    reserve[0] = 112. + 32. * town.age as f32;
+    reserve[1] = 56. + 16. * town.age as f32;
+    // Once advancement is paid, do not send a second party to the same ore.
+    if town.research.is_some() {
+        reserve[2..].fill(0.);
+    }
+    if (0..4).all(|i| supplies[i] + 0.001 >= reserve[i]) {
         return None;
     }
-    let preferred = usize::from(supplies[0] > 2. * supplies[1]);
+    let preferred = if supplies[0] >= 32. && supplies[1] >= 16. {
+        (2..4).find(|&i| supplies[i] + 0.001 < reserve[i])
+    } else {
+        None
+    }
+    .unwrap_or(usize::from(supplies[0] > 2. * supplies[1]));
     let mut candidates: Vec<_> = s
         .resources
         .iter()
         .enumerate()
         .filter_map(|(i, r)| {
-            if r.kind > 1
+            if r.kind >= reserve.len()
                 || r.x < 37.
                 || r.remaining <= 0.001
-                || supplies[r.kind] >= reserve[r.kind]
+                || supplies[r.kind] + 0.001 >= reserve[r.kind]
             {
                 return None;
             }
@@ -432,7 +470,7 @@ fn formation(age: u32, wave: u32) -> (usize, usize, f32) {
 fn open_exit(s: &Simulation, grid: &Navigation, id: usize) -> Option<(f32, f32)> {
     let b = &s.battle.enemies[id];
     let (x, z) = (b.x, b.z);
-    [(x, z + 3.), (x - 3., z), (x, z - 3.), (x + 3., z)]
+    [(x, z + 5.), (x - 5., z), (x, z - 5.), (x + 5., z)]
         .into_iter()
         .find(|&(px, pz)| {
             free(grid, px, pz)
@@ -483,7 +521,7 @@ fn train(s: &mut Simulation, grid: &Navigation, dt: f32, ready: usize) {
         return;
     };
     let slot = (
-        x - 4. - (ready / 3) as f32 * 2.,
+        x - 6. - (ready / 3) as f32 * 2.,
         z + (ready % 3) as f32 * 2.,
     );
     let Some(path) = route(grid, exit, slot) else {

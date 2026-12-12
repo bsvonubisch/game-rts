@@ -17,11 +17,13 @@ const plaster = "#e7bc87",
 const sides = [-1, 1];
 export const bastionDeck = (keep: boolean) => (keep ? 5.8 : 4.85);
 export const gunpowderFlue = (kind: number) =>
-  kind === 0
-    ? new Vector3(1.37, 5.9, -1.15)
-    : kind === 12
-      ? new Vector3(-2, 6.53, -1.65)
-      : undefined;
+  kind === 18
+    ? new Vector3(1.95, 6.52, -1.83)
+    : kind === 0
+      ? new Vector3(1.37, 5.9, -1.15)
+      : kind === 12
+        ? new Vector3(-2, 6.53, -1.65)
+        : undefined;
 
 function arch(s: Sculpt, x: number, z: number, r = 0.86, y = 1.48) {
   s.box("#453023", x, y / 2, z, 2 * r, y, 0.16);
@@ -312,7 +314,41 @@ export function gunpowderBuilding(scene: Scene, kind: number) {
   if (kind === 5 || kind === 13) bastion(s, kind === 13);
   else if (kind === 4 || kind === 15) civic(s, kind === 15);
   else if (kind === 16) market(s);
-  else if (kind === 17) {
+  else if (kind === 18) {
+    villa(s, 6.3, 4, -1.38, 3, 1.16, "#c58456", roofs.production);
+    for (const x of [-1.95, 1.95]) {
+      const h = x > 0 ? 6.48 : 5.48;
+      s.box(brick, x, h / 2, -1.83, 1.08, h, 1.08);
+      for (const y of [h - 1.13, h - 0.22])
+        s.box("#5c5650", x, y, -1.83, 1.23, 0.25, 1.23);
+      s.box(ink, x, h, -1.83, 0.8, 0.06, 0.8);
+    }
+    arch(s, 0, 0.7, 1.09, 1.2);
+    s.box("#bd4b27", 0, 0.72, 0.87, 1.63, 1.41, 0.2);
+    s.ball("#f39436", 0, 0.91, 0.9, 1.62, 1.58, 0.22);
+    s.box("#ffd680", 0, 0.49, 1.07, 1.37, 0.64, 0.19);
+    for (const x of [-0.57, -0.19, 0.19, 0.57])
+      s.box(ink, x, 0.93, 1.18, 0.07, 1.76, 0.11);
+    for (const x of [-2.4, 2.4]) {
+      s.box("#73604c", x, 0.24, 1.75, 1.54, 0.48, 2.12);
+      for (let j = 0; j < 6; j++) {
+        const z = 1.1 + (j % 3) * 0.65,
+          y = 0.64 + Math.floor(j / 3) * 0.32;
+        if (x > 0)
+          s.box(j % 2 ? "#a8b7c1" : "#7f909f", x, y, z, 1.14, 0.28, 0.49);
+        else
+          s.rock(
+            j % 2 ? "#6d5851" : "#565550",
+            x + Math.sin(j) * 0.25,
+            y,
+            z,
+            0.83,
+            0.63,
+            0.66,
+          );
+      }
+    }
+  } else if (kind === 17) {
     villa(s, 6.42, 3.98, -1.37, 3.02, 1.14, "#d7a977", roofs.production);
     arch(s, 0, 0.68);
     // Yellow diamond over the loading bay, raw ore on the left and finished barrels on the right.

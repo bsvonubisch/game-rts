@@ -153,6 +153,9 @@ pub(crate) fn clearance(kind: u32) -> f32 {
     }
 }
 pub(crate) fn half(kind: u32) -> f32 {
+    if kind >= FLAG {
+        return 1.;
+    }
     if kind == 3 {
         return 6.0;
     }
@@ -176,6 +179,10 @@ pub(crate) fn cost(kind: u32) -> [f32; 2] {
         ACADEMY => return [220., 180.],
         TRADING_POST => return [140., 100.],
         POWDER_MILL => return [160., 120.],
+        SMELTER => return [180., 140.],
+        FLAG => return [10., 0.],
+        STATUE => return [0., 20.],
+        GARDEN => return [5., 5.],
         _ => {}
     }
     if kind == workplaces::LODGE {
@@ -278,7 +285,13 @@ pub(crate) fn rebuild_navigation(s: &mut Simulation) {
     }
     for e in &s.battle.enemies {
         if e.hp > 0. && enemy_structure(e.kind) {
-            block_site(&mut s.blocked, e.x, e.z, 0., 2.);
+            block_site(
+                &mut s.blocked,
+                e.x,
+                e.z,
+                0.,
+                crate::combat::settlement::footprint(e.kind),
+            );
         }
     }
     for b in &s.buildings {
@@ -618,6 +631,7 @@ pub fn advance_economy(s: &mut Simulation, dt: f32) {
                         1.
                     } / match b.kind {
                         WALL => 5.,
+                        FLAG | STATUE | GARDEN => 4.,
                         KEEP => 30.,
                         _ => 18.,
                     })
@@ -778,7 +792,7 @@ pub(crate) fn placement_geometry(s: &Simulation, kind: u32, x: f32, z: f32, rota
     if kind == workplaces::MINE && s.age < 2 {
         return false;
     }
-    if kind > POWDER_MILL || !x.is_finite() || !z.is_finite() || !rotation.is_finite() {
+    if kind > LAST_BUILDING || !x.is_finite() || !z.is_finite() || !rotation.is_finite() {
         return false;
     }
     for b in &s.buildings {
@@ -981,7 +995,10 @@ pub extern "C" fn build_rotated(id: u32, kind: u32, x: f32, z: f32, rotation: f3
             return -9;
         }
         let c = cost(kind);
-        if s.stock[0] + 0.001 < c[0] || s.stock[1] + 0.001 < c[1] {
+        if s.stock[0] + 0.001 < c[0]
+            || s.stock[1] + 0.001 < c[1]
+            || (kind == STATUE && s.stock[2] < STATUE_BRONZE)
+        {
             return -3;
         }
         if !placement(s, kind, x, z, rotation) {
@@ -1026,6 +1043,9 @@ pub extern "C" fn build_rotated(id: u32, kind: u32, x: f32, z: f32, rotation: f3
         }
         s.stock[0] = (s.stock[0] - c[0]).max(0.0);
         s.stock[1] = (s.stock[1] - c[1]).max(0.0);
+        if kind == STATUE {
+            s.stock[2] -= STATUE_BRONZE;
+        }
         let index = s
             .buildings
             .iter()
@@ -1226,7 +1246,7 @@ fn insert_site(
     } else {
         HALF_MAP - 5.
     };
-    if kind > POWDER_MILL
+    if kind > LAST_BUILDING
         || ![x, z, rotation].iter().all(|v| v.is_finite())
         || x.abs() > limit
         || z.abs() > limit
