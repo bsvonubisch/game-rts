@@ -262,10 +262,23 @@ export class TerrainSurface {
     c.drawImage(this.base, 0, 0);
     c.lineCap = c.lineJoin = "round";
     const pattern = c.createPattern(this.patterns[this.age], "repeat")!;
+    roads.refreshTrails();
+    const streets = smoothRoadNodes(
+      roads.links,
+      roads.navigation,
+      0.1,
+      roads.streets.size ? roads.streets : undefined,
+    );
+    const trails = smoothRoadNodes(
+      roads.wear,
+      roads.navigation,
+      0.14,
+      roads.trails,
+      streets,
+    );
     let roadNodes = 0;
-    const drawNetwork = (values: Float32Array, linked: boolean) => {
-      const threshold = linked ? 0.1 : 0.12;
-      const nodes = smoothRoadNodes(values, roads.navigation, threshold);
+    const drawNetwork = (linked: boolean) => {
+      const nodes = linked ? streets : trails;
       const position = (id: number) => {
         const p = nodes.get(id)!;
         return { x: pixel(p.x), y: pixel(p.z) };
@@ -279,7 +292,13 @@ export class TerrainSurface {
         id: number;
       }[] = [];
       for (const [id, node] of nodes) {
-        const strength = linked ? 1 : Math.min(1, (values[id] - 0.08) / 0.65),
+        const use = linked
+          ? 1
+          : Math.max(
+              roads.wear[id],
+              ...node.neighbors.map((n) => roads.wear[n] * 0.8),
+            );
+        const strength = linked ? 1 : Math.min(0.9, (use - 0.08) / 0.7),
           p = position(id),
           neighbors = node.neighbors;
         roadNodes++;
@@ -300,13 +319,31 @@ export class TerrainSurface {
           path.lineTo(p.x + 0.15 * SCALE, p.y);
         }
         const width =
-          (linked ? [2.05, 2.4, 2.7][this.age] : 0.55 + strength * 1.25) *
+          (linked ? [1.85, 2, 2.2][this.age] : [1.05, 1.2, 1.35][this.age]) *
           SCALE;
         shapes.push({ path, width, strength, p, neighbors, id });
         if (linked || strength > 0.2) {
           mask.lineWidth = width + 0.8 * SCALE;
           mask.stroke(path);
         }
+      }
+      if (linked) {
+        // A short, narrower doorstep meets the shared street. Skip doors
+        // with no nearby road rather than drawing a spur through an obstacle.
+        const doors = new Path2D();
+        for (const entry of roads.entrances) {
+          const node = nodes.get(entry.id);
+          if (!node || Math.hypot(entry.x - node.x, entry.z - node.z) > 4.1)
+            continue;
+          doors.moveTo(pixel(node.x), pixel(node.z));
+          doors.lineTo(pixel(entry.x), pixel(entry.z));
+        }
+        c.globalAlpha = 1;
+        c.strokeStyle = pattern;
+        c.lineWidth = 1.35 * SCALE;
+        c.stroke(doors);
+        mask.lineWidth = 2 * SCALE;
+        mask.stroke(doors);
       }
       // Stroke the whole connected road in one pass so individual grid cells
       // never leave circular end-cap seams across the finished surface.
@@ -396,8 +433,8 @@ export class TerrainSurface {
         }
       }
     };
-    drawNetwork(roads.wear, false);
-    drawNetwork(roads.links, true);
+    drawNetwork(false);
+    drawNetwork(true);
     c.globalAlpha = 1;
     this.foundations.paint(c, this.sites, this.age, SCALE);
     this.texture.update(false);

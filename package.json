@@ -1,6 +1,6 @@
 {
   "name": "first-dawn-rts",
-  "version": "0.22.1",
+  "version": "0.23.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -31,6 +31,7 @@
     "test:iron-browser": "node tests/iron-age-browser.mjs",
     "test:recruitment-ui": "node tests/recruitment-ui-browser.mjs",
     "test:terrain-browser": "node tests/terrain-browser.mjs",
+    "test:roads": "node tests/roads-browser.mjs",
     "test:performance": "node tests/iron-performance.mjs",
     "check": "npm run typecheck && npm run build && npm test",
     "format": "prettier --write src scripts tests package.json tsconfig.json README.md AGENTS.md docs/architecture.md docs/development.md",

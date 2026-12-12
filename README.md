@@ -63,7 +63,7 @@ Choose **Grid** or **Free** placement while building. Rotate the preview with Q/
 - **Explore a richer landscape.** Oak, alder and pine groves surround layered stone and ore outcrops. Flowing water, shallow edges, reeds and gravel give the river a natural bank. Streets curve between buildings, with earth, clay and stone surfaces as your settlement advances.
 - **Grow your own timber.** Wild trees disappear permanently when cut. A forester’s lodge plants one tree for each one harvested in its nursery.
 - **Mine underground.** Each Iron Age miner brings back 4 stone, 3 bronze and 3 iron in one trip. Both the mine and the lodge take up to three workers. Select workers and right-click the building, or use **Assign idle worker** in its panel.
-- **Watch the landscape change.** Surface deposits stay depleted. Roads develop between buildings and along traveled routes, and unused trails fade. Building foundations cover roads within their footprint and upgrade with each age.
+- **Watch the landscape change.** Buildings share streets, and repeated trips wear narrower paths to busy destinations. Unused trails fade. Foundations cover roads beneath buildings and upgrade with each age. Surface deposits stay depleted.
 
 The bottom **developer bar** lets you add resources, advance ages, spawn units or raids, and try the 200-unit scenario. **Iron town** starts a ready-built settlement with four houses and two empty towers guarding the bridge.
 

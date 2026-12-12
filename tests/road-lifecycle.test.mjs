@@ -41,6 +41,25 @@ test("unused traffic paths fade after a grace period; fresh traffic renews them 
   r.reset();
   assert.equal(Math.max(...r.wear), 0);
 });
+test("route preference follows the drawn trail and clears with it", () => {
+  const roads = new Roads();
+  const index = (x, z) => ((z + 55) / 2) * 56 + (x + 55) / 2;
+  for (let x = 1; x <= 21; x += 2)
+    for (let z = 1; z <= 5; z += 2) roads.wear[index(x, z)] = 1;
+  roads.refreshTrails();
+  assert.ok(roads.trails.size > 0);
+  const routing = roads.routingPreferences();
+  for (let x = 1; x <= 21; x += 2)
+    for (let z = 1; z <= 5; z += 2) {
+      const expected = roads.trails.has(index(x, z)) ? 1 : 0;
+      assert.equal(routing[index(x, z)], expected * 255);
+      assert.equal(roads.strength(x, z), expected);
+    }
+  roads.advance(125);
+  roads.refreshTrails();
+  assert.equal(roads.trails.size, 0);
+  assert.ok(!roads.routingPreferences().some(Boolean));
+});
 test("all bridge ages meet the bank continuously without a height step", () => {
   for (const age of [0, 1, 2])
     for (const a of [0, 0.4, 1.2]) {

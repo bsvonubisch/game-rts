@@ -75,6 +75,7 @@ try {
   );
   await testHouse(page);
   await select(1);
+  await page.locator("#building-secondary > summary").click();
   await page.locator("#set-rally").click();
   let p = await point(-10, 14);
   await page.mouse.click(p.x, p.y);
@@ -131,6 +132,7 @@ try {
       window.__rts.buildings[4].progress === 1,
   );
   await select(4);
+  await page.locator("#building-secondary > summary").click();
   await page.locator("#set-rally").click();
   p = await point(-5, 12);
   await page.mouse.click(p.x, p.y);
@@ -233,7 +235,7 @@ try {
   await page.locator("#task-repair").scrollIntoViewIfNeeded();
   const bounds = await page.locator(".worker-tasks").boundingBox();
   assert.ok(bounds.width < 320);
-  assert.equal(await page.locator(".worker-tasks button").count(), 5);
+  assert.equal(await page.locator(".worker-tasks button").count(), 6);
   assert.ok(
     await page
       .locator(".worker-tasks")
@@ -259,7 +261,7 @@ try {
       "nearest repair and right-click repair",
       "pause freezes repairs",
       "full health restored",
-      "five worker controls fit compact dock",
+      "six worker controls fit compact dock",
     ],
   };
   await fs.writeFile(

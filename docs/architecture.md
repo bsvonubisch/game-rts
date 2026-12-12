@@ -20,6 +20,7 @@ Player commands travel in the opposite direction: controls â†’ worker message â†
 | `src/world/building-ground.ts` | Rotated building footprints, foundation heights and terrain leveling                 |
 | `src/world/clay-world.ts`      | Environment assembly, road/terrain updates and decorative ground clearance           |
 | `src/world/roads.ts`           | Building connections, accumulated traffic, fading and road preference bytes          |
+| `src/world/road-network.ts`    | Shared streets and traffic trails on the walkable grid                               |
 | `src/world/terrain-surface.ts` | Opaque terrain atlas and age-specific road detail                                    |
 | `src/world/bridge-profile.ts`  | Shared deck and bank height profile                                                  |
 | `src/render/`                  | Babylon views: buildings, combat, selection, routes, ranges, health bars and rallies |
@@ -85,7 +86,9 @@ Road strengths originate from visible building connections/traffic and are sent 
 
 `world/clay-river.ts` owns depth-colored water, scrolling flow/normal textures and instanced gravel/reeds. `art/clay-texture.ts` supplies a single atlas for clay, plaster, timber and stone surfaces. Neither changes navigation.
 
-`world/road-curves.ts` relaxes road centerlines while fixing endpoints/junctions and checking obstacle clearance. `terrain-surface.ts` paints these curves and caches a small mask so grass follows the actual painted roads.
+`world/road-network.ts` connects the next closest entrance to any point on the existing street network. It rebuilds streets when completed buildings or walkability change. At repaint time it traces narrower paths along frequently traveled corridors. Nearby cells can accumulate wear without becoming separate branches. Only the resulting streets and trails influence routing.
+
+`world/road-curves.ts` smooths those explicit connections while fixing endpoints and junctions and checking obstacle clearance. Trails attach to the smoothed street coordinates. `terrain-surface.ts` paints the curves and caches a small mask so grass follows the painted roads.
 
 Foundations are composed by `world/foundation-surface.ts` as the final opaque layer in the terrain atlas, after both generated roads and traffic trails. Their sites come from the same rotated footprints used for terrain leveling, including unfinished buildings. Age changes repaint the material; demolition removes the site and repaints underlying roads. This adds no mesh or draw call per building.
 
