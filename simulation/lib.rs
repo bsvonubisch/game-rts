@@ -323,10 +323,20 @@ pub extern "C" fn step(dt: f32) {
                     if u.hp <= 0.0 || v.hp <= 0.0 || u.garrisoned || v.garrisoned {
                         continue;
                     }
+                    let separation = traffic::spacing(u.kind, v.kind);
+                    if u.fighting || v.fighting {
+                        traffic::separate(
+                            &s.blocked,
+                            (&mut u.x, &mut u.z),
+                            (&mut v.x, &mut v.z),
+                            separation + 0.27,
+                            i * 13 + j,
+                        );
+                        continue;
+                    }
                     let mut dx = u.x - v.x;
                     let dz = u.z - v.z;
                     let mut d = (dx * dx + dz * dz).sqrt();
-                    let separation = traffic::spacing(u.kind, v.kind);
                     if d < separation {
                         if d < 0.001 {
                             dx = 0.01;
@@ -354,6 +364,7 @@ pub extern "C" fn step(dt: f32) {
             advance_training(s, dt);
             towers::advance_garrisons(s);
             advance_combat(s, dt);
+            traffic::separate_raiders(s);
         }
         s.output.clear();
         for u in &mut s.units {

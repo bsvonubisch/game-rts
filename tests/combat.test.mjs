@@ -20,6 +20,40 @@ const detail = (s, id) =>
 const fight = (s) => array(s, "unit_combat_ptr", s.unit_count() * 4);
 const enemies = (s) => array(s, "enemies_ptr", s.enemy_count() * 8);
 
+test("six raiders sharing a spawn spread out around the same target", async () => {
+  for (const kind of [0, 3]) {
+    const s = await setup();
+    s.add_starting_building(4, 0, 0, 0);
+    for (let i = 0; i < 6; i++) s.spawn_enemy_kind(kind, 0, 18);
+    run(s, 8);
+    const e = enemies(s);
+    for (let i = 0; i < 6; i++) {
+      assert.ok(e[i * 8 + 6] > 0, `raider ${i} never attacked: ${e}`);
+      for (let j = 0; j < i; j++)
+        assert.ok(
+          Math.hypot(e[i * 8] - e[j * 8], e[i * 8 + 1] - e[j * 8 + 1]) > 0.94,
+          `overlapping raiders: ${e}`,
+        );
+    }
+  }
+});
+test("ground defenders keep space between each other and their opponent", async () => {
+  const s = await setup();
+  for (let i = 0; i < 4; i++) s.spawn(1, 1);
+  s.spawn_enemy(1, 1);
+  run(s, 0.9);
+  const positions = [
+    ...Array.from({ length: 4 }, (_, i) => unit(s, i)),
+    enemies(s),
+  ];
+  for (const [i, p] of positions.entries())
+    for (const other of positions.slice(0, i))
+      assert.ok(
+        Math.hypot(p[0] - other[0], p[1] - other[1]) > 0.96,
+        `overlap: ${positions}`,
+      );
+});
+
 test("bows fire at range, Bronze Age crossbows gain reach and damage, and pause freezes combat", async () => {
   for (const age of [0, 1]) {
     const s = await setup();

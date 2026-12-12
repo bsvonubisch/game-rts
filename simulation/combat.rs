@@ -171,7 +171,7 @@ impl RaidTarget {
             && (!self.needs_clear_path || clear_segment(grid, p, self.position))
     }
 
-    fn approach(self, grid: &Navigation, at: usize) -> Option<(f32, f32)> {
+    fn approach(self, grid: &Navigation, at: usize, reserved: &[(f32, f32)]) -> Option<(f32, f32)> {
         // A 2m cell can straddle attack range. Aim just inside its nearest
         // edge, so even a narrow strip beside a square foundation is usable.
         let (x, z) = center(at);
@@ -179,10 +179,18 @@ impl RaidTarget {
             self.position.0.clamp(x - 0.96, x + 0.96),
             self.position.1.clamp(z - 0.96, z + 0.96),
         );
-        if self.can_hit(grid, point) && clear_segment(grid, (x, z), point) {
-            return Some(point);
+        if self.distance_squared(point) >= self.range * self.range {
+            return None;
         }
-        self.can_hit(grid, (x, z)).then_some((x, z))
+        [point, (x, z), (x, point.1), (point.0, z)]
+            .into_iter()
+            .find(|&p| {
+                self.can_hit(grid, p)
+                    && clear_segment(grid, (x, z), p)
+                    && reserved
+                        .iter()
+                        .all(|q| (p.0 - q.0).powi(2) + (p.1 - q.1).powi(2) > 1.30 * 1.30)
+            })
     }
 }
 
@@ -191,6 +199,7 @@ fn raid_target(
     grid: &Navigation,
     units: &[Unit],
     buildings: &[Building],
+    reserved: &[(f32, f32)],
 ) -> Option<RaidTarget> {
     let from = (e.x, e.z);
     let ranged = e.kind == 3;
@@ -237,7 +246,17 @@ fn raid_target(
     e.alternate = None;
     e.cursor = 0;
     if let Some(path) = raid_route(grid, from, preferred.position, |at| {
-        preferred.approach(grid, at)
+        preferred.approach(grid, at, reserved)
+    })
+    .or_else(|| {
+        if reserved.is_empty() {
+            return None;
+        }
+        // A narrow passage may have just one attack position. Keep following
+        // the group if every alternative is occupied.
+        raid_route(grid, from, preferred.position, |at| {
+            preferred.approach(grid, at, &[])
+        })
     }) {
         e.path = path;
         return Some(preferred);
@@ -254,7 +273,7 @@ fn raid_target(
     if !alternatives.iter().any(|t| t.can_hit(grid, from)) {
         let next = alternatives.iter().copied().min_by(nearest)?;
         e.path = raid_route(grid, from, next.position, |at| {
-            alternatives.iter().find_map(|t| t.approach(grid, at))
+            alternatives.iter().find_map(|t| t.approach(grid, at, &[]))
         })?;
         let end = e.path.last()?;
         point = (end.0, end.1);
@@ -493,6 +512,8 @@ pub fn advance_combat(s: &mut Simulation, dt: f32) {
         }
     }
     let mut destroyed = false;
+    let mut reserved = [(0.0, 0.0); 6];
+    let mut count = 0;
     for id in 0..s.battle.enemies.len() {
         if s.battle.enemies[id].hp <= 0.0 {
             continue;
@@ -504,7 +525,8 @@ pub fn advance_combat(s: &mut Simulation, dt: f32) {
         e.raiding_building = false;
         let (ex, ez) = (e.x, e.z);
         let ranged = e.kind == 3;
-        let Some(goal) = raid_target(e, &s.blocked, &s.units, &s.buildings) else {
+        let Some(goal) = raid_target(e, &s.blocked, &s.units, &s.buildings, &reserved[..count])
+        else {
             e.path.clear();
             e.cursor = 0;
             continue;
@@ -547,6 +569,9 @@ pub fn advance_combat(s: &mut Simulation, dt: f32) {
         } else {
             move_raider(e, &s.blocked, dt);
         }
+        let e = &s.battle.enemies[id];
+        reserved[count] = e.path.last().map_or((e.x, e.z), |p| (p.0, p.1));
+        count += 1;
     }
     if s.battle.enemies.iter().all(|e| e.hp <= 0.0) {
         s.battle.alert = 0.0;

@@ -62,6 +62,74 @@ pub fn spacing(a: u32, b: u32) -> f32 {
     }
 }
 
+// Separate even stationary combatants. A stable direction breaks ties at an
+// identical spawn, and sliding along a blocked axis keeps walls and rails solid.
+pub fn separate(
+    grid: &Navigation,
+    a: (&mut f32, &mut f32),
+    b: (&mut f32, &mut f32),
+    gap: f32,
+    seed: usize,
+) {
+    let (dx, dz) = (*a.0 - *b.0, *a.1 - *b.1);
+    let d2 = dx * dx + dz * dz;
+    if d2 >= gap * gap {
+        return;
+    }
+    let d = d2.sqrt();
+    let (nx, nz) = if d < 0.001 {
+        (seed as f32 * 2.4).sin_cos()
+    } else {
+        (dx / d, dz / d)
+    };
+    let push = ((gap - d) * 0.46).min(0.23);
+    for ((x, z), sign) in [(a, 1.0), (b, -1.0)] {
+        let px = nx * push * sign;
+        let pz = nz * push * sign;
+        for to in [(*x + px, *z + pz), (*x + px, *z), (*x, *z + pz)] {
+            if to != (*x, *z) && valid_step(grid, (*x, *z), to) {
+                (*x, *z) = to;
+                break;
+            }
+        }
+    }
+}
+
+pub fn separate_raiders(s: &mut Simulation) {
+    for i in 0..s.battle.enemies.len() {
+        let (before, rest) = s.battle.enemies.split_at_mut(i);
+        let e = &mut rest[0];
+        if e.hp <= 0.0 {
+            continue;
+        }
+        for (j, other) in before.iter_mut().enumerate() {
+            if other.hp <= 0.0 {
+                continue;
+            }
+            separate(
+                &s.blocked,
+                (&mut e.x, &mut e.z),
+                (&mut other.x, &mut other.z),
+                1.32,
+                i * 7 + j,
+            );
+        }
+        for (j, u) in s.units.iter_mut().enumerate() {
+            if u.hp <= 0.0 || u.garrisoned || !u.fighting {
+                continue;
+            }
+            let gap = if u.kind == 2 { 1.38 } else { 1.1 };
+            separate(
+                &s.blocked,
+                (&mut e.x, &mut e.z),
+                (&mut u.x, &mut u.z),
+                gap,
+                i * 7 + j + 1,
+            );
+        }
+    }
+}
+
 // Crowd separation can push a traveller past a corner or onto the wrong side
 // of its next waypoint. Replan from its actual position without losing the job,
 // cargo, facing, queued destinations or the order interrupted by combat.
