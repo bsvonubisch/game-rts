@@ -96,6 +96,22 @@ export const BUILDINGS = [
     stone: 100,
     half: 4,
     description:
-      "Train rams to destroy enemy outposts and delay the next raid.",
+      "Train rams and Medieval trebuchets to destroy raider outposts.",
+  },
+  {
+    name: "Keep",
+    wood: 220,
+    stone: 300,
+    half: 4,
+    description:
+      "Train knights and station up to four existing crossbow guards. Range 18.",
+  },
+  {
+    name: "Sawmill",
+    wood: 160,
+    stone: 80,
+    half: 4,
+    description:
+      "Up to three sawyers speed up timber production at lodges within 20 units.",
   },
 ];

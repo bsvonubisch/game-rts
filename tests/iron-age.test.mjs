@@ -41,8 +41,9 @@ test("Iron research needs all three resources, costs once, pauses, refunds and c
   assert.equal(s.age(), 1);
   run(s, 2);
   assert.equal(s.age(), 2);
-  assert.equal(s.advance_age(second), -5);
-  assert.equal(s.dev_advance(), 0);
+  assert.equal(s.advance_age(second), -4);
+  assert.equal(s.dev_advance(), 1);
+  assert.equal(s.age(), 3);
 });
 test("only Iron Age workers can mine iron; cargo is conserved and deposits stay depleted", async () => {
   const s = await setup();

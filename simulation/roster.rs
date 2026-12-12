@@ -4,28 +4,37 @@ pub const SPEAR: u32 = 4;
 pub const HEALER: u32 = 5;
 pub const CART: u32 = 6;
 pub const RAM: u32 = 7;
-pub const OUTPOST: u32 = 8; // Enemy-only, never recruitable.
+pub const KNIGHT: u32 = 8;
+pub const TREBUCHET: u32 = 9;
+// The raider roster has its own IDs, independent of player recruitment.
+pub const OUTPOST: u32 = 8;
+pub fn siege(kind: u32) -> bool {
+    matches!(kind, RAM | TREBUCHET)
+}
 
 pub const CLINIC: u32 = 9;
 pub const WALL: u32 = 10;
 pub const GATE: u32 = 11;
 pub const WORKSHOP: u32 = 12;
+pub const KEEP: u32 = 13;
+pub const SAWMILL: u32 = 14;
 
 pub fn fortification(kind: u32) -> bool {
     matches!(kind, WALL | GATE)
 }
 pub fn producer(kind: u32) -> bool {
-    matches!(kind, 1 | 2 | 6 | CLINIC | WORKSHOP)
+    matches!(kind, 1 | 2 | 6 | CLINIC | WORKSHOP | KEEP)
 }
 pub fn building_age(kind: u32) -> u32 {
     match kind {
         5 | 6 | CLINIC => 1,
         workplaces::MINE | WALL | GATE | WORKSHOP => 2,
+        KEEP | SAWMILL => 3,
         _ => 0,
     }
 }
 pub fn unlocked(s: &Simulation, kind: u32) -> bool {
-    kind <= WORKSHOP
+    kind <= SAWMILL
         && s.age >= building_age(kind)
         && (kind != workplaces::LODGE
             || s.age > 0
@@ -38,7 +47,7 @@ pub fn unlocked(s: &Simulation, kind: u32) -> bool {
 pub extern "C" fn unlocks() -> u32 {
     SIM.with(|store| {
         store.borrow().as_ref().map_or(0, |s| {
-            (0..=WORKSHOP)
+            (0..=SAWMILL)
                 .filter(|k| unlocked(s, *k))
                 .fold(0, |mask, k| mask | (1 << k))
         })
@@ -48,13 +57,19 @@ pub fn unit_age(kind: u32) -> u32 {
     match kind {
         2 | SPEAR | HEALER => 1,
         CART | RAM => 2,
+        KNIGHT | TREBUCHET => 3,
         _ => 0,
     }
 }
 pub fn trains(building: u32, kind: u32) -> bool {
     matches!(
         (building, kind),
-        (1, 1) | (2, 0 | 3 | SPEAR) | (6, 2 | CART) | (CLINIC, HEALER) | (WORKSHOP, RAM)
+        (1, 1)
+            | (2, 0 | 3 | SPEAR)
+            | (6, 2 | CART)
+            | (CLINIC, HEALER)
+            | (WORKSHOP, RAM | TREBUCHET)
+            | (KEEP, KNIGHT)
     )
 }
 pub fn speed(kind: u32) -> f32 {
@@ -63,6 +78,8 @@ pub fn speed(kind: u32) -> f32 {
         SPEAR => 4.55,
         CART => 6.5,
         RAM => 2.8,
+        KNIGHT => 6.15,
+        TREBUCHET => 2.3,
         _ => 5.2,
     }
 }
@@ -71,6 +88,8 @@ pub fn duration(kind: u32) -> f32 {
         2 | CART => 14.0,
         HEALER => 12.0,
         RAM => 18.0,
+        KNIGHT => 18.,
+        TREBUCHET => 24.,
         SPEAR => 10.0,
         _ => 8.0,
     }

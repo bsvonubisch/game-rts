@@ -7,10 +7,12 @@ const ivory = "#f8e6b9",
 
 export function specialist(scene: Scene, kind: number, age: number) {
   const s = new Sculpt(scene),
+    knight = kind === 8,
+    pike = kind === 4 && age >= 3,
     healer = kind === 5,
     driver = kind === 6;
   const cloth = healer ? ivory : driver ? C.amber : "#1a6c68",
-    metal = age === 1 ? BRONZE : IRON;
+    metal = age === 1 ? BRONZE : age >= 3 ? "#a0b1b1" : IRON;
   s.ball(cloth, 0, 1.04, 0, 0.92, 1.05, 0.7);
   s.ball(cloth, 0, 0.74, 0, 1, healer ? 0.93 : 0.55, 0.8);
   s.ball(C.leather, 0, 0.92, 0, 0.97, 0.16, 0.76);
@@ -22,13 +24,13 @@ export function specialist(scene: Scene, kind: number, age: number) {
   }
   if (healer) {
     s.ball(sage, 0, 1.85, -0.13, 0.91, 0.98, 0.78);
-    s.ball(age === 2 ? ivory : sage, 0, 2.1, 0, 0.92, 0.44, 0.8);
+    s.ball(age >= 2 ? ivory : sage, 0, 2.1, 0, 0.92, 0.44, 0.8);
     s.ball(sage, 0, 1.42, 0, 1.07, 0.23, 0.81);
     s.log(C.wood, [0.34, 1.45, 0.24], [-0.31, 0.83, 0.32], 0.064);
     s.box(C.leather, -0.24, 0.82, 0.39, 0.45, 0.39, 0.2);
     s.box(ivory, -0.24, 0.82, 0.51, 0.26, 0.08, 0.04);
     s.box(ivory, -0.24, 0.82, 0.51, 0.08, 0.26, 0.04);
-    if (age === 2) s.ball(C.straw, 0, 2.26, 0, 0.24, 0.14, 0.24);
+    if (age >= 2) s.ball(C.straw, 0, 2.26, 0, 0.24, 0.14, 0.24);
   } else if (driver) {
     s.ball(C.hair, 0, 1.96, -0.09, 0.77, 0.48, 0.69);
     s.ball(C.straw, 0, 2.04, 0, 1.09, 0.13, 1.06);
@@ -40,17 +42,39 @@ export function specialist(scene: Scene, kind: number, age: number) {
     s.ball(metal, 0, 1.23, 0, 1, 0.62, 0.75);
     for (const side of [-1, 1])
       s.ball(metal, side * 0.33, 1.73, 0.16, 0.19, 0.41, 0.17);
-    for (let i = 0; i < 6; i++)
-      s.ball(
-        age === 1 ? "#158f88" : "#c88a37",
-        0,
-        2.43 - i * i * 0.014,
-        0.22 - i * 0.15,
-        0.22,
-        0.48,
-        0.28,
-        5,
-      );
+    if (knight) {
+      s.ball(cloth, 0, 0.98, -0.38, 1.21, 1.45, 0.42, 7);
+      s.box(metal, 0, 1.72, 0.34, 0.62, 0.43, 0.27);
+      s.box(C.dark, 0, 1.84, 0.49, 0.59, 0.084, 0.05);
+      s.box(C.straw, 0, 1.87, 0.52, 0.083, 0.46, 0.046);
+      s.ball(C.straw, 0, 2.25, 0, 0.42, 0.23, 0.41);
+      for (let i = 0; i < 7; i++)
+        s.ball(
+          i % 2 ? "#2d9185" : cloth,
+          0,
+          2.51 + Math.sin(i * 0.65) * 0.22,
+          -i * 0.18,
+          0.42,
+          0.66,
+          0.48,
+          7,
+        );
+    } else if (pike) {
+      s.ball(IRON, 0, 1.98, 0, 1.03, 0.22, 0.93);
+      s.ball(C.strawLight, 0, 2.3, 0, 0.2, 0.24, 0.21);
+      s.box(cloth, 0, 1.07, 0.38, 0.55, 0.73, 0.11);
+    } else
+      for (let i = 0; i < 6; i++)
+        s.ball(
+          age === 1 ? "#158f88" : "#c88a37",
+          0,
+          2.43 - i * i * 0.014,
+          0.22 - i * 0.15,
+          0.22,
+          0.48,
+          0.28,
+          5,
+        );
   }
   const arms = [-1, 1].map((side) => {
     const a = new Sculpt(scene);
@@ -62,9 +86,22 @@ export function specialist(scene: Scene, kind: number, age: number) {
       a.ring(C.straw, 0, 0.7, 0.14, 0.44, 0.07).rotation.x = Math.PI / 2;
     } else if (!driver && !healer) {
       if (side === 1) {
-        a.log(C.woodLight, [0, -1.23, 0.12], [0, 1.31, 0.12], 0.046);
-        a.rock(metal, 0, 1.47, 0.12, 0.23, 0.56, 0.14);
-        a.box(C.straw, 0, 1.15, 0.12, 0.13, 0.16, 0.14);
+        const reach = pike ? 2.23 : knight ? 1.77 : 1.31;
+        if (knight || pike) {
+          a.ball(metal, 0, 0, 0, 0.47, 0.43, 0.5, 6);
+          a.box(
+            knight ? cloth : C.straw,
+            0,
+            reach - 0.26,
+            -0.19,
+            0.07,
+            0.39,
+            0.66,
+          );
+        }
+        a.log(C.woodLight, [0, -1.23, 0.12], [0, reach, 0.12], 0.046);
+        a.rock(metal, 0, reach + 0.16, 0.12, 0.23, 0.56, 0.14);
+        a.box(C.straw, 0, reach - 0.16, 0.12, 0.13, 0.16, 0.14);
       } else {
         a.box(metal, 0, -0.37, 0.32, 0.72, 1.17, 0.18);
         a.box(cloth, 0, -0.37, 0.43, 0.58, 1, 0.07);
@@ -73,7 +110,16 @@ export function specialist(scene: Scene, kind: number, age: number) {
     }
     return a.finish("specialist arm");
   });
-  return { body: s.finish(["spearman", "healer", "carter"][kind - 4]), arms };
+  return {
+    body: s.finish(
+      knight
+        ? "knight"
+        : pike
+          ? "pikeman"
+          : ["spearman", "healer", "carter"][kind - 4],
+    ),
+    arms,
+  };
 }
 
 function wheel(scene: Scene) {
@@ -94,6 +140,32 @@ function wheel(scene: Scene) {
 export function equipment(scene: Scene, kind: number, enemy: boolean) {
   const s = new Sculpt(scene),
     accent = enemy ? red : C.cloth;
+  if (kind === 9) {
+    s.box(C.wood, 0, 0.65, 0, 1.89, 0.28, 3.54);
+    for (const side of [-1, 1]) {
+      const x = side * 0.73;
+      for (const end of [-1, 1]) {
+        s.log(C.woodLight, [x, 0.66, 1.49 * end], [x, 2.82, 0], 0.16);
+        s.box(IRON, x, 0.78, 1.52 * end, 0.4, 0.53, 0.26);
+      }
+      s.log(C.wood, [x, 1.52, -0.96], [x, 1.52, 0.96], 0.12);
+      s.box(accent, x, 1.89, 0, 0.16, 0.88, 0.95);
+      s.box(C.straw, x * 1.14, 1.89, 0, 0.05, 0.33, 0.33).rotation.x = 0.785;
+      s.ball(C.straw, x * 1.32, 2.82, 0, 0.19, 0.44, 0.44, 6);
+    }
+    s.log(IRON, [-0.95, 2.82, 0], [0.95, 2.82, 0], 0.18);
+    const beam = new Sculpt(scene);
+    beam.log(C.wood, [0, -0.96, 0.97], [0, 1.76, -1.69], 0.16);
+    beam.box(accent, 0, -1.03, 1.08, 0.97, 0.94, 0.87);
+    for (const z of [0.77, 1.39]) beam.box(C.straw, 0, -1.03, z, 1.03, 1, 0.1);
+    beam.ball(C.leather, 0, 1.82, -1.73, 0.91, 0.39, 0.95, 7);
+    beam.rock(IRON, 0, 2.07, -1.73, 0.73, 0.69, 0.74, 2);
+    return {
+      frame: s.finish("Trebuchet carriage"),
+      wheel: wheel(scene),
+      moving: beam.finish("Trebuchet swing"),
+    };
+  }
   if (kind === 8) {
     for (let j = 0; j < 20; j++) {
       const a = (j * Math.PI) / 10;

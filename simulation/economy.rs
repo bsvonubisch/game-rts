@@ -170,6 +170,8 @@ fn cost(kind: u32) -> [f32; 2] {
         WALL => return [5., 30.],
         GATE => return [40., 60.],
         WORKSHOP => return [160., 100.],
+        KEEP => return [220., 300.],
+        SAWMILL => return [160., 80.],
         _ => {}
     }
     if kind == workplaces::LODGE {
@@ -382,6 +384,7 @@ fn next_resource(s: &mut Simulation, id: usize, node: usize) -> bool {
     false
 }
 pub fn advance_economy(s: &mut Simulation, dt: f32) {
+    workplaces::update_mills(s);
     let mut navigation_changed = false;
     // Reserve the site immediately, but only close navigation once occupants have walked out.
     for building in 0..s.buildings.len() {
@@ -537,7 +540,13 @@ pub fn advance_economy(s: &mut Simulation, dt: f32) {
                 }
                 s.units[id].phase = 6;
                 s.units[id].angle = (b.x - s.units[id].x).atan2(b.z - s.units[id].z);
-                b.progress = (b.progress + dt / if b.kind == WALL { 5.0 } else { 18.0 }).min(1.0);
+                b.progress = (b.progress
+                    + dt / match b.kind {
+                        WALL => 5.,
+                        KEEP => 30.,
+                        _ => 18.,
+                    })
+                .min(1.0);
                 if b.kind == 4 && b.progress >= 1.0 {
                     s.hall_completed = true;
                 }
@@ -691,7 +700,7 @@ pub(crate) fn placement_geometry(s: &Simulation, kind: u32, x: f32, z: f32, rota
     if kind == workplaces::MINE && s.age < 2 {
         return false;
     }
-    if kind > WORKSHOP || !x.is_finite() || !z.is_finite() || !rotation.is_finite() {
+    if kind > SAWMILL || !x.is_finite() || !z.is_finite() || !rotation.is_finite() {
         return false;
     }
     for b in &s.buildings {
@@ -1105,7 +1114,7 @@ fn insert_site(
     } else {
         51.0
     };
-    if kind > WORKSHOP
+    if kind > SAWMILL
         || ![x, z, rotation].iter().all(|v| v.is_finite())
         || x.abs() > limit
         || z.abs() > limit
@@ -1300,7 +1309,7 @@ pub extern "C" fn dev_grant(kind: u32, amount: f32) -> u32 {
 }
 #[no_mangle]
 pub extern "C" fn dev_spawn(kind: u32, x: f32, z: f32) -> i32 {
-    if kind > RAM || !x.is_finite() || !z.is_finite() {
+    if kind > TREBUCHET || !x.is_finite() || !z.is_finite() {
         return -1;
     }
     if SIM.with(|store| {

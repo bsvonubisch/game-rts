@@ -6,6 +6,9 @@ const shapes: Record<string, string> = {
     '<path fill="#f3e5b7" d="M3 9h18v13H3z"/><path fill="#4a9b88" d="M1 10 12 1l11 9zM10 11h4v3h3v3h-3v3h-4v-3H7v-3h3z"/>',
   wall: '<path fill="#bab2a0" d="M2 5h5v4h3V5h4v4h3V5h5v16H2z"/><path stroke="#756957" d="M2 12h20M2 17h20M8 12v5m8-5v5m-4 0v4"/>',
   gate: '<path fill="#b9af97" d="M2 4h5v4h3V4h4v4h3V4h5v17h-6v-6a4 4 0 0 0-8 0v6H2z"/><path stroke="#ac774a" stroke-width="2" d="M10 21v-8m4 8v-8"/>',
+  keep: '<path fill="#d0b894" d="M1 4h3v3h2V4h3v6h6V4h3v3h2V4h3v18h-8v-6a3 3 0 0 0-6 0v6H1z"/><path fill="#4aa093" d="M7 6l5-6 5 6z"/><path fill="#ead092" d="M10 6h4v4h-4z"/>',
+  sawmill:
+    '<path fill="#bc8a50" d="M8 11h8l3 11H5z"/><path fill="#f3ddb0" d="M10 10 1 6l3-4 8 7 5-9 4 3-8 8 10 4-3 4-8-7-5 9-4-3z"/><circle cx="12" cy="11" r="2" fill="#62472f"/>',
   workshop:
     '<path fill="#c98555" d="M1 8 12 2l11 6v3H1z"/><path stroke="#d4b68b" stroke-width="2" d="M5 10v12m14 0V10"/><circle cx="12" cy="17" r="4" fill="none" stroke="#dac683" stroke-width="2"/>',
   forester:
@@ -97,8 +100,8 @@ export function decorateHUD() {
   const buildings = document.querySelector(".building-buttons")!;
   for (const [group, kinds] of [
     ["Settlement", [0, 1, 3, 4]],
-    ["Economy", [7, 8]],
-    ["Army & defense", [2, 6, 9, 5, 10, 11, 12]],
+    ["Economy", [7, 8, 14]],
+    ["Army & defense", [2, 6, 9, 5, 10, 11, 12, 13]],
   ] as const) {
     const heading = document.createElement("span");
     heading.className = "build-group";

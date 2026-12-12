@@ -143,7 +143,9 @@ export function createWorkerTemplate(
   face(s, p, age);
   workerOutfit(s, age, p);
   const body = s.finish(
-    ["Stone", "Bronze", "Iron"][age] + " clay worker body variant " + variant,
+    ["Stone", "Bronze", "Iron", "Medieval"][age] +
+      " clay worker body variant " +
+      variant,
   );
   const arms = [-1, 1].map((side) => {
     const a = new Sculpt(scene);

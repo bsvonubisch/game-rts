@@ -19,12 +19,14 @@ export class TowerPanel {
     tower: Float32Array,
     health: Float32Array,
     bronze: boolean,
+    keep: boolean,
   ) {
     let occupied = 0,
       reserved = 0;
     this.rows.forEach(({ label, button }, slot) => {
       const unit = tower[id * 8 + slot * 2] ?? -1,
         inside = tower[id * 8 + slot * 2 + 1] === 1;
+      label.parentElement!.classList.toggle("hidden", keep && unit < 0);
       if (unit >= 0) {
         reserved++;
         if (inside) occupied++;
@@ -40,8 +42,10 @@ export class TowerPanel {
     });
     document.getElementById("tower-count")!.textContent =
       `${occupied} / 4${reserved > occupied ? ` · ${reserved - occupied} approaching` : ""}`;
-    (
-      document.getElementById("tower-release-all") as HTMLButtonElement
-    ).disabled = reserved === 0;
+    const release = document.getElementById(
+      "tower-release-all",
+    ) as HTMLButtonElement;
+    release.disabled = reserved === 0;
+    release.classList.toggle("hidden", keep && !reserved);
   }
 }

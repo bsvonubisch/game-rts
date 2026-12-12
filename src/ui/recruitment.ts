@@ -8,7 +8,7 @@ export const portrait = (age: number, kind: number) =>
 // with the resources actually charged by the simulation.
 export function recruitCost(kind: number, age: number) {
   const { wood, stone, metal } = recruits[kind];
-  return [wood, stone, age === 1 ? metal : 0, age === 2 ? metal : 0];
+  return [wood, stone, age === 1 ? metal : 0, age >= 2 ? metal : 0];
 }
 export function updateRecruitButton(
   button: HTMLButtonElement,

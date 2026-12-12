@@ -108,8 +108,8 @@ onmessage = (e: MessageEvent) => {
     postMessage({
       type: "devResult",
       message: accepted
-        ? `${accepted} archers heading to the tower. Empty slots are reserved while they approach.`
-        : "Choose a completed, reachable tower with an empty slot and ground archers selected.",
+        ? `Garrison orders issued · ${accepted} ${accepted === 1 ? "slot" : "slots"} reserved.`
+        : "Select ranged units and choose a reachable tower or keep with an open slot.",
     });
   }
   if (m.type === "ungarrison") {
@@ -119,8 +119,8 @@ onmessage = (e: MessageEvent) => {
     postMessage({
       type: "devResult",
       message: count
-        ? `${count} archers released from the tower.`
-        : "No archers could leave the tower.",
+        ? `${count} ${count === 1 ? "guard" : "guards"} released from the garrison.`
+        : "No guards could leave the garrison.",
     });
   }
   if (m.type === "attack") {

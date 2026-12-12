@@ -35,7 +35,16 @@ async function selectUnit(id, double = false) {
   await pan(u.x, u.z);
   u = (await state()).units[id];
   if (double) await page.mouse.dblclick(u.screenX, u.screenY);
-  else await page.mouse.click(u.screenX, u.screenY);
+  else {
+    // At the default angle the tower roof can hide the exit. Box-select
+    // the released unit without clicking through the roof.
+    await page.mouse.move(u.screenX - 9, u.screenY - 9);
+    await page.mouse.down();
+    await page.mouse.move(u.screenX + 9, u.screenY + 9, { steps: 4 });
+    await page.mouse.up();
+    await page.waitForFunction((id) => window.__rts.selected.includes(id), id);
+    assert.deepEqual((await state()).selected, [id]);
+  }
 }
 async function towerClick(id, right = false) {
   const t = (await state()).buildings[id];

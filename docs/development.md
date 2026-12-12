@@ -54,14 +54,15 @@ Additional focused checks are listed in `package.json`. Run the suites affected 
 ## Artwork checks
 
 - `npm run test:world-art`: river, groves, minerals and settlement screenshots in WebGPU and WebGL.
-- `npm run test:town-art`: connected town streets and foundations in all three ages, with grass clearance checks.
+- `npm run test:town-art`: connected town streets and foundations in the first three ages, with grass clearance checks.
 - `npm run test:roads` checks a 13-building Iron Age town in both renderers, including overlapping deliveries, trail coverage and grass clearance. It advances the simulation six steps per snapshot.
 - `npm run test:resource-art`: tree harvest stages, permanent clearing and mineral depletion.
+- `npm run test:medieval-browser` advances a saved Iron settlement through paid research, builds a keep and sawmill, checks automatic staffing, trains a knight and takes down a raider outpost with a trebuchet in both renderers.
 - `npm run test:workplaces` exercises the lodge and mine in WebGPU and WebGL2, including assignment, mineral delivery, saved layout, relocation and terrain restoration.
 
 ## Generated files
 
-Use `npm run test:foundation-materials` for all three foundation styles, rotated construction, demolition, and pixel-level checks that foundations cover roads and restore them after removal, in both renderers. The fast raider-navigation tests use the real river/resource layout and check that blocked shots cause ranged enemies to continue toward a clear firing position.
+Use `npm run test:foundation-materials` for the first three foundation styles, rotated construction, demolition, and pixel-level checks that foundations cover roads and restore them after removal, in both renderers. The fast raider-navigation tests use the real river/resource layout and check that blocked shots cause ranged enemies to continue toward a clear firing position.
 
 Use `npm run test:bridge-lifecycle` for initial-bridge selection, stats, age upgrades, demolition/reset and a ranged raider crossing to workers on the near bank. Fast tests also verify occupancy protection, closed navigation after demolition and rebuilding the crossing.
 

@@ -86,8 +86,7 @@ try {
       await p.click("#dev-advance");
       await p.waitForFunction(() => window.__rts.age === 1);
       await build("forester", -8, 12, 3);
-      await p.keyboard.press("F1");
-      await select(3, "right");
+      await select(3);
       await p.waitForFunction(() => window.__rts.workerCounts.wood === 3);
       await p.waitForFunction(
         () => window.__rts.inspectWorkplaces()[25] > 0.55,
@@ -112,8 +111,21 @@ try {
         "3 Iron",
       ]);
       const stocks = () => p.evaluate(() => window.__rts.stock.slice(1));
+      await p.waitForFunction(
+        () =>
+          document.querySelector("#workplace-count").textContent === "3 / 3",
+      );
+      for (let slots = 3; slots > 1; slots--) {
+        await p.locator("#workplace-slots button:visible").last().click();
+        await p.waitForFunction(
+          (count) =>
+            document.querySelector("#workplace-count").textContent ===
+            count + " / 3",
+          slots - 1,
+          { timeout: 3500 },
+        );
+      }
       const before = await stocks();
-      await p.click("#assign-idle");
       await p.waitForFunction(() => {
         const workers = window.__rts.workerCounts;
         return (

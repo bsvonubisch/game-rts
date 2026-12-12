@@ -1,3 +1,4 @@
+import { workplace } from "../game/roster";
 import { hudIcon } from "./hud-icons";
 import { MINE_LOAD } from "../game/buildings";
 
@@ -38,15 +39,14 @@ export class WorkplacePanel {
     details: Float32Array,
     paused: boolean,
     idle: number,
+    sawyers: number,
   ) {
     this.site = site;
-    this.root.classList.toggle(
-      "hidden",
-      site < 0 || (kind !== 7 && kind !== 8),
-    );
-    if (site < 0 || (kind !== 7 && kind !== 8)) return;
+    this.root.classList.toggle("hidden", site < 0 || !workplace(kind));
+    if (site < 0 || !workplace(kind)) return;
     const at = site * 7,
-      mine = kind === 8;
+      mine = kind === 8,
+      mill = kind === 14;
     this.yieldRow.classList.toggle("hidden", !mine);
     let count = 0;
     this.slots.forEach((slot, i) => {
@@ -63,23 +63,36 @@ export class WorkplacePanel {
             ? "Approaching"
             : phase !== 3
               ? "Away"
-              : mine
-                ? "Mining"
-                : progress < 0.8
-                  ? "Growing"
-                  : "Cutting";
+              : mill
+                ? "Sawing"
+                : progress >= 1
+                  ? "Waiting for cart"
+                  : mine
+                    ? "Mining"
+                    : progress < 0.8
+                      ? "Growing"
+                      : "Cutting";
       slot.label.textContent =
-        (mine ? "Miner " : "Forester ") + count + " · " + action;
+        (mill ? "Sawyer " : mine ? "Miner " : "Forester ") +
+        count +
+        " · " +
+        action;
       slot.bar.style.width = 100 * progress + "%";
       slot.release.disabled = paused;
     });
-    document.getElementById("workplace-title")!.textContent = mine
-      ? "Miners"
-      : "Foresters";
+    document.getElementById("workplace-title")!.textContent = mill
+      ? "Sawyers"
+      : mine
+        ? "Miners"
+        : "Foresters";
     document.getElementById("workplace-count")!.textContent = count + " / 3";
-    document.getElementById("workplace-info")!.textContent = mine
-      ? "Per miner, every trip · 9s mining, plus travel."
-      : "One tree planted for every tree cut. Each yields 10 wood in 12s, plus travel.";
+    document.getElementById("workplace-info")!.textContent = mill
+      ? `+${20 * sawyers}% timber production at lodges within 20 units. Each active sawyer adds 20%, up to 60%.`
+      : mine
+        ? "Per miner · 9s per load, plus delivery."
+        : sawyers
+          ? `10 wood every ${(12 / (1 + 0.2 * sawyers)).toFixed(1)}s per forester · Sawmill +${20 * sawyers}%`
+          : "One tree planted for every tree cut. Each yields 10 wood in 12s, plus travel.";
     this.add.disabled = paused || count === 3 || !idle;
     this.add.textContent =
       count === 3

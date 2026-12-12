@@ -38,7 +38,7 @@ try {
       cells = [],
       stats = [];
     for (const [row, kind] of kinds.entries())
-      for (let age = 0; age < 3; age++) {
+      for (let age = 0; age < 4; age++) {
         const r = await p.evaluate(
           ([a, k, id]) => window.renderUnit(a, k, "idle", false, false, id),
           [age, kind, workers ? row : 0],
@@ -80,7 +80,7 @@ try {
         );
       }
     // Inspect working, loaded and rear silhouettes as well as standing portraits.
-    for (let age = 0; age < 3; age++)
+    for (let age = 0; age < 4; age++)
       for (const pose of ["work", "carry", "back"]) {
         const r = await p.evaluate(
           ([age, pose]) => window.renderUnit(age, 1, pose, pose === "back"),
@@ -94,10 +94,10 @@ try {
     assert.deepEqual(errors, []);
     await p.close();
     const sheet = await browser.newPage({
-      viewport: { width: 1440, height: 1600 },
+      viewport: { width: 1620, height: 960 },
     });
     await sheet.setContent(
-      `<style>*{box-sizing:border-box}body{margin:0;background:#e4decd;color:#27372e;font:16px system-ui}header{padding:24px 30px 12px}h1{margin:0 0 8px;font-size:26px}p{margin:0;color:#6b6d59}.ages,.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:0 20px}.ages{margin:20px 0 8px;font-size:19px;font-weight:700;text-align:center}.grid{padding-bottom:20px}figure{margin:0;background:#e3decc;border-radius:8px;overflow:hidden;border:1px solid #c8c4ac}img{width:100%;display:block}figcaption{text-align:center;padding:4px 0 10px;font-weight:600}</style><header><h1>First Dawn · Unit progression</h1><p>Actual game models · Actual outfits and equipment · ${renderer}</p></header><div class="ages"><div>Stone Age</div><div>Bronze Age</div><div>Iron Age</div></div><div class="grid">${cells.join("")}</div>`,
+      `<style>*{box-sizing:border-box}body{margin:0;background:#e4decd;color:#27372e;font:16px system-ui}header{padding:24px 30px 12px}h1{margin:0 0 8px;font-size:26px}p{margin:0;color:#6b6d59}.ages,.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;padding:0 20px}.ages{margin:20px 0 8px;font-size:19px;font-weight:700;text-align:center}.grid{padding-bottom:20px}figure{margin:0;background:#e3decc;border-radius:8px;overflow:hidden;border:1px solid #c8c4ac}img{width:100%;display:block}figcaption{text-align:center;padding:4px 0 10px;font-weight:600}</style><header><h1>First Dawn · Unit progression</h1><p>Actual game models · Actual outfits and equipment · ${renderer}</p></header><div class="ages"><div>Stone Age</div><div>Bronze Age</div><div>Iron Age</div><div>Medieval Age</div></div><div class="grid">${cells.join("")}</div>`,
     );
     await sheet
       .locator("img")

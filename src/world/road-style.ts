@@ -1,4 +1,4 @@
-// Later entries are ready for the planned ages; Stone, Bronze and Iron are playable.
+// Later entries are ready for the planned ages; Stone through Medieval are playable.
 export const ROAD_STYLES = [
   {
     name: "Worn earth",

@@ -108,10 +108,7 @@ pub extern "C" fn relocate_building(id: u32, x: f32, z: f32, a: f32) -> i32 {
             if let Some((tower, slot)) = s.units[unit].garrison {
                 if tower == id {
                     if s.units[unit].garrisoned {
-                        let (lx, lz) = (
-                            if slot % 2 == 0 { -1.2375 } else { 1.2375 },
-                            if slot < 2 { -1.2375 } else { 1.2375 },
-                        );
+                        let (lx, lz) = towers::platform(kind, slot);
                         let u = &mut s.units[unit];
                         u.x = x + lx * a.cos() + lz * a.sin();
                         u.z = z - lx * a.sin() + lz * a.cos();

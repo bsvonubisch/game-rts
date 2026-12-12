@@ -2,11 +2,13 @@ import type { Scene } from "@babylonjs/core/scene";
 import type { Mesh } from "@babylonjs/core/Meshes/mesh";
 import { MeshBuilder } from "@babylonjs/core/Meshes/meshBuilder";
 import { C, Sculpt } from "./clay";
+import { pitchedRoof } from "./medieval-buildings";
 import { tiledRoof } from "./iron-buildings";
 
 export interface WorkplaceModel {
   model: Mesh;
   parts: Mesh[];
+  animate?(time: number): void;
   update(data: Float32Array, offset: number): void;
 }
 
@@ -57,7 +59,8 @@ export function createLodge(scene: Scene, age: number): WorkplaceModel {
   s.box("#375d4a", -0.29, 1.54, 0.75, 0.9, 0.98, 0.12);
   s.log(C.woodLight, [-0.29, 1.09, 0.86], [-0.29, 2, 0.86], 0.047);
   s.box(C.woodLight, -0.29, 1.07, 0.84, 1.1, 0.12, 0.37);
-  if (age === 2) tiledRoof(s, center, -1.33, 4.92, 4.72, 2.69, 1.46);
+  if (age === 3) pitchedRoof(s, center, 2.69, -1.33, 4.92, 4.72, 1.56);
+  else if (age === 2) tiledRoof(s, center, -1.33, 4.92, 4.72, 2.69, 1.46);
   else if (age === 1) {
     s.box("#b27349", center, 2.74, -1.36, 4.65, 0.31, 4.57);
     for (const z of [-3.49, 0.79])

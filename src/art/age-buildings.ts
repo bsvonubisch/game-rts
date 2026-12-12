@@ -1,4 +1,5 @@
 import type { Scene } from "@babylonjs/core/scene";
+import { pitchedRoof } from "./medieval-buildings";
 import { C, Sculpt } from "./clay";
 
 const limestone = "#c0b49a",
@@ -72,11 +73,14 @@ function herb(s: Sculpt, x: number, z: number) {
   }
   s.ball(cream, x, 1.08, z, 0.27, 0.25, 0.27);
 }
-function clinic(s: Sculpt, iron: boolean) {
+function clinic(s: Sculpt, age: number) {
+  const iron = age >= 2;
   const y = iron ? 2.75 : 2.45;
   s.box(iron ? limestone : C.wall, 0, y / 2, -0.95, 6.35, y, 4.4);
   s.box(teal, 0, 0.37, -0.95, 6.47, 0.37, 4.51);
-  if (iron) canopy(s, 0, y, -0.95, 7.1, 5, slate);
+  if (age >= 3)
+    pitchedRoof(s, 0, y, -0.95, 7.1, 5, 1.9, ["#568679", "#679a88", "#7ba58a"]);
+  else if (iron) canopy(s, 0, y, -0.95, 7.1, 5, slate);
   else {
     s.box("#d1a878", 0, y, -0.95, 6.65, 0.31, 4.65);
     for (const side of [-1, 1]) {
@@ -172,7 +176,7 @@ function fort(s: Sculpt, gate: boolean) {
   s.box(limestone, 0, 3.82, 0, 2.65, 0.48, 2.54);
   for (const x of [-0.57, 0.57]) s.box(limestone, x, 4.24, 0, 0.64, 0.59, 2.45);
 }
-function workshop(s: Sculpt) {
+function workshop(s: Sculpt, medieval: boolean) {
   s.box(lintel, -2.36, 1.44, -0.38, 1.9, 2.88, 5.92);
   s.box(C.wood, -2.36, 1.12, 2.64, 1.05, 2.28, 0.13);
   s.box(C.dark, -2.36, 1.65, 2.75, 0.63, 0.54, 0.12);
@@ -191,7 +195,13 @@ function workshop(s: Sculpt) {
       0.4,
       0.22,
     );
-  canopy(s, 0.9, 3.12, -0.25, 5.35, 6.5, slate);
+  if (medieval)
+    pitchedRoof(s, 0.9, 3.12, -0.25, 5.35, 6.5, 1.67, [
+      "#34575c",
+      "#415e62",
+      "#527076",
+    ]);
+  else canopy(s, 0.9, 3.12, -0.25, 5.35, 6.5, slate);
   for (const side of [-1, 1]) {
     s.log(C.wood, [0.94, 1.55, -3.18], [0.94 + side * 2.14, 2.9, -3.18], 0.1);
     s.log(C.wood, [0.94, 1.55, -3.18], [0.94 + side * 2.14, 0.17, -3.18], 0.1);
@@ -234,9 +244,17 @@ function workshop(s: Sculpt) {
 }
 export function ageBuilding(scene: Scene, kind: number, age: number) {
   const s = new Sculpt(scene);
-  if (kind === 9) clinic(s, age >= 2);
-  else if (kind === 12) workshop(s);
-  else fort(s, kind === 11);
+  if (kind === 9) clinic(s, age);
+  else if (kind === 12) workshop(s, age >= 3);
+  else {
+    fort(s, kind === 11);
+    if (age >= 3 && kind === 11)
+      pitchedRoof(s, 0, 4.35, 0, 3.84, 3.17, 0.98, [
+        "#23645f",
+        "#367e76",
+        "#469185",
+      ]);
+  }
   return s.finish(
     ["herbal courtyard", "stone wall", "guarded arch", "siege workshop"][
       kind - 9

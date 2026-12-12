@@ -186,7 +186,7 @@ pub extern "C" fn spawn(x: f32, z: f32) -> i32 {
 }
 #[no_mangle]
 pub extern "C" fn spawn_kind(kind: u32, x: f32, z: f32) -> i32 {
-    if kind > RAM || !x.is_finite() || !z.is_finite() {
+    if kind > TREBUCHET || !x.is_finite() || !z.is_finite() {
         return -1;
     }
     SIM.with(|store| {

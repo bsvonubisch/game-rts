@@ -55,7 +55,9 @@ pub fn clear_exit(s: &mut Simulation, building: usize) {
 }
 
 pub fn spacing(a: u32, b: u32) -> f32 {
-    if matches!(a, 2 | RAM | CART) || matches!(b, 2 | RAM | CART) {
+    if matches!(a, 2 | RAM | CART | KNIGHT | TREBUCHET)
+        || matches!(b, 2 | RAM | CART | KNIGHT | TREBUCHET)
+    {
         1.55
     } else {
         1.05
@@ -118,7 +120,7 @@ pub fn separate_raiders(s: &mut Simulation, hostile: &Navigation) {
             if u.hp <= 0.0 || u.garrisoned || !u.fighting {
                 continue;
             }
-            let gap = if matches!(u.kind, 2 | RAM | CART) {
+            let gap = if matches!(u.kind, 2 | RAM | CART | KNIGHT | TREBUCHET) {
                 1.38
             } else {
                 1.1

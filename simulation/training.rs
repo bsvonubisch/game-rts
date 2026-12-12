@@ -30,6 +30,8 @@ pub(crate) fn recruit_cost(kind: u32, age: u32) -> [f32; 4] {
         HEALER => (40., 20., 15.),
         CART => (65., 20., 15.),
         RAM => (100., 40., 35.),
+        KNIGHT => (60., 35., 45.),
+        TREBUCHET => (150., 80., 50.),
         _ => (20., 10., 10.),
     };
     [
@@ -109,7 +111,7 @@ pub extern "C" fn train(building: u32, kind: u32) -> i32 {
         let Some(s) = borrow.as_mut() else {
             return -1;
         };
-        if kind > RAM {
+        if kind > TREBUCHET {
             return -1;
         }
         let Some(b) = s.buildings.get(building as usize) else {

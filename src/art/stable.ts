@@ -1,3 +1,4 @@
+import { pitchedRoof } from "./medieval-buildings";
 import { Scene } from "@babylonjs/core/scene";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector";
 export const workshopChimney = new Vector3(2.4, 4.17, -2.4);
@@ -60,14 +61,44 @@ export function createStable(scene: Scene, age: number) {
     // Wheelwright hall with a side work bay, visible chassis and iron-bound wheels.
     s.box("#aaa69b", -1.25, 1.4, -1.2, 3.9, 2.8, 4.2);
     s.box("#e2d0aa", -1.25, 2, -1.2, 3.8, 1.5, 4.1);
-    tiledRoof(s, -1.25, -1.2, 4.6, 5, 2.85, 1.15);
+    if (age >= 3)
+      pitchedRoof(s, -1.25, 2.85, -1.2, 4.6, 5, 1.42, [
+        "#23645f",
+        "#367e76",
+        "#469185",
+      ]);
+    else tiledRoof(s, -1.25, -1.2, 4.6, 5, 2.85, 1.15);
     s.box(C.dark, -1.25, 1.2, 0.95, 1.8, 2.3, 0.1);
     for (const z of [-2.7, 0.8]) s.log(C.wood, [3, 0, z], [3, 2.5, z], 0.16);
-    const roof = s.box("#bf7049", 2, 2.9, -1, 2.2, 0.16, 4.6);
+    if (age >= 3) {
+      for (const x of [-3.16, 0.65]) {
+        s.box(C.wood, x, 1.42, 0.96, 0.16, 2.85, 0.19);
+        s.box(C.wood, x, 1.42, -3.3, 0.16, 2.85, 0.19);
+      }
+      for (const z of [0.96, -3.3])
+        s.box(C.wood, -1.25, 2.74, z, 4.14, 0.2, 0.24);
+      for (const z of [-3.16, 0.74])
+        s.log(C.wood, [-3.23, 0.32, z], [-3.23, 2.72, -1.2], 0.085);
+    }
+    const roof = s.box(
+      age >= 3 ? "#367e76" : "#bf7049",
+      2,
+      2.9,
+      -1,
+      2.2,
+      0.16,
+      4.6,
+    );
     roof.rotation.z = -0.27;
     for (let i = 0; i < 11; i++)
       s.log(
-        i % 3 ? "#bf7049" : "#d88b58",
+        age >= 3
+          ? i % 3
+            ? "#367e76"
+            : "#469185"
+          : i % 3
+            ? "#bf7049"
+            : "#d88b58",
         [0.85, 3.25, -3.2 + i * 0.45],
         [3.1, 2.65, -3.2 + i * 0.45],
         0.09,
@@ -106,6 +137,7 @@ export function createStable(scene: Scene, age: number) {
       "Stone horse corral",
       "Bronze cavalry courtyard",
       "Iron wheelwright and chariot workshop",
+      "Medieval carriage house",
     ][age],
   );
 }

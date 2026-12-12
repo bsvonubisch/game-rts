@@ -1,17 +1,18 @@
 use super::*;
-pub const LAST_AGE: u32 = 2;
-pub fn age_cost(age: u32) -> [f32; 3] {
+pub const LAST_AGE: u32 = 3;
+pub fn age_cost(age: u32) -> [f32; 4] {
     match age {
-        0 => [300.0, 200.0, 0.0],
-        1 => [500.0, 400.0, 200.0],
-        _ => [0.0; 3],
+        0 => [300.0, 200.0, 0.0, 0.0],
+        1 => [500.0, 400.0, 200.0, 0.0],
+        2 => [750., 600., 200., 300.],
+        _ => [0.0; 4],
     }
 }
 pub fn age_seconds(age: u32) -> f32 {
-    if age == 0 {
-        25.0
-    } else {
-        40.0
+    match age {
+        0 => 25.,
+        1 => 40.,
+        _ => 60.,
     }
 }
 pub fn advance_research(s: &mut Simulation, dt: f32) {
@@ -70,10 +71,10 @@ pub extern "C" fn advance_age(building: u32) -> i32 {
             return -3;
         }
         let cost = age_cost(s.age);
-        if (0..3).any(|i| s.stock[i] + 0.001 < cost[i]) {
+        if (0..cost.len()).any(|i| s.stock[i] + 0.001 < cost[i]) {
             return -4;
         }
-        for i in 0..3 {
+        for i in 0..cost.len() {
             s.stock[i] = (s.stock[i] - cost[i]).max(0.0);
         }
         s.research_hall = Some(building as usize);

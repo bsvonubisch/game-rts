@@ -62,11 +62,17 @@ pub fn max_health(kind: u32) -> f32 {
         HEALER => 65.,
         CART => 110.,
         RAM => 240.,
+        KNIGHT => 230.,
+        TREBUCHET => 150.,
         _ => 100.0,
     }
 }
 pub fn attack_range(kind: u32, age: u32) -> f32 {
-    if kind == 3 {
+    if kind == TREBUCHET {
+        21.
+    } else if kind == SPEAR && age >= 3 {
+        2.35
+    } else if kind == 3 {
         if age > 0 {
             14.0
         } else {
@@ -84,6 +90,8 @@ pub fn building_health(kind: u32) -> f32 {
         WALL => 320.,
         GATE => 450.,
         WORKSHOP => 500.,
+        KEEP => 1000.,
+        SAWMILL => 420.,
         _ => 400.0,
     }
 }
@@ -208,7 +216,7 @@ fn spawn_wave(s: &mut Simulation, requested: usize, limit: usize) -> u32 {
     let z = -24.0 + next_random(&mut s.battle) * 56.0;
     let mut count = 0;
     let outpost = s.battle.enabled
-        && s.age == 2
+        && s.age >= 2
         && !s
             .battle
             .enemies
@@ -218,7 +226,7 @@ fn spawn_wave(s: &mut Simulation, requested: usize, limit: usize) -> u32 {
     for i in 0..(size - usize::from(outpost)) {
         let kind = match i {
             2 if s.age >= 1 => 2,
-            4 if s.age == 2 => RAM,
+            4 if s.age >= 2 => RAM,
             _ if i % 2 == 1 => 3,
             _ => 0,
         };
@@ -501,7 +509,7 @@ pub fn advance_combat(s: &mut Simulation, dt: f32) {
         let forced = (u.target >= 0).then_some(u.target as usize).filter(|i| {
             s.battle.enemies.get(*i).is_some_and(|e| {
                 e.hp > 0.0
-                    && (u.kind != RAM || e.kind == OUTPOST)
+                    && (!siege(u.kind) || e.kind == OUTPOST)
                     && (!u.garrisoned
                         || (e.x - u.x).hypot(e.z - u.z) <= attack_range(u.kind, s.age) + 4.0)
             })
@@ -517,11 +525,11 @@ pub fn advance_combat(s: &mut Simulation, dt: f32) {
                             && (e.x - u.x).hypot(e.z - u.z) <= attack_range(u.kind, s.age) + 4.0;
                     }
                     e.hp > 0.0
-                        && (u.kind != RAM || e.kind == OUTPOST)
+                        && (!siege(u.kind) || e.kind == OUTPOST)
                         && ((e.x - u.x).hypot(e.z - u.z)
                             < if u.kind == 1 {
                                 1.8
-                            } else if u.kind == 3 {
+                            } else if matches!(u.kind, 3 | TREBUCHET) {
                                 attack_range(u.kind, s.age) + 2.0
                             } else {
                                 10.0
@@ -597,7 +605,9 @@ pub fn advance_combat(s: &mut Simulation, dt: f32) {
             u.path.clear();
             u.cursor = 0;
             if u.cooldown <= 0.0 {
-                u.cooldown = if u.kind == 3 {
+                u.cooldown = if u.kind == TREBUCHET {
+                    3.8
+                } else if u.kind == 3 {
                     if s.age > 0 {
                         1.6
                     } else {
@@ -611,6 +621,10 @@ pub fn advance_combat(s: &mut Simulation, dt: f32) {
                 let damage = match u.kind {
                     1 => 4.0,
                     2 => 18.0,
+                    KNIGHT => 27.,
+                    TREBUCHET => 110.,
+                    SPEAR if s.age >= 3 && e.kind == 2 => 48.,
+                    SPEAR if s.age >= 3 => 16.,
                     SPEAR if e.kind == 2 => 34.,
                     SPEAR => 11.,
                     RAM => 70.,
@@ -818,7 +832,8 @@ pub extern "C" fn spawn_enemy_kind(kind: u32, x: f32, z: f32) -> i32 {
     }
     SIM.with(|s| {
         s.borrow_mut().as_mut().map_or(-1, |s| {
-            if s.age < unit_age(kind) || (kind == OUTPOST && s.age < 2) {
+            let required = if kind == OUTPOST { 2 } else { unit_age(kind) };
+            if s.age < required {
                 -1
             } else {
                 spawn_raider(s, kind, x, z)
@@ -892,7 +907,7 @@ pub extern "C" fn attack_enemy(id: u32, enemy: u32) -> u32 {
         let Some(u) = s.units.get_mut(id as usize).filter(|u| {
             u.hp > 0.0
                 && !matches!(u.kind, 1 | HEALER | CART)
-                && (u.kind != RAM || s.battle.enemies[enemy as usize].kind == OUTPOST)
+                && (!siege(u.kind) || s.battle.enemies[enemy as usize].kind == OUTPOST)
         }) else {
             return 0;
         };

@@ -185,7 +185,7 @@ try {
       timeout: 20000,
     });
     assert.equal(await page.locator("#age-name").innerText(), "Iron Age");
-    assert.ok(await page.locator("#dev-advance").isDisabled());
+    assert.ok(await page.locator("#dev-advance").isEnabled());
     const models = await page.evaluate(() => window.__rts.inspectArt(5));
     assert.ok(models.models.some((n) => n.includes("Iron clay worker")));
     assert.ok(

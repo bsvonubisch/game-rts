@@ -204,9 +204,9 @@ try {
       await p.waitForFunction(() =>
         document
           .querySelector("#freight-status")
-          .textContent.includes("Cart assigned"),
+          .textContent.includes("Cart handles deliveries"),
       );
-      await p.click("#assign-idle");
+      assert.equal(await p.textContent("#workplace-count"), "3 / 3");
       await p.waitForFunction(() =>
         window.__rts.units.some((u) => u.kind === 6 && u.carry > 0),
       );
@@ -252,6 +252,9 @@ try {
         await p.evaluate(() => ({
           toast: document.querySelector("#toast").textContent,
           selection: window.__rts.selected,
+          freight: window.__rts.units.filter(
+            (u) => u.kind === 6 || u.kind === 1,
+          ),
           sites: window.__rts.buildings.map((b) => [
             b.kind,
             b.x,

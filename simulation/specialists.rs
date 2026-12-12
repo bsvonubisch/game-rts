@@ -1,7 +1,6 @@
 use super::*;
 
 const CAPACITY: u8 = 4;
-const BUFFER: u8 = 6;
 
 fn workplace(s: &Simulation, site: usize) -> bool {
     s.buildings.get(site).is_some_and(|b| {
@@ -12,16 +11,6 @@ pub fn cart_at(s: &Simulation, site: usize) -> bool {
     s.units
         .iter()
         .any(|u| u.hp > 0. && u.kind == CART && u.assignment == Some(site))
-}
-// Return true when the worker can stay at the station for another cycle.
-// A full yard or a missing cart falls back to ordinary worker delivery.
-pub fn store_load(s: &mut Simulation, id: usize, site: usize) -> bool {
-    if !cart_at(s, site) || s.buildings[site].production.stored >= BUFFER {
-        return false;
-    }
-    s.buildings[site].production.stored += 1;
-    s.units[id].carry = 0.;
-    true
 }
 fn pickup_route(s: &Simulation, id: usize, site: usize) -> Option<Vec<(f32, f32, bool)>> {
     let b = &s.buildings[site];
@@ -89,7 +78,7 @@ pub extern "C" fn buffered_loads(site: u32) -> u32 {
 
 fn freight(s: &mut Simulation, id: usize, dt: f32) {
     let u = &s.units[id];
-    if !u.path.is_empty() || u.repath > 0. || u.interrupted.is_some() {
+    if u.repath > 0. || u.interrupted.is_some() {
         return;
     }
     if u.carry > 0. {
@@ -97,7 +86,11 @@ fn freight(s: &mut Simulation, id: usize, dt: f32) {
             return;
         }
         if work_sites::at_entrance(s, id) {
+            s.units[id].path.clear();
+            s.units[id].cursor = 0;
             deposit_cargo(s, id);
+        } else if !u.path.is_empty() {
+            return;
         } else {
             return_load(s, id);
             s.units[id].repath = 0.8;
@@ -114,7 +107,12 @@ fn freight(s: &mut Simulation, id: usize, dt: f32) {
     let b = &s.buildings[site];
     let p = building_exit(b.x, b.z, b.rotation);
     let u = &s.units[id];
+    // A worker or another cart can occupy the exact last waypoint. Stop as
+    // soon as the cart enters the pickup area at the front of the yard.
     if (u.x - p.0).hypot(u.z - p.1) > 2.6 {
+        if !u.path.is_empty() {
+            return;
+        }
         if let Some(path) = pickup_route(s, id, site) {
             let u = &mut s.units[id];
             u.path = path;
@@ -127,6 +125,8 @@ fn freight(s: &mut Simulation, id: usize, dt: f32) {
     }
     let loads = b.production.stored.min(CAPACITY);
     let u = &mut s.units[id];
+    u.path.clear();
+    u.cursor = 0;
     u.phase = 11;
     u.angle = (b.x - u.x).atan2(b.z - u.z);
     if loads == 0 {
@@ -199,7 +199,7 @@ pub fn advance(s: &mut Simulation, dt: f32) {
                             && t.recover_in <= 0.
                             && !t.fighting
                             && !t.garrisoned
-                            && !matches!(t.kind, CART | RAM)
+                            && !matches!(t.kind, CART | RAM | TREBUCHET)
                             && (u.x - t.x).hypot(u.z - t.z) <= 6.
                             && clear_segment(&s.blocked, (u.x, u.z), (t.x, t.z))
                     })

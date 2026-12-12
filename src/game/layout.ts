@@ -78,6 +78,7 @@ export function validLayout(value: unknown): value is Layout {
         BUILDINGS[b.kind] &&
         ((b.kind !== 8 && b.kind < 10) || layout.age >= 2) &&
         (b.kind !== 9 || layout.age >= 1) &&
+        (b.kind < 13 || layout.age >= 3) &&
         within(b.x, isFort(b.kind) ? 52 : 51) &&
         within(b.z, isFort(b.kind) ? 52 : 51) &&
         within(b.rotation, Math.PI * 2 + 0.001) &&

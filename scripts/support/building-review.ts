@@ -52,7 +52,7 @@ window.renderBuilding = async (age, kind, back = false) => {
     Math.PI * (back ? 1.32 : 0.32),
     1.04,
     18,
-    new Vector3(0, 2.2, 0),
+    new Vector3(0, kind === 4 ? 3.1 : 2.2, 0),
     scene,
   );
   camera.mode = 1;

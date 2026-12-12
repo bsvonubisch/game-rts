@@ -96,6 +96,30 @@ export function createClayBridge(scene: Scene, age = 0) {
     for (const x of [-5.2, 5.2])
       for (const z of [-2.2, 2.2])
         s.rock("#969b91", x, -0.02, z, 1.35, 1.1, 0.8, x);
+    if (age >= 3) {
+      for (const x of [-4.94, 4.94])
+        for (const z of [-2.4, 2.4]) {
+          const h = bridgeDeck(x);
+          s.box("#bda988", x, h + 0.85, z, 0.69, 1.8, 0.69);
+          s.box(C.wood, x, h + 1.79, z, 0.81, 0.19, 0.81);
+          s.ball("#267d77", x, h + 2.01, z, 0.65, 0.64, 0.65, 6);
+          s.ball(C.straw, x, h + 2.32, z, 0.21, 0.23, 0.21, 5);
+        }
+      for (const z of [-2.44, 2.44])
+        for (let i = -6; i <= 6; i++) {
+          const x = i * 0.67;
+          s.box(
+            i % 2 ? "#bca99a" : "#d6c3a9",
+            x,
+            bridgeDeck(x) - 0.27,
+            z,
+            0.65,
+            0.51,
+            0.51,
+          );
+        }
+      return s.finish("Medieval masonry bridge");
+    }
     return s.finish("Iron stone bridge");
   }
   for (let i = 0; i < 27; i++) {

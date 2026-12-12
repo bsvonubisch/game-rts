@@ -24,7 +24,7 @@ function workplace(s, id = 1) {
   );
 }
 const staff = (s) => workplace(s).filter((v, i) => i % 2 && v >= 0);
-test("The lodge plants and harvests one tree per load and needs staff", async () => {
+test("An idle builder staffs the lodge and harvests one tree per load", async () => {
   const s = await setup();
   const wood = s.stock(0);
   assert.equal(s.build(0, 7, 4, 0), -1);
@@ -32,10 +32,10 @@ test("The lodge plants and harvests one tree per load and needs staff", async ()
   assert.equal(s.build(0, 7, 4, 0), 1);
   assert.equal(s.stock(0), wood - 80);
   assert.ok(s.assign_workplace(1, 1) < 0);
-  tick(s, 35);
-  assert.deepEqual(staff(s), []);
+  until(s, () => staff(s).includes(0));
+  assert.deepEqual(staff(s), [0]);
   assert.equal(s.stock(0), wood - 80);
-  assert.equal(s.assign_workplace(1, 1), 1);
+  until(s, () => workplace(s)[4] > 0);
   tick(s, 6);
   assert.ok(workplace(s)[4] > 0 && workplace(s)[4] < 0.51);
   let cuts = 0,
@@ -47,9 +47,9 @@ test("The lodge plants and harvests one tree per load and needs staff", async ()
     previous = now;
   }
   assert.ok(cuts >= 3);
-  const carried = new Float32Array(s.memory.buffer, s.details_ptr(), 20)[7];
+  const carried = new Float32Array(s.memory.buffer, s.details_ptr(), 20)[2];
   assert.equal(s.stock(0) + carried, wood - 80 + cuts * 10);
-  s.stop_unit(1);
+  s.stop_unit(0);
   const saved = workplace(s)[4],
     total = s.stock(0);
   tick(s, 25);
@@ -75,10 +75,10 @@ test("One Iron Age miner delivers all three minerals in each load without using 
   const wood = s.stock(0),
     stone = s.stock(1);
   assert.equal(s.build(0, 8, 4, 0), 1);
-  tick(s, 45);
+  until(s, () => staff(s).includes(0));
   assert.equal(s.stock(0), wood - 160);
   assert.deepEqual(minerals(s), [stone - 120, 0, 0]);
-  assert.equal(s.assign_workplace(0, 1), 0);
+  assert.deepEqual(staff(s), [0]);
   for (let trip = 1; trip <= 3; trip++) {
     const before = minerals(s);
     until(
@@ -117,6 +117,53 @@ test("Reassignment preserves a mixed load and subsequent surface loads stay sepa
   assert.deepEqual(minerals(s), [stone + 4, 3, 3]);
   tick(s, 40);
   assert.deepEqual(minerals(s), [stone + 10, 3, 3]);
+});
+test("Idle co-builders take up to three stations, while borrowed workers return to the original workplace", async () => {
+  const s = await setup();
+  s.dev_advance();
+  s.dev_advance();
+  s.dev_advance();
+  s.add_starting_building(7, 4, 0, 0);
+  assert.equal(s.assign_workplace(0, 1), 0);
+  tick(s, 3);
+  assert.equal(s.build(0, 14, 14, 0), 2);
+  for (let i = 1; i < 4; i++) assert.equal(s.assign_build(i, 2), 1);
+  tick(s, 32);
+  assert.deepEqual(staff(s), [0]);
+  assert.equal(s.sawyers(2), 3);
+  assert.equal(s.sawyers(1), 3);
+  assert.equal(s.assign_workplace(0, 2), -2);
+});
+test("A full yard waits for the assigned cart on long routes, then workers take over when it leaves", async () => {
+  for (const kind of [7, 8]) {
+    const s = await setup();
+    s.dev_advance();
+    s.dev_advance();
+    // Cross nearly the full width of the bank to saturate even the slower lodge.
+    assert.ok(s.relocate_building(0, 9, 44, Math.PI) >= 0);
+    s.add_starting_building(kind, -47, -42, 0);
+    for (let id = 0; id < 3; id++) assert.equal(s.assign_workplace(id, 1), id);
+    s.spawn_kind(6, -47, -36);
+    assert.equal(s.assign_support(4, 1), 1);
+    let full = false,
+      loaded = false;
+    for (let i = 0; i < 30 * 145; i++) {
+      s.step(1 / 30);
+      const d = new Float32Array(s.memory.buffer, s.details_ptr(), 25);
+      for (let id = 0; id < 3; id++)
+        assert.equal(d[id * 5 + 2], 0, "worker took a delivery");
+      if (s.buffered_loads(1) === 6) full = true;
+      if (d[22] > 0) loaded = true;
+    }
+    assert.ok(loaded, "cart collected cargo from " + kind);
+    assert.ok(full, "six-load buffer filled at " + kind);
+    assert.ok(s.stock(kind === 7 ? 0 : 1) > 500);
+    s.stop_unit(4);
+    until(
+      s,
+      () => new Float32Array(s.memory.buffer, s.details_ptr(), 5)[2] === 10,
+    );
+  }
 });
 test("Filling all three mine slots scales the same mixed output", async () => {
   const s = await setup();

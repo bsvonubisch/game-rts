@@ -12,11 +12,14 @@ export class CombatView {
   private enemyBars: HealthBar[] = [];
   private bars: HealthBars[];
   private arrow: Mesh;
+  private stone: Mesh;
+  private swings = new Map<ClayRig, number>();
   private arrows: {
     mesh: ReturnType<Mesh["createInstance"]>;
     from: Vector3;
     to: Vector3;
     time: number;
+    lob?: boolean;
   }[] = [];
   private shots: number[] = [];
   private enemyShots: number[] = [];
@@ -30,6 +33,10 @@ export class CombatView {
     arrow.rock("#eee0ba", 0, 0, 0.45, 0.12, 0.08, 0.25);
     this.arrow = arrow.finish("flying arrow or bolt");
     this.arrow.setEnabled(false);
+    const shot = new Sculpt(scene);
+    shot.rock("#716960", 0, 0, 0, 0.68, 0.71, 0.65, 4);
+    this.stone = shot.finish("Stone in flight");
+    this.stone.setEnabled(false);
   }
   update(
     enemies: Float32Array,
@@ -130,28 +137,40 @@ export class CombatView {
       );
       if (alive) {
         bar.position.copyFrom(units[i].root.position);
-        bar.position.y += [2, 4, 6].includes(units[i].kind) ? 3.5 : 2.6;
+        bar.position.y +=
+          units[i].kind === 9
+            ? 5.5
+            : units[i].kind === 8
+              ? 4.25
+              : [2, 4, 6].includes(units[i].kind)
+                ? 3.5
+                : 2.6;
         bar.setFraction(combat[at] / combat[at + 1]);
         bar.setEmphasis(selected.has(i));
       }
       if (
         i < units.length &&
-        units[i].kind === 3 &&
+        (units[i].kind === 3 || units[i].kind === 9) &&
         combat[at + 3] > 0 &&
         combat[at + 3] !== this.shots[i]
       ) {
+        const lob = units[i].kind === 9;
+        if (lob) this.swings.set(units[i], 0);
         const target = combat[at + 2],
           to = this.enemies[target]?.root.position;
         if (to) {
           const mesh =
             this.arrows.length < 64
-              ? this.arrow.createInstance("projectile")
+              ? (lob ? this.stone : this.arrow).createInstance("projectile")
               : null;
           if (mesh) {
             mesh.isPickable = false;
             this.arrows.push({
               mesh,
-              from: units[i].root.position.add(new Vector3(0, 1.5, 0)),
+              lob,
+              from: units[i].root.position.add(
+                new Vector3(0, lob ? 4.85 : 1.5, 0),
+              ),
               to: to.add(new Vector3(0, 1.3, 0)),
               time: 0,
             });
@@ -161,12 +180,19 @@ export class CombatView {
       this.shots[i] = combat[at + 3] || 0;
     }
     if (!paused)
+      for (const [rig, elapsed] of this.swings) {
+        const t = Math.min(1, elapsed + dt);
+        rig.torso.rotation.x = 1.48 * Math.sin(Math.PI * Math.sqrt(t));
+        if (t >= 1) this.swings.delete(rig);
+        else this.swings.set(rig, t);
+      }
+    if (!paused)
       for (let i = this.arrows.length - 1; i >= 0; i--) {
         const a = this.arrows[i];
         a.time += dt;
-        const t = Math.min(1, a.time / 0.35);
+        const t = Math.min(1, a.time / (a.lob ? 0.84 : 0.35));
         a.mesh.position.copyFrom(Vector3.Lerp(a.from, a.to, t));
-        a.mesh.position.y += Math.sin(t * Math.PI) * 0.5;
+        a.mesh.position.y += Math.sin(t * Math.PI) * (a.lob ? 4 : 0.5);
         a.mesh.lookAt(a.to);
         if (t === 1) {
           a.mesh.dispose();

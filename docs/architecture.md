@@ -39,7 +39,7 @@ The initial river bridge is an entry in `world.ts`'s `startingBuildings`, alongs
 | `navigation.rs`               | Grid search, road cost weighting, exact bridge rails and walkable segments                 |
 | `economy.rs`                  | Resources, building placement/lifecycle, navigation rebuilds and worker job transitions    |
 | `work_sites.rs`, `workers.rs` | Close work positions and similar-job continuation                                          |
-| `workplaces.rs`               | Lodge and mine staffing, station access, harvest progress and storehouse deliveries        |
+| `workplaces.rs`               | Staffing, station access, sawmill bonuses, harvest progress and pickup yards               |
 | `relocation.rs`               | Validated building transforms, preserved activities, worker rerouting and garrisons        |
 | `roster.rs`                   | Building unlock mask, hall milestone, unit and producer requirements, speeds and durations |
 | `specialists.rs`              | Healer follow orders and recovery, freight pickup, buffering and delivery                  |
@@ -74,7 +74,7 @@ Frequently used snapshot strides (all floats except where specified):
 
 For exact field order, read each Rust `*_ptr` producer alongside `snapshot.ts` and the consuming view. Preserve IDs when units die or buildings are demolished; array positions are identities. Routes have a variable-length encoding owned by `unit_orders.rs` and `render/move-overlay.ts`.
 
-The `unlocks` bit mask uses one bit per building kind. `game/roster.ts` maps recruit IDs to menu labels, producers, minimum ages and costs. `ui/unlocks.ts` renders the next-age previews. Test both sides when editing prices and producers. Worker snapshot strides stay fixed. For healers and carts the job target field identifies their assigned unit or workplace. Phase 11 is waiting for freight and 12 is healing. The separate `freight` array holds buffered load counts by building ID.
+The `unlocks` bit mask uses one bit per building kind. `game/roster.ts` maps recruit IDs to menu labels, producers, minimum ages and costs. `ui/unlocks.ts` renders the next-age previews. Test both sides when editing prices and producers. Worker snapshot strides stay fixed. For healers and carts the job target field identifies their assigned unit or workplace. Phase 11 is waiting for freight and 12 is healing. The `freight` array holds buffered load counts by building ID. A full six-load yard keeps each next batch at 100% until pickup. `sawyers` lists active mill workers or effective sawyers per lodge. Both arrays are separate from the seven-field workplace snapshot.
 
 Cargo types 0 through 3 identify individual resources. Type 4 represents a full mixed mine load. Both gathering and workplace jobs use `deposit_cargo` to credit it at the storehouse, including after reassignment. Keep the amounts in `workplaces.rs` and `game/buildings.ts` in sync.
 
@@ -102,7 +102,7 @@ Keep renderer tests in both WebGPU and WebGL. Use the normal-clock performance s
 
 Resource sites pass through `world/resource-placement.ts` before resource IDs, navigation and artwork are derived. Unsafe shoreline sites are moved to nearby dry ground on the same bank, leaving room for the full model and workers. Resource kinds, counts and capacities are preserved.
 
-Building silhouettes live in the age-specific art modules: `stone-buildings.ts` (home/granary), `stone-civic.ts` (practice ring/council lodge), `bronze-buildings.ts`, `iron-buildings.ts`, and `stable.ts`. `building-parts.ts` contains shared columns, tapered adobe walls, shade cloth and wheels. Each static building remains one merged mesh using the shared clay material. Tower decks retain the existing garrison height and corner positions.
+Building silhouettes live in the age-specific art modules: `stone-buildings.ts` (home/granary), `stone-civic.ts` (practice ring/council lodge), `bronze-buildings.ts`, `iron-buildings.ts`, `medieval-buildings.ts` and `stable.ts`. `building-parts.ts` contains shared columns, tapered adobe walls, shade cloth and wheels. Each static building remains one merged mesh using the shared clay material. The sawmill sails use one additional rotating mesh. Keep and tower garrison positions come from `towers.rs`, with deck heights in `economy-view.ts`. Friendly kind 8 is a knight. Enemy kind 8 is a raider outpost.
 
 `art/clay-buildings.ts` exposes the local chimney opening on models that have one. On completion, `EconomyView` attaches a plume from `render/chimney-smoke.ts`. All plumes share one sprite batch and the paused art clock. Moving a building moves its emitter, and disposing the building removes its smoke.
 

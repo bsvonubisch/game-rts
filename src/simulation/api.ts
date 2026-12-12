@@ -115,6 +115,7 @@ export type API = {
   navigation_ptr: () => number;
   training_ptr: () => number;
   workplaces_ptr: () => number;
+  sawyers: (site: number) => number;
   assign_workplace: (worker: number, building: number) => number;
   training_ids_ptr: () => number;
   cancel_recruit: (building: number, recruit: number) => number;

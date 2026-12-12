@@ -82,7 +82,15 @@ export class ConstructionView {
         p = project(
           s.x,
           ground(s.x, s.z) +
-            (s.kind === 5 ? 6.8 : s.kind === 3 ? 2.3 : s.kind === 4 ? 7 : 5),
+            (s.kind === 13 || s.kind === 14
+              ? 8.8
+              : s.kind === 5
+                ? 6.8
+                : s.kind === 3
+                  ? 2.3
+                  : s.kind === 4
+                    ? 7
+                    : 5),
           s.z,
         );
       layout.world(label, p);

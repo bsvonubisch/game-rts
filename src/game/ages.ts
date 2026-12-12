@@ -3,31 +3,47 @@ export const AGES = [
     name: "Stone Age",
     symbol: "I",
     subtitle: "THE FIRST FRONTIER",
-    cost: [300, 200, 0],
+    cost: [300, 200, 0, 0],
     seconds: 25,
   },
   {
     name: "Bronze Age",
     symbol: "II",
     subtitle: "METAL & CRAFT",
-    cost: [500, 400, 200],
+    cost: [500, 400, 200, 0],
     seconds: 40,
   },
   {
     name: "Iron Age",
     symbol: "III",
     subtitle: "STONE & IRON",
-    cost: [0, 0, 0],
+    cost: [750, 600, 200, 300],
+    seconds: 60,
+  },
+  {
+    name: "Medieval Age",
+    symbol: "IV",
+    subtitle: "KEEP & GUILD",
+    cost: [0, 0, 0, 0],
     seconds: 0,
   },
 ] as const;
 export const ageCostLabel = (age: number) =>
   AGES[age].cost
     .map((amount, i) =>
-      amount ? `${amount} ${["wood", "stone", "bronze"][i]}` : "",
+      amount ? `${amount} ${["wood", "stone", "bronze", "iron"][i]}` : "",
     )
     .filter(Boolean)
     .join(" · ");
+export const MEDIEVAL_BUILDINGS = [
+  "Timber cottage",
+  "Guild storehouse",
+  "Garrison yard",
+  "Masonry bridge",
+  "Town hall",
+  "Castle tower",
+  "Carriage house",
+];
 export const IRON_BUILDINGS = [
   "Tiled house",
   "Granary storehouse",

@@ -3,7 +3,7 @@ use super::*;
 fn usable(s: &Simulation, building: usize) -> bool {
     s.buildings
         .get(building)
-        .is_some_and(|b| b.active && b.kind == 5 && b.progress >= 1.0 && b.hp > 0.0)
+        .is_some_and(|b| b.active && matches!(b.kind, 5 | KEEP) && b.progress >= 1.0 && b.hp > 0.0)
 }
 pub fn slots(s: &Simulation, building: usize) -> [i32; 4] {
     let mut result = [-1; 4];
@@ -72,6 +72,13 @@ pub fn release_invalid(s: &mut Simulation) {
         }
     }
 }
+pub fn platform(kind: u32, slot: usize) -> (f32, f32) {
+    let d = if kind == KEEP { 2.65 } else { 1.2375 };
+    (
+        if slot % 2 == 0 { -d } else { d },
+        if slot < 2 { -d } else { d },
+    )
+}
 pub fn advance_garrisons(s: &mut Simulation) {
     release_invalid(s);
     for id in 0..s.units.len() {
@@ -92,8 +99,7 @@ pub fn advance_garrisons(s: &mut Simulation) {
             }
             continue;
         }
-        let x: f32 = if slot % 2 == 0 { -1.2375 } else { 1.2375 };
-        let z: f32 = if slot < 2 { -1.2375 } else { 1.2375 };
+        let (x, z) = platform(b.kind, slot);
         let u = &mut s.units[id];
         u.x = b.x + x * b.rotation.cos() + z * b.rotation.sin();
         u.z = b.z - x * b.rotation.sin() + z * b.rotation.cos();

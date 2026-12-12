@@ -1,4 +1,4 @@
-import { producer } from "../game/roster";
+import { producer, garrisonSite } from "../game/roster";
 import { BUILDINGS } from "../game/buildings";
 import { createClayBuilding } from "../art/clay-buildings";
 import { fitBridge } from "../art/clay-bridge";
@@ -370,16 +370,21 @@ export class EconomyView {
   }
   animate(time: number) {
     this.smoke?.animate(time);
+    for (const b of this.buildings)
+      if (b?.progress === 1) b.workplace?.animate?.(time);
   }
   inspectSmoke() {
     return this.smoke?.inspect() ?? [];
   }
   garrisonHeight(id: number) {
-    return (this.buildings[id]?.root.position.y ?? 0) + 4.035;
+    return (
+      (this.buildings[id]?.root.position.y ?? 0) +
+      (this.buildings[id]?.kind === 13 ? 4.65 : 4.035)
+    );
   }
   inspectTowers(data: Float32Array) {
     return this.buildings.flatMap((b, id) =>
-      b?.kind === 5
+      b && garrisonSite(b.kind)
         ? [
             {
               id,

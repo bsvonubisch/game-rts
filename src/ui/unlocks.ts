@@ -30,16 +30,20 @@ export function updateUnlocks(
     const menu = document.getElementById(id) as HTMLSelectElement;
     for (const option of Array.from(menu.options)) {
       const k = Number(option.value);
-      option.hidden = option.disabled = age < (k === 8 ? 2 : recruits[k].age);
+      option.hidden = option.disabled =
+        age < (id === "dev-enemy-kind" && k === 8 ? 2 : recruits[k].age);
       if (id === "dev-unit") option.textContent = unitLabel(k, age);
     }
     if (menu.selectedOptions[0]?.disabled) menu.selectedIndex = 0;
   }
   const next = document.getElementById("age-unlocks")!;
-  const buildings = age === 0 ? [6, 5, 9] : [8, 10, 11, 12];
-  const units = age === 0 ? [2, 4, 5] : [6, 7];
-  next.innerHTML =
-    age === 2
-      ? ""
-      : `<strong>New buildings</strong><div class="next-sites">${buildings.map((k) => `<span>${hudIcon(buildIds[k])}${BUILDINGS[k].name}</span>`).join("")}</div><strong>New recruits</strong><div class="next-units">${units.map((k) => `<span title="Trained at ${BUILDINGS[recruits[k].producer].name}"><img src="${portrait(age + 1, k)}" alt="">${unitLabel(k, age + 1)}<small>${BUILDINGS[recruits[k].producer].name}</small></span>`).join("")}</div><p>${age === 0 ? "Your rider gains armor and archers become crossbow units." : "Armored riders become chariots. Workers can gather iron."}</p>`;
+  const buildings = [
+    [6, 5, 9],
+    [8, 10, 11, 12],
+    [13, 14],
+  ][age];
+  const units = recruits.flatMap((r, k) => (r.age === age + 1 ? [k] : []));
+  next.innerHTML = !buildings
+    ? ""
+    : `<strong>New buildings</strong><div class="next-sites">${buildings.map((k) => `<span>${hudIcon(buildIds[k])}${BUILDINGS[k].name}</span>`).join("")}</div><strong>New recruits</strong><div class="next-units">${units.map((k) => `<span title="Trained at ${BUILDINGS[recruits[k].producer].name}"><img src="${portrait(age + 1, k)}" alt="">${unitLabel(k, age + 1)}<small>${BUILDINGS[recruits[k].producer].name}</small></span>`).join("")}</div><p>${age === 0 ? "Your rider gains armor and archers become crossbow units." : age === 1 ? "Armored riders become chariots. Workers can gather iron." : "Spearmen become pikemen. Assign sawyers to boost nearby lodges."}</p>`;
 }

@@ -2,11 +2,11 @@
 
 ### [▶ Play First Dawn in your browser](https://bsvonubisch.github.io/game-rts/)
 
-Grow a small Stone Age settlement into an Iron Age town in a handcrafted clay diorama world. Gather resources, build homes, train an army and defend your people against raids. No download or account needed.
+Grow a small Stone Age settlement into a Medieval town in a handcrafted clay diorama world. Gather resources, build homes, train an army and defend your people against raids. No download or account needed.
 
 ![First Dawn — a clay diorama settlement](docs/preview.png)
 
-**Free browser prototype · Single player · Mouse and keyboard · Stone, Bronze and Iron Ages**
+**Free browser prototype · Single player · Mouse and keyboard · Stone, Bronze, Iron and Medieval Ages**
 
 ## Your first settlement
 
@@ -16,25 +16,32 @@ You start with **3 workers, 2 melee warriors, 2 archers, 1 horse rider, a hut an
 2. **Make room to grow.** Select workers and build another hut. Each completed home houses eight people; recruits need a free housing place.
 3. **Build your army.** Train workers at the storehouse and warriors and archers at the training grounds. Look after your starting rider until the stable unlocks in Bronze. Set a rally point with a right-click while a recruitment building is selected.
 4. **Advance your settlement.** Build a government hall, collect its research cost and advance to the next age. Existing people and buildings upgrade together.
-5. **Defend your people.** You have two minutes before a lone raider appears across the river. Stone Age raids give you 75–95 seconds to recover after each fight. They grow to three attackers in Stone, four in Bronze and six in Iron. Your combat units defend nearby allies automatically. Click the **Under attack** notice to jump to the fight.
+5. **Defend your people.** You have two minutes before a lone raider appears across the river. Stone Age raids give you 75–95 seconds to recover after each fight. They grow to three attackers in Stone, four in Bronze and six from Iron onward. Your combat units defend nearby allies automatically. Click the **Under attack** notice to jump to the fight.
 
-## Three ages to explore
+## Four ages to explore
 
-| Age            | What changes                                                                                                                                                            |
-| -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Stone Age**  | Start with huts, storehouses, training grounds, earthen causeways and a government hall. Complete the hall to unlock a forester’s lodge for renewable timber.           |
-| **Bronze Age** | Gather bronze, train spearmen and armored riders, build towers and train healers at a healer’s house. Archers upgrade to crossbows.                                     |
-| **Iron Age**   | Mine underground, haul loads by freight cart and build walls with friendly gates. Riders upgrade to chariots. Train rams at siege workshops to destroy raider outposts. |
+| Age              | What changes                                                                                                                                                            |
+| ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Stone Age**    | Start with huts, storehouses, training grounds, earthen causeways and a government hall. Complete the hall to unlock a forester’s lodge for renewable timber.           |
+| **Bronze Age**   | Gather bronze, train spearmen and armored riders, build towers and train healers at a healer’s house. Archers upgrade to crossbows.                                     |
+| **Iron Age**     | Mine underground, haul loads by freight cart and build walls with friendly gates. Riders upgrade to chariots. Train rams at siege workshops to destroy raider outposts. |
+| **Medieval Age** | Garrison a keep and train knights there. Spearmen become pikemen, siege workshops train trebuchets and staffed sawmills speed up nearby forester’s lodges.              |
 
 Select the **government hall** to preview the next age’s buildings, units and training locations. Research upgrades your whole settlement while keeping orders and paid queues.
 
-[Compare the actual building models across all three ages](docs/building-progression.png).
+[Compare the actual building models across all four ages](docs/building-progression.png).
 
-People change with your settlement too. Workers progress from hides and stone axes to linen, reed hats and bronze adzes, then leather aprons, work caps and iron tools. Your army gains crested bronze helmets and round shields, followed by iron armor and tall shields; ranged troops have their own lighter outfits. [Compare the unit models](docs/unit-progression.png).
+Your workers trade hides for linen and reed hats, then leather aprons and iron tools. In Medieval towns they wear golden tunics, shoulder capes and tool belts. Look for teal plumes on the knights. [Compare the unit models](docs/unit-progression.png).
 
 Workers also have six appearances within each age, with varied hair, faces, skin tones, hats and clothing. Each person keeps their identity when the settlement advances. [See the worker variations](docs/worker-variations.png).
 
-The government hall costs **120 wood + 80 stone**. Advancing to Bronze costs **300 wood + 200 stone**; advancing to Iron costs **500 wood + 400 stone + 200 bronze**. Later-age recruits also cost that age’s metal.
+The government hall costs **120 wood + 80 stone**. Research each age there.
+
+| To reach | Wood | Stone | Bronze | Iron | Time |
+| -------- | ---: | ----: | -----: | ---: | ---: |
+| Bronze   |  300 |   200 |      — |    — |  25s |
+| Iron     |  500 |   400 |    200 |    — |  40s |
+| Medieval |  750 |   600 |    200 |  300 |  60s |
 
 ## Controls
 
@@ -56,7 +63,7 @@ Choose **Grid** or **Free** placement while building. Rotate the preview with Q/
 
 ## A settlement that responds to you
 
-- **Workers keep things moving.** They deliver resources, continue similar nearby jobs and return to gathering after temporary construction work. Nearby idle workers help repair damaged buildings.
+- **Workers keep things moving.** They deliver resources, continue similar nearby jobs and return to gathering after temporary construction work. Idle builders take open jobs at the lodge, mine or sawmill they finish. Nearby idle workers help repair damaged buildings.
 - **Build around your plans.** Place and rotate buildings, demolish unwanted structures, and construct bridges. Units clear building sites and then resume their orders. Keep at least one functioning storehouse.
 - **Manage your army.** Use line, wedge or grid formations. Selected units show their routes and health. Units gradually heal out of combat. Defense towers hold up to four archers that you move into them.
 - **Control recruitment.** Building panels show portraits, costs, health and a five-slot training queue. Click a queued portrait to cancel that specific recruit for a full refund.
@@ -65,11 +72,11 @@ Choose **Grid** or **Free** placement while building. Rotate the preview with Q/
 - **Explore a richer landscape.** Oak, alder and pine groves surround layered stone and ore outcrops. Flowing water, shallow edges, reeds and gravel give the river a natural bank. Streets curve between buildings, with earth, clay and stone surfaces as your settlement advances.
 - **Grow your own timber.** Wild trees disappear permanently when cut. A forester’s lodge plants one tree for each one harvested in its nursery.
 - **Mine underground.** Each Iron Age miner brings back 4 stone, 3 bronze and 3 iron in one trip. Both the mine and the lodge take up to three workers. Select workers and right-click the building, or use **Assign idle worker** in its panel.
-- **Use your specialists.** Select a healer and right-click an ally to follow them. Train a freight cart at the Iron Age chariot workshop, then select it and right-click a staffed lodge or mine to collect up to four loads per trip.
+- **Use your specialists.** Select a healer and right-click an ally to follow them. Train a freight cart at the Iron Age chariot workshop, then select it and right-click a staffed lodge or mine to collect up to four loads per trip. While assigned, the cart handles all new deliveries. Workers wait for pickup if the yard fills.
 - **Fortify a crossing.** Drag a line of stone walls and leave a one-section gap for a gatehouse. Your people can pass through a finished gate. Destroying a raider outpost delays the next automatic raid by 35 seconds.
 - **Watch the landscape change.** Buildings share streets, and repeated trips wear narrower paths to busy destinations. Unused trails fade. Foundations cover roads beneath buildings and upgrade with each age. Surface deposits stay depleted.
 
-The bottom **developer bar** lets you add resources, advance ages, spawn units or raids, and try the 200-unit scenario. **Iron town** starts a ready-built settlement with four houses and two empty towers guarding the bridge.
+The bottom **developer bar** lets you add resources, advance ages, spawn units or raids, and try the 200-unit scenario. **Iron town** starts a ready-built settlement with four houses and two empty towers guarding the bridge. Choose **Advance age** once from there to try Medieval immediately.
 
 Use **Save layout** to keep your current town in this browser. **Load layout** starts a fresh match with your saved age, buildings, bridges, rotations, construction progress, health and reachable rally points. Units, staffing, stock and queues reset. You can reuse the same layout after refreshing the page.
 

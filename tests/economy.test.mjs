@@ -209,6 +209,9 @@ test("developer advancement preserves units, orders and cargo, is capped, and re
   assert.equal(s.dev_advance(), 1);
   assert.equal(s.age(), 2);
   assert.deepEqual(details(s, miner), before);
+  assert.equal(s.dev_advance(), 1);
+  assert.equal(s.age(), 3);
+  assert.deepEqual(details(s, miner), before);
   assert.equal(s.dev_advance(), 0);
   const ore = s.add_resource(2, 0, 25, 1, 40),
     newWorker = s.spawn_worker(2, 20);
@@ -887,7 +890,7 @@ test("developer grants validate inputs and spawning respects blocked ground, uni
   assert.equal(s.dev_grant(4, 500), 0);
   assert.equal(s.dev_grant(0, NaN), 0);
   assert.equal(s.dev_grant(0, -1), 0);
-  assert.equal(s.dev_spawn(8, 0, 0), -1);
+  assert.equal(s.dev_spawn(10, 0, 0), -1);
   assert.equal(s.dev_spawn(0, NaN, 0), -1);
   s.add_starting_building(0, -45, -45, 0);
   s.dev_advance();

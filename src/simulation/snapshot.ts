@@ -144,6 +144,9 @@ export function sendSnapshot(
       stock: [api.stock(0), api.stock(1), api.stock(2), api.stock(3)],
       age: api.age(),
       unlocks: api.unlocks(),
+      sawyers: Array.from({ length: buildings.length / 4 }, (_, i) =>
+        buildings[i * 4] === 7 || buildings[i * 4] === 14 ? api.sawyers(i) : 0,
+      ),
       freight: Array.from({ length: buildings.length / 4 }, (_, i) =>
         buildings[i * 4] === 7 || buildings[i * 4] === 8
           ? api.buffered_loads(i)

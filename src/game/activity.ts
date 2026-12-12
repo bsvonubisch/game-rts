@@ -29,7 +29,9 @@ export class ActivityHistory {
       add(
         age === 1
           ? "Bronze Age reached · Stables, towers and healers unlocked"
-          : "Iron Age reached · Mines, walls and siege unlocked",
+          : age === 2
+            ? "Iron Age reached · Mines, walls and siege unlocked"
+            : "Medieval Age reached · Keeps, sawmills, knights and trebuchets unlocked",
       );
     this.age = age;
     for (let id = 0; id < combat.length / 4; id++) {

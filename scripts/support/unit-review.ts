@@ -72,7 +72,9 @@ window.renderUnit = async (
   for (let resource = 0; resource < 4; resource++) {
     units.animate(rig, 0.2, 0, false, 4, 10, resource, false);
     cargo.push(
-      [rig.wood, rig.stone, rig.bronze, rig.iron].map((m) => m.isEnabled()),
+      [rig.wood, rig.stone, rig.bronze, rig.iron].map(
+        (m) => m?.isEnabled() ?? false,
+      ),
     );
   }
   units.animate(

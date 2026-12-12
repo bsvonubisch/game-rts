@@ -9,7 +9,7 @@ const WORK_SHIRT = "#708b8b";
 
 export function unitCloth(age: number, kind: number, enemy: boolean) {
   return kind === 1
-    ? [C.amber, LINEN, WORK_SHIRT][age]
+    ? [C.amber, LINEN, WORK_SHIRT, "#dd9637"][age]
     : enemy
       ? "#b74f40"
       : C.cloth;
@@ -51,6 +51,43 @@ export function workerOutfit(
   age: number,
   p: WorkerAppearance = WORKER_APPEARANCES[0],
 ) {
+  if (age >= 3) {
+    const tunic = disc(s, p.cloth[3], 0.73, 0.97, 0.45, 0.79);
+    tunic.scaling.z = 0.76;
+    belt(s, p.leather);
+    s.ball(
+      p.leather,
+      p.alternate ? 0.32 : -0.32,
+      0.83,
+      0.26,
+      0.33,
+      0.41,
+      0.32,
+      6,
+    );
+    s.box(
+      C.strawLight,
+      p.alternate ? 0.32 : -0.32,
+      0.87,
+      0.42,
+      0.12,
+      0.1,
+      0.05,
+    );
+    s.ball(LINEN, 0, 1.43, 0, 1.05, 0.26, 0.86, 7);
+    s.ball(p.cloth[3], 0, 1.32, -0.28, 1.03, 0.56, 0.47, 7);
+    s.log(p.leather, [-0.29, 1.45, 0.23], [0.25, 0.93, 0.35], 0.048);
+    if (p.headwear === "hat") {
+      disc(s, C.straw, 2.01, 1.23, 0.12, 1.12).scaling.z = 0.94;
+      disc(s, C.strawLight, 2.19, 0.86, 0.32, 0.6);
+      disc(s, p.leather, 2.1, 0.88, 0.09, 0.83);
+    } else if (p.headwear === "wrap") {
+      s.ball(LINEN, 0, 2.04, -0.11, 0.87, 0.53, 0.78, 8);
+      s.ball(p.cloth[3], 0, 2.18, -0.21, 0.86, 0.38, 0.77, 7);
+      s.ball(p.cloth[3], 0.1, 2.1, -0.58, 0.33, 0.41, 0.39, 6);
+    }
+    return;
+  }
   if (age === 0) {
     // Broad, asymmetric hide shoulder and a rope-bound bedroll read from above.
     s.ball(
@@ -155,6 +192,24 @@ export function workerOutfit(
 }
 
 function combatOutfit(s: Sculpt, age: number, ranged: boolean, team: string) {
+  if (age >= 3) {
+    belt(s, C.leather);
+    s.ball(team, 0, 1.08, -0.29, 1.05, 1.06, 0.35, 7);
+    s.box(C.straw, 0, 1.18, 0.39, 0.25, 0.25, 0.06).rotation.z = 0.785;
+    s.ball("#a8b4b1", 0, 2.06, 0, 0.9, 0.55, 0.84, 8);
+    disc(s, IRON, 1.97, ranged ? 1.18 : 0.91, 0.13, ranged ? 0.87 : 0.91);
+    if (ranged) {
+      s.log(C.straw, [-0.25, 2.03, -0.08], [-0.42, 2.43, -0.41], 0.075);
+      s.ball(C.leather, 0, 1.4, 0, 1, 0.19, 0.81, 7);
+    } else {
+      for (const x of [-0.38, 0.38])
+        s.ball("#97a8a8", x, 1.42, 0, 0.42, 0.41, 0.62, 6);
+      disc(s, IRON, 1.66, 0.79, 0.19, 0.86).scaling.z = 1.07;
+      s.box(C.straw, 0, 1.9, 0.414, 0.075, 0.49, 0.06);
+      s.ball(team, 0, 2.37, -0.08, 0.24, 0.31, 0.52, 6);
+    }
+    return;
+  }
   if (age === 0) {
     belt(s, C.leather);
     s.log(C.leather, [-0.29, 1.42, 0.2], [0.29, 0.87, 0.34], 0.05);

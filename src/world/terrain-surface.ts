@@ -46,10 +46,10 @@ export class TerrainSurface {
     this.texture.anisotropicFilteringLevel = 8;
     this.texture.wrapU = this.texture.wrapV = Texture.CLAMP_ADDRESSMODE;
     this.paintMeadow();
-    for (let age = 0; age < 3; age++) this.patterns.push(this.roadPattern(age));
+    for (let age = 0; age < 4; age++) this.patterns.push(this.roadPattern(age));
   }
   setAge(age: number) {
-    this.age = Math.min(2, age);
+    this.age = Math.min(3, age);
   }
   setSites(sites: readonly BuildingSite[]) {
     this.sites = sites;
@@ -192,9 +192,24 @@ export class TerrainSurface {
     const tile = canvas(256),
       c = tile.getContext("2d")!,
       rand = random(471 + age);
-    c.fillStyle = ["#b49a70", "#b6a080", "#817c68"][age];
+    c.fillStyle = ["#b49a70", "#b6a080", "#817c68", "#756b5e"][age];
     c.fillRect(0, 0, 256, 256);
-    if (age === 2) {
+    if (age === 3) {
+      const stones = ["#aaa59b", "#bdb6a4", "#b5aa9a", "#ada395", "#c8bda8"];
+      const w = 256 / 40,
+        h = 256 / 48;
+      for (let row = 0; row < 48; row++)
+        for (let col = -1; col < 40; col++) {
+          const x = (col + 0.5 * (row % 2)) * w + 0.36,
+            y = row * h + 0.32;
+          c.fillStyle = stones[Math.floor(rand() * stones.length)];
+          c.beginPath();
+          c.roundRect(x, y, w - 0.65, h - 0.66, 1.05 + rand() * 0.83);
+          c.fill();
+          c.fillStyle = "#ede3ce91";
+          c.fillRect(x + 1.15, y + 0.13, w - 3, 0.6);
+        }
+    } else if (age === 2) {
       // Staggered clay cobbles with visible mortar and softly chipped corners.
       const w = 8,
         h = 6.4;
@@ -238,7 +253,7 @@ export class TerrainSurface {
       const x = rand() * 256,
         y = rand() * 256,
         r = age === 1 ? 0.4 + rand() : 0.6 + rand() * 1.7;
-      c.fillStyle = age === 2 ? "#7c795f66" : i % 3 ? "#d0bea088" : "#84766088";
+      c.fillStyle = age >= 2 ? "#7c795f66" : i % 3 ? "#d0bea088" : "#84766088";
       c.beginPath();
       c.ellipse(x, y, r, r * 0.65, rand() * 3, 0, Math.PI * 2);
       c.fill();
@@ -319,8 +334,9 @@ export class TerrainSurface {
           path.lineTo(p.x + 0.15 * SCALE, p.y);
         }
         const width =
-          (linked ? [1.85, 2, 2.2][this.age] : [1.05, 1.2, 1.35][this.age]) *
-          SCALE;
+          (linked
+            ? [1.85, 2, 2.2, 2.25][this.age]
+            : [1.05, 1.2, 1.35, 1.36][this.age]) * SCALE;
         shapes.push({ path, width, strength, p, neighbors, id });
         if (linked || strength > 0.2) {
           mask.lineWidth = width + 0.8 * SCALE;
@@ -451,6 +467,7 @@ export class TerrainSurface {
         "Foot-worn earth",
         "Compacted clay with wheel ruts",
         "Irregular stone paving",
+        "Cobbled stone",
       ][this.age],
       detailedRoadNodes: this.roadNodes,
       texturePaintMs: Math.round(this.lastPaintMs * 100) / 100,

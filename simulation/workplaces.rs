@@ -3,6 +3,7 @@ use super::*;
 pub const LODGE: u32 = 7;
 pub const MINE: u32 = 8;
 const SLOTS: usize = 3;
+const YARD_CAPACITY: u8 = 6;
 // A mixed load is a cargo type, never a stock index. It stays intact even
 // if the worker receives a different job before reaching the storehouse.
 pub const MIXED_ORE: usize = 4;
@@ -12,6 +13,55 @@ pub const MINE_LOAD: [f32; 4] = [0.0, 4.0, 3.0, 3.0];
 pub struct Production {
     progress: [f32; SLOTS],
     pub stored: u8,
+    // At a mill, the number of sawyers at their stations. At a lodge,
+    // the number supporting its timber output, capped across nearby mills.
+    sawyers: u8,
+}
+
+const MILL_REACH: f32 = 20.;
+pub fn update_mills(s: &mut Simulation) {
+    if s.age < 3 {
+        return;
+    }
+    for b in &mut s.buildings {
+        b.production.sawyers = 0;
+    }
+    for u in &s.units {
+        let Job::Produce(site, _) = u.job else {
+            continue;
+        };
+        let b = &mut s.buildings[site];
+        if u.hp > 0. && u.phase == 3 && b.kind == SAWMILL && available(b) && !b.clearing {
+            b.production.sawyers += 1;
+        }
+    }
+    for i in 0..s.buildings.len() {
+        let b = &s.buildings[i];
+        if b.kind != LODGE || !available(b) {
+            continue;
+        }
+        let staff = s
+            .buildings
+            .iter()
+            .filter(|m| {
+                m.kind == SAWMILL
+                    && m.production.sawyers > 0
+                    && (b.x - m.x).powi(2) + (b.z - m.z).powi(2) <= MILL_REACH * MILL_REACH
+            })
+            .map(|m| m.production.sawyers)
+            .fold(0u8, u8::saturating_add);
+        s.buildings[i].production.sawyers = staff.min(SLOTS as u8);
+    }
+}
+#[no_mangle]
+pub extern "C" fn sawyers(site: u32) -> u32 {
+    SIM.with(|store| {
+        store
+            .borrow()
+            .as_ref()
+            .and_then(|s| s.buildings.get(site as usize))
+            .map_or(0, |b| b.production.sawyers as u32)
+    })
 }
 
 fn output(b: &Building) -> usize {
@@ -39,7 +89,7 @@ fn assignment(u: &Unit) -> Option<(usize, usize)> {
 }
 
 fn available(b: &Building) -> bool {
-    b.active && b.progress >= 1.0 && matches!(b.kind, LODGE | MINE)
+    b.active && b.progress >= 1.0 && matches!(b.kind, LODGE | MINE | SAWMILL)
 }
 
 fn station(b: &Building, slot: usize, d: f32) -> (f32, f32) {
@@ -94,58 +144,58 @@ pub extern "C" fn assign_workplace(worker: u32, building: u32) -> i32 {
         let Some(s) = borrow.as_mut() else {
             return -1;
         };
-        let site = building as usize;
-        let Some(b) = s.buildings.get(site).filter(|b| available(b)) else {
-            return -1;
-        };
-        let mut taken = [false; SLOTS];
-        let mut candidates = Vec::new();
-        for (id, u) in s.units.iter().enumerate() {
-            if let Some((at, slot)) = assignment(u) {
-                if at == site {
-                    taken[slot] = true;
-                    continue;
-                }
-            }
-            if u.kind == 1
-                && u.hp > 0.0
-                && (worker as usize == id
-                    || (worker == u32::MAX
-                        && u.phase == 0
-                        && !u.fighting
-                        && u.interrupted.is_none()
-                        && matches!(u.job, Job::None)))
-            {
-                candidates.push(((u.x - b.x).hypot(u.z - b.z), id));
-            }
-        }
-        if taken.iter().all(|v| *v) {
-            return -2;
-        }
-        candidates.sort_by(|a, b| a.0.total_cmp(&b.0));
-        for (_, id) in candidates {
-            for slot in [1, 0, 2] {
-                if taken[slot]
-                    || (s.units[id].carry > 0.001 && approach(s, id, site, slot).is_none())
-                {
-                    continue;
-                }
-                if !resume(s, id, site, slot) {
-                    continue;
-                }
-                let u = &mut s.units[id];
-                u.fighting = false;
-                u.target = -1;
-                u.interrupted = None;
-                u.after_construction = None;
-                u.move_order = None;
-                u.grace = 3.0;
-                u.suppress_auto_repair = false;
-                return id as i32;
-            }
-        }
-        -3
+        assign(s, worker, building as usize)
     })
+}
+pub fn assign(s: &mut Simulation, worker: u32, site: usize) -> i32 {
+    let Some(b) = s.buildings.get(site).filter(|b| available(b)) else {
+        return -1;
+    };
+    let mut taken = [false; SLOTS];
+    let mut candidates = Vec::new();
+    for (id, u) in s.units.iter().enumerate() {
+        if let Some((at, slot)) = assignment(u) {
+            if at == site {
+                taken[slot] = true;
+                continue;
+            }
+        }
+        if u.kind == 1
+            && u.hp > 0.0
+            && (worker as usize == id
+                || (worker == u32::MAX
+                    && u.phase == 0
+                    && !u.fighting
+                    && u.interrupted.is_none()
+                    && matches!(u.job, Job::None)))
+        {
+            candidates.push(((u.x - b.x).hypot(u.z - b.z), id));
+        }
+    }
+    if taken.iter().all(|v| *v) {
+        return -2;
+    }
+    candidates.sort_by(|a, b| a.0.total_cmp(&b.0));
+    for (_, id) in candidates {
+        for slot in [1, 0, 2] {
+            if taken[slot] || (s.units[id].carry > 0.001 && approach(s, id, site, slot).is_none()) {
+                continue;
+            }
+            if !resume(s, id, site, slot) {
+                continue;
+            }
+            let u = &mut s.units[id];
+            u.fighting = false;
+            u.target = -1;
+            u.interrupted = None;
+            u.after_construction = None;
+            u.move_order = None;
+            u.grace = 3.0;
+            u.suppress_auto_repair = false;
+            return id as i32;
+        }
+    }
+    -3
 }
 
 pub fn advance(s: &mut Simulation, id: usize, site: usize, slot: usize, dt: f32) {
@@ -179,6 +229,10 @@ pub fn advance(s: &mut Simulation, id: usize, site: usize, slot: usize, dt: f32)
     u.angle = (x - u.x).atan2(z - u.z);
     u.phase = 3;
     u.cargo = output(b);
+    if b.kind == SAWMILL {
+        b.production.progress[slot] = (b.production.progress[slot] + dt / 6.) % 1.;
+        return;
+    }
     if b.production.stored > 0 && !specialists::cart_at(s, site) {
         s.buildings[site].production.stored -= 1;
         s.units[id].carry = 10.;
@@ -188,19 +242,31 @@ pub fn advance(s: &mut Simulation, id: usize, site: usize, slot: usize, dt: f32)
         return;
     }
     let b = &mut s.buildings[site];
-    let u = &mut s.units[id];
-    // One planted sapling matures and is cut for exactly one load. Its bed
-    // stays empty until a forester returns from the storehouse to plant again.
+    // A mature tree or finished batch waits at its station when the cart yard is full.
     let progress = &mut b.production.progress[slot];
-    *progress += dt / if b.kind == MINE { 9.0 } else { 12.0 };
+    *progress += if b.kind == MINE {
+        dt / 9.
+    } else {
+        dt * (1. + 0.2 * b.production.sawyers as f32) / 12.
+    };
     if *progress >= 1.0 {
-        *progress = 0.0;
-        u.carry = if b.kind == MINE {
+        *progress = 1.;
+        if specialists::cart_at(s, site) {
+            let yard = &mut s.buildings[site].production;
+            if yard.stored < YARD_CAPACITY {
+                yard.stored += 1;
+                yard.progress[slot] = 0.;
+            }
+            return;
+        }
+        let b = &mut s.buildings[site];
+        b.production.progress[slot] = 0.;
+        s.units[id].carry = if b.kind == MINE {
             MINE_LOAD.iter().sum()
         } else {
-            10.0
+            10.
         };
-        if !specialists::store_load(s, id, site) && !return_load(s, id) {
+        if !return_load(s, id) {
             stop(s, id);
         }
     }

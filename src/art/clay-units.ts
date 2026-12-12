@@ -114,7 +114,7 @@ export class ClayUnits {
       unitOutfit(s, age, kind, cloth);
       this.bodies.push(
         s.finish(
-          ["Stone ", "Bronze ", "Iron "][age] +
+          ["Stone ", "Bronze ", "Iron ", "Medieval "][age] +
             (kind === 3 ? "clay ranged body" : "clay warrior body"),
         ),
       );
@@ -239,6 +239,21 @@ export class ClayUnits {
       for (const x of [-0.5, 0.5])
         h.ball("#c29550", x, 1.52, -0.23, 0.04, 0.12, 0.55);
     }
+    if (age >= 3) {
+      for (const side of [-1, 1]) {
+        h.ball(C.cloth, 0.525 * side, 1.14, -0.24, 0.13, 0.95, 1.48, 7);
+        h.box(C.straw, 0.59 * side, 1.16, -0.4, 0.08, 0.42, 0.42).rotation.x =
+          0.785;
+        h.log(
+          C.straw,
+          [side * 0.49, 1.45, 0.52],
+          [side * 0.31, 0.89, 0.73],
+          0.053,
+        );
+      }
+      h.ball("#a5b2b4", 0, 2.09, 1.27, 0.47, 0.59, 0.22, 6);
+      h.ball(C.straw, 0, 2.26, 1.39, 0.16, 0.17, 0.08, 6);
+    }
     this.horse = h.finish("rounded chestnut horse");
     const tail = new Sculpt(scene);
     tail.log(C.hair, [0, 0, 0], [0, -0.65, -0.2], 0.14);
@@ -342,7 +357,7 @@ export class ClayUnits {
       return m;
     };
     const wheels: TransformNode[] = [];
-    if (kind >= 6) {
+    if (kind >= 6 && (kind !== 8 || this.enemy)) {
       let vehicle = this.vehicles.get(kind);
       if (!vehicle) {
         vehicle = equipment(this.scene, kind, this.enemy);
@@ -351,6 +366,7 @@ export class ClayUnits {
       }
       instance(vehicle.frame, root);
       if (vehicle.moving) instance(vehicle.moving, torso);
+      if (kind === 9) torso.position.y = 2.82;
       if (vehicle.wheel)
         for (const side of [-1, 1])
           for (const end of [-1, 1]) {
@@ -381,7 +397,7 @@ export class ClayUnits {
       for (const mesh of [custom.body, ...custom.arms]) mesh.setEnabled(false);
     }
     const worker = kind === 1,
-      rider = kind === 2 || kind === 6,
+      rider = kind === 2 || kind === 6 || kind === 8,
       appearance = worker ? workerAppearanceIndex(id) : undefined,
       workerModel =
         appearance === undefined ? undefined : this.workerTemplate(appearance);
@@ -421,8 +437,8 @@ export class ClayUnits {
     if (rider) {
       torso.position.set(
         0,
-        this.age >= 2 ? 0.68 : 1.12,
-        this.age >= 2 ? -1.65 : -0.2,
+        this.age >= 2 && kind !== 8 ? 0.68 : 1.12,
+        this.age >= 2 && kind !== 8 ? -1.65 : -0.2,
       );
       if (kind === 2 && this.chariot && this.wheel) {
         instance(this.chariot, root);
@@ -520,12 +536,13 @@ export class ClayUnits {
     if (walking)
       for (const wheel of r.wheels)
         wheel.rotation.x = t * (r.kind === 7 ? 4.7 : 10);
-    if (r.kind >= 7) {
+    if (r.kind >= 7 && !r.horse) {
       if (r.kind === 7)
         r.torso.position.z = phase === 7 ? Math.sin(t * 6.28) * 0.41 : 0;
       return;
     }
-    r.torso.position.y = (r.horse ? (this.age >= 2 ? 0.68 : 1.12) : 0) + bob;
+    r.torso.position.y =
+      (r.horse ? (this.age >= 2 && r.kind !== 8 ? 0.68 : 1.12) : 0) + bob;
     r.torso.rotation.z = walking ? Math.sin(cycle) * 0.035 : 0;
     const working =
         r.kind === 1 && !walking && (phase === 3 || phase === 6 || phase === 9),
@@ -542,7 +559,7 @@ export class ClayUnits {
           ? -0.78
           : phase === 12
             ? -0.64 + 0.22 * Math.sin(t * 5 + j)
-            : r.kind === 4 && j === 1
+            : (r.kind === 4 || r.kind === 8) && j === 1
               ? phase === 7
                 ? 0.9 + 0.42 * Math.sin(t * 6.28)
                 : 0.12

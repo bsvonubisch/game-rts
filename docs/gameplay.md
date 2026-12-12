@@ -42,7 +42,7 @@ A green formation preview shows destination slots and facing while dragging; Esc
 
 The minimap stays at the top left. Resource totals and worker activity counts are in the top bar. Click Wood, Stone, Bronze, Iron, People, or Housing for live details directly beneath the top bar, and use Escape or the close button to dismiss them. Worker counters still cycle through the matching workers. Selection details and contextual controls appear on the right only when something is selected: Orders for combat units, construction for workers, and recruitment for training grounds. Starting and newly built buildings show their name above the model only when selected. The introductory help panel stays closed until opened with Help.
 
-The bottom developer bar shows FPS, grants +500 wood, stone, bronze or iron, advances one age at a time through Bronze and Iron, and spawns a worker, warrior, or horse rider near the camera center on open ground. These are free prototype testing controls, available while paused too. Spawning respects housing, occupied ground and the 512-unit limit including queued recruits. The 200-unit test creates enough completed houses for its army. Test 200 units resets into a performance scenario; Reset in the top bar restores the small settlement and empty stocks. Camera instructions remain available through Help.
+The bottom developer bar shows FPS, grants +500 wood, stone, bronze or iron, advances one age at a time through Bronze, Iron and Medieval, and spawns a worker, warrior, or horse rider near the camera center on open ground. These are free prototype testing controls, available while paused too. Spawning respects housing, occupied ground and the 512-unit limit including queued recruits. The 200-unit test creates enough completed houses for its army. Test 200 units resets into a performance scenario; Reset in the top bar restores the small settlement and empty stocks. Camera instructions remain available through Help.
 
 ## Gather and build
 
@@ -53,7 +53,7 @@ Start with zero resources. Assign some workers to trees and others to stone depo
 | Hut              | 40 wood + 20 stone   | Housing for eight people once construction is complete                                      |
 | Storehouse       | 60 wood + 30 stone   | Resource drop-off and worker recruitment; workers choose a nearby reachable completed depot |
 | Training grounds | 100 wood + 60 stone  | Trains warriors and ranged infantry after construction completes                               |
-| Government hall  | 120 wood + 80 stone  | Researches Bronze and Iron Age advancement                                                  |
+| Government hall  | 120 wood + 80 stone  | Researches Bronze, Iron and Medieval advancement                                                  |
 | Bridge    | 80 wood + 30 stone   | Opens a walkable crossing once both banks are connected                                     |
 | Forester’s lodge | 80 wood + 40 stone | After finishing the hall, employ up to three foresters |
 | Stable | 120 wood + 60 stone | Bronze · Armored riders, then chariots and freight carts in Iron |
@@ -62,11 +62,15 @@ Start with zero resources. Assign some workers to trees and others to stone depo
 | Deep mine | 160 wood + 120 stone | Iron · Employ up to three miners |
 | Stone wall | 5 wood + 30 stone per section | Iron · Drag to build a line |
 | Gatehouse | 40 wood + 60 stone | Iron · Friendly passage through a wall |
-| Siege workshop | 160 wood + 100 stone | Iron · Train rams |
+| Siege workshop | 160 wood + 100 stone | Iron · Train rams and later trebuchets |
+| Keep | 220 wood + 300 stone | Medieval · Train knights and station up to four existing crossbow guards |
+| Sawmill | 160 wood + 80 stone | Medieval · Employ up to three sawyers |
 
 You begin with a single horse rider. Your first chance to replace that rider comes when you unlock the stable in Bronze. The government hall shows the next age’s buildings, new recruits and training locations. Existing riders upgrade automatically to armored riders in Bronze and chariots in Iron. Research preserves active orders and paid queues.
 
-Stone Age huts have round thatched roofs, storehouses are rectangular storage lodges, training grounds are open practice rings, and government halls are tall hide pavilions with standing-stone entrances. Bronze Age homes have L-shaped courtyards, storehouses have paired silos, training grounds have open adobe yards, and government halls have three stepped terraces. Iron Age buildings have separate silhouettes: a chimney cottage, long granary, L-shaped barracks, portico civic hall with a roof lantern, compact stone lookout and open chariot workshop. Bridges progress from packed earth to timber to stone. Units use their open ends and follow smooth bank approaches; footprints stay unchanged.
+Research Bronze at the government hall for 300 wood and 200 stone in 25 seconds. Iron costs 500 wood, 400 stone and 200 bronze and takes 40 seconds. In Iron, select the civic hall and choose **Advance to Medieval Age**. Pay 750 wood, 600 stone, 200 bronze and 300 iron. After 60 seconds spearmen become pikemen with extra reach, and new recruits at the garrison yard use the upgraded form too.
+
+Stone Age huts have round thatched roofs, storehouses are rectangular storage lodges, training grounds are open practice rings, and government halls are tall hide pavilions with standing-stone entrances. Bronze Age homes have L-shaped courtyards, storehouses have paired silos, training grounds have open adobe yards, and government halls have three stepped terraces. Iron Age buildings have separate silhouettes: a chimney cottage, long granary, L-shaped barracks, portico civic hall with a roof lantern, compact stone lookout and open chariot workshop. Medieval cottages have timber frames, flower boxes and golden roofs. Look for the teal-roofed town hall, the keep’s four corner platforms and the turning sails of a staffed sawmill. Bridges progress from packed earth to timber, stone and dressed masonry. Units use their open ends and follow smooth bank approaches; footprints stay unchanged.
 
 ![Distinct Stone Age buildings](stone-age-buildings.png)
 
@@ -92,15 +96,17 @@ Each wild tree holds 300 wood and each stone deposit holds 800 stone. Trees lose
 
 ### Renewable supplies
 
-Build a **Forester’s lodge** for 80 wood and 40 stone once you have completed a government hall or reached Bronze. Each forester plants a sapling in one of the three beds, grows it and cuts it for 10 wood in 12 seconds. The bed stays empty until the forester returns from the storehouse.
+Build a **Forester’s lodge** for 80 wood and 40 stone once you have completed a government hall or reached Bronze. Each forester plants a sapling in one of the three beds, grows it and cuts it for 10 wood in 12 seconds. A forester replants after handing the load to the cart yard or delivering it to a storehouse.
 
 In the Iron Age, build a **Deep mine** for 160 wood and 120 stone on open land. Every miner extracts **4 stone, 3 bronze and 3 iron together** in 9 seconds, plus travel time. All three enter your stock when the worker reaches the storehouse. Each deep miner appears in all three mineral worker counters and uses one housing place. Underground supplies are unlimited and independent of nearby deposits.
 
-Both buildings start empty. Select up to three workers and right-click a completed building, or click **Assign idle worker** in its panel to call the nearest available worker. **Release** frees one worker. Moving a building preserves its staffing and progress. Loading a saved layout starts with fresh workers, and mines in older layouts automatically produce all three minerals.
+In Medieval, place a **Sawmill** within 20 units of your lodges. Each sawyer at work adds 20% to timber production at every lodge in range. The combined bonus from all mills caps at 60%. At full speed each forester cuts 10 wood every 7.5 seconds before delivery time. The sawmill needs a working lodge to benefit your settlement.
+
+Idle builders automatically take open jobs when they complete a lodge, mine or sawmill. Workers borrowed from other jobs return to their previous tasks. Select up to three workers and right-click a completed building, or click **Assign idle worker** in its panel to call the nearest available worker. **Release** frees one worker. Moving a building preserves its staffing and progress. Loading a saved layout starts with fresh workers, and mines in older layouts automatically produce all three minerals.
 
 ## Train units
 
-| Recruit | Where to train | Wood / stone | Metal in Bronze / Iron | Time |
+| Recruit | Where to train | Wood / stone | Metal in Bronze / Iron and later | Time |
 | --- | --- | --- | --- | --- |
 | Worker | Storehouse | 30 / 0 | 5 / 5 | 8s |
 | Warrior | Training grounds | 20 / 10 | 10 / 10 | 8s |
@@ -110,14 +116,18 @@ Both buildings start empty. Select up to three workers and right-click a complet
 | Healer | Healer’s house | 40 / 20 | 15 / 15 | 12s |
 | Freight cart | Stable | 65 / 20 | — / 15 | 14s |
 | Ram | Siege workshop | 100 / 40 | — / 35 | 18s |
+| Knight | Keep | 60 / 35 | — / 45 | 18s |
+| Trebuchet | Siege workshop | 150 / 80 | — / 50 | 24s |
 
-In Stone you can train workers, warriors and archers for wood and stone alone. In Iron, the stable becomes the chariot workshop and the training grounds become the iron barracks. Bronze recruits also cost bronze. Iron recruits also cost iron. Each producer accepts five queued recruits. Click any occupied queue portrait to cancel that specific recruit and refund its original payment, including metal paid in an earlier age. Training pauses with the game. A finished recruit moves friendly blockers aside before spawning; displaced workers resume their jobs. Placement protects existing production exits, and new units join the army without interrupting existing selections, control groups, or worker jobs. The shared unit limit is 512, including reserved queue slots. Horse riders have distinct mounted models, four animated horse legs, and wider separation. They follow combat-unit selection and movement controls; they defend automatically when enemies approach.
+In Stone you can train workers, warriors and archers for wood and stone alone. In Iron, the stable becomes the chariot workshop and the training grounds become the iron barracks. Bronze recruits also cost bronze. Iron and Medieval recruits also cost iron. Each producer accepts five queued recruits. Click any occupied queue portrait to cancel that specific recruit and refund its original payment, including metal paid in an earlier age. Training pauses with the game. A finished recruit moves friendly blockers aside before spawning; displaced workers resume their jobs. Placement protects existing production exits, and new units join the army without interrupting existing selections, control groups, or worker jobs. The shared unit limit is 512, including reserved queue slots. Horse riders have distinct mounted models, four animated horse legs, and wider separation. They follow combat-unit selection and movement controls; they defend automatically when enemies approach.
 
 ## Specialists and fortifications
 
 - **Spearmen** are slower than warriors but deal extra damage to mounted raiders. Use them near bridges or exposed workers.
 - **Healers** automatically help one wounded ally within six units once out of combat. They add 5 HP per second. Several healers can help different allies, but only one can heal each patient. Right-click a friendly unit to follow it.
-- **Freight carts** haul timber or mixed ore. Select a cart and right-click a completed lodge or mine. Assign workers separately. One cart serves each workplace and takes up to four loads per trip. Only deliveries to the storehouse add to your stock. Moving the cart elsewhere lets workers resume their own deliveries.
+- **Freight carts** haul timber or mixed ore. Select a cart and right-click a completed lodge or mine. The assigned cart handles all new loads and takes up to four per trip. When six loads are waiting, workers hold the next finished batches at their stations until the cart returns. Only deliveries to the storehouse add to your stock. Moving the cart elsewhere lets workers resume their own deliveries.
+- **Knights** are heavily armored cavalry trained at the keep. Select crossbow units and right-click the keep to defend it while it trains.
+- **Trebuchets** attack raider outposts at long range. Give the order by right-clicking an outpost. Escort them with troops to deal with moving enemies.
 - **Stone walls** block both sides. Drag from the first section to the last and check the total price before releasing. Leave one section out for a **gatehouse**. Your people can cross a completed gate. Raiders can attack it.
 - **Rams** attack raider outposts. Select a ram and right-click an outpost across the river. Escort it with troops to defend against mobile enemies. Destroying the outpost delays the next automatic raid by 35 seconds.
 
@@ -145,7 +155,7 @@ Unfinished buildings show a floating percentage, progress bar and construction s
 
 The minimap stays top left and resource/worker counts stay in the top bar.
 
-The terrain has no preset road. Completed buildings automatically connect along walkable ground, and frequently travelled unit routes gradually wear into paths. Stone Age roads are rough worn earth; Bronze Age roads become slightly wider, smoother packed clay while preserving their routes and wear. Iron Age roads add restrained stone paving along the existing paths. Later road materials remain reserved for future ages. Road color updates are batched and reuse the terrain mesh without extra road draw calls. Building foundations flatten local terrain and hide grass beneath their rotated footprints.
+The terrain has no preset road. Completed buildings automatically connect along walkable ground, and frequently travelled unit routes gradually wear into paths. Stone Age roads are rough worn earth; Bronze Age roads become slightly wider, smoother packed clay while preserving their routes and wear. Iron Age roads add restrained stone paving along the existing paths. Medieval towns use smaller rounded cobbles. Road color updates are batched and reuse the terrain mesh without extra road draw calls. Building foundations flatten local terrain and hide grass beneath their rotated footprints.
 
 
 ## Age-specific recruitment
@@ -158,7 +168,7 @@ Only one government hall may exist, including foundations. Its research progress
 
 All bridges, including the initial river crossing, are selectable buildings. Their panel shows health, age-specific name, footprint and demolition. Demolition is blocked while living people or raiders occupy the deck. Removing a bridge also removes its navigation crossing and minimap marker; the site can be rebuilt.
 
-Foundations appear when construction starts and follow the rotated footprint. Stone Age uses packed dirt, Bronze Age uses compacted clay, and Iron Age uses gravel and irregular stone. Foundations take precedence over generated roads. Demolition removes the foundation and reveals the terrain or road still underneath; the irregular edges stay flush so they do not obstruct entrances.
+Foundations appear when construction starts and follow the rotated footprint. Stone Age uses packed dirt, Bronze Age uses compacted clay, and Iron Age uses gravel and irregular stone. Medieval yards use sandy limestone. Foundations take precedence over generated roads. Demolition removes the foundation and reveals the terrain or road still underneath; the irregular edges stay flush so they do not obstruct entrances.
 
 Building connections and moving units generate roads. Traffic trails wait 30 seconds without use, then fade over up to 90 more seconds. Building connection roads persist while the buildings remain. Navigation gives strong roads up to a 15% route-cost reduction, allowing small detours without changing walking speed.
 

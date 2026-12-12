@@ -289,14 +289,13 @@
           </div>
           <div id="tower-controls" class="hidden">
             <div class="dock-heading">
-              Tower garrison <span id="tower-count">0 / 4</span>
+              Garrison <span id="tower-count">0 / 4</span>
             </div>
             <p>
-              Select ground archers and right-click this tower to fill empty
-              slots. Garrisoned archers still use housing.
+              Select ranged units and right-click this building to station them here. They still use housing.
             </p>
             <div id="tower-slots"></div>
-            <button id="tower-release-all">Release all archers</button>
+            <button id="tower-release-all">Release all guards</button>
           </div>
           <div id="building-construction">
             <div class="building-progress-label">
@@ -432,6 +431,8 @@
           <button id="train-healer" class="hidden"></button>
           <button id="train-cart" class="hidden"></button>
           <button id="train-ram" class="hidden"></button>
+          <button id="train-knight" class="hidden"></button>
+          <button id="train-trebuchet" class="hidden"></button>
           <button id="train-rider">
             <strong>Train horse rider</strong
             ><small>40 wood · 20 stone · 14s</small>
@@ -524,6 +525,12 @@
             CONSTRUCTION <span>Workers required</span>
           </div>
           <div class="building-buttons">
+            <button id="build-keep" disabled>
+              <strong>Keep</strong><small></small>
+            </button>
+            <button id="build-sawmill" disabled>
+              <strong>Sawmill</strong><small></small>
+            </button>
             <button id="build-healer" disabled>
               <strong>Healer’s house</strong><small></small>
             </button>
@@ -612,7 +619,9 @@
         <option value="4">Spearman</option>
         <option value="5">Healer</option>
         <option value="6">Freight cart</option>
-        <option value="7">Ram</option></select
+        <option value="7">Ram</option>
+        <option value="8">Knight</option>
+        <option value="9">Trebuchet</option></select
       ><button
         id="dev-spawn"
         title="Spawn near the center of the camera on open ground"
@@ -630,7 +639,7 @@
       ><button id="dev-raid">Spawn raid</button>
       <button id="benchmark" title="Reset the battlefield with 200 warriors">
         Test 200 units</button
-      ><span class="prototype">PROTOTYPE 0.24</span>
+      ><span class="prototype">PROTOTYPE 0.25</span>
     </div>
     <dialog id="layout-confirm" aria-labelledby="layout-heading">
       <form method="dialog">

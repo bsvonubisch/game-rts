@@ -161,7 +161,7 @@ try {
     assert.ok(await page.locator("#dev-advance").isEnabled());
     await page.locator("#dev-advance").click();
     await page.waitForFunction(() => window.__rts.age === 2);
-    assert.ok(await page.locator("#dev-advance").isDisabled());
+    assert.ok(await page.locator("#dev-advance").isEnabled());
     await page.locator("#reset").click();
     await page.waitForFunction(() => window.__rts.age === 0);
     assert.deepEqual(errors, []);

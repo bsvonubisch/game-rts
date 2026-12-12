@@ -1,6 +1,6 @@
 # First Dawn · Units and buildings through seven ages
 
-**Playable today.** The first three ages are live. The later four are proposals for playtesting. See the [player guide](gameplay.md) for costs and controls.
+**Playable today.** The first four ages are live. The later three are proposals for playtesting. See the [player guide](gameplay.md) for costs and controls.
 
 ## What changes in the first match
 
@@ -14,6 +14,7 @@ Keep the current starting party of **3 workers, 2 warriors, 2 bow archers and 1 
 | I · After completing the hall | Forester’s lodge | Assign up to three existing workers to grow and harvest timber. Wild trees still disappear when cut. |
 | II · Bronze | Stable, defense tower, healer’s house | Stable → armored rider. Training grounds → spearman. Healer’s house → healer. Workers can gather surface bronze. |
 | III · Iron | Deep mine, stone wall, gatehouse, siege workshop | Siege workshop → ram. Stable → freight cart alongside the chariot. Workers can gather surface iron and staff mines. |
+| IV · Medieval | Keep and sawmill | Keep → knight. Siege workshop → trebuchet. Spearmen upgrade to pikemen. Workers can become sawyers. |
 
 ### I · Stone — grow the village
 
@@ -41,18 +42,23 @@ Bow archers become crossbowmen and the original rider becomes an armored rider. 
 
 Armored riders become chariots automatically. Freight carts occupy a separate slot in the same building. Give the two vehicles distinct silhouettes and portraits.
 
-## Four later ages
+### IV · Medieval — support a growing town
+
+Research Medieval in the civic hall for **750 wood, 600 stone, 200 bronze and 300 iron over 60 seconds**. The garrison yard upgrades all spearmen to pikemen. A keep trains knights and can hold four existing crossbow guards at the same time. Knights have more health and move more slowly than chariots. The siege workshop adds trebuchets for long-range attacks on outposts.
+
+Staff a wind-powered sawmill to speed up forester’s lodges within 20 units. Each active sawyer adds 20%, up to 60% per lodge. Idle builders stay to fill open jobs at the lodge, mine or sawmill they finish. A cart takes responsibility for new loads while assigned, including when a full yard makes workers wait.
+
+## Three later ages
 
 Continue researching at the government hall. Set costs and research times after testing the previous age’s economy. An arrow marks the building that produces a unit. Where a role continues, its existing units and production building upgrade in place.
 
 | Age | New or upgraded buildings and units | What the player decides |
 | --- | --- | --- |
-| IV · Medieval | **Keep** → knight, **sawmill** → sawyer jobs for workers. Training grounds upgrade spearmen to pikemen. Siege workshop adds a trebuchet. | Invest in a defended town center or a mobile army. Staff a sawmill to get more usable timber from nearby lodges. Knights are durable and slower than the existing fast mounted line. |
 | V · Gunpowder | **Academy** → field engineer, **bastion** upgrades the defense tower. Training grounds upgrade the ranged line to musketeers. Siege workshop upgrades to **foundry** → field cannon. | Send engineers with the army for faster bridge and gate repairs or keep workers nearby to do those jobs. A bastion still needs a garrison. |
 | VI · Industrial | **Factory** → steam tractor, **rail depot** → freight train. Training grounds upgrade the ranged line to rifle infantry. Healer’s house becomes a **clinic** → field medic. | Use flexible road transport or link two fixed depots for large deliveries. Rail pays off over long distances and needs a continuous route. |
 | VII · Modern | **Power station**, **vehicle plant** → troop carrier and tank, **research campus** → survey drone. Factory upgrades tractors to trucks. | Divide limited power between production and scouting. Carriers move infantry, drones reveal terrain and heavy vehicles consume more production capacity. A power shortage slows advanced production while gathering and basic recruitment continue. |
 
-Keep wood and stone useful for construction. Keep the current bronze cost for Bronze recruits and iron cost for Iron recruits. Test the first three ages with the existing four resources. Introduce fuel only if transport needs a running cost, and model power as local capacity. Revisit farming and food separately once housing and recruitment are balanced.
+Keep wood and stone useful for construction. Keep the current bronze cost for Bronze recruits and iron cost for Iron recruits. Test the first four ages with the existing four resources. Introduce fuel only if transport needs a running cost, and model power as local capacity. Revisit farming and food separately once housing and recruitment are balanced.
 
 ## How players discover unlocks
 

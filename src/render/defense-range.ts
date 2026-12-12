@@ -12,11 +12,12 @@ export class DefenseRange {
     site: { x: number; z: number } | null,
     age: number,
     ground: (x: number, z: number) => number,
+    sawmill = false,
   ) {
     this.state.visible = !!site;
     this.line?.setEnabled(!!site);
     if (!site) return;
-    const radius = age > 0 ? 18 : 16;
+    const radius = sawmill ? 20 : age > 0 ? 18 : 16;
     this.state = { visible: true, radius, ...site };
     const key = [site.x, site.z, radius].join(",");
     if (key === this.key) return;
@@ -29,11 +30,11 @@ export class DefenseRange {
       return new Vector3(x, Math.max(0.1, ground(x, z)) + 0.13, z);
     });
     this.line = MeshBuilder.CreateLines(
-      "tower firing range",
+      sawmill ? "Sawmill influence" : "tower firing range",
       { points },
       this.scene,
     );
-    this.line.color = Color3.FromHexString("#d8bd75");
+    this.line.color = Color3.FromHexString(sawmill ? "#9ddfc2" : "#d8bd75");
     this.line.alpha = 0.85;
     this.line.isPickable = false;
   }

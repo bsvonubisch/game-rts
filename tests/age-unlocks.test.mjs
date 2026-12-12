@@ -54,7 +54,7 @@ test("a finished hall unlocks timber, research unlocks new producers only on com
   assert.equal(s.can_place(10, 12, 12), 0);
   run(s, 2);
   assert.equal(unlocked(s).length, 13);
-  assert.equal(s.advance_age(0), -5);
+  assert.equal(s.advance_age(0), -4);
 });
 
 test("specialist producers, age metals, reservations, payment refunds and rally exits", () => {
