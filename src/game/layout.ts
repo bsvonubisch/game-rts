@@ -1,3 +1,4 @@
+import { availableProjects } from "./technologies";
 import { HALF_MAP, EDGE } from "../world/map-size";
 import { AGES } from "./ages";
 import { BUILDINGS, GOODS, WORKPLACE_SIZE } from "./buildings";
@@ -77,7 +78,7 @@ export function captureLayout(
     version: 1,
     age,
     buildings,
-    technologies: age >= 4 ? technologies : undefined,
+    technologies: age >= 1 ? technologies : undefined,
   };
 }
 
@@ -92,8 +93,8 @@ export function validLayout(value: unknown): value is Layout {
     (layout.technologies !== undefined &&
       (!Number.isInteger(layout.technologies) ||
         layout.technologies < 0 ||
-        layout.technologies > 15 ||
-        layout.age < 4)) ||
+        layout.technologies > availableProjects(layout.age) ||
+        (layout.technologies & ~availableProjects(layout.age)) !== 0)) ||
     !Array.isArray(layout.buildings) ||
     layout.buildings.length > 64
   )
@@ -105,10 +106,12 @@ export function validLayout(value: unknown): value is Layout {
         b &&
         Number.isInteger(b.kind) &&
         BUILDINGS[b.kind] &&
-        ((b.kind !== 8 && b.kind < 10) || layout.age >= 2) &&
-        (b.kind !== 9 || layout.age >= 1) &&
-        (b.kind < 13 || layout.age >= 3) &&
-        (b.kind < 15 || layout.age >= 4) &&
+        (b.kind === 15
+          ? layout.age >= 1
+          : ((b.kind !== 8 && b.kind < 10) || layout.age >= 2) &&
+            (b.kind !== 9 || layout.age >= 1) &&
+            (b.kind < 13 || layout.age >= 3) &&
+            (b.kind < 16 || layout.age >= 4)) &&
         (b.mineLevel === undefined ||
           (b.kind === 8 &&
             Number.isInteger(b.mineLevel) &&

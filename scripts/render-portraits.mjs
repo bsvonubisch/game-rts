@@ -57,7 +57,10 @@ try {
   await mkdir("public/portraits", { recursive: true });
   let rendered = 0;
   for (let age = Number(process.env.FIRST_AGE ?? 0); age < 5; age++)
-    for (let kind = 0; kind < [4, 6, 8, 10, 13][age]; kind++) {
+    for (let kind = 0; kind < 13; kind++) {
+      if (kind === 12 ? age === 0 : kind >= [4, 6, 8, 10, 12][age]) continue;
+      if (process.env.ONLY_UNIT && kind !== Number(process.env.ONLY_UNIT))
+        continue;
       rendered++;
       const url = await page.evaluate(
         ([age, kind]) => window.renderPortrait(age, kind),

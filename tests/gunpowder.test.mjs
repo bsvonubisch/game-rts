@@ -23,7 +23,7 @@ const building = (s, k, x, z) => s.add_starting_building(k, x, z, 0);
 test("Gunpowder research gates sites and stock, refunds on demolition and preserves a paid queue", () => {
   const s = game(3);
   assert.equal(s.dev_grant(4, 40), 0);
-  for (const k of [15, 16, 17])
+  for (const k of [16, 17])
     assert.ok(s.restore_building(k, 15, 0, 0, 1, 1) < 0);
   for (const k of [10, 11]) assert.ok(s.dev_spawn(k, -10, 0) < 0);
   const old = building(s, 4, 0, 0);
@@ -105,13 +105,13 @@ test("Research requires staff, retains progress on switch and unlocks the select
   const work = s.research_info(3);
   assert.ok(work > 0);
   assert.equal(s.select_research(academy, 1), 1);
-  run(s, 21);
+  run(s, 181);
   assert.equal(s.research_info(3), work);
   assert.equal(s.train(academy, 10), 1);
   assert.equal(s.research_info(0), 2);
   for (const i of [0, 2, 3]) {
     assert.equal(s.select_research(academy, i), 1);
-    run(s, 31);
+    run(s, 211);
   }
   assert.equal(s.research_info(0), 15);
   assert.ok(s.unlocks() & (1 << 16));

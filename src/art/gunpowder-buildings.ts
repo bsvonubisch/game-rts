@@ -15,7 +15,7 @@ const plaster = "#e7bc87",
   ink = "#39373b";
 
 const sides = [-1, 1];
-export const bastionDeck = (keep: boolean) => (keep ? 5.2 : 3.2);
+export const bastionDeck = (keep: boolean) => (keep ? 5.8 : 4.85);
 export const gunpowderFlue = (kind: number) =>
   kind === 0
     ? new Vector3(1.37, 5.9, -1.15)
@@ -195,18 +195,24 @@ function civic(s: Sculpt, academy: boolean) {
       s.box(pale, side * 0.34, 3.39, 3, 0.64, 0.65, 0.14).rotation.z =
         side * 0.16;
   } else {
-    s.box(pale, 0, 5.26, 0.54, 2.19, 3.37, 2.13);
+    // Clear the high rear ridge and leave a band of masonry below the eaves.
+    const dialY = 6.48,
+      eaves = dialY + 1.5,
+      base = 3.58;
+    s.box(pale, 0, (eaves + base) / 2, 0.54, 2.19, eaves - base, 2.13);
+    s.box(sandstone, 0, eaves - 0.18, 0.54, 2.34, 0.16, 2.28);
     for (const side of sides) {
       const z = 0.54 + side * 1.1;
-      s.ball(ink, 0, 5.94, z, 1.67, 1.67, 0.24, 16);
-      s.ball(gold, 0, 5.94, z + side * 0.11, 1.45, 1.45, 0.13, 16);
-      s.log(ink, [0, 6.43, z + side * 0.2], [0, 5.94, z + side * 0.2], 0.062);
-      s.log(ink, [0, 5.94, z + side * 0.2], [0.35, 5.8, z + side * 0.2], 0.055);
+      s.ball(ink, 0, dialY, z, 1.67, 1.67, 0.24, 16);
+      s.ball(gold, 0, dialY, z + side * 0.11, 1.45, 1.45, 0.13, 16);
+      const face = z + side * 0.2;
+      s.log(ink, [0, dialY + 0.49, face], [0, dialY, face], 0.062);
+      s.log(ink, [0, dialY, face], [side * 0.35, dialY - 0.14, face], 0.055);
     }
-    pitchedRoof(s, 0, 6.91, 0.54, 2.7, 2.72, 0.88, roofs.government);
-    s.log(gold, [0, 7.88, 0.5], [0, 9.3, 0.5], 0.06);
-    s.box(teal, 0.74, 8.86, 0.5, 1.48, 0.77, 0.1);
-    s.box(gold, 0.64, 8.86, 0.56, 0.42, 0.42, 0.06).rotation.z = 0.785;
+    pitchedRoof(s, 0, eaves, 0.54, 2.6, 2.53, 0.88, roofs.government);
+    s.log(gold, [0, eaves + 0.88, 0.5], [0, eaves + 2.39, 0.5], 0.06);
+    s.box(teal, 0.74, eaves + 1.95, 0.5, 1.48, 0.77, 0.1);
+    s.box(gold, 0.64, eaves + 1.95, 0.56, 0.42, 0.42, 0.06).rotation.z = 0.785;
   }
 }
 function bastion(s: Sculpt, keep: boolean) {

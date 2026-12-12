@@ -19,6 +19,7 @@ export function updateRecruitButton(
   name: string,
   stock: number[],
   reason: string,
+  rate = 1,
 ) {
   const cost = recruitCost(kind, age);
   const key = `${kind}:${age}:${cost.map((v, i) => stock[i] + 0.001 < v).join()}`;
@@ -39,7 +40,7 @@ export function updateRecruitButton(
       ? `Not enough ${missing.join(" or ")}${missing.includes("gunpowder") ? ". Refine sulfur in a powder mill or import gunpowder" : ""}`
       : "");
   button.disabled = !!blocked;
-  button.title = `${blocked ? blocked + ". " : ""}Train ${name.toLowerCase()} · ${costText} · ${recruits[kind].seconds}s · 1 housing`;
+  button.title = `${blocked ? blocked + ". " : ""}Train ${name.toLowerCase()} · ${costText} · ${recruits[kind].seconds / rate}s · 1 housing`;
   button.setAttribute("aria-label", button.title);
 }
 

@@ -47,7 +47,7 @@ test("paid Medieval research checks all four resources, refunds, pauses and upgr
   assert.equal(s.unit_count(), 1);
   assert.deepEqual(read(s, "state", 4).slice(0, 2), before);
   assert.equal(read(s, "details", 5)[0], 4);
-  assert.equal(s.unlocks(), (1 << 15) - 1);
+  assert.equal(s.unlocks(), (1 << 16) - 1);
   assert.equal(
     s.advance_age(h),
     -4,

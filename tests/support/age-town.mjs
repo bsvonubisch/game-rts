@@ -19,7 +19,7 @@ export async function ageTown(p, mode, age, labelPrefix) {
       [2, 8, -2],
       [3, 27 + Math.sin(13 * 0.065) * 5, 13],
       [4, -10, 12],
-      [12, -28, 8],
+      [age === 1 ? 9 : 12, -28, 8],
       [7, -14, 34],
     ].map(([kind, x, z]) => ({
       kind,

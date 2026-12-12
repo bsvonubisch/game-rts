@@ -34,7 +34,7 @@ function reset(count: number, layout?: Layout) {
     );
   if (layout) {
     for (let i = 0; i < layout.age; i++) api.dev_advance();
-    if (layout.age >= 4)
+    if (layout.age >= 1)
       api.restore_technologies(
         layout.technologies ??
           (layout.buildings.some((b) => b.kind === 16) ? 1 : 0),

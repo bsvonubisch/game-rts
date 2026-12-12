@@ -12,10 +12,10 @@ Keep the current starting party of **3 workers, 2 warriors, 2 bow archers and 1 
 | --- | --- | --- |
 | I · Stone, at the start | Hut, storehouse, training grounds, earthen causeway, government hall | Storehouse → worker. Training grounds → warrior and bow archer. Workers gather wood and stone, build and repair. |
 | I · After completing the hall | Forester’s lodge | Assign up to three existing workers to grow and harvest timber. Wild trees still disappear when cut. |
-| II · Bronze | Stable, defense tower, healer’s house | Stable → armored rider. Training grounds → spearman. Healer’s house → healer. Workers can gather surface bronze. |
+| II · Bronze | Stable, defense tower, healer’s house, Academy | Academy → researcher. Stable → armored rider. Training grounds → spearman. Healer’s house → healer. Workers can gather surface bronze. |
 | III · Iron | Deep mine, stone wall, gatehouse, siege workshop | Siege workshop → ram. Stable → freight cart alongside the chariot. Workers can gather surface iron and staff mines. |
 | IV · Medieval | Keep and sawmill | Keep → knight. Siege workshop → trebuchet. Spearmen upgrade to pikemen. Workers can become sawyers. |
-| V · Gunpowder | Powder mill, academy and trading post | Academy researchers unlock trade, field engineers, field cannons and mine hoists. Crossbow units upgrade to musketeers. |
+| V · Gunpowder | Powder mill and trading post | Academy researchers unlock trade, field engineers, field cannons and mine hoists. Crossbow units upgrade to musketeers. |
 
 ### I · Stone — grow the village
 
@@ -31,6 +31,8 @@ Keep the existing single hall, costing **120 wood and 80 stone**. Research Bronz
 | Spearmen at the training grounds | Give a smaller force a way to hold a crossing against mounted units. | Slower than warriors and vulnerable to ranged units. |
 | Defense tower | Extend the reach of up to four archers at a busy crossing. | Starts empty. Every archer stationed here leaves the field army and still needs housing. |
 | Healer’s house and healers | A healer follows a group and speeds recovery for one nearby wounded ally at a time between fights. | Takes a housing slot, contributes no damage and cannot stack healing on one ally. |
+
+Build the **Academy** in Bronze to start [research](gameplay.md#academy-research). Bronze projects improve gathering, construction and recovery. Iron adds logistics, repairs and healing. Medieval expands housing, transport, production, training and scholarship. Gunpowder opens advanced units, trading and refining. Earlier projects remain available throughout.
 
 Bow archers become crossbowmen and the original rider becomes an armored rider. The player can spend bronze on specialists now or save **500 wood, 400 stone and 200 bronze** to research Iron over **40 seconds**. No specialist building is mandatory.
 

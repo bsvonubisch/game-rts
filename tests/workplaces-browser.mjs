@@ -37,6 +37,8 @@ try {
         [x, z],
         { timeout: 3500 },
       );
+      // Allow the post-load camera and hit targets to settle together.
+      await p.waitForTimeout(600);
     };
     const select = async (id, button = "left") => {
       const b = await p.evaluate(
@@ -45,6 +47,12 @@ try {
         id,
       );
       await p.mouse.click(b.screenX, b.screenY, { button });
+      if (button === "left")
+        await p.waitForFunction(
+          (id) => window.__rts.selectedBuilding === "built:" + id,
+          id,
+          { timeout: 3500 },
+        );
     };
     const empty = (id) =>
       p.locator(`.world-badge.unstaffed[data-building="${id}"]`);
@@ -227,18 +235,34 @@ try {
       assert.equal(hasChoice, false);
       await p.click("#dev-load-layout");
       await p.click("#layout-accept");
+      await p.waitForFunction(
+        () =>
+          window.__rts.buildings.length === 5 &&
+          window.__rts.inspectWorkplaces()[41] === -1,
+      );
       await done(4);
       assert.equal(
         await p.evaluate(() => window.__rts.inspectWorkplaces()[40]),
         7,
       );
+      await empty(4).waitFor({ state: "attached" });
       await pan(-4, 10);
+      await p.waitForFunction(() =>
+        window.__rts.selectableBuildings.some((b) => b.key === "built:4"),
+      );
       await select(4);
       await warning.waitFor();
       assert.equal(await p.locator(".world-badge.unstaffed").count(), 2);
       await p.click("#assign-idle");
       await empty(4).waitFor({ state: "detached" });
       await warning.waitFor({ state: "hidden" });
+      await p
+        .locator('.world-badge.short-staffed[data-building="4"]')
+        .waitFor({ state: "attached" });
+      assert.match(
+        await p.locator("#staff-shortage").textContent(),
+        /33% staffed/,
+      );
       await p.waitForFunction(() => window.__rts.stock[3] > 0);
       assert.deepEqual(await stocks(), [4, 3, 3]);
       await p.click("#move-building");

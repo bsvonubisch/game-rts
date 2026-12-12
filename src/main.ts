@@ -1,4 +1,10 @@
-import { AcademyPanel, projects } from "./ui/academy-panel";
+import { AcademyPanel } from "./ui/academy-panel";
+import {
+  projects,
+  homeCapacity,
+  trainingRate,
+  refiningSeconds,
+} from "./game/technologies";
 import { setupSound } from "./ui/sound-controls";
 import { setupMinimapDrag } from "./ui/minimap-drag";
 import { enemyHint } from "./game/rival";
@@ -269,14 +275,14 @@ let placementPoint: { x: number; z: number } | null = null;
 const baseBlocked = blocked.slice(),
   treeCells = new Uint8Array(blocked.length);
 const workerIds = () => [...selected].filter((id) => details[id * 5] === 1);
-const HOUSE_CAPACITY = 8;
+const placesPerHome = () => homeCapacity(research[0]);
 
 function housingTotals() {
   let homes = 0;
   for (let i = 0; i < buildingState.length; i += 4)
     if (buildingState[i] === 0 && buildingState[i + 3] >= 1) homes++;
   const count = population(),
-    capacity = homes * HOUSE_CAPACITY;
+    capacity = homes * placesPerHome();
   return {
     population: count,
     capacity,
@@ -1197,7 +1203,7 @@ function updateBuildingStats() {
                             : "Train warriors, crossbow units and spearmen."
                           : "Train warriors and archers. Spearmen unlock in Bronze."
                         : b.kind === 0
-                          ? "Houses up to 8 people when complete."
+                          ? `Houses up to ${placesPerHome()} people when complete.`
                           : complete
                             ? "Workers deliver resources here. Train new workers for your settlement."
                             : "Resource drop-off becomes available when construction is complete.";
@@ -1218,7 +1224,7 @@ function updateBuildingStats() {
     sawyers[b.id] ?? 0,
     stock,
     settlementAge,
-    !!(research[0] & 8),
+    research[0],
   );
   if (workplace(b.kind)) {
     const cart = details.some(
@@ -1291,13 +1297,16 @@ function updateBuildingStats() {
     const housed = complete
       ? Math.max(
           0,
-          Math.min(HOUSE_CAPACITY, population() - houseIndex * HOUSE_CAPACITY),
+          Math.min(
+            placesPerHome(),
+            population() - houseIndex * placesPerHome(),
+          ),
         )
       : 0;
-    $("house-occupancy").textContent = `${housed} / ${HOUSE_CAPACITY} housed`;
+    $("house-occupancy").textContent = `${housed} / ${placesPerHome()} housed`;
     $("house-availability").textContent = complete
-      ? `${Math.max(0, HOUSE_CAPACITY - housed - Math.min(HOUSE_CAPACITY - housed, Math.max(0, queuedPopulation() - Math.max(0, houseIndex * HOUSE_CAPACITY - population()))))} places available · ${queuedPopulation()} recruits reserved settlement-wide`
-      : "8 places become available when construction is complete.";
+      ? `${Math.max(0, placesPerHome() - housed - Math.min(placesPerHome() - housed, Math.max(0, queuedPopulation() - Math.max(0, houseIndex * placesPerHome() - population()))))} places available · ${queuedPopulation()} recruits reserved settlement-wide`
+      : `${placesPerHome()} places become available when construction is complete.`;
   }
   $("building-stored-sulfur").textContent = formatCount(stock[5] || 0);
   $("building-stored-gunpowder").textContent = formatCount(stock[4] || 0);
@@ -1468,17 +1477,16 @@ function updateEconomyInfo() {
         ),
       ],
     ];
-    note =
-      "Deposits and level 4 mines supply raw sulfur. Each powder mill worker refines 10 sulfur into 5 gunpowder every 10s. You can also import either resource.";
+    note = `Deposits and level 4 mines supply raw sulfur. Each powder mill worker refines 10 sulfur into 5 gunpowder every ${refiningSeconds(research[0])}s. You can also import either resource.`;
   } else if (economyInfo === "housing") {
     rows = [
       ["People housed", h.housed],
       ["Housing capacity", h.capacity],
       ["Need housing", h.needed],
       ["Vacant places", h.available],
-      ["Completed huts", h.capacity / HOUSE_CAPACITY],
+      ["Completed huts", h.capacity / placesPerHome()],
     ];
-    note = `Each completed house has 8 places. Recruitment reserves housing immediately. ${queuedPopulation()} places reserved for queued units; ${housingSpace()} available for new units.`;
+    note = `Each completed house has ${placesPerHome()} places. Recruitment reserves housing immediately. ${queuedPopulation()} places reserved for queued units; ${housingSpace()} available for new units.`;
   } else {
     const kinds = recruits.map(() => 0);
     for (let i = 0; i < details.length; i += 5)
@@ -1517,7 +1525,7 @@ function updateEconomyHUD() {
   $("housed-count").textContent = formatCount(housing.population);
   $("housing-capacity").textContent = formatCount(housing.capacity);
   $("housing-summary").title =
-    `${housing.housed} of ${housing.population} people housed · ${housing.available} places available · 8 places per completed hut`;
+    `${housing.housed} of ${housing.population} people housed · ${housing.available} places available · ${placesPerHome()} places per completed home`;
   $("housing-summary").classList.toggle("shortage", housing.needed > 0);
   $<HTMLButtonElement>("dev-spawn").disabled = housingSpace() === 0;
   $("dev-spawn").title =
@@ -1649,6 +1657,7 @@ function updateTraining() {
     b?.kind === 15 && b.progress === 1 ? b.id : -1,
     research,
     paused,
+    settlementAge,
   );
   document
     .querySelector(".rally-controls")!
@@ -1725,6 +1734,7 @@ function updateTraining() {
             : kind === 11 && !(research[0] & 4)
               ? "Research Artillery at the academy"
               : ""),
+        trainingRate(research[0]),
       );
   }
   $<HTMLButtonElement>("cancel-training").disabled = paused || !count;
@@ -2224,7 +2234,7 @@ function showResourceHint(x: number, y: number) {
       hint.hidden = true;
       return;
     }
-    hint.textContent = `${buildingName(buildingState[id * 4])}${buildingStatus.unstaffed(id) ? " · No workers assigned" : ""}${damaged ? ` · ${Math.ceil(buildingHealth[id * 2])}/${buildingHealth[id * 2 + 1]} HP · Needs repair` : ""}`;
+    hint.textContent = `${buildingName(buildingState[id * 4])}${buildingStatus.staffing(id)}${damaged ? ` · ${Math.ceil(buildingHealth[id * 2])}/${buildingHealth[id * 2 + 1]} HP · Needs repair` : ""}`;
   } else if (data.enemyId !== undefined) {
     canvas.classList.add("attack-cursor");
     const id = data.enemyId;
@@ -3309,7 +3319,14 @@ function render() {
     );
     const label = $("selected-building-label");
     p.y = Math.min(p.y, labelBottom);
-    overlayLayout.world(label, p, b.progress >= 1);
+    const studying =
+      buildingState[b.id * 4] === 15 &&
+      research[1] >= 0 &&
+      (!research[2] ||
+        details.some(
+          (v, i) => i % 5 === 4 && v === b.id && details[i - 4] === 12,
+        ));
+    overlayLayout.world(label, p, b.progress >= 1 && !studying);
   }
   constructionView.position(project, clayWorld.groundAt, overlayLayout);
   const nextReady =
@@ -3329,24 +3346,29 @@ function render() {
       task: details[id * 5 + 1],
       healing: !paused && healing[id] > 0,
       worker: r.kind === 1,
+      freeCart: r.kind === 6 && details[id * 5 + 4] < 0 && !details[id * 5 + 2],
+      academy: r.kind === 12 ? details[id * 5 + 4] : -1,
       alive: alive(id),
       tower: garrison[id * 2 + 1] === 1,
     })),
     Array.from({ length: buildingState.length / 4 }, (_, id) => id)
       .filter(
         (id) =>
-          buildingState[id * 4] === 4 &&
+          (buildingState[id * 4] === 4 || buildingState[id * 4] === 15) &&
           buildingState[id * 4 + 3] >= 1 &&
           buildingHealth[id * 2] > 0,
       )
       .map((id) => ({
         id,
+        academy: buildingState[id * 4] === 15,
         point: {
           x: buildingState[id * 4 + 1],
           z: buildingState[id * 4 + 2],
           y: (economy.healthAnchor(id)?.y || 0) + 0.85,
         },
       })),
+    research,
+    paused,
     nextReady ? AGES[settlementAge + 1].name : null,
     ageHall >= 0
       ? {
@@ -3424,6 +3446,8 @@ function render() {
           details[id * 5 + 2],
           details[id * 5 + 4],
           settlementAge,
+          research[0],
+          research[1],
         );
         if (hint && !paused && details[id * 5 + 1] !== 7)
           $("unit-description").textContent = hint;

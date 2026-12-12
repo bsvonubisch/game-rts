@@ -551,7 +551,13 @@ pub fn advance_economy(s: &mut Simulation, dt: f32) {
                         continue;
                     }
                     let r = &mut s.resources[node];
-                    let amount = (dt * 4.0)
+                    let skill = if r.kind == 0 {
+                        academy::FORESTRY
+                    } else {
+                        academy::PROSPECTING
+                    };
+                    let rate = if s.academy.knows(skill) { 5. } else { 4. };
+                    let amount = (dt * rate)
                         .min(10.0 - s.units[id].carry)
                         .min(r.remaining)
                         .max(0.0);
@@ -606,7 +612,11 @@ pub fn advance_economy(s: &mut Simulation, dt: f32) {
                 s.units[id].phase = 6;
                 s.units[id].angle = (b.x - s.units[id].x).atan2(b.z - s.units[id].z);
                 b.progress = (b.progress
-                    + dt / match b.kind {
+                    + dt * if s.academy.knows(academy::MASONRY) {
+                        1.25
+                    } else {
+                        1.
+                    } / match b.kind {
                         WALL => 5.,
                         KEEP => 30.,
                         _ => 18.,
@@ -642,6 +652,9 @@ pub fn snapshot_economy(s: &mut Simulation) {
             u.carry,
             u.cargo as f32,
             match u.job {
+                Job::None if u.kind == RESEARCHER => {
+                    academy::station(s, u).map_or(-1., |i| i as f32)
+                }
                 Job::None => u.assignment.map_or(-1., |i| i as f32),
                 Job::Produce(site, _) => -2.0 - site as f32,
                 Job::Gather(i) | Job::Build(i) | Job::Repair(i) => i as f32,

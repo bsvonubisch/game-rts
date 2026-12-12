@@ -196,7 +196,7 @@ pub extern "C" fn spawn(x: f32, z: f32) -> i32 {
 }
 #[no_mangle]
 pub extern "C" fn spawn_kind(kind: u32, x: f32, z: f32) -> i32 {
-    if kind > CANNON || !x.is_finite() || !z.is_finite() {
+    if kind > RESEARCHER || !x.is_finite() || !z.is_finite() {
         return -1;
     }
     SIM.with(|store| {
@@ -314,7 +314,8 @@ pub extern "C" fn step(dt: f32) {
                 u.x += ax;
                 u.z += az;
             }
-            let mut travel = (dt * speed(u.kind) - ax.hypot(az)).max(0.0);
+            let mut travel =
+                (dt * speed(u.kind) * s.academy.movement(u.kind) - ax.hypot(az)).max(0.0);
             while travel > 0.0 && u.cursor < u.path.len() {
                 let p = u.path[u.cursor];
                 let dx = p.0 - u.x;

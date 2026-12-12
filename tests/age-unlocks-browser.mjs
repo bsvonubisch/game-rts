@@ -156,13 +156,13 @@ try {
       assert.ok(await p.isHidden("#build-stable"));
       await select(hall);
       await shot("hall");
-      assert.equal(await p.locator(".next-units img").count(), 3);
+      assert.equal(await p.locator(".next-units img").count(), 4);
       await p.click("#dev-advance");
       await p.waitForFunction(() => window.__rts.age === 1);
       await workers();
       assert.equal(
         await p.locator(".building-buttons button:visible").count(),
-        9,
+        10,
       );
       const clinic = await build("healer", 0, 12);
       await pan(4, 8);
@@ -175,7 +175,7 @@ try {
       await workers();
       assert.equal(
         await p.locator(".building-buttons button:visible").count(),
-        13,
+        14,
       );
       await shot("iron");
       await pan(-12, 16);

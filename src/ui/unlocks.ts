@@ -1,3 +1,4 @@
+import { homeCapacity } from "../game/technologies";
 import { buildIds, recruits, unitLabel } from "../game/roster";
 import { portrait } from "./recruitment";
 import { hudIcon } from "./hud-icons";
@@ -30,6 +31,8 @@ export function updateUnlocks(
     const button = document.getElementById("build-" + id)!;
     button.classList.toggle("hidden", !(mask & (1 << k)));
     button.querySelector("strong")!.textContent = name(k);
+    if (k === 0)
+      button.title = `${name(k)} · Housing for ${homeCapacity(tech)} people`;
     if ([2, 5, 12, 13].includes(k))
       button.title =
         age < 4
@@ -62,12 +65,7 @@ export function updateUnlocks(
     if (menu.selectedOptions[0]?.disabled) menu.selectedIndex = 0;
   }
   const next = document.getElementById("age-unlocks")!;
-  const buildings = [
-    [6, 5, 9],
-    [8, 10, 11, 12],
-    [13, 14],
-    [15, 17],
-  ][age];
+  const buildings = [[6, 5, 9, 15], [8, 10, 11, 12], [13, 14], [17]][age];
   const units = recruits.flatMap((r, k) => (r.age === age + 1 ? [k] : []));
   const producer = (k: number) =>
     age === 3
@@ -75,5 +73,5 @@ export function updateUnlocks(
       : BUILDINGS[recruits[k].producer].name;
   next.innerHTML = !buildings
     ? ""
-    : `<strong>New buildings</strong><div class="next-sites">${buildings.map((k) => `<span>${hudIcon(buildIds[k])}${BUILDINGS[k].name}</span>`).join("")}</div><strong>New recruits</strong><div class="next-units">${units.map((k) => `<span title="Trained at ${producer(k)}"><img src="${portrait(age + 1, k)}" alt="">${unitLabel(k, age + 1)}<small>${producer(k)}</small></span>`).join("")}</div><p>${age === 0 ? "Your rider gains armor and archers become crossbow units." : age === 1 ? "Armored riders become chariots. Workers can gather iron." : age === 3 ? "Crossbows become musketeers. Towers become bastions and siege workshops become foundries. Refine sulfur in a powder mill. Train researchers at the academy to unlock trade, engineers and cannons." : "Spearmen become pikemen. Assign sawyers to boost nearby lodges."}</p>`;
+    : `<strong>New buildings</strong><div class="next-sites">${buildings.map((k) => `<span>${hudIcon(buildIds[k])}${BUILDINGS[k].name}</span>`).join("")}</div><strong>New recruits</strong><div class="next-units">${units.map((k) => `<span title="Trained at ${producer(k)}"><img src="${portrait(age + 1, k)}" alt="">${unitLabel(k, age + 1)}<small>${producer(k)}</small></span>`).join("")}</div><p>${age === 0 ? "Build an academy to research forestry, masonry and medicine. Your rider gains armor and archers become crossbow units." : age === 1 ? "Research mining, carts and repairs at the academy. Armored riders become chariots. Workers can gather iron." : age === 3 ? "Crossbows become musketeers. Towers become bastions and siege workshops become foundries. Refine sulfur in a powder mill. Train researchers at the academy to unlock trade, engineers and cannons." : "Academies can improve housing, training and research speed. Spearmen become pikemen."}</p>`;
 }

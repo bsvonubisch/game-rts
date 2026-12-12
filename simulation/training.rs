@@ -5,7 +5,11 @@ pub(crate) fn housing_capacity(s: &Simulation) -> usize {
         .iter()
         .filter(|b| b.active && b.kind == 0 && b.progress >= 1.0)
         .count()
-        * 8
+        * if s.academy.knows(academy::FRAMING) {
+            10
+        } else {
+            8
+        }
 }
 pub(crate) fn reserved_population(s: &Simulation) -> usize {
     living(s)
@@ -65,7 +69,12 @@ pub fn advance_training(s: &mut Simulation, dt: f32) {
             continue;
         }
         let duration = duration(kind);
-        s.buildings[index].training = (b.training + dt).min(duration);
+        let rate = if s.academy.knows(academy::APPRENTICESHIP) {
+            1.25
+        } else {
+            1.
+        };
+        s.buildings[index].training = (b.training + dt * rate).min(duration);
         if s.buildings[index].training < duration || living(s) >= MAX_UNITS {
             continue;
         }

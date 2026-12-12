@@ -357,7 +357,12 @@ pub fn advance(s: &mut Simulation, id: usize, site: usize, slot: usize, dt: f32)
         // the same tick without overbooking the last available sulfur.
         if s.stock[SULFUR] >= 10. {
             let progress = &mut b.production.progress[slot];
-            *progress += dt / 10.;
+            *progress += dt
+                / if s.academy.knows(academy::REFINING) {
+                    8.
+                } else {
+                    10.
+                };
             if *progress >= 1. {
                 s.stock[SULFUR] -= 10.;
                 s.stock[POWDER] += 5.;
@@ -377,7 +382,12 @@ pub fn advance(s: &mut Simulation, id: usize, site: usize, slot: usize, dt: f32)
             return;
         }
         let progress = &mut b.production.progress[slot];
-        *progress += dt / 12.;
+        *progress += dt
+            / if s.academy.knows(academy::GUILDS) {
+                9.
+            } else {
+                12.
+            };
         if *progress >= 1. {
             s.stock[export] -= LOTS[export];
             s.stock[import] += LOTS[import];
@@ -407,7 +417,17 @@ pub fn advance(s: &mut Simulation, id: usize, site: usize, slot: usize, dt: f32)
             9.
         }
     } else {
-        dt * (1. + 0.2 * b.production.sawyers as f32) / 12.
+        let bonus = if s.academy.knows(academy::WHEELS) {
+            0.3
+        } else {
+            0.2
+        };
+        let rate = if s.academy.knows(academy::COPPICING) {
+            1.25
+        } else {
+            1.
+        };
+        dt * rate * (1. + bonus * b.production.sawyers as f32) / 12.
     };
     if *progress >= 1.0 {
         *progress = 1.;

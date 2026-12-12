@@ -27,7 +27,7 @@ export const BUILDINGS = [
     wood: 40,
     stone: 20,
     half: 3,
-    description: "Housing for 8 people.",
+    description: "Provides housing for your settlement.",
   },
   {
     name: "Storehouse",
@@ -141,7 +141,7 @@ export const BUILDINGS = [
     stone: 180,
     half: 4,
     description:
-      "Train researchers and choose a technology. Unlock trading posts, field engineers, field cannons and faster mines.",
+      "Train researchers and choose new technologies from Bronze onward. Earlier discoveries stay available.",
   },
   {
     name: "Trading post",

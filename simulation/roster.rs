@@ -40,10 +40,10 @@ pub fn producer(kind: u32) -> bool {
 }
 pub fn building_age(kind: u32) -> u32 {
     match kind {
-        5 | 6 | CLINIC => 1,
+        5 | 6 | CLINIC | ACADEMY => 1,
         workplaces::MINE | WALL | GATE | WORKSHOP => 2,
         KEEP | SAWMILL => 3,
-        ACADEMY | TRADING_POST | POWDER_MILL => 4,
+        TRADING_POST | POWDER_MILL => 4,
         _ => 0,
     }
 }
@@ -70,10 +70,10 @@ pub extern "C" fn unlocks() -> u32 {
 }
 pub fn unit_age(kind: u32) -> u32 {
     match kind {
-        2 | SPEAR | HEALER => 1,
+        2 | SPEAR | HEALER | RESEARCHER => 1,
         CART | RAM => 2,
         KNIGHT | TREBUCHET => 3,
-        ENGINEER | CANNON | RESEARCHER => 4,
+        ENGINEER | CANNON => 4,
         _ => 0,
     }
 }

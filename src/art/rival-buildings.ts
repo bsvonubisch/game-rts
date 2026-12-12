@@ -24,7 +24,7 @@ export function rivalBuilding(scene: Scene, kind: number, age: number) {
   if (age || kind >= 12) {
     // All eastern buildings occupy two navigation cells on each axis.
     const role = kind === 8 ? 1 : [0, 2, 4, 6, 12, 15][kind - 10];
-    const mesh = buildingShell(scene, role, role === 15 ? 4 : age);
+    const mesh = buildingShell(scene, role, age);
     const scale = role === 0 ? 0.64 : 0.5;
     mesh.bakeTransformIntoVertices(Matrix.Scaling(scale, scale, scale));
     return mesh;

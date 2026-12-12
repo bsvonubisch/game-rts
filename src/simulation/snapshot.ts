@@ -1,3 +1,4 @@
+import { projects } from "../game/technologies";
 import { WORKPLACE_SIZE } from "../game/buildings";
 import { TOWN_HEADER, TASK_STRIDE } from "../game/rival";
 import { GRID_SIZE } from "../world/map-size";
@@ -166,8 +167,10 @@ export function sendSnapshot(
       age: api.age(),
       unlocks: api.unlocks(),
       research:
-        api.age() >= 4
-          ? Array.from({ length: 7 }, (_, i) => api.research_info(i))
+        api.age() >= 1
+          ? Array.from({ length: projects.length + 3 }, (_, i) =>
+              api.research_info(i),
+            )
           : [],
       sawyers: Array.from({ length: buildings.length / 4 }, (_, i) =>
         buildings[i * 4] === 7 || buildings[i * 4] === 14 ? api.sawyers(i) : 0,

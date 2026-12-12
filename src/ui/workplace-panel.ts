@@ -1,3 +1,9 @@
+import {
+  sawyerBonus,
+  timberRate,
+  tradeSeconds,
+  refiningSeconds,
+} from "../game/technologies";
 import { workplace } from "../game/roster";
 import { hudIcon } from "./hud-icons";
 import {
@@ -71,7 +77,7 @@ export class WorkplacePanel {
     sawyers: number,
     stock: number[],
     age: number,
-    fastMine: boolean,
+    tech: number,
   ) {
     const changed = this.site !== site;
     this.site = site;
@@ -191,19 +197,31 @@ export class WorkplacePanel {
     document.getElementById("workplace-count")!.textContent =
       count + " / " + capacity;
     this.warning.hidden = count > 0;
+    const shortage = document.getElementById("staff-shortage")!;
+    shortage.hidden = count === 0 || count === capacity;
+    if (!shortage.hidden)
+      shortage.textContent =
+        Math.round((100 * count) / capacity) +
+        "% staffed · " +
+        (capacity - count) +
+        " more needed";
+    const boost = sawyerBonus(tech);
+    const seconds = Number(
+      (12 / timberRate(tech) / (1 + (boost * sawyers) / 100)).toFixed(1),
+    );
     document.getElementById("workplace-info")!.textContent = refinery
-      ? "Each worker refines 10 sulfur into 5 gunpowder every 10s. " +
+      ? `Each worker refines 10 sulfur into 5 gunpowder every ${refiningSeconds(tech)}s. ` +
         Math.floor(stock[5] || 0) +
         " sulfur in storage."
       : trade
-        ? "Each trader repeats this exchange every 12s until stopped. Trade waits when exports run out."
+        ? `Each trader repeats this exchange every ${tradeSeconds(tech)}s until stopped. Trade waits when exports run out.`
         : mill
-          ? `+${20 * sawyers}% timber production at lodges within 20 units. Each active sawyer adds 20%, up to 60%.`
+          ? `+${boost * sawyers}% timber production at lodges within 20 units. Each active sawyer adds ${boost}%, up to ${boost * 3}%.`
           : mine
-            ? "Per miner · " + (fastMine ? 6 : 9) + "s per load, plus delivery."
+            ? "Per miner · " + (tech & 8 ? 6 : 9) + "s per load, plus delivery."
             : sawyers
-              ? `10 wood every ${(12 / (1 + 0.2 * sawyers)).toFixed(1)}s per forester · Sawmill +${20 * sawyers}%`
-              : "One tree planted for every tree cut. Each yields 10 wood in 12s, plus travel.";
+              ? `10 wood every ${seconds}s per forester · Sawmill +${boost * sawyers}%`
+              : `One tree planted for every tree cut. Each yields 10 wood in ${seconds}s, plus travel.`;
     this.add.disabled = paused || count === capacity || !idle;
     this.add.textContent =
       count === capacity

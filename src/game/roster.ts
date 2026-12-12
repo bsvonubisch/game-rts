@@ -1,3 +1,4 @@
+import { projects, cartCapacity } from "./technologies";
 export const buildIds = [
   "hut",
   "storehouse",
@@ -130,7 +131,7 @@ export const recruits = [
   {
     id: "researcher",
     producer: 15,
-    age: 4,
+    age: 1,
     wood: 40,
     stone: 15,
     metal: 10,
@@ -180,10 +181,16 @@ export const specialistInfo = (
   carry: number,
   target: number,
   age: number,
+  tech = 0,
+  active = -1,
 ) => {
   switch (kind) {
     case 12:
-      return "Researcher · Stand within 12 of an academy to work on the selected technology";
+      return target < 0
+        ? "Stand within 12 of an academy to research"
+        : active >= 0
+          ? "Researching · " + projects[active][0]
+          : "Ready · Select a technology at the academy";
     case 10:
       return phase === 9
         ? "Repairing"
@@ -197,12 +204,15 @@ export const specialistInfo = (
         ? "Pikeman · Extended reach against mounted raiders"
         : "Spearman · Strong against mounted raiders";
     case 8:
-      return "Knight · Heavy cavalry · 230 HP · Speed 6.15";
+      return (
+        "Knight · Heavy cavalry · 230 HP · Speed " +
+        (tech & (1 << 18) ? "7.07" : "6.15")
+      );
     case 9:
       return "Trebuchet · Right-click an outpost to attack from range";
     case 5:
       return phase === 12
-        ? "Healing an ally · +5 HP/s"
+        ? "Healing an ally · +" + (tech & (1 << 16) ? 8 : 5) + " HP/s"
         : target >= 0
           ? "Following an ally · Heals within 6"
           : "Right-click an ally to follow · Heals nearby allies between fights";
@@ -210,7 +220,7 @@ export const specialistInfo = (
       return target < 0
         ? "Right-click a lodge or mine to haul loads"
         : carry
-          ? "Delivering " + carry / 10 + " / 4 loads"
+          ? "Delivering " + carry / 10 + " / " + cartCapacity(tech) + " loads"
           : phase === 11
             ? "Waiting for freight"
             : "Collecting freight";

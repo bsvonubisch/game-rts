@@ -533,7 +533,7 @@ pub fn advance_combat(s: &mut Simulation, dt: f32) {
         let u = &s.units[id];
         if matches!(u.kind, HEALER | CART | ENGINEER | RESEARCHER) {
             if u.recover_in <= 0. {
-                s.units[id].hp = (u.hp + dt).min(max_health(u.kind));
+                s.units[id].hp = (u.hp + dt * s.academy.recovery() as f32).min(max_health(u.kind));
             }
             continue;
         }
@@ -599,7 +599,7 @@ pub fn advance_combat(s: &mut Simulation, dt: f32) {
                 u.phase = 10;
             }
             if u.recover_in <= 0.0 {
-                u.hp = (u.hp + dt).min(max_health(u.kind));
+                u.hp = (u.hp + dt * s.academy.recovery() as f32).min(max_health(u.kind));
             }
             continue;
         };
@@ -808,7 +808,7 @@ pub fn snapshot_combat(s: &mut Simulation) {
     for (id, u) in s.units.iter().enumerate() {
         // Keep one byte per unit. A healer also works during a fresh move order.
         let rate = if u.hp > 0. && u.hp < max_health(u.kind) && u.recover_in <= 0. && !u.fighting {
-            (u.grace <= 0.) as u8 + (s.tended[id] as u8) * specialists::HEALING_PER_SECOND
+            (u.grace <= 0.) as u8 * s.academy.recovery() + (s.tended[id] as u8) * s.academy.care()
         } else {
             0
         };

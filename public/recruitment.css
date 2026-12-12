@@ -563,3 +563,26 @@
 #academy button.complete { opacity:.78; }
 #academy button.complete b { color:#b3dfad; }
 #academy button.complete i { background:#75ad8e; height:1px; }
+#research-ages { display:flex; gap:4px; }
+#academy #research-ages button {
+  display:block;
+  flex:1 1 0;
+  text-align:center;
+  padding:5px 1px;
+  font-size:11px;
+  font-weight:600;
+}
+#academy #research-ages button[aria-pressed="true"] { color:var(--gold); }
+#academy #research-ages small { margin-top:2px; font-size:10px; font-weight:500; }
+#academy #research-ages .running small { color:#b3dfad; }
+#academy #research-status { margin:2px 0; min-height:14px; }
+.world-badge.study,.world-badge.teaching {background:#153b37f5;color:#b5eddb;border-color:#70bfaa;}
+.world-badge.study,.world-badge.short-staffed {width:auto;min-width:42px;border-radius:8px;gap:4px;padding:3px 7px;white-space:nowrap;overflow:hidden;font-weight:600;}
+.world-badge.study {font-size:11px;font-weight:600;height:25px;}
+.world-badge.study i{position:absolute;left:0;bottom:0;height:3px;background:#a5e8ce}
+.world-badge.study.waiting,.world-badge.short-staffed{background:#392f1cee;color:#ffdc87;border-color:#d0aa5f;font-size:11px;}
+#staff-shortage:not([hidden]){font-size:12px;color:#edc477;margin:4px 0;}
+@media (prefers-reduced-motion:no-preference){
+ .world-badge.teaching .hud-icon{animation:reading-pulse 1.8s ease-in-out infinite}
+ @keyframes reading-pulse {50%{transform:translateY(-1px) scale(1.13);opacity:0.73}}
+}

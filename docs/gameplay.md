@@ -50,7 +50,7 @@ Start with zero resources. Assign some workers to trees and others to stone depo
 
 | Building         | Cost                 | Purpose                                                                                     |
 | ---------------- | -------------------- | ------------------------------------------------------------------------------------------- |
-| Hut              | 40 wood + 20 stone   | Housing for eight people once construction is complete                                      |
+| Hut              | 40 wood + 20 stone   | Housing for eight people, ten with Timber framing                                      |
 | Storehouse       | 60 wood + 30 stone   | Resource drop-off and worker recruitment; workers choose a nearby reachable completed depot |
 | Training grounds | 100 wood + 60 stone  | Trains warriors and ranged infantry after construction completes                               |
 | Government hall  | 120 wood + 80 stone  | Researches Bronze, Iron, Medieval and Gunpowder advancement                                                  |
@@ -59,6 +59,7 @@ Start with zero resources. Assign some workers to trees and others to stone depo
 | Stable | 120 wood + 60 stone | Bronze · Armored riders, then chariots and freight carts in Iron |
 | Defense tower | 160 wood + 100 stone | Bronze · Room for four existing archers, adds 4 range |
 | Healer’s house | 100 wood + 60 stone | Bronze · Train healers |
+| Academy | 220 wood + 180 stone | Bronze · Train researchers and choose technologies for your town |
 | Deep mine | 160 wood + 120 stone | Iron · Expand from one miner to four |
 | Stone wall | 5 wood + 30 stone per section | Iron · Drag to build a line |
 | Gatehouse | 40 wood + 60 stone | Iron · Friendly passage through a wall |
@@ -66,7 +67,6 @@ Start with zero resources. Assign some workers to trees and others to stone depo
 | Keep | 220 wood + 300 stone | Medieval · Train knights and station up to four existing crossbow guards |
 | Sawmill | 160 wood + 80 stone | Medieval · Employ up to three sawyers |
 | Trading post | 140 wood + 100 stone | Gunpowder · Research Trade charter, then assign up to three traders |
-| Academy | 220 wood + 180 stone | Gunpowder · Train researchers, choose projects and unlock field engineers |
 | Powder mill | 160 wood + 120 stone | Gunpowder · Assign up to three refiners |
 
 You begin with a single horse rider. Your first chance to replace that rider comes when you unlock the stable in Bronze. The government hall shows the next age’s buildings, new recruits and training locations. Existing riders upgrade automatically to armored riders in Bronze and chariots in Iron. Research preserves active orders and paid queues.
@@ -75,14 +75,37 @@ Research Bronze at the government hall for 300 wood and 200 stone in 25 seconds.
 
 In Medieval, select the town hall and choose **Advance to Gunpowder Age**. Research costs 1,000 wood, 800 stone, 250 bronze and 400 iron and takes 75 seconds. Existing crossbow units become musketeers, including those in towers. A musketeer has range 16 in the field and 20 in a bastion or citadel.
 
-**Academy.** Train researchers and keep them idle within 12 units of any completed academy. Each researcher contributes one second of work per second to the selected project. Moving away pauses their contribution. Progress survives switching projects. Completed discoveries apply across town and are included when saving the developer layout.
+### Academy research
 
-| Project | One researcher | Unlock |
-| --- | ---: | --- |
-| Trade charter | 18s | Trading posts |
-| Civil engineering | 20s | Field engineers at the academy |
-| Artillery | 30s | Field cannons at the foundry |
-| Mine hoists | 24s | Underground loads in 6 seconds instead of 9 |
+In the Bronze Age, train a **researcher** at a completed Academy. Keep them stationary within 12 units of any completed Academy. Select the Academy, choose an age tab and click a technology. A book marks each active researcher and the project appears above their Academy. If two Academies are in reach, the nearest one gets credit.
+
+All Academies work together on one project. The table shows base times with one researcher. Two researchers halve them. Click the active project to pause it or choose another to switch. Earlier tabs remain available after advancing. Discoveries apply to the whole settlement and survive saving a layout. Unfinished progress resets on layout load.
+
+| First age | Technology | Time | Effect |
+| --- | --- | ---: | --- |
+| Bronze | Forestry | 1:30 | Chop trees 25% faster |
+| Bronze | Masonry | 1:45 | Construct buildings 25% faster |
+| Bronze | Herbal medicine | 2:00 | Recover 2 HP/s between fights |
+| Bronze | Coppicing | 1:30 | Foresters produce timber 25% faster |
+| Bronze | Trail craft | 1:45 | Workers move 10% faster |
+| Iron | Prospecting | 2:00 | Gather surface minerals 25% faster |
+| Iron | Reinforced wagons | 2:00 | Cart capacity rises from 4 to 6 loads |
+| Iron | Scaffolding | 2:15 | Workers repair buildings 50% faster |
+| Iron | Iron axles | 2:00 | Freight carts move 20% faster |
+| Iron | Field care | 2:15 | Healers restore 8 HP/s instead of 5 |
+| Medieval | Timber framing | 2:30 | Each home houses 10 people |
+| Medieval | Apprenticeship | 2:30 | Train all recruits 25% faster |
+| Medieval | Scholarship | 2:30 | Research technologies 25% faster |
+| Medieval | Water wheels | 2:15 | Each sawyer boosts timber by 30% |
+| Medieval | Relay stables | 2:30 | Riders and knights move 15% faster |
+| Gunpowder | Trade charter | 2:30 | Unlock Trading post |
+| Gunpowder | Civil engineering | 3:00 | Train field engineers |
+| Gunpowder | Artillery | 3:30 | Train field cannons |
+| Gunpowder | Mine hoists | 2:45 | Mine loads in 6s instead of 9s |
+| Gunpowder | Merchant guilds | 3:00 | Traders exchange lots every 9s |
+| Gunpowder | Efficient refining | 3:00 | Refiners finish batches in 8s |
+
+### Production and trade
 
 **Powder mills.** Gather raw sulfur from yellow deposits or level 4 mines, then assign workers to a powder mill. Each worker draws 10 sulfur from storage and adds 5 gunpowder when their 10-second batch finishes. Without enough sulfur, production waits. Only finished gunpowder counts toward recruitment.
 
@@ -129,7 +152,9 @@ The **Deep mine** unlocks in Iron. It needs open ground and supplies unlimited u
 | 3 | 120 wood + 80 stone | 3 | 4 stone + 3 bronze + 3 iron |
 | 4 · Gunpowder Age | 160 wood + 120 stone + 60 iron | 4 | 3 stone + 2 bronze + 2 iron + 3 sulfur |
 
-In Medieval, place a **Sawmill** within 20 units of your lodges. Each sawyer at work adds 20% to timber production at every lodge in range. The combined bonus from all mills caps at 60%. At full speed each forester cuts 10 wood every 7.5 seconds before delivery time. The sawmill needs a working lodge to benefit your settlement.
+In Medieval, place a **Sawmill** within 20 units of your lodges. Each sawyer at work adds 20% to timber production at every lodge in range. The combined bonus from all mills caps at 60%. Water wheels raises the bonus to 30% per sawyer, up to 90%. At full speed each forester cuts 10 wood every 7.5 seconds before delivery time. The sawmill needs a working lodge to benefit your settlement.
+
+Buildings with vacancies display a staffing count. Select one to see how many more workers it needs. A building without staff shows a worker warning.
 
 Idle builders automatically take open jobs when they complete a lodge, mine, sawmill, powder mill or trading post. Workers borrowed from other jobs return to their previous tasks. Select workers and right-click a completed building, or click **Assign idle worker** in its panel to call the nearest available worker. **Release** frees one worker. Moving a building preserves its staffing and progress. Loading a saved layout starts with fresh workers, and mines in older layouts automatically produce all three minerals.
 
@@ -147,7 +172,7 @@ Idle builders automatically take open jobs when they complete a lodge, mine, saw
 | Ram | Siege workshop | 100 / 40 | — / 35 | 18s |
 | Knight | Keep | 60 / 35 | — / 45 | 18s |
 | Trebuchet | Siege workshop | 150 / 80 | — / 50 | 24s |
-| Researcher | Academy | 40 / 15 | — / 10 | 10s |
+| Researcher | Academy | 40 / 15 | 10 / 10 | 10s |
 | Field engineer | Academy | 45 / 20 | — / 20 | 12s |
 | Field cannon | Foundry | 140 / 70 | — / 65 | 26s |
 
@@ -158,8 +183,8 @@ In Stone you can train workers, warriors and archers for wood and stone alone. I
 ## Specialists and fortifications
 
 - **Spearmen** are slower than warriors but deal extra damage to mounted raiders. Use them near bridges or exposed workers.
-- **Healers** automatically help one wounded ally within six units once out of combat. They add 5 HP per second. Several healers can help different allies, but only one can heal each patient. Right-click a friendly unit to follow it.
-- **Freight carts** haul timber or mixed ore. Select a cart and right-click a completed lodge or mine. The assigned cart handles all new loads and takes up to four per trip. When six loads are waiting, workers hold the next finished batches at their stations until the cart returns. Only deliveries to the storehouse add to your stock. Moving the cart elsewhere lets workers resume their own deliveries.
+- **Healers** automatically help one wounded ally within six units once out of combat. They add 5 HP per second, or 8 with Field care. Several healers can help different allies, but only one can heal each patient. Right-click a friendly unit to follow it.
+- **Freight carts** haul timber or mixed ore. Select a cart and right-click a completed lodge or mine. The assigned cart handles all new loads and takes up to four per trip, or six with Reinforced wagons. A yellow clock marks idle, unassigned carts. When six loads are waiting, workers hold the next finished batches at their stations until the cart returns. Only deliveries to the storehouse add to your stock. Moving the cart elsewhere lets workers resume their own deliveries.
 - **Knights** are heavily armored cavalry trained at the keep. Select crossbow units and right-click the keep to defend it while it trains.
 - **Trebuchets** attack rival buildings at long range. Give the order by right-clicking a building. Escort them with troops to deal with moving enemies.
 - **Stone wall** connects existing towers, gates and walls from the Iron Age. Drag diagonally for a corner. Press **Tab** while dragging to swap the bend. Release to place the whole line at the displayed cost. Hold **Shift** on release to keep building. **Esc** cancels. Red sections block the entire order.
@@ -178,7 +203,7 @@ Garrisoned bows have range **16**, and crossbows **18**—four units more than t
 
 Combat units within **18 world units of a friendly unit actively fighting** join that fight, including helping a worker defend itself. Distant troops stay put; workers keep their tasks unless personally threatened. After combat, idle defenders return near their previous position, using nearby free ground if it has become blocked. Interrupted movement queues and worker jobs resume instead. New player orders override the return order.
 
-The selected-unit panel shows current and maximum health, a health meter, and **Healing · +1 HP/s** during active recovery. Group selections show combined health and the number healing. Pausing replaces the healing indicator with a paused status. Combat units always have overhead health bars; worker and building bars appear only below full health. Each bar has a fixed dark frame and a fill anchored on the left. Bars face the camera throughout rotation and tilting; building bars sit above their model and disappear at full repair or destruction. Damaged completed buildings show **Needs repair**, changing to **Repairing** while workers work. Hovering uses a small cursor tooltip; selecting a building opens its details. Hovered or selected buildings display their rotated footprint and nearby grid, matching placement.
+The selected-unit panel shows current and maximum health, a health meter, and the healing rate during active recovery. Group selections show combined health and the number healing. Pausing replaces the healing indicator with a paused status. Combat units always have overhead health bars; worker and building bars appear only below full health. Each bar has a fixed dark frame and a fill anchored on the left. Bars face the camera throughout rotation and tilting; building bars sit above their model and disappear at full repair or destruction. Damaged completed buildings show **Needs repair**, changing to **Repairing** while workers work. Hovering uses a small cursor tooltip; selecting a building opens its details. Hovered or selected buildings display their rotated footprint and nearby grid, matching placement.
 
 **Rival settlement.** The minimap shows active raiders in red. Scout the eastern bank and hover over rivals to see their activity and health. Three workers establish an outpost, then collect timber and stone from finite deposits on the map. Loads are worth up to 16 resources and enter the rival stockpile only on delivery. Workers build the lodge for 16 wood and 6 stone, then the training yard for 24 wood and 14 stone. Each building takes 10 seconds of work.
 

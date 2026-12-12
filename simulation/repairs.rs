@@ -115,6 +115,8 @@ pub(crate) fn advance_repair(s: &mut Simulation, id: usize, building: usize, dt:
         } else {
             24.
         }
+    } else if s.academy.knows(academy::SCAFFOLDING) {
+        REPAIR_PER_SECOND * 1.5
     } else {
         REPAIR_PER_SECOND
     };

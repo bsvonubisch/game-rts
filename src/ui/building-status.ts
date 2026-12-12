@@ -5,8 +5,9 @@ import type { OverlayLayout } from "./overlay-layout";
 export class BuildingStatus {
   private labels = new Map<number, HTMLDivElement>();
   private vacancies = new Map<number, HTMLDivElement>();
-  unstaffed(id: number) {
-    return this.vacancies.has(id);
+  staffing(id: number) {
+    const title = this.vacancies.get(id)?.title;
+    return title ? " · " + title : "";
   }
   update(
     buildings: Float32Array,
@@ -22,23 +23,39 @@ export class BuildingStatus {
       // Each production slot stores a worker ID and progress. Workers keep
       // their slot on delivery trips. Freight carts have separate assignments.
       const at = id * WORKPLACE_SIZE;
-      if (
-        workplace(buildings[id * 4]) &&
-        workplaces[at + 1] < 0 &&
-        workplaces[at + 3] < 0 &&
-        workplaces[at + 5] < 0 &&
-        workplaces[at + 7] < 0
-      ) {
-        empty.add(id);
-        if (!this.vacancies.has(id)) {
-          const el = document.createElement("div");
-          el.className = "world-badge unstaffed";
-          el.dataset.building = String(id);
-          el.setAttribute("role", "img");
-          el.setAttribute("aria-label", "No workers assigned");
-          el.innerHTML = hudIcon("unstaffed");
-          document.body.append(el);
-          this.vacancies.set(id, el);
+      const kind = buildings[id * 4];
+      if (workplace(kind)) {
+        const capacity = kind === 8 ? workplaces[at + 9] : 3;
+        let count = 0;
+        for (let slot = 0; slot < capacity; slot++)
+          if (workplaces[at + 1 + slot * 2] >= 0) count++;
+        if (count < capacity) {
+          empty.add(id);
+          let el = this.vacancies.get(id);
+          if (!el) {
+            el = document.createElement("div");
+            el.dataset.building = String(id);
+            el.setAttribute("role", "img");
+            document.body.append(el);
+            this.vacancies.set(id, el);
+          }
+          const title = count
+            ? count +
+              " / " +
+              capacity +
+              " workers · " +
+              Math.round((count * 100) / capacity) +
+              "% staffed"
+            : "No workers assigned";
+          if (el.title !== title) {
+            el.title = title;
+            el.setAttribute("aria-label", title);
+            el.className = count
+              ? "world-badge short-staffed"
+              : "world-badge unstaffed";
+            el.innerHTML =
+              hudIcon("unstaffed") + (count ? count + "/" + capacity : "");
+          }
         }
       }
       if (health[id * 2] >= health[id * 2 + 1]) continue;
@@ -104,9 +121,9 @@ export class BuildingStatus {
         labelBottom = p.y - label.offsetHeight - 4;
     };
     for (const [id, label] of this.labels)
-      place(id, label, this.vacancies.has(id) ? -14 : 0);
+      place(id, label, this.vacancies.has(id) ? -23 : 0);
     for (const [id, label] of this.vacancies)
-      place(id, label, this.labels.has(id) ? 14 : 0);
+      place(id, label, this.labels.has(id) ? 23 : 0);
     return labelBottom;
   }
 }

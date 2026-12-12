@@ -1,3 +1,4 @@
+import { createAcademy } from "./academy";
 import {
   medievalBuilding,
   cottageFlue,
@@ -28,6 +29,7 @@ export function buildingShell(
 ) {
   if (age >= 4 && kind !== 10 && kind !== 11)
     return gunpowderBuilding(scene, kind);
+  if (kind === 15) return createAcademy(scene, age);
   if (age >= 3 && (kind <= 5 || kind === 13))
     return medievalBuilding(scene, kind);
   if (kind >= 9) return ageBuilding(scene, kind, age, connections);

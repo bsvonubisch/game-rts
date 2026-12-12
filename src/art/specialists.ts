@@ -10,15 +10,24 @@ const ivory = "#f8e6b9",
 export function specialist(scene: Scene, kind: number, age: number) {
   if (kind === 12) {
     const s = new Sculpt(scene);
-    s.ball("#35577b", 0, 1.02, 0, 1.04, 1.33, 0.81, 9);
+    const robe =
+      age === 1
+        ? "#ae663e"
+        : age === 2
+          ? "#297c7a"
+          : age === 3
+            ? "#805074"
+            : "#35577b";
+    s.ball(robe, 0, 1.02, 0, 1.04, 1.33, 0.81, 9);
     s.ball(ivory, 0, 1.41, 0.03, 1.04, 0.23, 0.8);
     s.ball(C.skin, 0, 1.74, 0, 0.79, 0.73, 0.68, 9);
     s.ball(C.hair, 0, 1.81, -0.19, 0.85, 0.77, 0.62);
     s.ball(C.skin, 0, 1.7, 0.34, 0.15, 0.17, 0.18, 6);
     for (const side of [-1, 1]) {
       s.ball(C.dark, 0.152 * side, 1.78, 0.31, 0.061, 0.092, 0.063, 5);
-      s.ring(BRONZE, 0.152 * side, 1.78, 0.352, 0.26, 0.036).rotation.x =
-        Math.PI / 2;
+      if (age >= 4)
+        s.ring(BRONZE, 0.152 * side, 1.78, 0.352, 0.26, 0.036).rotation.x =
+          Math.PI / 2;
       s.log(
         "#d8a34f",
         [0.35 * side, 1.41, 0.19],
@@ -26,15 +35,47 @@ export function specialist(scene: Scene, kind: number, age: number) {
         0.065,
       );
     }
-    s.ball("#25344c", 0, 2.1, 0, 0.92, 0.35, 0.82);
-    s.box("#25344c", 0, 2.26, 0, 0.91, 0.11, 0.91).rotation.y = 0.785;
-    s.log(C.straw, [0, 2.33, 0], [0.57, 2.25, 0], 0.033);
-    s.ball(C.straw, 0.57, 2.11, 0, 0.13, 0.31, 0.13, 6);
+    if (age === 1) {
+      s.ball(ivory, 0, 2.06, 0, 0.96, 0.49, 0.88);
+      s.ring("#b17c42", 0, 2, 0, 0.85, 0.089);
+      s.box(ivory, 0.31, 1.76, -0.27, 0.22, 0.65, 0.23);
+    } else if (age === 2) {
+      s.ball(C.hair, 0, 2.03, 0, 0.89, 0.39, 0.8, 8);
+      for (let i = 0; i < 10; i++) {
+        const a = (i * Math.PI) / 5;
+        s.ball(
+          i % 2 ? C.leaf : C.leafDark,
+          0.42 * Math.cos(a),
+          2.01,
+          0.39 * Math.sin(a),
+          0.17,
+          0.24,
+          0.16,
+          5,
+        );
+      }
+    } else if (age === 3) {
+      s.ball(robe, 0, 1.97, -0.17, 1.01, 0.96, 0.86, 8);
+      s.ball(robe, 0, 2.18, -0.48, 0.57, 0.49, 0.7);
+      s.ring("#493552", 0, 1.43, 0, 0.91, 0.18);
+    } else {
+      s.ball("#25344c", 0, 2.1, 0, 0.92, 0.35, 0.82);
+      s.box("#25344c", 0, 2.26, 0, 0.91, 0.11, 0.91).rotation.y = 0.785;
+      s.log(C.straw, [0, 2.33, 0], [0.57, 2.25, 0], 0.033);
+      s.ball(C.straw, 0.57, 2.11, 0, 0.13, 0.31, 0.13, 6);
+    }
     const arms = [-1, 1].map((side) => {
       const a = new Sculpt(scene);
-      a.ball("#35577b", 0, -0.12, 0, 0.35, 0.54, 0.35);
+      a.ball(robe, 0, -0.12, 0, 0.35, 0.54, 0.35);
       a.ball(C.skin, 0, -0.39, 0.09, 0.26, 0.27, 0.25);
-      if (side === 1) {
+      if (side === 1 && age === 1) {
+        a.box("#dba169", 0, -0.35, 0.34, 0.61, 0.66, 0.12);
+        for (const y of [-0.19, -0.33, -0.47])
+          a.box(C.leather, 0, y, 0.411, 0.4, 0.037, 0.03);
+      } else if (side === 1 && age === 2) {
+        a.log(ivory, [0, -0.82, 0.3], [0, 0.04, 0.3], 0.15);
+        a.ring(BRONZE, 0, -0.39, 0.3, 0.29, 0.06);
+      } else if (side === 1) {
         a.box(C.leather, 0, -0.36, 0.31, 0.59, 0.65, 0.19);
         a.box(ivory, 0, -0.36, 0.32, 0.54, 0.55, 0.2);
         a.box(C.cloth, 0, -0.36, 0.44, 0.6, 0.65, 0.06);

@@ -42,7 +42,7 @@ try {
       await pan(-4, 12);
       await workers();
       assert.ok(await p.isHidden("#build-trade"));
-      assert.ok(await p.isHidden("#build-academy"));
+      assert.ok(await p.isVisible("#build-academy"));
       assert.ok(await p.isHidden("#info-gunpowder"));
       await select(5);
       await shot("research");
@@ -88,7 +88,7 @@ try {
               .getElementById("research-" + i)
               .classList.contains("complete"),
           i,
-          { timeout: 16000 },
+          { timeout: 125000 },
         );
       }
       await train(academy, "engineer", 10);

@@ -1,18 +1,40 @@
 import { hudIcon } from "./hud-icons";
-export const projects = [
-  ["Trade charter", "Unlock Trading post", 18, "trade"],
-  ["Civil engineering", "Train field engineers", 20, "repair"],
-  ["Artillery", "Train field cannons", 30, "workshop"],
-  ["Mine hoists", "Mine loads in 6s instead of 9s", 24, "mine"],
-] as const;
+import { AGES } from "../game/ages";
+import { projects, researchRate } from "../game/technologies";
+const duration = (seconds: number) => {
+  const s = Math.ceil(seconds);
+  return s < 60
+    ? s + "s"
+    : Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
+};
 export class AcademyPanel {
   private host = document.getElementById("academy")!;
   private status = document.getElementById("research-status")!;
   private site = -1;
+  private age = -1;
+  private page = -1;
+  private tabs = AGES.slice(1).map(({ name }, index) => {
+    const age = index + 1;
+    const button = document.createElement("button");
+    const label = name.replace(" Age", "");
+    button.id = "research-age-" + age;
+    button.innerHTML = label + "<small></small>";
+    button.onclick = () => {
+      this.page = age;
+      this.showPage();
+    };
+    document.getElementById("research-ages")!.append(button);
+    return {
+      age,
+      button,
+      count: button.querySelector("small")!,
+      ids: projects.flatMap((p, i) => (p[4] === age ? [i] : [])),
+    };
+  });
   private choices = projects.map(([title, description, seconds, icon], i) => {
     const button = document.createElement("button");
     button.id = "research-" + i;
-    button.innerHTML = `${hudIcon(icon)}<span><strong>${title}</strong><small>${description}</small></span><b>${seconds}s</b><i></i>`;
+    button.innerHTML = `${hudIcon(icon)}<span><strong>${title}</strong><small>${description}</small></span><b>${duration(seconds)}</b><i></i>`;
     button.onclick = () => this.start(this.site, i);
     this.host.append(button);
     return {
@@ -22,35 +44,71 @@ export class AcademyPanel {
     };
   });
   constructor(private start: (site: number, index: number) => void) {}
-  update(site: number, info: number[], paused: boolean) {
+  private showPage() {
+    for (const { age, button } of this.tabs) {
+      button.classList.toggle("hidden", age > this.age);
+      button.setAttribute("aria-pressed", String(age === this.page));
+    }
+    this.choices.forEach(({ button }, i) =>
+      button.classList.toggle("hidden", projects[i][4] !== this.page),
+    );
+  }
+  update(site: number, info: number[], paused: boolean, age: number) {
+    if (site >= 0 && (this.age !== age || site !== this.site)) {
+      this.age = age;
+      this.page = age;
+      this.showPage();
+    }
     this.site = site;
     this.host.classList.toggle("hidden", site < 0);
     if (site < 0) return;
     const [mask, active, count] = info;
-    this.status.textContent =
-      mask === 15
-        ? "All technologies researched"
-        : count === 0
-          ? "Train a researcher and keep them within 12 of an academy."
-          : count +
-            " working · " +
-            (paused
-              ? "Paused"
-              : active < 0
-                ? "Choose a technology"
-                : "Click the active project to pause");
+    const rate = researchRate(mask);
+    let complete = true;
+    for (const tab of this.tabs) {
+      if (tab.age > age) continue;
+      const done = tab.ids.filter((i) => mask & (1 << i)).length;
+      const running = tab.ids.includes(active);
+      tab.count.textContent =
+        (running ? "● " : "") + done + " / " + tab.ids.length;
+      tab.button.classList.toggle("running", running);
+      if (done !== tab.ids.length) complete = false;
+    }
+    this.status.textContent = complete
+      ? "All available technologies researched"
+      : !count
+        ? "Train a researcher and keep them within 12 units of an academy."
+        : (count === 1 ? "1 researcher" : count + " researchers") +
+          " · " +
+          (paused
+            ? "Paused"
+            : active < 0
+              ? "Choose a technology"
+              : projects[active][0] +
+                " · " +
+                duration(
+                  (projects[active][2] - info[3 + active]) / (count * rate),
+                ) +
+                " left");
     this.choices.forEach(({ button, label, fill }, i) => {
       const seconds = projects[i][2],
         work = info[3 + i],
         done = !!(mask & (1 << i));
-      button.disabled = paused || done;
+      button.disabled = paused || done || projects[i][4] > age;
+      button.title = done
+        ? "Researched"
+        : active === i
+          ? "Pause research"
+          : active >= 0
+            ? "Switch projects and keep progress"
+            : "Start research";
       button.classList.toggle("complete", done);
       button.setAttribute("aria-pressed", String(active === i));
       label.textContent = done
         ? "Done"
         : active === i && !count
           ? "Waiting"
-          : Math.ceil((seconds - work) / Math.max(count, 1)) + "s";
+          : duration((seconds - work) / (Math.max(count, 1) * rate));
       fill.style.width = (done ? 100 : (100 * work) / seconds) + "%";
     });
   }

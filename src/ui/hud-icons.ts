@@ -4,6 +4,7 @@ import { buildIds } from "../game/roster";
 const shapes: Record<string, string> = {
   gunpowder:
     '<ellipse cx="12" cy="19" rx="8" ry="3" fill="#60422e"/><path fill="#9d6841" d="M5 5h14l1 7-1 7H5l-1-7z"/><path d="M4 8q8 3 16 0M4 16q8 3 16 0" fill="none" stroke="#dac69d" stroke-width="2"/><ellipse cx="12" cy="5" rx="7" ry="3" fill="#d5aa64"/><ellipse cx="12" cy="5" rx="5.4" ry="2" fill="#383940"/><path fill="#ffdb83" d="m12 9 2.5 4-2.5 3-2.5-3z"/>',
+  book: '<path fill="#f3d9ac" d="M1 4q6-2 10 2v15q-4-4-10-2zm22 0q-6-2-10 2v15q4-4 10-2z"/><path d="M4 8l4 1m-4 2 4 1m8-3 4-1m-4 4 4-1" stroke="#996338" stroke-width="1.3"/><path fill="#df874d" d="M17 3.9h3v7l-1.5-1.5-1.5 1.5z"/>',
   academy:
     '<path fill="#61ad9f" d="M5 10a7 7 0 0 1 14 0z"/><path fill="#f3d9ac" d="M1 10h22v3H1zM3 14h3v6H3zm7 0h4v6h-4zm8 0h3v6h-3zM1 20h22v2H1z"/><circle fill="#f2bc57" cx="12" cy="2" r="2"/>',
   refinery:

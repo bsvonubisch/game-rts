@@ -1,7 +1,5 @@
 use super::*;
 
-const CAPACITY: u8 = 4;
-
 fn workplace(s: &Simulation, site: usize) -> bool {
     s.buildings.get(site).is_some_and(|b| {
         b.active && b.progress >= 1. && matches!(b.kind, workplaces::LODGE | workplaces::MINE)
@@ -123,7 +121,12 @@ fn freight(s: &mut Simulation, id: usize, dt: f32) {
         }
         return;
     }
-    let loads = b.production.stored.min(CAPACITY);
+    let capacity = if s.academy.knows(academy::WAGONS) {
+        6
+    } else {
+        4
+    };
+    let loads = b.production.stored.min(capacity);
     let u = &mut s.units[id];
     u.path.clear();
     u.cursor = 0;
@@ -133,7 +136,7 @@ fn freight(s: &mut Simulation, id: usize, dt: f32) {
         return;
     }
     u.wait_load += dt;
-    if loads < CAPACITY && u.wait_load < 4. {
+    if loads < capacity && u.wait_load < 4. {
         return;
     }
     let (cargo, count) = s.buildings[site].production.pickup(loads);
@@ -169,7 +172,6 @@ fn follow(s: &mut Simulation, id: usize) {
     }
 }
 
-pub const HEALING_PER_SECOND: u8 = 5;
 pub fn advance(s: &mut Simulation, dt: f32) {
     s.tended.fill(false);
     for id in 0..s.units.len() {
@@ -207,7 +209,7 @@ pub fn advance(s: &mut Simulation, dt: f32) {
                 if let Some(i) = patient {
                     s.tended[i] = true;
                     let p = &mut s.units[i];
-                    p.hp = (p.hp + dt * HEALING_PER_SECOND as f32).min(max_health(p.kind));
+                    p.hp = (p.hp + dt * s.academy.care() as f32).min(max_health(p.kind));
                     let target = (p.x, p.z);
                     let u = &mut s.units[id];
                     u.phase = 12;

@@ -1,3 +1,4 @@
+import { projects } from "../game/technologies";
 import { hudIcon } from "./hud-icons";
 import type { OverlayLayout } from "./overlay-layout";
 type Point = { x: number; y: number; z: number };
@@ -10,10 +11,14 @@ export class WorldBadges {
       task: number;
       healing: boolean;
       worker: boolean;
+      freeCart: boolean;
+      academy: number;
       alive: boolean;
       tower: boolean;
     }[],
-    halls: { id: number; point: Point }[],
+    sites: { id: number; point: Point; academy: boolean }[],
+    study: number[],
+    paused: boolean,
     nextAge: string | null,
     research: {
       hall: number;
@@ -23,6 +28,7 @@ export class WorldBadges {
       paused: boolean;
     } | null,
   ) {
+    const halls = sites.filter((s) => !s.academy);
     const now = performance.now();
     if (now - this.lastUpdate < 200) return;
     this.lastUpdate = now;
@@ -37,9 +43,11 @@ export class WorldBadges {
         el.innerHTML =
           type === "advance"
             ? '<span aria-hidden="true">⇧</span>'
-            : type === "healing"
-              ? hudIcon("healing")
-              : hudIcon(type === "repairing" ? "repair" : "idle");
+            : type === "teaching"
+              ? hudIcon("book")
+              : type === "healing"
+                ? hudIcon("healing")
+                : hudIcon(type === "repairing" ? "repair" : "idle");
         el.title = title;
         el.setAttribute("aria-label", title);
         document.body.append(el);
@@ -49,15 +57,53 @@ export class WorldBadges {
       item.point = point;
       return item.el;
     };
+    const project = projects[study[1]];
+    const staff = new Map<number, number>();
     units.forEach((u, id) => {
       if (!u.alive || u.tower) return;
-      if (u.healing)
+      if (project && u.academy >= 0)
+        staff.set(u.academy, (staff.get(u.academy) ?? 0) + 1);
+      if (project && u.academy >= 0 && !paused)
+        show(
+          "teacher:" + id,
+          u.position,
+          "teaching",
+          "Researching " + project[0],
+        );
+      else if (u.freeCart && u.task === 0)
+        show(
+          "cart:" + id,
+          u.position,
+          "idle freight",
+          "Idle freight cart · Assign to a lodge or mine",
+        );
+      else if (u.healing)
         show("healing:" + id, u.position, "healing", "Regaining health");
       else if (u.worker && u.task === 0)
         show("idle:" + id, u.position, "idle", "Idle · awaiting orders");
       else if (u.task === 9)
         show("repair:" + id, u.position, "repairing", "Repairing building");
     });
+    if (project)
+      for (const site of sites) {
+        if (!site.academy) continue;
+        const count = staff.get(site.id) ?? 0;
+        if (!count && study[2] > 0) continue;
+        const percent = Math.floor((100 * study[3 + study[1]]) / project[2]);
+        const el = show("academy:" + site.id, site.point, "study", project[0]);
+        if (!el.querySelector("i"))
+          el.innerHTML = hudIcon("academy") + "<span></span><i></i>";
+        const label = paused
+          ? "Paused"
+          : !count
+            ? "Needs researcher"
+            : project[0] + " · " + percent + "%";
+        el.querySelector("span")!.textContent = label;
+        el.querySelector("i")!.style.width = percent + "%";
+        el.classList.toggle("waiting", !count || paused);
+        el.setAttribute("aria-label", label + " · " + count + " researchers");
+        el.title = label;
+      }
     if (nextAge)
       for (const hall of halls)
         show(

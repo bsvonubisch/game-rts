@@ -39,10 +39,10 @@ Stone Age raids give you 75–95 seconds to recover after each fight. The enemy 
 | Age               | What changes                                                                                                                                                            |
 | ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Stone Age**     | Start with huts, storehouses, training grounds, earthen causeways and a government hall. Complete the hall to unlock a forester’s lodge for renewable timber.           |
-| **Bronze Age**    | Gather bronze, train spearmen and armored riders, build towers and train healers at a healer’s house. Archers upgrade to crossbows.                                     |
+| **Bronze Age**    | Start research at the Academy. Gather bronze, recruit spearmen, armored riders and healers, and build towers. Archers upgrade to crossbows.                             |
 | **Iron Age**      | Mine underground, haul loads by freight cart and build walls with friendly gates. Riders upgrade to chariots. Train rams at siege workshops to destroy raider outposts. |
 | **Medieval Age**  | Garrison a keep and train knights there. Spearmen become pikemen, siege workshops train trebuchets and staffed sawmills speed up nearby forester’s lodges.              |
-| **Gunpowder Age** | Refine sulfur, train researchers and choose which buildings, units and improvements to unlock. Crossbow units become musketeers.                                        |
+| **Gunpowder Age** | Refine sulfur and research trade, engineering and industrial improvements. Crossbow units become musketeers.                                                            |
 
 Select the **government hall** to preview the next age’s buildings, units and training locations. Research upgrades your whole settlement while keeping orders and paid queues.
 
@@ -63,11 +63,17 @@ The government hall costs **120 wood + 80 stone**. Research each age there.
 
 Read the roofs from any age. **Ochre** marks homes, **green** marks storage and production, **red** marks military buildings, **blue** marks government and **teal** marks care and education.
 
+### Research from the Bronze Age
+
+Build an **Academy** for **220 wood and 180 stone**. Train a researcher, leave them within 12 units of a completed Academy and pick a technology. A book marks each active researcher. Look above the Academy for the project and its progress. More researchers finish the work sooner.
+
+Try **Forestry** for a faster wood supply or **Masonry** to build faster. Each age from Bronze onward opens another tab. You can return to earlier projects at any time. Switching keeps your progress and discoveries apply across your town. [Compare all 21 technologies](docs/gameplay.md#academy-research).
+
 ### Where gunpowder comes from
 
 Gather **sulfur** at yellow deposits or upgrade a deep mine to level 4. Assign workers to a **Powder mill** to turn the raw stock into gunpowder. Each worker processes 10 sulfur into 5 gunpowder every 10 seconds.
 
-Train a **researcher** at the **Academy** and leave them nearby. Choose **Trade charter** to build trading posts and exchange any two resources, including sulfur and finished gunpowder. The other projects unlock field engineers, field cannons or faster mine production. Switching projects preserves your work.
+In the Gunpowder tab, choose **Trade charter** to build trading posts and exchange any two resources, including sulfur and finished gunpowder. The other projects unlock field engineers, field cannons or faster mine production. Switching projects preserves your work.
 
 A new **musketeer** costs 5 gunpowder at the drill square. A **field cannon** costs 20 at the foundry. Each cannon comes with one operator and uses one housing place. You pay once when you queue the recruit. Your existing ranged units upgrade for free.
 
@@ -103,7 +109,7 @@ Choose **Grid** or **Free** placement while building. Rotate the preview with Q/
 - **Watch for the amber worker badge.** A completed lodge, mine or sawmill has no workers assigned. Select it and click **Assign idle worker**, or select a worker and right-click the building.
 - **Grow your own timber.** Wild trees disappear permanently when cut. A forester’s lodge plants one tree for each one harvested in its nursery.
 - **Mine underground.** An Iron Age mine opens with one stone miner. Each upgrade adds a worker slot and a material. Bronze comes second, iron third and sulfur fourth in Age V. Assign workers from the building panel or right-click with selected workers.
-- **Use your specialists.** Select a healer and right-click an ally to follow them. Train a freight cart at the Iron Age chariot workshop, then select it and right-click a staffed lodge or mine to collect up to four loads per trip. While assigned, the cart handles all new deliveries. Workers wait for pickup if the yard fills.
+- **Use your specialists.** Select a healer and right-click an ally to follow them. Train a freight cart at the Iron Age chariot workshop, then select it and right-click a staffed lodge or mine to collect up to four loads per trip, or six with Reinforced wagons. An idle cart shows a yellow clock. While assigned, the cart handles all new deliveries. Workers wait for pickup if the yard fills.
 - **Fortify a crossing.** From the Iron Age, drag a wall between towers. Drag diagonally to turn a corner and press **Tab** to switch the bend. Drag with **Gatehouse** to include a passage, or click a wall with **Gatehouse** or **Tower** to upgrade it for the difference in cost.
 - **Watch the landscape change.** Buildings share streets, and repeated trips wear narrower paths to busy destinations. Unused trails fade. Foundations cover roads beneath buildings and upgrade with each age. Surface deposits stay depleted.
 

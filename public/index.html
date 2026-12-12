@@ -296,7 +296,7 @@
               <span id="workplace-title">Workers</span>
               <span id="workplace-count"></span>
             </div>
-            <p id="workplace-warning" hidden>No workers assigned</p>
+            <p id="workplace-warning" hidden>No workers assigned</p><p id="staff-shortage" hidden></p>
             <div id="mine-yield" aria-label="Each miner delivers"></div>
             <p id="workplace-info"></p>
             <button type="button" class="hidden production-action" id="mine-upgrade"></button>
@@ -436,7 +436,7 @@
         </p>
       </section>
       <section id="training-panel" class="glass worker-panel hidden">
-        <div id="academy" class="hidden"><div class="dock-heading">Research</div><p id="research-status"></p></div>
+        <div id="academy" class="hidden"><div class="dock-heading">Research</div><div id="research-ages" role="group" aria-label="Technologies by age"></div><p id="research-status"></p></div>
         <div class="panel-title">
           <span>TRAIN UNITS</span
           ><span id="training-building">TRAINING GROUNDS</span>
@@ -604,7 +604,7 @@
             <button
               id="build-hut"
               disabled
-              title="Hut: 40 wood and 20 stone. Housing for 8 people."
+              title="Hut: 40 wood and 20 stone. Provides housing."
             >
               <span class="building-icon">⌂</span><strong>Hut</strong
               ><small>40 wood · 20 stone</small>
@@ -674,7 +674,7 @@
       ><button id="dev-raid">Spawn raid</button>
       <button id="benchmark" title="Reset the battlefield with 200 warriors">
         Test 200 units</button
-      ><span class="prototype">PROTOTYPE 0.29</span>
+      ><span class="prototype">PROTOTYPE 0.30</span>
     </div>
     <dialog id="layout-confirm" aria-labelledby="layout-heading">
       <form method="dialog">
