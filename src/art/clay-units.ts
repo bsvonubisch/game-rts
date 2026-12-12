@@ -4,7 +4,7 @@ import {
   operatorModel,
 } from "./cannon-operator";
 import { rivalStandard } from "./rival-buildings";
-import { enemySite } from "../game/rival";
+import { enemySite, rivalUnit } from "../game/rival";
 import { specialist, equipment } from "./specialists";
 import { unitOutfit, unitCloth, IRON } from "./unit-outfits";
 import { warriorWeapon, warriorShield } from "./unit-equipment";
@@ -15,7 +15,7 @@ import { Mesh } from "@babylonjs/core/Meshes/mesh";
 import { TransformNode } from "@babylonjs/core/Meshes/transformNode";
 import { ShadowGenerator } from "@babylonjs/core/Lights/Shadows/shadowGenerator";
 import { C, Sculpt } from "./clay";
-import { MINE_CARGO } from "../game/buildings";
+import { COAL_LOAD, MINE_CARGO } from "../game/buildings";
 
 export type ClayRig = {
   root: TransformNode;
@@ -29,6 +29,7 @@ export type ClayRig = {
   bronze?: TransformNode;
   iron?: TransformNode;
   mixedOre?: TransformNode;
+  coal?: TransformNode;
   sulfur?: TransformNode;
   wheels: TransformNode[];
   kind: number;
@@ -50,6 +51,7 @@ export class ClayUnits {
   private bronze: Mesh;
   private iron: Mesh;
   private mixedOre?: Mesh;
+  private coal?: Mesh;
   private sulfur?: Mesh;
   private chariot?: Mesh;
   private standard?: Mesh;
@@ -302,6 +304,22 @@ export class ClayUnits {
       ore.rock(IRON, (j - 1) * 0.19, 0, 0, 0.33, 0.32, 0.3, j);
     this.iron = ore.finish("carried iron");
     this.iron.setEnabled(false);
+    if (age === 5) {
+      const coal = new Sculpt(scene);
+      for (let i = 0; i < 4; i++)
+        coal.rock(
+          i % 2 ? "#38343e" : "#232634",
+          i === 3 ? 0 : (i - 1) * 0.22,
+          i === 3 ? 0.21 : 0,
+          0,
+          0.36,
+          0.35,
+          0.34,
+          i,
+        );
+      this.coal = coal.finish("carried coal");
+      this.coal.setEnabled(false);
+    }
     if (age >= 4) {
       const sulfur = new Sculpt(scene);
       for (let j = 0; j < 3; j++)
@@ -407,6 +425,7 @@ export class ClayUnits {
       kind >= 6 &&
       (this.enemy || (kind !== 8 && kind !== 10 && kind !== 12 && kind !== 17))
     ) {
+      const model = this.enemy ? rivalUnit(kind, this.age) : kind;
       let vehicle = this.vehicles.get(kind);
       if (!vehicle) {
         vehicle = equipment(this.scene, kind, this.enemy, this.age);
@@ -429,10 +448,10 @@ export class ClayUnits {
         root.metadata = { load };
       }
       if (vehicle.moving) instance(vehicle.moving, torso);
-      if (kind === 9) torso.position.y = 2.82;
+      if (model === 9) torso.position.y = 2.82;
       if (vehicle.wheel)
         for (const side of [-1, 1])
-          for (const end of kind === 11 ? [0] : [-1, 1]) {
+          for (const end of model === 11 ? [0] : [-1, 1]) {
             const wheel = new TransformNode("axle", this.scene);
             wheel.parent = root;
             wheel.position.set(
@@ -449,10 +468,14 @@ export class ClayUnits {
           torso,
           // Enemy IDs 10 and 11 denote structures, never human crew.
           operator:
-            (kind === 11 || kind === 16) && !this.enemy
+            !(this.enemy && enemySite(kind)) && (model === 11 || model === 16)
               ? attachOperator(
                   root,
-                  (this.operator ??= operatorModel(this.scene)),
+                  (this.operator ??= operatorModel(
+                    this.scene,
+                    this.age,
+                    this.enemy,
+                  )),
                   this.foot,
                   instance,
                 )
@@ -573,6 +596,12 @@ export class ClayUnits {
       sulfur.setEnabled(false);
       sulfur.isPickable = false;
     }
+    const coal = worker && this.coal ? instance(this.coal, torso) : undefined;
+    if (coal) {
+      coal.isPickable = false;
+      coal.position.copyFrom(wood.position);
+      coal.setEnabled(false);
+    }
     const mixedOre =
       (worker || kind === 6) && this.mixedOre
         ? instance(this.mixedOre, kind === 6 ? root : torso)
@@ -595,6 +624,7 @@ export class ClayUnits {
       bronze,
       iron,
       mixedOre,
+      coal,
       sulfur,
       wheels,
       kind,
@@ -623,7 +653,7 @@ export class ClayUnits {
         wheel.rotation.x = t * (r.kind === 7 ? 4.7 : 10);
     if (r.operator) animateOperator(r.operator, walking, cycle, bob);
     if (r.kind >= 7 && !r.horse && !r.arms.length) {
-      if (r.kind === 7)
+      if (r.kind === 7 && this.age < 3)
         r.torso.position.z = phase === 7 ? Math.sin(t * 6.28) * 0.41 : 0;
       return;
     }
@@ -680,7 +710,10 @@ export class ClayUnits {
       loaded && (cargoKind === 2 || cargoKind === MINE_CARGO + 1),
     );
     r.iron?.setEnabled(loaded && cargoKind === 3);
-    r.mixedOre?.setEnabled(loaded && cargoKind >= MINE_CARGO + 2);
+    r.coal?.setEnabled(loaded && cargoKind === COAL_LOAD);
+    r.mixedOre?.setEnabled(
+      loaded && cargoKind >= MINE_CARGO + 2 && cargoKind < COAL_LOAD,
+    );
     r.sulfur?.setEnabled(
       loaded && (cargoKind === 4 || cargoKind === MINE_CARGO + 3),
     );

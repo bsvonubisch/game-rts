@@ -1292,7 +1292,7 @@ fn insert_site(
         let Some(s) = borrow.as_mut() else {
             return -1;
         };
-        if (kind == workplaces::MINE || kind >= CLINIC) && s.age < building_age(kind) {
+        if (restored || kind == workplaces::MINE || kind >= CLINIC) && s.age < building_age(kind) {
             return -1;
         }
         if kind == 4 && s.buildings.iter().any(|b| b.active && b.kind == 4) {

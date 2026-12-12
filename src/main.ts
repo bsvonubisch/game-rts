@@ -3,7 +3,12 @@ import {
   housingHint,
   missingStock,
 } from "./ui/action-feedback";
-import { buildPrice, STATUE_BRONZE } from "./game/buildings";
+import {
+  workplaceActivity,
+  buildingLabel,
+  buildPrice,
+  STATUE_BRONZE,
+} from "./game/buildings";
 import { INDUSTRIAL_METAL } from "./game/ages";
 import { AcademyPanel } from "./ui/academy-panel";
 import {
@@ -57,14 +62,7 @@ import {
 } from "./ui/recruitment";
 import { DefenseRange } from "./render/defense-range";
 import { WorldBadges } from "./ui/world-badges";
-import {
-  AGES,
-  ageCostLabel,
-  IRON_BUILDINGS,
-  MEDIEVAL_BUILDINGS,
-  INDUSTRIAL_BUILDINGS,
-  GUNPOWDER_BUILDINGS,
-} from "./game/ages";
+import { AGES, ageCostLabel } from "./game/ages";
 import { CombatView } from "./render/combat-view";
 import { TowerPanel } from "./ui/tower-panel";
 import { BuildingStatus } from "./ui/building-status";
@@ -229,29 +227,7 @@ let settlementAge = 0,
 const ageName = () => AGES[settlementAge].name;
 const unitTemplates = new Map<number, ClayUnits>();
 const buildingName = (kind: number) =>
-  settlementAge === 5
-    ? kind === 9 && knows(research[0], 30)
-      ? "Hospital"
-      : INDUSTRIAL_BUILDINGS[kind]
-    : settlementAge >= 4
-      ? GUNPOWDER_BUILDINGS[kind]
-      : kind >= 7
-        ? BUILDINGS[kind].name
-        : settlementAge === 3
-          ? MEDIEVAL_BUILDINGS[kind]
-          : kind === 3
-            ? ["Earthen causeway", "Timber bridge", "Stone bridge"][
-                settlementAge
-              ]
-            : settlementAge >= 2
-              ? kind === 6
-                ? "Chariot workshop"
-                : IRON_BUILDINGS[kind]
-              : settlementAge && kind === 0
-                ? "Adobe house"
-                : kind === 6 && settlementAge === 1
-                  ? "Cavalry stable"
-                  : BUILDINGS[kind].name;
+  buildingLabel(kind, settlementAge, research[0]);
 const canTrain = (kind: number | null) =>
   hasRecruits(kind) && !(kind === 13 && settlementAge === 5);
 const showTraining = (kind: number, id: number) =>
@@ -347,7 +323,7 @@ function workersByActivity(activity: string) {
     if (
       phase !== 4 &&
       target <= -2 &&
-      [16, 17, 18, 22].includes(buildingState[(-2 - target) * 4])
+      !freightSite(buildingState[(-2 - target) * 4])
     )
       continue;
     // A miner contributes to each mineral counter, but occupies one workplace.
@@ -797,6 +773,7 @@ async function setup() {
         unitName,
         buildingName,
         settlementAge,
+        rival[rival.length - 1] || 0,
       );
       buildingStatus.update(
         buildingState,
@@ -1126,7 +1103,7 @@ function updateSelection() {
       : riders
         ? "Mounted units · Faster movement"
         : "Ready to explore"
-    : "Select workers or warriors to begin.";
+    : "Select workers or combat units to begin.";
   $("selection-title").textContent = selected.size
     ? workers === selected.size
       ? "SELECTED WORKERS"
@@ -1728,7 +1705,13 @@ function updateEconomyHUD() {
   }
 }
 function updateAgeUI() {
-  updateUnlocks(settlementAge, unlocks, buildingName, research[0] || 0);
+  updateUnlocks(
+    settlementAge,
+    unlocks,
+    buildingName,
+    research[0] || 0,
+    rival[rival.length - 1] || 0,
+  );
   $("build-government").title = hasGovernment()
     ? "Only one government building is allowed, including construction sites."
     : "Build your settlement’s government hall.";
@@ -1921,38 +1904,20 @@ function workerDescription(ids: number[]) {
       kind = ["wood", "stone", "bronze", "iron", "sulfur", "coal"][cargo];
     if (cargo >= MINE_CARGO && carry)
       return `${states[phase]} · ${loadLabel(cargo)}`;
-    if (details[id * 5 + 4] <= -2) {
-      if (!carry && buildingState[(-2 - details[id * 5 + 4]) * 4] === 22)
-        return phase === 3 ? "Factory operator" : "Going to the factory";
-      if (!carry && buildingState[(-2 - details[id * 5 + 4]) * 4] === 18)
-        return phase !== 3
-          ? "Going to the smelter"
-          : stock[3] >= 10
-            ? "Smelting iron"
-            : "Waiting for iron";
-      if (!carry && buildingState[(-2 - details[id * 5 + 4]) * 4] === 17)
-        return phase !== 3
-          ? "Going to the powder mill"
-          : stock[5] >= 10
-            ? "Refining sulfur"
-            : "Waiting for sulfur";
-      if (!carry && buildingState[(-2 - details[id * 5 + 4]) * 4] === 16) {
-        const route =
-          workplaces[(-2 - details[id * 5 + 4]) * WORKPLACE_SIZE + 9];
-        return phase !== 3
-          ? "Going to the trading post"
-          : route
-            ? "Trader · Assigned to trade"
-            : "Trader · Choose an exchange at the trading post";
-      }
-      if (!carry && buildingState[(-2 - details[id * 5 + 4]) * 4] === 14)
-        return phase === 3 ? "Sawyer · Milling timber" : "Going to the sawmill";
-      if (phase === 2 && !carry)
-        return cargo >= MINE_CARGO ? "Going to the mine" : "Going to the lodge";
+    if (!carry && details[id * 5 + 4] <= -2) {
+      const site = -2 - details[id * 5 + 4],
+        work = buildingState[site * 4];
+      if (phase === 2)
+        return "Going to the " + buildingName(work).toLowerCase();
       if (phase === 3)
-        return cargo >= MINE_CARGO
-          ? "Mining · " + loadLabel(cargo)
-          : "Tending trees";
+        return workplaceActivity(
+          work,
+          settlementAge,
+          workplaces[site * WORKPLACE_SIZE + 9],
+          stock,
+          !!training[site * 7],
+          cargo,
+        );
     }
     return `${states[phase] ?? "Idle"}${carry ? ` · Carrying ${carry}/10 ${kind}` : ""}`;
   }
@@ -1970,7 +1935,7 @@ function workerDescription(ids: number[]) {
     : building
       ? `${building} building · ${ids.length - building} other workers`
       : gathering || hauling
-        ? `${gathering} gathering · ${hauling} hauling · ${ids.length - gathering - hauling} moving / idle`
+        ? `${gathering} working · ${hauling} hauling · ${ids.length - gathering - hauling} moving / idle`
         : moving
           ? `${moving} workers on the move`
           : "Workers ready · Right-click a gatherable resource";
@@ -3526,6 +3491,8 @@ function render() {
       task: details[id * 5 + 1],
       healing: !paused && healing[id] > 0,
       worker: r.kind === 1,
+      freightName:
+        r.kind === 6 || r.kind === 13 ? unitName(r.kind).toLowerCase() : "",
       freeCart:
         (r.kind === 6 || r.kind === 13) &&
         details[id * 5 + 4] < 0 &&

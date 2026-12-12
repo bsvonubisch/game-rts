@@ -2,8 +2,9 @@ use super::*;
 #[path = "settlement.rs"]
 pub(crate) mod settlement;
 use settlement::{Task, Town};
+const MOTOR: u32 = 9;
 pub(crate) fn enemy_structure(kind: u32) -> bool {
-    matches!(kind, OUTPOST | settlement::HOUSE..=settlement::COLLEGE)
+    matches!(kind, OUTPOST | settlement::HOUSE..=settlement::PLANT)
 }
 
 pub struct Raider {
@@ -138,12 +139,13 @@ fn enemy_hp(kind: u32) -> f32 {
     match kind {
         2 => 135.,
         RAM => 190.,
+        MOTOR => 275.,
         OUTPOST => 420.,
         1 => 60.,
         settlement::HOUSE => 200.,
         settlement::YARD => 320.,
         settlement::HALL => 380.,
-        settlement::STABLE..=settlement::COLLEGE => 300.,
+        settlement::STABLE..=settlement::PLANT => 300.,
         _ => 110.,
     }
 }
@@ -351,7 +353,7 @@ impl RaidTarget {
 }
 
 fn sees_unit(kind: u32, from: (f32, f32), u: &Unit) -> bool {
-    let ranged = kind == 3;
+    let ranged = matches!(kind, 3 | MOTOR);
     u.hp > 0.
         && kind != RAM
         && (!u.garrisoned || ranged)
@@ -360,13 +362,14 @@ fn sees_unit(kind: u32, from: (f32, f32), u: &Unit) -> bool {
 
 fn raid_target(
     e: &mut Raider,
+    age: u32,
     grid: &Navigation,
     units: &[Unit],
     buildings: &[Building],
     reserved: &[(f32, f32)],
 ) -> Option<RaidTarget> {
     let from = (e.x, e.z);
-    let ranged = e.kind == 3;
+    let ranged = matches!(e.kind, 3 | MOTOR);
     let nearby = units.iter().enumerate().filter_map(|(id, u)| {
         sees_unit(e.kind, from, u).then_some(RaidTarget {
             id,
@@ -381,7 +384,13 @@ fn raid_target(
             id,
             unit: false,
             position: (b.x, b.z),
-            range: if ranged {
+            range: if e.kind == RAM && age >= 3 {
+                if age == 3 {
+                    18.
+                } else {
+                    23.
+                }
+            } else if ranged {
                 12.0
             } else {
                 half(b.kind) + if fortification(b.kind) { 1.65 } else { 1.2 }
@@ -453,6 +462,7 @@ fn move_raider(e: &mut Raider, grid: &Navigation, dt: f32) {
         * match e.kind {
             2 => 6.2,
             RAM => 2.7,
+            MOTOR => 5.9,
             _ => 3.4,
         };
     while travel > 0.0 && e.cursor < e.path.len() {
@@ -780,9 +790,15 @@ pub fn advance_combat(s: &mut Simulation, dt: f32) {
         e.attacking = false;
         e.raiding_building = false;
         let (ex, ez) = (e.x, e.z);
-        let ranged = e.kind == 3;
-        let Some(goal) = raid_target(e, &hostile, &s.units, &s.buildings, &reserved[..count])
-        else {
+        let ranged = matches!(e.kind, 3 | MOTOR);
+        let Some(goal) = raid_target(
+            e,
+            s.battle.town.age,
+            &hostile,
+            &s.units,
+            &s.buildings,
+            &reserved[..count],
+        ) else {
             e.path.clear();
             e.cursor = 0;
             continue;
@@ -807,7 +823,13 @@ pub fn advance_combat(s: &mut Simulation, dt: f32) {
             e.attacking = true;
             e.raiding_building = !goal.unit;
             if e.cooldown <= 0.0 {
-                e.cooldown = if ranged { 1.25 } else { 1.2 };
+                e.cooldown = if e.kind == RAM && s.battle.town.age >= 3 {
+                    3.
+                } else if ranged {
+                    1.25
+                } else {
+                    1.2
+                };
                 e.hit = e.hit.wrapping_add(1);
                 e.target_unit = if goal.unit { target as i32 } else { -1 };
                 e.target_building = if goal.unit { -1 } else { target as i32 };
@@ -815,7 +837,8 @@ pub fn advance_combat(s: &mut Simulation, dt: f32) {
                     let damage = match e.kind {
                         2 if s.units[target].kind == SPEAR => 6.,
                         2 => 16.,
-                        3 if s.battle.town.age == 4 => 18.,
+                        MOTOR => 20.,
+                        3 if s.battle.town.age >= 4 => 18.,
                         3 => 14.,
                         _ => 9.,
                     };

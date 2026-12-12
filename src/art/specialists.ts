@@ -1,4 +1,5 @@
 import { createWorkerTemplate } from "./worker-models";
+import { rivalUnit } from "../game/rival";
 import { rivalBuilding } from "./rival-buildings";
 import type { Scene } from "@babylonjs/core/scene";
 import { C, Sculpt } from "./clay";
@@ -266,12 +267,20 @@ function wheel(scene: Scene) {
 export function equipment(scene: Scene, kind: number, enemy: boolean, age = 0) {
   if (enemy && (kind >= 10 || kind === 8))
     return { frame: rivalBuilding(scene, kind, age) };
+  if (enemy) kind = rivalUnit(kind, age);
   const s = new Sculpt(scene),
     accent = enemy ? red : C.cloth;
   if (kind >= 13 && kind <= 16) {
     const iron = "#39444b",
       gold = "#dea658",
-      color = kind === 14 ? gold : kind === 15 ? "#53716a" : accent;
+      color =
+        kind === 14
+          ? gold
+          : kind === 15
+            ? enemy
+              ? "#975747"
+              : "#53716a"
+            : accent;
     s.box(iron, 0, 0.67, 0, 1.96, 0.4, 2.99);
     s.box(color, 0, 1.11, 0, 1.8, 0.66, 2.73);
     for (const a of [-1, 1]) {
@@ -311,10 +320,19 @@ export function equipment(scene: Scene, kind: number, enemy: boolean, age = 0) {
       s.box(accent, side * 0.56, 0.89, 0.07, 0.29, 0.71, 1.27);
       s.ball(C.straw, side * 0.71, 1, 0.11, 0.14, 0.3, 0.3);
     }
-    barrel.log("#987047", [0, 1.05, -0.56], [0, 1.37, 1.27], 0.38);
+    barrel.log(
+      age === 5 ? "#4a5458" : "#987047",
+      [0, 1.05, -0.56],
+      [0, 1.37, 1.27],
+      0.38,
+    );
     for (const z of [-0.51, 0.1, 1.21]) {
       const y = 1.15 + z * 0.175;
       barrel.ring(BRONZE, 0, y, z, 0.79, 0.113).rotation.x = 1.4;
+    }
+    if (age === 5) {
+      for (const side of [-1, 1])
+        s.box("#5e7272", side * 0.68, 1.31, 0.5, 0.66, 1.33, 0.16);
     }
     barrel.ball(C.dark, 0, 1.42, 1.61, 0.46, 0.46, 0.1).rotation.x = -0.17;
     return {

@@ -66,6 +66,7 @@ try {
       );
       assert.match(await p.innerText("#staff-shortage"), /75%/);
       assert.doesNotMatch(await p.innerText("#assign-idle"), /Fully staffed/);
+      assert.equal(await p.evaluate(() => window.__rts.workerCounts.wood), 0);
       await shot("factory");
       assert.equal(
         await p.locator('.short-staffed[data-building="8"]').textContent(),

@@ -9,14 +9,14 @@ pub(super) const HALL: u32 = 12;
 pub(super) const STABLE: u32 = 13;
 const WORKSHOP: u32 = 14;
 pub(super) const COLLEGE: u32 = 15;
-// The rival has at most seven gatherers. Use the same materials, unlock
+const METALWORKS: u32 = 16;
+pub(super) const PLANT: u32 = 17;
+const RAW: usize = 6;
+// The rival has at most eight gatherers. Use the same materials, unlock
 // order and research times with a budget scaled for that smaller workforce.
-fn advancement(age: u32) -> [f32; 4] {
-    if age >= 4 {
-        return [0.; 4];
-    }
+fn advancement(age: u32) -> [f32; RAW] {
     let cost = age_cost(age);
-    std::array::from_fn(|i| (cost[i] / 8.).ceil())
+    std::array::from_fn(|i| if i < 4 { (cost[i] / 8.).ceil() } else { 0. })
 }
 const WORKER_COST: [f32; 2] = [16., 4.];
 const HOUSE_COST: [f32; 2] = [16., 6.];
@@ -26,7 +26,10 @@ const YARD_COST: [f32; 2] = [24., 14.];
 pub(super) struct Town {
     home: Option<usize>,
     defeated: bool,
-    stock: [f32; 4],
+    stock: [f32; RAW],
+    metal: f32,
+    smelting: f32,
+    study: f32,
     pub(super) age: u32,
     age_time: f32,
     research: Option<f32>,
@@ -91,6 +94,8 @@ pub(super) fn building_kind(kind: u32) -> u32 {
         STABLE => 6,
         WORKSHOP => crate::roster::WORKSHOP,
         COLLEGE => ACADEMY,
+        METALWORKS => SMELTER,
+        PLANT => FACTORY,
         _ => unreachable!(),
     }
 }
@@ -171,7 +176,7 @@ fn develop(s: &mut Simulation, home: usize) {
     let (x, z) = (s.battle.enemies[home].x, s.battle.enemies[home].z);
     let town = &s.battle.town;
     let age = town.age;
-    let expand = age > 0 || town.age_time >= 80. || s.age > 0 && town.age_time >= 48.;
+    let expand = age > 0 || town.age_time >= 55. || s.age > 0 && town.age_time >= 30.;
     for (kind, cost, p) in [
         (HOUSE, HOUSE_COST, (x + 10., z + 2.)),
         (YARD, YARD_COST, (x - 12., z)),
@@ -179,8 +184,13 @@ fn develop(s: &mut Simulation, home: usize) {
         (STABLE, [32., 12.], (x - 12., z - 12.)),
         (COLLEGE, [48., 24.], (x + 10., z + 12.)),
         (WORKSHOP, [40., 20.], (x + 10., z - 12.)),
+        (METALWORKS, [45., 35.], (x, z + 14.)),
+        (PLANT, [60., 45.], (x - 12., z + 14.)),
     ] {
-        if kind == HALL && !expand || age < building_age(building_kind(kind)) {
+        if (kind == HALL && !expand)
+            || (kind == PLANT && town.study < steam_time())
+            || age < building_age(building_kind(kind))
+        {
             break;
         }
         if let Some(id) = site(s, kind) {
@@ -194,14 +204,14 @@ fn develop(s: &mut Simulation, home: usize) {
             return;
         }
     }
-    if age >= 4 {
+    if age >= LAST_AGE || (age == 4 && s.battle.town.metal < metal_bill()) {
         return;
     }
     let cost = advancement(age);
     let wait = if age < s.age {
         40.
     } else {
-        300. + age as f32 * 45.
+        90. + age as f32 * 40.
     };
     if age <= s.age
         && s.battle.town.age_time >= wait
@@ -210,8 +220,53 @@ fn develop(s: &mut Simulation, home: usize) {
         && can_pay(s, cost)
     {
         pay(s, cost);
+        if age == 4 {
+            s.battle.town.metal -= metal_bill();
+        }
         s.battle.town.research = Some(0.);
     }
+}
+
+// The same conversion as the player's smelter. Leave the raw iron
+// portion of the advancement bill untouched once it has been gathered.
+fn industry(s: &mut Simulation, dt: f32) {
+    let age = s.battle.town.age;
+    if age < 4 {
+        return;
+    }
+    if completed(s, METALWORKS) {
+        let town = &mut s.battle.town;
+        let target = if age == 4 {
+            if town.research.is_some() {
+                0.
+            } else {
+                metal_bill()
+            }
+        } else {
+            30.
+        };
+        if town.stock[3] >= 10. && town.metal < target {
+            town.smelting += dt;
+            if town.smelting >= 10. {
+                town.stock[3] -= 10.;
+                town.metal += 5.;
+                town.smelting = 0.;
+            }
+        }
+    }
+    if age == LAST_AGE && completed(s, COLLEGE) {
+        let town = &mut s.battle.town;
+        town.study = (town.study + dt).min(steam_time() + armor_time());
+    }
+}
+fn steam_time() -> f32 {
+    academy::project_seconds(academy::STEAM)
+}
+fn armor_time() -> f32 {
+    academy::project_seconds(academy::ARMOR)
+}
+fn metal_bill() -> f32 {
+    (age_cost(4)[METAL] / 8.).ceil()
 }
 
 fn grow(s: &mut Simulation, grid: &Navigation, home: usize, dt: f32) {
@@ -219,6 +274,7 @@ fn grow(s: &mut Simulation, grid: &Navigation, home: usize, dt: f32) {
         return;
     }
     s.battle.town.age_time += dt;
+    industry(s, dt);
     if completed(s, HALL) {
         let town = &mut s.battle.town;
         if let Some(progress) = &mut town.research {
@@ -331,16 +387,23 @@ fn choose_job(s: &mut Simulation, grid: &Navigation, id: usize, home: usize) -> 
     let town = &s.battle.town;
     let mut reserve = advancement(town.age);
     reserve[0] = 112. + 32. * town.age as f32;
-    reserve[1] = 56. + 16. * town.age as f32;
+    reserve[1] = reserve[1].max(56. + 16. * town.age as f32);
+    if town.age == 4 {
+        reserve[3] += 2. * (metal_bill() - town.metal).max(0.);
+    }
+    if town.age == LAST_AGE {
+        reserve[3] = 2. * (30. - town.metal).max(0.);
+        reserve[5] = 48.;
+    }
     // Once advancement is paid, do not send a second party to the same ore.
     if town.research.is_some() {
         reserve[2..].fill(0.);
     }
-    if (0..4).all(|i| supplies[i] + 0.001 >= reserve[i]) {
+    if (0..RAW).all(|i| supplies[i] + 0.001 >= reserve[i]) {
         return None;
     }
     let preferred = if supplies[0] >= 32. && supplies[1] >= 16. {
-        (2..4).find(|&i| supplies[i] + 0.001 < reserve[i])
+        (2..RAW).find(|&i| supplies[i] + 0.001 < reserve[i])
     } else {
         None
     }
@@ -485,6 +548,27 @@ fn open_exit(s: &Simulation, grid: &Navigation, id: usize) -> Option<(f32, f32)>
                     .any(|u| u.hp > 0. && (u.x - px).hypot(u.z - pz) < 1.3)
         })
 }
+fn recruit_site(kind: u32) -> u32 {
+    match kind {
+        MOTOR => PLANT,
+        2 => STABLE,
+        RAM => WORKSHOP,
+        _ => YARD,
+    }
+}
+fn vehicle_ready(s: &Simulation) -> bool {
+    let t = &s.battle.town;
+    t.age == LAST_AGE
+        && t.study >= steam_time() + armor_time()
+        && t.metal >= 15.
+        && t.stock[5] >= 5.
+        && completed(s, PLANT)
+        && !s
+            .battle
+            .enemies
+            .iter()
+            .any(|e| e.hp > 0. && e.kind == MOTOR)
+}
 fn train(s: &mut Simulation, grid: &Navigation, dt: f32, ready: usize) {
     let Some(yard) = site(s, YARD) else { return };
     if s.battle.enemies[yard].task != Task::Site(1.)
@@ -493,21 +577,35 @@ fn train(s: &mut Simulation, grid: &Navigation, dt: f32, ready: usize) {
         return;
     }
     if s.battle.town.recruit.is_none() {
-        let kind = match wave_kind(s.battle.town.age.min(s.age), ready) {
+        let t = &s.battle.town;
+        let kind = match wave_kind(t.age, ready) {
+            _ if vehicle_ready(s) => MOTOR,
             2 if !completed(s, STABLE) => 0,
             RAM if !completed(s, WORKSHOP) => 3,
             kind => kind,
         };
         let price = match kind {
+            MOTOR => [30., 0.],
             2 => [24., 12.],
             RAM => [36., 18.],
             3 => [20., 8.],
             _ => [16., 8.],
         };
+        // Protect advancement from a steady stream of reinforcement orders.
+        if t.age < s.age && t.research.is_none() && completed(s, HALL) && s.battle.wave > 0 {
+            let cost = advancement(t.age);
+            if !can_pay(s, [price[0] + cost[0], price[1] + cost[1]]) {
+                return;
+            }
+        }
         if !can_pay(s, price) {
             return;
         }
         pay(s, price);
+        if kind == MOTOR {
+            s.battle.town.metal -= 15.;
+            s.battle.town.stock[5] -= 5.;
+        }
         s.battle.town.recruit = Some((kind, 0.));
     }
     let (kind, progress) = s.battle.town.recruit.as_mut().unwrap();
@@ -516,9 +614,16 @@ fn train(s: &mut Simulation, grid: &Navigation, dt: f32, ready: usize) {
         return;
     }
     let kind = *kind;
+    let source = recruit_site(kind);
+    let Some(origin) = site(s, source) else {
+        return;
+    };
+    if !completed(s, source) {
+        return;
+    }
     let b = &s.battle.enemies[yard];
     let (x, z) = (b.x, b.z);
-    let Some(exit) = open_exit(s, grid, yard) else {
+    let Some(exit) = open_exit(s, grid, origin) else {
         return;
     };
     let slot = (
@@ -612,7 +717,10 @@ pub(super) fn advance(s: &mut Simulation, grid: &Navigation, dt: f32) {
     let active = s.battle.enemies.iter().filter(|e| e.deployed()).count();
     let ready = s.battle.enemies.iter().filter(|e| e.waiting()).count();
     let target = size.min(limit.saturating_sub(active));
-    if ready < target + pressure.min(3) as usize || s.battle.town.recruit.is_some() {
+    if ready < target + pressure.min(3) as usize
+        || s.battle.town.recruit.is_some()
+        || vehicle_ready(s)
+    {
         train(s, grid, dt, ready);
     }
     if (pressure == 0 && active > 0) || target == 0 {
@@ -622,17 +730,22 @@ pub(super) fn advance(s: &mut Simulation, grid: &Navigation, dt: f32) {
     if s.battle.timer > 0. || ready == 0 || (ready < target && s.battle.timer > -20.) {
         return;
     }
-    for e in s
-        .battle
-        .enemies
-        .iter_mut()
-        .filter(|e| e.waiting())
-        .take(target)
-    {
-        e.task = Task::Raid;
-        e.path.clear();
-        e.cursor = 0;
-        e.repath = 0.;
+    // The factory gets one reserve slot even when all deployed slots are full.
+    // Send that vehicle with the next wave without exceeding the raid cap.
+    let mut slots = target;
+    for motor in [true, false] {
+        for e in &mut s.battle.enemies {
+            if slots == 0 {
+                break;
+            }
+            if e.waiting() && (e.kind == MOTOR) == motor {
+                e.task = Task::Raid;
+                e.path.clear();
+                e.cursor = 0;
+                e.repath = 0.;
+                slots -= 1;
+            }
+        }
     }
     s.battle.wave += 1;
     s.battle.timer = interval + next_random(&mut s.battle) * 20.;
@@ -686,10 +799,24 @@ pub(super) fn snapshot(b: &mut Battle) {
             Task::Site(_) if e.kind == HALL && town.research.is_some() => {
                 [16., 0., 0., town.research.unwrap()]
             }
+            Task::Site(_) if e.kind == METALWORKS && town.smelting > 0. => {
+                [17., town.metal, 0., town.smelting / 10.]
+            }
+            Task::Site(_)
+                if e.kind == COLLEGE
+                    && town.age == LAST_AGE
+                    && town.study < steam_time() + armor_time() =>
+            {
+                if town.study < steam_time() {
+                    [18., 0., 0., town.study / steam_time()]
+                } else {
+                    [19., 0., 0., (town.study - steam_time()) / armor_time()]
+                }
+            }
             Task::Site(_) if e.kind == OUTPOST && town.hiring.is_some() => {
                 [12., 0., 0., town.hiring.unwrap()]
             }
-            Task::Site(_) if e.kind == YARD && town.recruit.is_some() => {
+            Task::Site(_) if town.recruit.is_some_and(|(k, _)| e.kind == recruit_site(k)) => {
                 [12., 0., 0., town.recruit.unwrap().1]
             }
             Task::Forming => [14., 0., 0., 1.],

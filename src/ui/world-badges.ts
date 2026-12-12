@@ -12,6 +12,7 @@ export class WorldBadges {
       healing: boolean;
       worker: boolean;
       freeCart: boolean;
+      freightName: string; // Name changes on advancement.
       academy: number;
       alive: boolean;
       tower: boolean;
@@ -48,11 +49,13 @@ export class WorldBadges {
               : type === "healing"
                 ? hudIcon("healing")
                 : hudIcon(type === "repairing" ? "repair" : "idle");
-        el.title = title;
-        el.setAttribute("aria-label", title);
         document.body.append(el);
         item = { el, point };
         this.badges.set(key, item);
+      }
+      if (item.el.title !== title) {
+        item.el.title = title;
+        item.el.setAttribute("aria-label", title);
       }
       item.point = point;
       return item.el;
@@ -75,7 +78,7 @@ export class WorldBadges {
           "cart:" + id,
           u.position,
           "idle freight",
-          "Idle freight cart · Assign to a lodge or mine",
+          "Idle " + u.freightName + " · Assign to a lodge or mine",
         );
       else if (u.healing)
         show("healing:" + id, u.position, "healing", "Regaining health");

@@ -1,40 +1,48 @@
 import { AGES } from "./ages";
+import { buildingLabel, RAW_GOODS } from "./buildings";
+import { unitLabel } from "./roster";
 // The settlement snapshot has a seven-number header and a four-number
 // activity row per hostile ID, followed by the rival age. Combat positions and HP stay in the combat view.
 export const TOWN_HEADER = 7,
   TASK_STRIDE = 4;
 export const taskAt = (id: number) => TOWN_HEADER + id * TASK_STRIDE;
 export const enemySite = (kind: number) =>
-  kind === 8 || (kind >= 10 && kind <= 15);
+  kind === 8 || (kind >= 10 && kind <= 17);
 export const rivalRole = (kind: number) =>
-  kind === 8 ? 1 : [0, 2, 4, 6, 12, 15][kind - 10];
-export const names: Record<number, string> = {
-  0: "Raider",
-  1: "Rival worker",
-  2: "Mounted raider",
-  3: "Enemy archer",
-  7: "Raider ram",
-  8: "Rival storehouse",
-  10: "Rival house",
-  11: "Rival training grounds",
-  12: "Rival council",
-  13: "Rival stables",
-  14: "Rival workshop",
-  15: "Rival academy",
-};
+  kind === 8 ? 1 : [0, 2, 4, 6, 12, 15, 18, 22][kind - 10];
+// Hostile IDs are stable. Age determines the corresponding player model.
+export function rivalUnit(kind: number, age: number) {
+  if (kind === 7) return age >= 4 ? 11 : age === 3 ? 9 : 7;
+  if (kind === 9) return 15;
+  return kind;
+}
+function rivalLabel(kind: number, age: number) {
+  if (enemySite(kind))
+    return "Rival " + buildingLabel(rivalRole(kind), age).toLowerCase();
+  if (kind === 1) return "Rival worker";
+  return "Enemy " + unitLabel(rivalUnit(kind, age), age).toLowerCase();
+}
 export function enemyHint(id: number, info: Float32Array, town: Float32Array) {
   const kind = info[id * 3],
     at = taskAt(id),
     phase = town[at];
-  let label = names[kind] ?? "Raider";
-  if (phase === 15) return label + " · Destroy to delay raids";
   const age = town[town.length - 1] || 0;
-  if (kind === 3 && age)
-    label = age >= 4 ? "Enemy musketeer" : "Enemy crossbowman";
+  let label = rivalLabel(kind, age);
+  if (phase === 15) return label + " · Destroy to delay raids";
+  if (town[0] === 2)
+    return label + " · " + AGES[age].name + " · Rival town paused";
   if (town[0] === -1 && (enemySite(kind) || kind === 1))
     return label + " · Abandoned";
   if (enemySite(kind)) {
     label += " · " + AGES[age].name;
+    if (phase >= 17 && phase <= 19) {
+      const project = ["Refining metal", "Steam power", "Armored transport"][
+        phase - 17
+      ];
+      return (
+        label + " · " + project + " " + Math.floor(town[at + 3] * 100) + "%"
+      );
+    }
     if (phase === 16)
       return (
         label +
@@ -50,7 +58,7 @@ export function enemyHint(id: number, info: Float32Array, town: Float32Array) {
       return (
         label +
         " · Training " +
-        names[kind === 8 ? 1 : town[5]].toLowerCase() +
+        unitLabel(kind === 8 ? 1 : rivalUnit(town[5], age), age).toLowerCase() +
         " " +
         Math.floor(town[at + 3] * 100) +
         "%"
@@ -60,7 +68,8 @@ export function enemyHint(id: number, info: Float32Array, town: Float32Array) {
     return kind === 8 ? label + " · Destroy to stop raids" : label;
   }
   if (kind === 1) {
-    const cargo = ["wood", "stone", "bronze", "iron"][town[at + 2]];
+    label += " · " + AGES[age].name;
+    const cargo = RAW_GOODS[town[at + 2]]?.toLowerCase();
     if (phase === 3) label += " · Gathering " + cargo;
     else if (phase === 4)
       label += " · Delivering " + Math.ceil(town[at + 1]) + " " + cargo;

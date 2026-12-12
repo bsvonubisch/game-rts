@@ -1,3 +1,4 @@
+import { rivalUnit } from "../game/rival";
 import { homeCapacity } from "../game/technologies";
 import {
   retired,
@@ -18,8 +19,9 @@ export function updateUnlocks(
   mask: number,
   name: (k: number) => string,
   tech: number,
+  rivalAge: number,
 ) {
-  const key = age + ":" + mask + ":" + tech;
+  const key = age + ":" + mask + ":" + tech + ":" + rivalAge;
   if (key === last) return;
   last = key;
   for (const id of [
@@ -79,6 +81,9 @@ export function updateUnlocks(
         age < (id === "dev-enemy-kind" && k === 8 ? 2 : recruits[k].age) ||
         (id === "dev-unit" && (retired(k, age) || !!unitLocked(k, tech)));
       if (id === "dev-unit") option.textContent = unitLabel(k, age, tech);
+      else if (k !== 8)
+        option.textContent =
+          "Enemy " + unitLabel(rivalUnit(k, rivalAge), rivalAge).toLowerCase();
     }
     if (menu.selectedOptions[0]?.disabled)
       menu.selectedIndex = Array.from(menu.options).findIndex(

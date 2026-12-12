@@ -1,3 +1,4 @@
+import { COAL_LOAD } from "../game/buildings";
 import { taskAt, enemySite } from "../game/rival";
 import { Scene } from "@babylonjs/core/scene";
 import { ShadowGenerator } from "@babylonjs/core/Lights/Shadows/shadowGenerator";
@@ -6,6 +7,7 @@ import { Vector3 } from "@babylonjs/core/Maths/math.vector";
 import { ClayUnits, type ClayRig } from "../art/clay-units";
 import { Sculpt, C } from "../art/clay";
 import { HealthBars, inspectHealthBar, type HealthBar } from "./health-bars";
+const shoots = new Set([3, 9, 11, 15, 16]);
 function healthBarHeight(kind: number) {
   return kind === 9
     ? 5.5
@@ -125,7 +127,7 @@ export class CombatView {
         enemies[at + 5] > 0,
         enemies[at + 7] ? 7 : phase,
         rival[row + 1],
-        rival[row + 2],
+        rival[row + 2] === 5 ? COAL_LOAD : rival[row + 2],
         paused,
       );
       const bar = this.enemyBars[i];
@@ -138,7 +140,7 @@ export class CombatView {
           : 2.6;
       bar.setFraction(enemies[at + 3] / enemies[at + 4]);
       if (
-        kind === 3 &&
+        (kind === 3 || kind === 9 || (kind === 7 && theirAge >= 3)) &&
         enemies[at + 6] > 0 &&
         enemies[at + 6] !== this.enemyShots[i]
       ) {
@@ -157,8 +159,15 @@ export class CombatView {
                   buildings[building * 4 + 2],
                 )
               : null;
-        if (to)
-          this.fire(r.root.position.add(new Vector3(0, 1.5, 0)), to, theirAge);
+        if (to) {
+          if (kind === 7) this.swings.set(r, 0);
+          this.fire(
+            r.root.position.add(new Vector3(0, 1.5, 0)),
+            to,
+            theirAge,
+            kind === 7,
+          );
+        }
       }
       this.enemyShots[i] = enemies[at + 6];
     }
@@ -183,7 +192,7 @@ export class CombatView {
       }
       if (
         i < units.length &&
-        [3, 9, 11, 15, 16].includes(units[i].kind) &&
+        shoots.has(units[i].kind) &&
         combat[at + 3] > 0 &&
         combat[at + 3] !== this.shots[i]
       ) {
@@ -254,13 +263,13 @@ export class CombatView {
       enemyBarGeometry: this.enemyBars.map(inspectHealthBar),
     };
   }
-  private fire(from: Vector3, to: Vector3, age: number) {
+  private fire(from: Vector3, to: Vector3, age: number, siege: boolean) {
     if (this.arrows.length >= 64) return;
-    const mesh = (age >= 4 ? this.stone : this.arrow).createInstance(
+    const mesh = (age >= 4 || siege ? this.stone : this.arrow).createInstance(
       "rival projectile",
     );
-    if (age >= 4) mesh.scaling.setAll(0.3);
+    if (age >= 4) mesh.scaling.setAll(siege ? 0.79 : 0.3);
     mesh.isPickable = false;
-    this.arrows.push({ mesh, from, to, time: 0 });
+    this.arrows.push({ mesh, from, to, time: 0, lob: siege && age === 3 });
   }
 }

@@ -262,7 +262,8 @@ onmessage = (e: MessageEvent) => {
       type: "devResult",
       message:
         id >= 0
-          ? "Spawned " + unitLabel(m.kind, api.age()).toLowerCase()
+          ? "Spawned " +
+            unitLabel(m.kind, api.age(), api.research_info(0)).toLowerCase()
           : id === -2
             ? "No housing available. Complete another house first."
             : "No room to spawn, or unit limit reached",
@@ -312,10 +313,11 @@ onmessage = (e: MessageEvent) => {
       type: "devResult",
       message: assigned
         ? m.cart
-          ? "Freight cart assigned. Stock increases on delivery."
-          : "Healer following ally."
+          ? unitLabel(api.age() === 5 ? 13 : 6, api.age()) +
+            " assigned. Stock increases on delivery."
+          : unitLabel(5, api.age(), api.research_info(0)) + " following ally."
         : m.cart
-          ? "Choose a reachable, completed workplace without a cart."
+          ? "Choose a reachable, completed workplace without a hauler."
           : "Choose a different ally on the ground.",
     });
   }

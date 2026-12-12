@@ -81,6 +81,9 @@ const PROJECTS: [(u32, f32); 37] = [
     (5, 240.), // LOGISTICS
     (5, 360.), // HEAVY
 ];
+pub fn project_seconds(discovery: u64) -> f32 {
+    PROJECTS[discovery.trailing_zeros() as usize].1
+}
 fn available(age: u32) -> u64 {
     PROJECTS
         .iter()

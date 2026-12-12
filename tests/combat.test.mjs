@@ -248,7 +248,7 @@ function deployed(s) {
   return Array.from({ length: s.enemy_count() }, (_, i) => i).filter(
     (i) =>
       all[8 * i + 3] > 0 &&
-      [0, 2, 3, 7].includes(info[3 * i]) &&
+      [0, 2, 3, 7, 9].includes(info[3 * i]) &&
       town[7 + 4 * i] !== 14,
   );
 }

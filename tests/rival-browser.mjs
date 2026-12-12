@@ -26,7 +26,7 @@ try {
       await route.fulfill({
         response,
         body:
-          "const timer=globalThis.setInterval;globalThis.setInterval=(cb,ms)=>timer(()=>{for(let i=0;i<6;i++)cb()},ms);\n" +
+          "const timer=globalThis.setInterval;globalThis.setInterval=(cb,ms)=>timer(()=>{for(let i=0;i<(globalThis.testSpeed||6);i++)cb()},ms);\n" +
           (await response.text()),
       });
     });
@@ -145,6 +145,27 @@ try {
       const mature = await read();
       for (const kind of [8, 10, 11, 12, 13, 14, 15])
         assert.ok(mature.enemyInfo.some((k, i) => i % 3 === 0 && k === kind));
+      await p.click("#dev-advance");
+      await p.waitForFunction(() => window.__rts.age === 5);
+      for (const worker of p.workers())
+        await worker.evaluate(() => (globalThis.testSpeed = 36));
+      await p.waitForFunction(
+        () => {
+          const c = window.__rts.inspectCombat();
+          return (
+            c.rival.at(-1) === 5 &&
+            c.enemyInfo.some((k, i) => i % 3 === 0 && k === 9)
+          );
+        },
+        null,
+        { timeout: 95000 },
+      );
+      await shot("industrial");
+      const industrial = await read();
+      for (const kind of [16, 17])
+        assert.ok(
+          industrial.enemyInfo.some((k, i) => i % 3 === 0 && k === kind),
+        );
       await p.click("#dev-raids");
       await p.waitForFunction(
         () => window.__rts.inspectCombat().rival[0] === 2,

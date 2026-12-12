@@ -1,3 +1,10 @@
+import {
+  IRON_BUILDINGS,
+  MEDIEVAL_BUILDINGS,
+  INDUSTRIAL_BUILDINGS,
+  GUNPOWDER_BUILDINGS,
+} from "./ages";
+import { knows } from "./technologies";
 // Mirrors the worker cargo and per-trip amounts in simulation/workplaces.rs.
 export const WORKPLACE_SIZE = 10;
 export function staffing(kind: number, data: Float32Array, at: number) {
@@ -14,6 +21,7 @@ export function staffing(kind: number, data: Float32Array, at: number) {
   return { capacity, count };
 }
 export const MINE_CARGO = 5;
+export const COAL_LOAD = MINE_CARGO + 5;
 export const MINE_LOADS = [
   [0, 10, 0, 0, 0],
   [0, 6, 4, 0, 0],
@@ -58,6 +66,60 @@ export function loadLabel(cargo: number) {
     .map((n, i) => (n ? n + " " + RAW_GOODS[i].toLowerCase() : ""))
     .filter(Boolean)
     .join(", ");
+}
+// The same production site can change its name and work as the town advances.
+export function workplaceActivity(
+  kind: number,
+  age: number,
+  setting: number,
+  stock: number[],
+  queued: boolean,
+  cargo: number,
+) {
+  switch (kind) {
+    case 7:
+      return "Forester · Tending trees";
+    case 8:
+      return "Mining · " + loadLabel(cargo);
+    case 9:
+      return "Hospital staff · Caring for nearby units";
+    case 14:
+      return "Sawyer · Milling timber";
+    case 16:
+      return setting
+        ? "Trader · Assigned to trade"
+        : "Trader · Choose a trade route";
+    case 17:
+      return stock[5] >= 10 ? "Refining sulfur" : "Waiting for sulfur";
+    case 18:
+      return stock[3] >= 10
+        ? age === 5
+          ? "Steelworker · Refining iron"
+          : "Smelting iron"
+        : "Waiting for iron";
+    case 22:
+      return queued
+        ? "Machinist · Assembling vehicles"
+        : "Machinist · Awaiting orders";
+    case 23:
+      return "Coal miner · Extracting coal";
+    case 24:
+      return "Telegraph operator · Watching for raids";
+    case 26:
+      return queued
+        ? "Builder · Assembling construction vehicles"
+        : "Builder · Awaiting orders";
+    case 27:
+      return "Warehouse staff · Handling deliveries";
+    case 28:
+      return setting === 2
+        ? "Train crew · Moving freight"
+        : setting === 1
+          ? "Train crew · Receiving freight"
+          : "Train crew · Awaiting freight";
+    default:
+      return "Working";
+  }
 }
 export const BUILDINGS = [
   {
@@ -303,6 +365,31 @@ export const BUILDINGS = [
     description: "A carved stone figure holding a gilded torch.",
   },
 ];
+// Mirrors building_age in simulation/roster.rs. Layouts are checked before
+// replacing an active game, including IDs from older versions.
+export function buildingAge(kind: number) {
+  if (kind >= 22) return 5;
+  if ([5, 6, 9, 15, 19, 20, 21].includes(kind)) return 1;
+  if ([8, 10, 11, 12].includes(kind)) return 2;
+  if (kind === 13 || kind === 14) return 3;
+  if (kind >= 16) return 4;
+  return 0;
+}
+// Both towns use the same names for their current buildings.
+export function buildingLabel(kind: number, age: number, tech = 0): string {
+  if (age === 5)
+    return kind === 9 && knows(tech, 30)
+      ? "Hospital"
+      : INDUSTRIAL_BUILDINGS[kind];
+  if (age === 4) return GUNPOWDER_BUILDINGS[kind];
+  if (kind >= 7) return BUILDINGS[kind].name;
+  if (age === 3) return MEDIEVAL_BUILDINGS[kind];
+  if (age === 2) return kind === 6 ? "Chariot workshop" : IRON_BUILDINGS[kind];
+  if (kind === 3) return age ? "Timber bridge" : "Earthen causeway";
+  if (age === 1 && kind === 0) return "Adobe house";
+  if (age === 1 && kind === 6) return "Cavalry stable";
+  return BUILDINGS[kind].name;
+}
 export const buildPrice = (kind: number) =>
   kind === 20
     ? "20 stone · " + STATUE_BRONZE + " bronze"

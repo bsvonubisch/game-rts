@@ -1,5 +1,5 @@
 import type { Cue, Clip, Channel } from "./mixer";
-import { enemySite, taskAt } from "../game/rival";
+import { rivalUnit, enemySite, taskAt } from "../game/rival";
 import { resources, riverX } from "../world/world";
 
 type Snapshot = {
@@ -308,7 +308,12 @@ export class GameSounds {
         continue;
       }
       if (s.enemies[i + 6] > 0 && prev.enemies[i + 6] !== s.enemies[i + 6])
-        this.strike(kind, x, z, s.rival[s.rival.length - 1]);
+        this.strike(
+          rivalUnit(kind, s.rival[s.rival.length - 1]),
+          x,
+          z,
+          s.rival[s.rival.length - 1],
+        );
       if (s.enemies[i + 5]) this.footfall(s, x, z, kind);
       else if (kind === 1) this.work(x, z, s.rival[task], s.rival[task + 2]);
       if (kind === 1 && prev.rival[task + 1] > 0 && !s.rival[task + 1])

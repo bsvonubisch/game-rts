@@ -3,6 +3,7 @@ import { HALF_MAP, EDGE } from "../world/map-size";
 import { AGES } from "./ages";
 import {
   BUILDINGS,
+  buildingAge,
   GOODS,
   WORKPLACE_SIZE,
   tradeRoutes,
@@ -115,14 +116,7 @@ export function validLayout(value: unknown): value is Layout {
         b &&
         Number.isInteger(b.kind) &&
         BUILDINGS[b.kind] &&
-        (b.kind >= 22
-          ? layout.age >= 5
-          : b.kind === 15 || b.kind >= 19
-            ? layout.age >= 1
-            : ((b.kind !== 8 && b.kind < 10) || layout.age >= 2) &&
-              (b.kind !== 9 || layout.age >= 1) &&
-              (b.kind < 13 || layout.age >= 3) &&
-              (b.kind < 16 || layout.age >= 4)) &&
+        layout.age >= buildingAge(b.kind) &&
         (b.mineLevel === undefined ||
           (b.kind === 8 &&
             Number.isInteger(b.mineLevel) &&

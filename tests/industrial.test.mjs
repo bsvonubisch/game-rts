@@ -171,3 +171,27 @@ test("Obsolete troops upgrade in place, including paid orders with refundable pr
   assert.equal(s.stock(0), 2000);
   for (const k of [0, 2, 6, 7, 8, 9]) assert.ok(s.dev_spawn(k, 10, 10) < 0);
 });
+test("Paid orders retain fractional progress and finish at the original exit when its role changes", () => {
+  for (const [age, site, from, to, oldDuration, newDuration] of [
+    [2, 12, 7, 9, 18, 24],
+    [3, 12, 9, 11, 24, 26],
+    [3, 2, 0, 4, 8, 10],
+    [4, 6, 6, 13, 14, 18],
+    [4, 13, 8, 17, 18, 12],
+    [4, 6, 2, 17, 14, 12],
+  ]) {
+    const s = game(0, age);
+    building(s, 0, -12);
+    const producer = building(s, site);
+    fund(s);
+    assert.equal(s.train(producer, from), 1);
+    run(s, oldDuration / 2);
+    s.dev_advance();
+    run(s, newDuration / 2 - 0.2);
+    assert.equal(s.unit_count(), 0);
+    run(s, 0.4);
+    assert.equal(s.unit_count(), 1);
+    assert.equal(new Float32Array(s.memory.buffer, s.details_ptr(), 5)[0], to);
+    assert.equal(s.train(producer, from), -2);
+  }
+});

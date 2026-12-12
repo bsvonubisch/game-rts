@@ -266,7 +266,9 @@ export class WorkplacePanel {
                         : mill
                           ? "Sawing"
                           : progress >= 1
-                            ? "Waiting for cart"
+                            ? age === 5
+                              ? "Waiting for tractor"
+                              : "Waiting for cart"
                             : mine
                               ? "Mining"
                               : progress < 0.8
@@ -334,7 +336,7 @@ export class WorkplacePanel {
       (factory
         ? "Queue a vehicle below. Each machinist adds 25% assembly speed. Idle machines use no fuel."
         : colliery
-          ? "Extract 10 coal per load for vehicles and freight trains. Assign a cart or tractor for delivery."
+          ? "Extract 10 coal per load for vehicles and freight trains. Assign a steam tractor for delivery."
           : refinery
             ? `Each worker refines 10 ${smelter ? "iron" : "sulfur"} into ${smelter && knows(tech, 23) ? 6.5 : 5} ${smelter ? "metal" : "gunpowder"} every ${refiningSeconds(tech)}s. ${Math.floor(stock[input] || 0)} ${smelter ? "iron" : "sulfur"} in storage.`
             : trade

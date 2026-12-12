@@ -7,9 +7,10 @@ const felt = "#323d45",
   linen = "#f4e3ba";
 
 // One crew figure per carriage, sharing two meshes and the regular unit boots.
-export function operatorModel(scene: Scene) {
+export function operatorModel(scene: Scene, age = 4, enemy = false) {
+  const uniform = enemy ? "#ae422b" : C.cloth;
   const s = new Sculpt(scene);
-  s.ball(C.cloth, 0, 1.05, 0, 0.92, 1.08, 0.7, 9);
+  s.ball(uniform, 0, 1.05, 0, 0.92, 1.08, 0.7, 9);
   s.ball(C.leather, 0, 0.91, 0, 0.97, 0.17, 0.77, 7);
   s.box("#d6aa59", 0, 0.91, 0.39, 0.2, 0.13, 0.06);
   s.ball(linen, 0, 1.41, 0, 0.92, 0.19, 0.77, 7);
@@ -33,12 +34,18 @@ export function operatorModel(scene: Scene) {
     ).rotation.z = sign * -0.18;
     s.ball(C.skin, sign * 0.39, 1.71, 0, 0.15, 0.21, 0.17, 6);
   }
-  s.ball(felt, 0, 2.14, -0.02, 0.92, 0.49, 0.83, 9);
-  s.ball(felt, 0, 2.02, 0.04, 1.21, 0.14, 1.11, 9);
-  s.ball(C.amber, 0, 2.11, -0.02, 0.94, 0.13, 0.86, 9);
-  s.ball(C.cloth, 0.33, 2.24, 0.18, 0.27, 0.25, 0.19, 7);
+  if (age === 5) {
+    s.box(felt, 0, 2.1, 0, 0.81, 0.29, 0.74);
+    s.ball(C.dark, 0, 2.01, 0.27, 0.78, 0.11, 0.56);
+    s.ball(C.straw, 0, 2.12, 0.39, 0.15, 0.16, 0.09);
+  } else {
+    s.ball(felt, 0, 2.14, -0.02, 0.92, 0.49, 0.83, 9);
+    s.ball(felt, 0, 2.02, 0.04, 1.21, 0.14, 1.11, 9);
+    s.ball(C.amber, 0, 2.11, -0.02, 0.94, 0.13, 0.86, 9);
+    s.ball(uniform, 0.33, 2.24, 0.18, 0.27, 0.25, 0.19, 7);
+  }
   const a = new Sculpt(scene);
-  a.ball(C.cloth, 0, -0.076, 0, 0.31, 0.4, 0.34, 7);
+  a.ball(uniform, 0, -0.076, 0, 0.31, 0.4, 0.34, 7);
   a.ball(linen, 0, -0.24, 0, 0.345, 0.115, 0.35, 6);
   a.ball(C.leather, 0, -0.377, 0.054, 0.27, 0.28, 0.31, 6);
   const body = s.finish("cannon operator"),

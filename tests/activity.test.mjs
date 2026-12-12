@@ -47,3 +47,13 @@ test("activity log records transitions once, ignores relocation/age upgrades, an
   update(0, 100, 1);
   assert.equal(log.events.length, 0);
 });
+test("The log records a rival age exactly once, with no phantom event on reset", () => {
+  const h = new ActivityHistory(),
+    f = new Float32Array();
+  const run = (tick, rival) =>
+    h.update(tick, f, f, f, f, String, String, 0, rival).added;
+  assert.equal(run(0, 0).length, 0);
+  assert.equal(run(3000, 1)[0].text, "Rival settlement reached the Bronze Age");
+  assert.equal(run(3100, 1).length, 0);
+  assert.equal(run(0, 0).length, 0);
+});

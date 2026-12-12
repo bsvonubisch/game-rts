@@ -1,3 +1,4 @@
+import { AGES } from "./ages";
 export type ActivityEvent = { seconds: number; text: string; loss: boolean };
 export class ActivityHistory {
   private units: boolean[] = [];
@@ -5,6 +6,7 @@ export class ActivityHistory {
     [];
   private tick = -1;
   private age = 0;
+  private rivalAge = 0;
   events: ActivityEvent[] = [];
   update(
     tick: number,
@@ -15,6 +17,7 @@ export class ActivityHistory {
     unitName: (kind: number) => string,
     buildingName: (kind: number) => string,
     age = 0,
+    rivalAge = 0,
   ) {
     const reset = this.tick < 0 || tick < this.tick,
       added: ActivityEvent[] = [];
@@ -38,6 +41,9 @@ export class ActivityHistory {
                 : "Medieval Age reached · Keeps, sawmills, knights and trebuchets unlocked",
       );
     this.age = age;
+    if (!reset && rivalAge > this.rivalAge)
+      add("Rival settlement reached the " + AGES[rivalAge].name);
+    this.rivalAge = rivalAge;
     for (let id = 0; id < combat.length / 4; id++) {
       const alive = combat[id * 4] > 0,
         previous = this.units[id];

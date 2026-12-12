@@ -30,6 +30,8 @@ const {
   recruitCost,
   portrait,
   BUILDINGS,
+  buildingAge,
+  buildingLabel,
   buildIds,
   INDUSTRIAL_BUILDINGS,
 } = await import(
@@ -44,6 +46,29 @@ const expected = [
   [1, 2, 3, 4, 5, 6, 8, 10, 11, 12],
   [1, 3, 4, 5, 10, 11, 12, 13, 14, 15, 16, 17],
 ];
+test("All building unlocks, layout ages and model names agree in every era", () => {
+  const gated = [16, 22, 24, 25, 26, 28, 29];
+  for (let age = 0; age <= 5; age++) {
+    for (const mask of [0, availableProjects(age)]) {
+      const s = new WebAssembly.Instance(wasm).exports;
+      s.init();
+      for (let i = 0; i < age; i++) s.dev_advance();
+      assert.ok(s.restore_technologies(mask));
+      s.add_starting_building(4, 0, 20, 0);
+      for (const [k, id] of buildIds.entries()) {
+        const available = buildingAge(k) <= age;
+        const enabled = !!(s.unlocks() & (1 << k));
+        assert.equal(
+          enabled,
+          available && (!gated.includes(k) || mask !== 0),
+          id + " age " + age,
+        );
+        if (available) assert.ok(buildingLabel(k, age, mask)?.length, id);
+        else assert.equal(s.restore_building(k, 0, 0, 0, 1, 1), -1, id);
+      }
+    }
+  }
+});
 const html = await readFile("public/index.html", "utf8");
 test("Every Industrial building has a unique menu entry, description, name and unlock bit", () => {
   assert.equal(BUILDINGS.length, 32);
