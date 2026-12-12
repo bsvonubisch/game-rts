@@ -1,3 +1,4 @@
+import { roofs } from "./roof-colors";
 import type { Scene } from "@babylonjs/core/scene";
 import { pitchedRoof } from "./medieval-buildings";
 import { C, Sculpt } from "./clay";
@@ -78,11 +79,10 @@ function clinic(s: Sculpt, age: number) {
   const y = iron ? 2.75 : 2.45;
   s.box(iron ? limestone : C.wall, 0, y / 2, -0.95, 6.35, y, 4.4);
   s.box(teal, 0, 0.37, -0.95, 6.47, 0.37, 4.51);
-  if (age >= 3)
-    pitchedRoof(s, 0, y, -0.95, 7.1, 5, 1.9, ["#568679", "#679a88", "#7ba58a"]);
-  else if (iron) canopy(s, 0, y, -0.95, 7.1, 5, slate);
+  if (age >= 3) pitchedRoof(s, 0, y, -0.95, 7.1, 5, 1.9, roofs.care);
+  else if (iron) canopy(s, 0, y, -0.95, 7.1, 5, roofs.care[1]);
   else {
-    s.box("#d1a878", 0, y, -0.95, 6.65, 0.31, 4.65);
+    s.box(roofs.care[1], 0, y, -0.95, 6.65, 0.31, 4.65);
     for (const side of [-1, 1]) {
       s.box(cream, 3.15 * side, y + 0.22, -0.95, 0.32, 0.5, 4.62);
       s.box(cream, 0, y + 0.22, -0.95 + side * 2.15, 6.4, 0.5, 0.32);
@@ -219,13 +219,8 @@ function workshop(s: Sculpt, medieval: boolean) {
       0.4,
       0.22,
     );
-  if (medieval)
-    pitchedRoof(s, 0.9, 3.12, -0.25, 5.35, 6.5, 1.67, [
-      "#34575c",
-      "#415e62",
-      "#527076",
-    ]);
-  else canopy(s, 0.9, 3.12, -0.25, 5.35, 6.5, slate);
+  if (medieval) pitchedRoof(s, 0.9, 3.12, -0.25, 5.35, 6.5, 1.67, roofs.army);
+  else canopy(s, 0.9, 3.12, -0.25, 5.35, 6.5, roofs.army[1]);
   for (const side of [-1, 1]) {
     s.log(C.wood, [0.94, 1.55, -3.18], [0.94 + side * 2.14, 2.9, -3.18], 0.1);
     s.log(C.wood, [0.94, 1.55, -3.18], [0.94 + side * 2.14, 0.17, -3.18], 0.1);
@@ -278,21 +273,13 @@ export function ageBuilding(
   else {
     fort(s, kind === 11, connections);
     if (age >= 4 && kind === 11)
-      pitchedRoof(s, 0, 4.35, 0, 3.84, 3.17, 0.98, [
-        "#bb5a37",
-        "#cc7044",
-        "#d67d4e",
-      ]);
+      pitchedRoof(s, 0, 4.35, 0, 3.84, 3.17, 0.98, roofs.army);
     else if (age >= 4) {
       s.box("#ddbf90", 0, 3.26, 0, 1.47, 0.22, 1.47);
       s.box("#256965", 0, 3.46, 0, 0.98, 0.17, 0.98);
       s.ball("#d9a647", 0, 3.67, 0, 0.48, 0.48, 0.48, 6);
     } else if (age >= 3 && kind === 11)
-      pitchedRoof(s, 0, 4.35, 0, 3.84, 3.17, 0.98, [
-        "#23645f",
-        "#367e76",
-        "#469185",
-      ]);
+      pitchedRoof(s, 0, 4.35, 0, 3.84, 3.17, 0.98, roofs.army);
   }
   return s.finish(
     ["herbal courtyard", "stone wall", "guarded arch", "siege workshop"][

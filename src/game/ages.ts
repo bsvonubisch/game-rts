@@ -60,6 +60,7 @@ export const GUNPOWDER_BUILDINGS = [
   "Sawmill",
   "Academy",
   "Trading post",
+  "Powder mill",
 ];
 export const MEDIEVAL_BUILDINGS = [
   "Timber cottage",

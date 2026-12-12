@@ -1,6 +1,6 @@
 import { HALF_MAP, EDGE } from "../world/map-size";
 import { AGES } from "./ages";
-import { BUILDINGS } from "./buildings";
+import { BUILDINGS, GOODS, WORKPLACE_SIZE } from "./buildings";
 import { isFort } from "./roster";
 import { startingBuildings } from "../world/world";
 
@@ -11,9 +11,16 @@ type Site = {
   rotation: number;
   progress: number;
   health: number;
+  mineLevel?: number;
+  trade?: [number, number];
   rally?: [number, number];
 };
-export type Layout = { version: 1; age: number; buildings: Site[] };
+export type Layout = {
+  technologies?: number;
+  version: 1;
+  age: number;
+  buildings: Site[];
+};
 
 // A ready-made version of the riverside town, available before the first save.
 export const ironTown: Layout = {
@@ -38,12 +45,23 @@ export function captureLayout(
   rotations: Float32Array,
   health: Float32Array,
   rallies: Float32Array,
+  workplaces?: Float32Array,
+  technologies?: number,
 ): Layout {
   const buildings: Site[] = [];
   for (let id = 0; id < data.length / 4; id++) {
     const [kind, x, z, progress] = data.subarray(id * 4, id * 4 + 4);
     if (progress < 0) continue;
+    const setting = workplaces?.[id * WORKPLACE_SIZE + 9] ?? 0;
     buildings.push({
+      mineLevel: kind === 8 && setting ? setting : undefined,
+      trade:
+        kind === 16 && setting
+          ? [
+              Math.floor((setting - 1) / GOODS.length),
+              (setting - 1) % GOODS.length,
+            ]
+          : undefined,
       kind,
       x,
       z,
@@ -55,7 +73,12 @@ export function captureLayout(
         : undefined,
     });
   }
-  return { version: 1, age, buildings };
+  return {
+    version: 1,
+    age,
+    buildings,
+    technologies: age >= 4 ? technologies : undefined,
+  };
 }
 
 export function validLayout(value: unknown): value is Layout {
@@ -66,6 +89,11 @@ export function validLayout(value: unknown): value is Layout {
     layout?.version !== 1 ||
     !Number.isInteger(layout.age) ||
     !AGES[layout.age] ||
+    (layout.technologies !== undefined &&
+      (!Number.isInteger(layout.technologies) ||
+        layout.technologies < 0 ||
+        layout.technologies > 15 ||
+        layout.age < 4)) ||
     !Array.isArray(layout.buildings) ||
     layout.buildings.length > 64
   )
@@ -81,6 +109,19 @@ export function validLayout(value: unknown): value is Layout {
         (b.kind !== 9 || layout.age >= 1) &&
         (b.kind < 13 || layout.age >= 3) &&
         (b.kind < 15 || layout.age >= 4) &&
+        (b.mineLevel === undefined ||
+          (b.kind === 8 &&
+            Number.isInteger(b.mineLevel) &&
+            b.mineLevel >= 1 &&
+            b.mineLevel <= (layout.age >= 4 ? 4 : 3))) &&
+        (b.trade === undefined ||
+          (b.kind === 16 &&
+            Array.isArray(b.trade) &&
+            b.trade.length === 2 &&
+            b.trade[0] !== b.trade[1] &&
+            b.trade.every(
+              (i) => Number.isInteger(i) && i >= 0 && i < GOODS.length,
+            ))) &&
         within(b.x, HALF_MAP - (isFort(b.kind) ? 4 : 5)) &&
         within(b.z, HALF_MAP - (isFort(b.kind) ? 4 : 5)) &&
         within(b.rotation, Math.PI * 2 + 0.001) &&

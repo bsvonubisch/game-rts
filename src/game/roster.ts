@@ -16,6 +16,7 @@ export const buildIds = [
   "sawmill",
   "academy",
   "trade",
+  "refinery",
 ];
 export const recruits = [
   {
@@ -126,6 +127,15 @@ export const recruits = [
     metal: 65,
     seconds: 26,
   },
+  {
+    id: "researcher",
+    producer: 15,
+    age: 4,
+    wood: 40,
+    stone: 15,
+    metal: 10,
+    seconds: 10,
+  },
 ];
 export const producer = (kind: number | null) =>
   recruits.some((r) => r.producer === kind);
@@ -145,6 +155,7 @@ export const unitLabel = (kind: number, age: number) =>
     "Trebuchet",
     "Field engineer",
     "Field cannon",
+    "Researcher",
   ][kind];
 export const roles = [
   "warriors",
@@ -159,9 +170,10 @@ export const roles = [
   "trebuchets",
   "engineers",
   "field cannons",
+  "researchers",
 ];
 export const fighter = (kind: number) =>
-  kind !== 1 && kind !== 5 && kind !== 6 && kind !== 10;
+  kind !== 1 && kind !== 5 && kind !== 6 && kind !== 10 && kind !== 12;
 export const specialistInfo = (
   kind: number,
   phase: number,
@@ -170,6 +182,8 @@ export const specialistInfo = (
   age: number,
 ) => {
   switch (kind) {
+    case 12:
+      return "Researcher · Stand within 12 of an academy to work on the selected technology";
     case 10:
       return phase === 9
         ? "Repairing"
@@ -208,5 +222,6 @@ export const specialistInfo = (
 };
 export const isFort = (k: number) => k === 10 || k === 11;
 export const freightSite = (k: number) => k === 7 || k === 8;
-export const workplace = (k: number) => freightSite(k) || k === 14 || k === 16;
+export const workplace = (k: number) =>
+  freightSite(k) || k === 14 || k === 16 || k === 17;
 export const garrisonSite = (k: number | null) => k === 5 || k === 13;

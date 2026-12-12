@@ -3,7 +3,7 @@ use super::*;
 mod settlement;
 use settlement::{Task, Town};
 pub(crate) fn enemy_structure(kind: u32) -> bool {
-    matches!(kind, OUTPOST | settlement::HOUSE | settlement::YARD)
+    matches!(kind, OUTPOST | settlement::HOUSE..=settlement::COLLEGE)
 }
 
 pub struct Raider {
@@ -74,6 +74,7 @@ pub fn max_health(kind: u32) -> f32 {
         KNIGHT => 230.,
         TREBUCHET => 150.,
         ENGINEER => 90.,
+        RESEARCHER => 65.,
         CANNON => 165.,
         _ => 100.0,
     }
@@ -108,7 +109,7 @@ pub fn building_health(kind: u32) -> f32 {
         KEEP => 1000.,
         SAWMILL => 420.,
         ACADEMY => 550.,
-        TRADING_POST => 440.,
+        TRADING_POST | POWDER_MILL => 440.,
         _ => 400.0,
     }
 }
@@ -128,6 +129,8 @@ fn enemy_hp(kind: u32) -> f32 {
         1 => 60.,
         settlement::HOUSE => 200.,
         settlement::YARD => 320.,
+        settlement::HALL => 380.,
+        settlement::STABLE..=settlement::COLLEGE => 300.,
         _ => 110.,
     }
 }
@@ -528,7 +531,7 @@ pub fn advance_combat(s: &mut Simulation, dt: f32) {
             continue;
         }
         let u = &s.units[id];
-        if matches!(u.kind, HEALER | CART | ENGINEER) {
+        if matches!(u.kind, HEALER | CART | ENGINEER | RESEARCHER) {
             if u.recover_in <= 0. {
                 s.units[id].hp = (u.hp + dt).min(max_health(u.kind));
             }
@@ -759,6 +762,7 @@ pub fn advance_combat(s: &mut Simulation, dt: f32) {
                     let damage = match e.kind {
                         2 if s.units[target].kind == SPEAR => 6.,
                         2 => 16.,
+                        3 if s.battle.town.age == 4 => 18.,
                         3 => 14.,
                         _ => 9.,
                     };
@@ -946,7 +950,7 @@ pub extern "C" fn attack_enemy(id: u32, enemy: u32) -> u32 {
         }
         let Some(u) = s.units.get_mut(id as usize).filter(|u| {
             u.hp > 0.0
-                && !matches!(u.kind, 1 | HEALER | CART | ENGINEER)
+                && !matches!(u.kind, 1 | HEALER | CART | ENGINEER | RESEARCHER)
                 && (!siege(u.kind) || enemy_structure(s.battle.enemies[enemy as usize].kind))
         }) else {
             return 0;

@@ -42,7 +42,7 @@ A green formation preview shows destination slots and facing while dragging; Esc
 
 The minimap starts at the top left with north up. Drag the title to reposition it or double-click to reset. You can also focus the title with Tab and use arrow keys to move it or Home to reset. The position is saved in this browser. Resource totals and worker activity counts are in the top bar. Click Wood, Stone, Bronze, Iron, People, or Housing for live details directly beneath the top bar, and use Escape or the close button to dismiss them. Worker counters still cycle through the matching workers. Selection details and contextual controls appear on the right only when something is selected: Orders for combat units, construction for workers, and recruitment for training grounds. Starting and newly built buildings show their name above the model only when selected. The introductory help panel stays closed until opened with Help.
 
-The bottom developer bar shows FPS, grants +500 of each basic resource or gunpowder in Age V, advances one age at a time through the Gunpowder Age, and spawns a worker, warrior, or horse rider near the camera center on open ground. These are free prototype testing controls, available while paused too. Spawning respects housing, occupied ground and the 512-unit limit including queued recruits. The 200-unit test creates enough completed houses for its army. Test 200 units resets into a performance scenario; Reset in the top bar restores the small settlement and empty stocks. Camera instructions remain available through Help.
+The bottom developer bar shows FPS, grants +500 of each basic resource plus sulfur and gunpowder in Age V, advances one age at a time through the Gunpowder Age, and spawns a worker, warrior, or horse rider near the camera center on open ground. These are free prototype testing controls, available while paused too. Spawning respects housing, occupied ground and the 512-unit limit including queued recruits. The 200-unit test creates enough completed houses for its army. Test 200 units resets into a performance scenario; Reset in the top bar restores the small settlement and empty stocks. Camera instructions remain available through Help.
 
 ## Gather and build
 
@@ -59,14 +59,15 @@ Start with zero resources. Assign some workers to trees and others to stone depo
 | Stable | 120 wood + 60 stone | Bronze · Armored riders, then chariots and freight carts in Iron |
 | Defense tower | 160 wood + 100 stone | Bronze · Room for four existing archers, adds 4 range |
 | Healer’s house | 100 wood + 60 stone | Bronze · Train healers |
-| Deep mine | 160 wood + 120 stone | Iron · Employ up to three miners |
+| Deep mine | 160 wood + 120 stone | Iron · Expand from one miner to four |
 | Stone wall | 5 wood + 30 stone per section | Iron · Drag to build a line |
 | Gatehouse | 40 wood + 60 stone | Iron · Friendly passage through a wall |
 | Siege workshop | 160 wood + 100 stone | Iron · Train rams and later trebuchets |
 | Keep | 220 wood + 300 stone | Medieval · Train knights and station up to four existing crossbow guards |
 | Sawmill | 160 wood + 80 stone | Medieval · Employ up to three sawyers |
-| Trading post | 140 wood + 100 stone | Gunpowder · Employ up to three traders |
-| Academy | 220 wood + 180 stone | Gunpowder · Train field engineers |
+| Trading post | 140 wood + 100 stone | Gunpowder · Research Trade charter, then assign up to three traders |
+| Academy | 220 wood + 180 stone | Gunpowder · Train researchers, choose projects and unlock field engineers |
+| Powder mill | 160 wood + 120 stone | Gunpowder · Assign up to three refiners |
 
 You begin with a single horse rider. Your first chance to replace that rider comes when you unlock the stable in Bronze. The government hall shows the next age’s buildings, new recruits and training locations. Existing riders upgrade automatically to armored riders in Bronze and chariots in Iron. Research preserves active orders and paid queues.
 
@@ -74,7 +75,18 @@ Research Bronze at the government hall for 300 wood and 200 stone in 25 seconds.
 
 In Medieval, select the town hall and choose **Advance to Gunpowder Age**. Research costs 1,000 wood, 800 stone, 250 bronze and 400 iron and takes 75 seconds. Existing crossbow units become musketeers, including those in towers. A musketeer has range 16 in the field and 20 in a bastion or citadel.
 
-**Trading posts** import gunpowder. Assign up to three workers. Each trader exchanges 5 bronze for 10 gunpowder every 12 seconds. Imports pause below 5 bronze or above 50 gunpowder so that a full shipment fits in the reserve of 60. You can spend the reserve at the drill square or foundry. A cancelled recruit refunds the full original price even if that puts your stock above 60.
+**Academy.** Train researchers and keep them idle within 12 units of any completed academy. Each researcher contributes one second of work per second to the selected project. Moving away pauses their contribution. Progress survives switching projects. Completed discoveries apply across town and are included when saving the developer layout.
+
+| Project | One researcher | Unlock |
+| --- | ---: | --- |
+| Trade charter | 18s | Trading posts |
+| Civil engineering | 20s | Field engineers at the academy |
+| Artillery | 30s | Field cannons at the foundry |
+| Mine hoists | 24s | Underground loads in 6 seconds instead of 9 |
+
+**Powder mills.** Gather raw sulfur from yellow deposits or level 4 mines, then assign workers to a powder mill. Each worker draws 10 sulfur from storage and adds 5 gunpowder when their 10-second batch finishes. Without enough sulfur, production waits. Only finished gunpowder counts toward recruitment.
+
+**Trading posts.** Choose what to export and what to import, then press **Start trade**. Each assigned worker exchanges one lot every 12 seconds until you stop the route or supplies run out. A lot is 20 wood, 15 stone, 10 bronze, 8 iron, 12 sulfur or 5 gunpowder. Each post runs one route. Build another to run two at once.
 
 **Field engineers** repair nearby damaged buildings automatically. Select one and right-click a damaged building to choose the next repair. Engineers restore 24 HP per second to ordinary buildings and 36 to towers, citadels, walls, gates and bridges. They take one housing place like workers.
 
@@ -108,11 +120,18 @@ Each wild tree holds 300 wood and each stone deposit holds 800 stone. Trees lose
 
 Build a **Forester’s lodge** for 80 wood and 40 stone once you have completed a government hall or reached Bronze. Each forester plants a sapling in one of the three beds, grows it and cuts it for 10 wood in 12 seconds. A forester replants after handing the load to the cart yard or delivering it to a storehouse.
 
-In the Iron Age, build a **Deep mine** for 160 wood and 120 stone on open land. Every miner extracts **4 stone, 3 bronze and 3 iron together** in 9 seconds, plus travel time. All three enter your stock when the worker reaches the storehouse. Each deep miner appears in all three mineral worker counters and uses one housing place. Underground supplies are unlimited and independent of nearby deposits.
+The **Deep mine** unlocks in Iron. It needs open ground and supplies unlimited underground resources independently of surface deposits. Each miner brings all the listed materials together in one load every 9 seconds, plus travel. A load keeps its original contents if you upgrade during delivery. Fill the new slot after each upgrade.
+
+| Level | Cost | Miners | Per load |
+| --- | --- | ---: | --- |
+| 1 | 160 wood + 120 stone to build | 1 | 10 stone |
+| 2 | 60 wood + 40 stone | 2 | 6 stone + 4 bronze |
+| 3 | 120 wood + 80 stone | 3 | 4 stone + 3 bronze + 3 iron |
+| 4 · Gunpowder Age | 160 wood + 120 stone + 60 iron | 4 | 3 stone + 2 bronze + 2 iron + 3 sulfur |
 
 In Medieval, place a **Sawmill** within 20 units of your lodges. Each sawyer at work adds 20% to timber production at every lodge in range. The combined bonus from all mills caps at 60%. At full speed each forester cuts 10 wood every 7.5 seconds before delivery time. The sawmill needs a working lodge to benefit your settlement.
 
-Idle builders automatically take open jobs when they complete a lodge, mine or sawmill. Workers borrowed from other jobs return to their previous tasks. Select up to three workers and right-click a completed building, or click **Assign idle worker** in its panel to call the nearest available worker. **Release** frees one worker. Moving a building preserves its staffing and progress. Loading a saved layout starts with fresh workers, and mines in older layouts automatically produce all three minerals.
+Idle builders automatically take open jobs when they complete a lodge, mine, sawmill, powder mill or trading post. Workers borrowed from other jobs return to their previous tasks. Select workers and right-click a completed building, or click **Assign idle worker** in its panel to call the nearest available worker. **Release** frees one worker. Moving a building preserves its staffing and progress. Loading a saved layout starts with fresh workers, and mines in older layouts automatically produce all three minerals.
 
 ## Train units
 
@@ -128,6 +147,7 @@ Idle builders automatically take open jobs when they complete a lodge, mine or s
 | Ram | Siege workshop | 100 / 40 | — / 35 | 18s |
 | Knight | Keep | 60 / 35 | — / 45 | 18s |
 | Trebuchet | Siege workshop | 150 / 80 | — / 50 | 24s |
+| Researcher | Academy | 40 / 15 | — / 10 | 10s |
 | Field engineer | Academy | 45 / 20 | — / 20 | 12s |
 | Field cannon | Foundry | 140 / 70 | — / 65 | 26s |
 
@@ -162,11 +182,13 @@ The selected-unit panel shows current and maximum health, a health meter, and **
 
 **Rival settlement.** The minimap shows active raiders in red. Scout the eastern bank and hover over rivals to see their activity and health. Three workers establish an outpost, then collect timber and stone from finite deposits on the map. Loads are worth up to 16 resources and enter the rival stockpile only on delivery. Workers build the lodge for 16 wood and 6 stone, then the training yard for 24 wood and 14 stone. Each building takes 10 seconds of work.
 
-The completed yard needs housing and both resources to train. A foot soldier costs 16 wood and 8 stone, an archer 20 and 8, a rider 24 and 12 and a ram 36 and 18. Training takes 7 seconds per recruit or 11 for a ram. Your current age determines the enemy roster. Mounted raiders join larger waves in Bronze, and rams join in Iron. Recruits wait west of the yard and can defend the town.
+The rival council spends wood and stone on advancement. The town can get one age ahead on a long game and starts its next project sooner when behind. It can hire one extra worker per age, up to seven. Its stables, workshop and college support later advancement. Hover over the council to check progress.
+
+The completed yard needs housing and both resources to train. A foot soldier costs 16 wood and 8 stone, an archer 20 and 8, a rider 24 and 12 and a ram 36 and 18. Training takes 7 seconds per recruit or 11 for a ram. The earlier of the two ages sets raid strength. Mounted raiders need completed stables and rams need a workshop. Recruits wait west of the yard and can defend the town.
 
 **Disrupting raids.** Destroy the yard to cancel its current recruit or the lodge to suspend training. Surviving workers can rebuild after an eight-second delay and must pay the building cost again. Destroying a building adds 35 seconds to the next raid timer. Destroying the central outpost ends the settlement's economy and stops all future automatic raids. Troops already in the field continue fighting.
 
-The first automatic raid can leave after **two minutes** with one melee raider. In Stone the next waves have two, two, then up to three attackers. You get 75–95 seconds to recover after clearing each wave. Bronze schedules raids 55–75 seconds apart with at most four raiders in the field. Iron and Medieval use 35–55 seconds and a limit of six. A wave needs trained soldiers and may arrive late or understrength. The developer bar can still spawn test waves immediately.
+The first automatic raid can leave after **two minutes** with one melee raider. In Stone the next waves have two, two, then up to three attackers. You get 75–95 seconds to recover after clearing each wave. Bronze schedules raids 55–75 seconds apart with at most four raiders in the field. Iron and later ages use 35–55 seconds and a limit of six. A wave needs trained soldiers and may arrive late or understrength. The developer bar can still spawn test waves immediately.
 
 Raiders approach the settlement, attack nearby people or buildings, and can destroy them. Combat units automatically defend; right-click an enemy to order an attack. Workers fight back only at close range. Surviving player units recover **1 health per second after 8 seconds out of combat**, up to their maximum health. Fighting or taking damage restarts the delay, and pausing freezes recovery. Health bars show damage, and a top-bar **Under attack** button focuses the latest attack. The developer bar can toggle raids or spawn a melee or archer raider. Enemy archers have range 12; melee attacks require close contact. A ?raids=off URL disables automatic raids for peaceful testing.
 

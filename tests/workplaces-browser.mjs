@@ -97,7 +97,7 @@ try {
       await select(3);
       await p.waitForFunction(() => window.__rts.workerCounts.wood === 3);
       await p.waitForFunction(
-        () => window.__rts.inspectWorkplaces()[25] > 0.55,
+        () => window.__rts.inspectWorkplaces()[34] > 0.55,
       );
       await p.mouse.move(656, 400);
       await shot("forestry");
@@ -112,6 +112,28 @@ try {
       await build("mine", 2, 10, 4);
       await empty(3).waitFor({ state: "visible" });
       await select(4);
+      assert.equal(await p.textContent("#workplace-count"), "1 / 1");
+      assert.deepEqual(await p.locator("#mine-yield span").allTextContents(), [
+        "10 Stone",
+      ]);
+      await p.click("#dev-wood");
+      await p.click("#dev-stone");
+      for (const slots of [2, 3]) {
+        await p.click("#mine-upgrade");
+        await p.waitForFunction(
+          (n) =>
+            window.__rts.inspectWorkplaces()[49] === n &&
+            document.querySelectorAll("#mine-yield span").length === n,
+          slots,
+        );
+        await p.click("#assign-idle");
+        await p.waitForFunction(
+          (n) =>
+            document.querySelector("#workplace-count").textContent ===
+            n + " / " + n,
+          slots,
+        );
+      }
       assert.equal(
         await p.locator("#mineral-options, #mine-yield button").count(),
         0,
@@ -155,6 +177,9 @@ try {
       await p.mouse.wheel(0, -1130);
       await p.waitForTimeout(650);
       await shot("mining");
+      // Include the top of the upgraded headframe and its staffing badge.
+      await p.mouse.wheel(0, 900);
+      await pan(-4, 10);
       assert.ok(await warning.isHidden());
       assert.equal(await empty(4).count(), 0);
       assert.ok(
@@ -204,8 +229,8 @@ try {
       await p.click("#layout-accept");
       await done(4);
       assert.equal(
-        await p.evaluate(() => window.__rts.inspectWorkplaces()[28]),
-        4,
+        await p.evaluate(() => window.__rts.inspectWorkplaces()[40]),
+        7,
       );
       await pan(-4, 10);
       await select(4);

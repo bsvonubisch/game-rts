@@ -1,3 +1,4 @@
+import { roofs, roofColors } from "./roof-colors";
 import type { Scene } from "@babylonjs/core/scene";
 import { MeshBuilder } from "@babylonjs/core/Meshes/meshBuilder";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector";
@@ -9,8 +10,7 @@ const oak = "#795034",
   teal = "#267d77",
   gilt = "#f3bd55";
 const stones = ["#bca99a", "#cbb8a4", "#b5a69c", "#d6c3a9"];
-const slate = ["#266662", "#337b72", "#3c8c80"];
-const straw = ["#d59742", "#e1a94d", "#edba59"];
+
 const sides = [-1, 1];
 export const cottageFlue = new Vector3(-1.36, 4.76, -1.13);
 function drum(
@@ -43,7 +43,7 @@ function spire(
   z: number,
   d: number,
   h: number,
-  colors = slate,
+  colors = roofs.army,
 ) {
   for (let i = 0; i < 4; i++) {
     const k = i / 4;
@@ -169,7 +169,7 @@ export function pitchedRoof(
   w: number,
   d: number,
   h: number,
-  colors = straw,
+  colors = roofs.home,
 ) {
   const slope = Math.atan2(h, w / 2),
     length = Math.hypot(w / 2, h);
@@ -256,15 +256,7 @@ function village(s: Sculpt, kind: number) {
     d = house ? 4.05 : store ? 5.26 : 4.7;
   const w = house ? 4.68 : 6.23,
     z = house ? -0.06 : -0.42;
-  timberHall(
-    s,
-    w,
-    d,
-    y,
-    z,
-    house ? 1.66 : 1.88,
-    house ? straw : store ? ["#934635", "#af5c3c", "#bf693d"] : slate,
-  );
+  timberHall(s, w, d, y, z, house ? 1.66 : 1.88, roofColors(kind));
   const front = z + d / 2,
     back = z - d / 2;
   gate(s, front, house ? 1.31 : 2.08, house ? 2.04 : 2.53);
@@ -306,7 +298,7 @@ function village(s: Sculpt, kind: number) {
     drum(s, 0, 5.25, z, 1.83, 1.72, 1.58, stones[1], 8);
     for (const e of sides)
       s.box(C.dark, 0, 5.62, z + 0.83 * e, 0.41, 0.58, 0.08);
-    spire(s, 0, 6.01, z, 2.24, 1.41);
+    spire(s, 0, 6.01, z, 2.24, 1.41, roofs.government);
     pennant(s, 0, 7.4, z);
   }
 }
@@ -324,7 +316,7 @@ function battlements(
     for (const side of sides) {
       const t = ((j + 0.5) / n - 0.5) * width;
       s.box(
-        stones[j % 4],
+        roofs.army[j % 3],
         x + t,
         y + 0.28,
         z + side * (h - 0.17),
@@ -333,7 +325,7 @@ function battlements(
         0.34,
       );
       s.box(
-        stones[(j + 2) % 4],
+        roofs.army[(j + 2) % 3],
         x + side * (h - 0.17),
         y + 0.28,
         z + t,
@@ -406,7 +398,7 @@ function fortress(s: Sculpt, keep: boolean) {
   } else pennant(s, 0, y, 0);
 }
 function yard(s: Sculpt) {
-  timberHall(s, 6.67, 2.54, 2.55, -2.04, 1.23, slate);
+  timberHall(s, 6.67, 2.54, 2.55, -2.04, 1.23, roofs.army);
   gate(s, -0.69, 1.78, 2.1);
   for (const e of sides) {
     banner(s, e * 1.87, 1.51, -3.49, -1);
@@ -498,7 +490,7 @@ export function createSawmill(scene: Scene, age = 3): WorkplaceModel {
     s.box(C.woodLight, x, 0.88, 2.68, 1.95, 0.18, 0.72);
     s.log(oak, [x - 0.94, 1.12, 2.69], [x + 0.94, 1.12, 2.69], 0.16);
   }
-  spire(s, 0, 5.15, -0.34, 4.03, 1.94, straw);
+  spire(s, 0, 5.15, -0.34, 4.03, 1.94, roofs.production);
   s.log(oak, [0, 4.41, -1.7], [0, 4.41, -2.98], 0.23);
   const blades = new Sculpt(scene);
   for (let i = 0; i < 4; i++) {

@@ -1,3 +1,5 @@
+import { buildingShell } from "./clay-buildings";
+import { Matrix } from "@babylonjs/core/Maths/math.vector";
 import type { Scene } from "@babylonjs/core/scene";
 import { C, Sculpt } from "./clay";
 
@@ -13,7 +15,20 @@ function pennant(s: Sculpt, x: number, y: number, z: number) {
 
 // The compact enemy buildings share one baked mesh apiece. Their doors face
 // +Z, matching the depot drop-off and training yard exit in the simulation.
-export function rivalBuilding(scene: Scene, kind: number) {
+export function rivalStandard(scene: Scene) {
+  const s = new Sculpt(scene);
+  pennant(s, -1.72, 4.25, 1.65);
+  return s.finish("rival banner");
+}
+export function rivalBuilding(scene: Scene, kind: number, age: number) {
+  if (age || kind >= 12) {
+    // All eastern buildings occupy two navigation cells on each axis.
+    const role = kind === 8 ? 1 : [0, 2, 4, 6, 12, 15][kind - 10];
+    const mesh = buildingShell(scene, role, role === 15 ? 4 : age);
+    const scale = role === 0 ? 0.64 : 0.5;
+    mesh.bakeTransformIntoVertices(Matrix.Scaling(scale, scale, scale));
+    return mesh;
+  }
   const s = new Sculpt(scene);
   if (kind === 10) {
     s.box("#d4ad75", 0, 0.9, 0, 3.15, 1.8, 2.85);

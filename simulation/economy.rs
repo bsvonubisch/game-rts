@@ -175,6 +175,7 @@ pub(crate) fn cost(kind: u32) -> [f32; 2] {
         SAWMILL => return [160., 80.],
         ACADEMY => return [220., 180.],
         TRADING_POST => return [140., 100.],
+        POWDER_MILL => return [160., 120.],
         _ => {}
     }
     if kind == workplaces::LODGE {
@@ -339,7 +340,7 @@ fn travel_to_resource(s: &mut Simulation, id: usize, node: usize) -> bool {
     let Some(r) = s.resources.get(node) else {
         return false;
     };
-    if r.remaining <= 0.001 || (r.kind >= 2 && s.age < (r.kind - 1) as u32) {
+    if r.remaining <= 0.001 || !resource_unlocked(r.kind, s.age) {
         return false;
     }
     let Some(path) = access_path(s, id, r.x, r.z, r.radius) else {
@@ -353,17 +354,39 @@ fn travel_to_resource(s: &mut Simulation, id: usize, node: usize) -> bool {
     u.phase = 2;
     true
 }
+fn resource_unlocked(kind: usize, age: u32) -> bool {
+    match kind {
+        0 | 1 => true,
+        2 => age >= 1,
+        3 => age >= 2,
+        4 => age >= 4,
+        _ => false,
+    }
+}
 pub(crate) fn deposit_cargo(s: &mut Simulation, id: usize) {
     let u = &mut s.units[id];
     if u.carry <= 0.0 {
         return;
     }
-    if u.cargo == workplaces::MIXED_ORE {
-        for (stock, amount) in s.stock.iter_mut().zip(workplaces::MINE_LOAD) {
+    if u.cargo >= workplaces::MINE_CARGO {
+        for (stock, amount) in s
+            .stock
+            .iter_mut()
+            .zip(workplaces::MINE_LOADS[u.cargo - workplaces::MINE_CARGO])
+        {
             *stock += amount * u.carry / 10.0;
         }
     } else {
-        s.stock[u.cargo] += u.carry;
+        // Subtracting fractional ticks from a deposit can leave a full load a
+        // few millionths short of its price in the market.
+        let whole = u.carry.round();
+        // Map nodes use kind 4 for sulfur. Stock 4 is reserved for finished goods.
+        let stock = if u.cargo == 4 { SULFUR } else { u.cargo };
+        s.stock[stock] += if (u.carry - whole).abs() < 0.0001 {
+            whole
+        } else {
+            u.carry
+        };
     }
     u.carry = 0.0;
 }
@@ -668,7 +691,7 @@ pub extern "C" fn spawn_worker(x: f32, z: f32) -> i32 {
 }
 #[no_mangle]
 pub extern "C" fn add_resource(kind: u32, x: f32, z: f32, radius: f32, amount: f32) -> i32 {
-    if kind > 3
+    if kind > 4
         || ![x, z, radius, amount].iter().all(|v| v.is_finite())
         || radius < 0.0
         || amount <= 0.0
@@ -705,7 +728,7 @@ pub extern "C" fn gather(id: u32, node: u32) -> u32 {
             || (s.units[id].kind != 1 || s.units[id].hp <= 0.0)
             || node >= s.resources.len()
             || s.resources[node].remaining <= 0.001
-            || (s.resources[node].kind >= 2 && s.age < (s.resources[node].kind - 1) as u32)
+            || !resource_unlocked(s.resources[node].kind, s.age)
         {
             return 0;
         }
@@ -742,7 +765,7 @@ pub(crate) fn placement_geometry(s: &Simulation, kind: u32, x: f32, z: f32, rota
     if kind == workplaces::MINE && s.age < 2 {
         return false;
     }
-    if kind > TRADING_POST || !x.is_finite() || !z.is_finite() || !rotation.is_finite() {
+    if kind > POWDER_MILL || !x.is_finite() || !z.is_finite() || !rotation.is_finite() {
         return false;
     }
     for b in &s.buildings {
@@ -1190,7 +1213,7 @@ fn insert_site(
     } else {
         HALF_MAP - 5.
     };
-    if kind > TRADING_POST
+    if kind > POWDER_MILL
         || ![x, z, rotation].iter().all(|v| v.is_finite())
         || x.abs() > limit
         || z.abs() > limit
@@ -1387,7 +1410,7 @@ pub extern "C" fn dev_grant(kind: u32, amount: f32) -> u32 {
         let Some(s) = b.as_mut() else {
             return 0;
         };
-        if kind as usize == POWDER && s.age < 4 {
+        if kind as usize >= POWDER && s.age < 4 {
             return 0;
         }
         s.stock[kind as usize] = (s.stock[kind as usize] + amount).min(1000000.0);
@@ -1396,7 +1419,7 @@ pub extern "C" fn dev_grant(kind: u32, amount: f32) -> u32 {
 }
 #[no_mangle]
 pub extern "C" fn dev_spawn(kind: u32, x: f32, z: f32) -> i32 {
-    if kind > CANNON || !x.is_finite() || !z.is_finite() {
+    if kind > RESEARCHER || !x.is_finite() || !z.is_finite() {
         return -1;
     }
     if SIM.with(|store| {
@@ -1410,7 +1433,7 @@ pub extern "C" fn dev_spawn(kind: u32, x: f32, z: f32) -> i32 {
     let point = SIM.with(|store| {
         let b = store.borrow();
         let s = b.as_ref()?;
-        if s.age < unit_age(kind) {
+        if !academy::unit_unlocked(s, kind) {
             return None;
         }
         let queued: usize = s

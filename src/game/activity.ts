@@ -32,7 +32,7 @@ export class ActivityHistory {
           : age === 2
             ? "Iron Age reached · Mines, walls and siege unlocked"
             : age === 4
-              ? "Gunpowder Age reached · Build a trading post to import gunpowder"
+              ? "Gunpowder Age reached · Refine sulfur at a powder mill"
               : "Medieval Age reached · Keeps, sawmills, knights and trebuchets unlocked",
       );
     this.age = age;

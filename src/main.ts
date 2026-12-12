@@ -1,3 +1,4 @@
+import { AcademyPanel, projects } from "./ui/academy-panel";
 import { setupSound } from "./ui/sound-controls";
 import { setupMinimapDrag } from "./ui/minimap-drag";
 import { enemyHint } from "./game/rival";
@@ -85,7 +86,13 @@ import { createClayWorld } from "./world/clay-world";
 import { ClayUnits, type ClayRig } from "./art/clay-units";
 import { ResourceView, resourceStage } from "./render/resource-view";
 import { EconomyView } from "./render/economy-view";
-import { BUILDINGS, MINE_LOAD, MIXED_ORE } from "./game/buildings";
+import {
+  BUILDINGS,
+  MINE_LOADS,
+  MINE_CARGO,
+  WORKPLACE_SIZE,
+  loadLabel,
+} from "./game/buildings";
 const $ = <T extends HTMLElement = HTMLElement>(id: string) =>
   document.getElementById(id) as T;
 const canvas = $<HTMLCanvasElement>("battlefield");
@@ -165,6 +172,10 @@ let healing = new Uint8Array(0);
 let towerState = new Float32Array(0);
 let garrison = new Float32Array(0),
   enemyInfo = new Float32Array(0);
+let research: number[] = [];
+const academyPanel = new AcademyPanel((building, project) =>
+  worker.postMessage({ type: "selectResearch", building, project }),
+);
 const workplacePanel = new WorkplacePanel((command) =>
   worker.postMessage(command),
 );
@@ -289,7 +300,7 @@ const lastCycledWorker: Record<string, number> = {
 };
 function workersByActivity(activity: string) {
   const ids: number[] = [];
-  const kind = ["wood", "stone", "bronze", "iron"].indexOf(activity);
+  const kind = ["wood", "stone", "bronze", "iron", "sulfur"].indexOf(activity);
   for (let i = 0; i < details.length; i += 5) {
     if (details[i] !== 1 || !alive(i / 5)) continue;
     const phase = details[i + 1],
@@ -299,20 +310,25 @@ function workersByActivity(activity: string) {
       continue;
     }
     if (phase < 2 || phase > 4) continue;
-    if (phase !== 4 && target <= -2 && buildingState[(-2 - target) * 4] === 16)
+    if (
+      phase !== 4 &&
+      target <= -2 &&
+      [16, 17].includes(buildingState[(-2 - target) * 4])
+    )
       continue;
     // A miner contributes to each mineral counter, but occupies one workplace.
     const cargo =
       phase === 4
         ? details[i + 3]
         : target <= -2
-          ? workplaces[(-2 - target) * 7]
+          ? workplaces[(-2 - target) * WORKPLACE_SIZE]
           : undefined;
     const matches =
       cargo === undefined
-        ? resources[target]?.kind === ["tree", "rock", "bronze", "iron"][kind]
-        : cargo === MIXED_ORE
-          ? MINE_LOAD[kind] > 0
+        ? resources[target]?.kind ===
+          ["tree", "rock", "bronze", "iron", "sulfur"][kind]
+        : cargo >= MINE_CARGO
+          ? MINE_LOADS[cargo - MINE_CARGO][kind] > 0
           : cargo === kind;
     if (matches) ids.push(i / 5);
   }
@@ -677,6 +693,14 @@ async function setup() {
       const ageChanged = settlementAge !== m.age;
       settlementAge = m.age;
       unlocks = m.unlocks;
+      if (research.length && m.research[0] > research[0] && m.tick > 0) {
+        const id = projects.findIndex(
+          (_, i) => !(research[0] & (1 << i)) && m.research[0] & (1 << i),
+        );
+        if (id >= 0)
+          toast(projects[id][0] + " researched · " + projects[id][1]);
+      }
+      research = m.research;
       freight = m.freight;
       clayWorld.setAge(settlementAge);
       ageProgress = m.ageProgress;
@@ -700,7 +724,7 @@ async function setup() {
         if (settlementAge)
           toast(
             settlementAge === 4
-              ? "Gunpowder Age reached · Staff a trading post to import gunpowder"
+              ? "Gunpowder Age reached · Refine sulfur at a powder mill"
               : settlementAge === 3
                 ? "Medieval Age reached · Spearmen upgraded to pikemen"
                 : `${ageName()} reached. Workers can now mine ${settlementAge === 2 ? "iron" : "bronze"}.`,
@@ -1024,7 +1048,7 @@ function updateSelection() {
     ? workers
       ? settlementAge
         ? settlementAge >= 4
-          ? "Gather resources or right-click a trading post to import gunpowder."
+          ? "Gather resources, including raw sulfur for powder mills."
           : settlementAge >= 2
             ? "Gather wood, stone, bronze or iron."
             : "Gather wood, stone or bronze."
@@ -1139,42 +1163,44 @@ function updateBuildingStats() {
   $("building-health-meter").setAttribute("aria-valuemax", String(maxHp));
   $("building-status").textContent = status;
   $("building-purpose").textContent =
-    settlementAge >= 4 && garrisonSite(b.kind)
-      ? "Station up to four musketeers here. Range 20." +
-        (b.kind === 13 ? " Also trains knights." : "")
-      : settlementAge >= 4 && b.kind === 12
-        ? "Train field cannons, trebuchets and rams. Import gunpowder at a trading post."
-        : settlementAge >= 4 && b.kind === 2
-          ? "Train warriors, musketeers and pikemen. Get gunpowder from a staffed trading post."
-          : b.kind >= 7
-            ? BUILDINGS[b.kind].description
-            : b.kind === 5
-              ? `Up to 4 ${settlementAge ? "crossbow guards" : "archers"} · Range ${settlementAge ? 18 : 16} · ${settlementAge ? 22 : 14} damage per shot. ${complete ? "Starts empty. Move your archers inside to defend it." : "Archers can enter once construction finishes."}`
-              : b.kind === 4
-                ? settlementAge < AGES.length - 1
-                  ? `Advance your whole settlement to the ${AGES[settlementAge + 1].name}.`
-                  : "Gunpowder Age reached. Build a trading post for supplies and an academy for engineers."
-                : b.kind === 3
-                  ? complete
-                    ? settlementAge >= 2
-                      ? "A paved stone crossing between the river banks."
-                      : settlementAge === 0
-                        ? "A packed-earth crossing between the river banks."
-                        : "A walkable timber crossing between the river banks."
-                    : "Workers assemble the bridge from the bank. Opens when complete."
-                  : b.kind === 6
-                    ? "Train mounted units here. Riders become armored riders, then chariots as you advance."
-                    : b.kind === 2
-                      ? settlementAge
-                        ? settlementAge === 3
-                          ? "Train warriors, crossbow units and pikemen."
-                          : "Train warriors, crossbow units and spearmen."
-                        : "Train warriors and archers. Spearmen unlock in Bronze."
-                      : b.kind === 0
-                        ? "Houses up to 8 people when complete."
-                        : complete
-                          ? "Workers deliver resources here. Train new workers for your settlement."
-                          : "Resource drop-off becomes available when construction is complete.";
+    b.kind === 15
+      ? "Train researchers to work on one settlement-wide technology. Keep them within 12 of any completed academy. Switching preserves progress."
+      : settlementAge >= 4 && garrisonSite(b.kind)
+        ? "Station up to four musketeers here. Range 20." +
+          (b.kind === 13 ? " Also trains knights." : "")
+        : settlementAge >= 4 && b.kind === 12
+          ? "Train field cannons, trebuchets and rams. Refine sulfur at a powder mill or import gunpowder."
+          : settlementAge >= 4 && b.kind === 2
+            ? "Train warriors, musketeers and pikemen. Get gunpowder from a powder mill or trading post."
+            : b.kind >= 7
+              ? BUILDINGS[b.kind].description
+              : b.kind === 5
+                ? `Up to 4 ${settlementAge ? "crossbow guards" : "archers"} · Range ${settlementAge ? 18 : 16} · ${settlementAge ? 22 : 14} damage per shot. ${complete ? "Starts empty. Move your archers inside to defend it." : "Archers can enter once construction finishes."}`
+                : b.kind === 4
+                  ? settlementAge < AGES.length - 1
+                    ? `Advance your whole settlement to the ${AGES[settlementAge + 1].name}.`
+                    : "Gunpowder Age reached. Build a trading post for supplies and an academy for engineers."
+                  : b.kind === 3
+                    ? complete
+                      ? settlementAge >= 2
+                        ? "A paved stone crossing between the river banks."
+                        : settlementAge === 0
+                          ? "A packed-earth crossing between the river banks."
+                          : "A walkable timber crossing between the river banks."
+                      : "Workers assemble the bridge from the bank. Opens when complete."
+                    : b.kind === 6
+                      ? "Train mounted units here. Riders become armored riders, then chariots as you advance."
+                      : b.kind === 2
+                        ? settlementAge
+                          ? settlementAge === 3
+                            ? "Train warriors, crossbow units and pikemen."
+                            : "Train warriors, crossbow units and spearmen."
+                          : "Train warriors and archers. Spearmen unlock in Bronze."
+                        : b.kind === 0
+                          ? "Houses up to 8 people when complete."
+                          : complete
+                            ? "Workers deliver resources here. Train new workers for your settlement."
+                            : "Resource drop-off becomes available when construction is complete.";
   $("building-origin").textContent = b.starting
     ? "Starting settlement"
     : "Built by your workers";
@@ -1191,6 +1217,8 @@ function updateBuildingStats() {
     debug.workerCounts.idle,
     sawyers[b.id] ?? 0,
     stock,
+    settlementAge,
+    !!(research[0] & 8),
   );
   if (workplace(b.kind)) {
     const cart = details.some(
@@ -1271,6 +1299,7 @@ function updateBuildingStats() {
       ? `${Math.max(0, HOUSE_CAPACITY - housed - Math.min(HOUSE_CAPACITY - housed, Math.max(0, queuedPopulation() - Math.max(0, houseIndex * HOUSE_CAPACITY - population()))))} places available · ${queuedPopulation()} recruits reserved settlement-wide`
       : "8 places become available when construction is complete.";
   }
+  $("building-stored-sulfur").textContent = formatCount(stock[5] || 0);
   $("building-stored-gunpowder").textContent = formatCount(stock[4] || 0);
   $("building-stored-wood").textContent = formatCount(stock[0]);
   $("building-stored-stone").textContent = formatCount(stock[1]);
@@ -1312,7 +1341,14 @@ function selectWorkers() {
   toast(`Selected ${selected.size} workers`);
 }
 type EconomyInfo =
-  "wood" | "stone" | "bronze" | "iron" | "gunpowder" | "housing" | "population";
+  | "wood"
+  | "stone"
+  | "bronze"
+  | "iron"
+  | "gunpowder"
+  | "sulfur"
+  | "housing"
+  | "population";
 let economyInfo: EconomyInfo | null = null;
 function completedDepots() {
   let count = 0;
@@ -1328,6 +1364,7 @@ function closeEconomyInfo() {
     "info-stone",
     "info-bronze",
     "info-iron",
+    "info-sulfur",
     "info-gunpowder",
     "housing-summary",
     "info-population",
@@ -1358,7 +1395,8 @@ function updateEconomyInfo() {
     stone: "Stone stock",
     bronze: "Bronze stock",
     iron: "Iron stock",
-    gunpowder: "Gunpowder imports",
+    gunpowder: "Gunpowder supply",
+    sulfur: "Raw sulfur",
     housing: "Settlement housing",
     population: "Your people",
   }[economyInfo];
@@ -1373,8 +1411,9 @@ function updateEconomyInfo() {
     for (let i = 0; i < details.length; i += 5) {
       if (![1, 6].includes(details[i]) || !alive(i / 5) || !details[i + 2])
         continue;
-      if (details[i + 3] === MIXED_ORE)
-        carried += (MINE_LOAD[kind] * details[i + 2]) / 10;
+      if (details[i + 3] >= MINE_CARGO)
+        carried +=
+          (MINE_LOADS[details[i + 3] - MINE_CARGO][kind] * details[i + 2]) / 10;
       else if (details[i + 3] === kind) carried += details[i + 2];
     }
     const inWorld = resources.reduce(
@@ -1404,24 +1443,33 @@ function updateEconomyInfo() {
           : kind === 0
             ? "Felled trees disappear. Staff a forester’s lodge to plant and harvest a steady supply of wood."
             : "Workers deliver stone to storehouses. Exhausted stone deposits disappear permanently.";
-  } else if (economyInfo === "gunpowder") {
+  } else if (economyInfo === "gunpowder" || economyInfo === "sulfur") {
     let posts = 0,
       traders = 0;
     for (let i = 0; i < buildingState.length; i += 4) {
       if (buildingState[i] !== 16 || buildingState[i + 3] < 1) continue;
       posts++;
       for (let j = 1; j < 7; j += 2)
-        if (workplaces[(i / 4) * 7 + j] >= 0) traders++;
+        if (workplaces[(i / 4) * WORKPLACE_SIZE + j] >= 0) traders++;
     }
     rows = [
       ["Gunpowder", formatCount(stock[4] ?? 0)],
-      ["Bronze available", formatCount(stock[2])],
+      ["Raw sulfur", formatCount(stock[5] ?? 0)],
       ["Trading posts", posts],
       ["Assigned traders", traders],
-      ["Each shipment", "5 bronze → 10 gunpowder"],
+      ["Sulfur miners", workersByActivity("sulfur").length],
+      [
+        "Sulfur on map",
+        formatCount(
+          resources.reduce(
+            (n, r, i) => n + (r.kind === "sulfur" ? remaining[i] || 0 : 0),
+            0,
+          ),
+        ),
+      ],
     ];
     note =
-      "Staff a trading post to import a shipment every 12s per trader, up to 60 in reserve. New musketeers cost 5 gunpowder and field cannons cost 20.";
+      "Deposits and level 4 mines supply raw sulfur. Each powder mill worker refines 10 sulfur into 5 gunpowder every 10s. You can also import either resource.";
   } else if (economyInfo === "housing") {
     rows = [
       ["People housed", h.housed],
@@ -1517,7 +1565,14 @@ function updateEconomyHUD() {
   }
   $("stone-count").textContent = formatCount(stock[1]);
   $("bronze-count").textContent = formatCount(stock[2]);
+  if (settlementAge >= 4) {
+    const n = workersByActivity("sulfur").length;
+    $("task-sulfur-count").textContent = String(n);
+    $("sulfur-worker-count").textContent = formatCount(n);
+    $<HTMLButtonElement>("cycle-sulfur").disabled = n === 0;
+  }
   $("iron-count").textContent = formatCount(stock[3]);
+  $("sulfur-count").textContent = formatCount(stock[5] ?? 0);
   $("gunpowder-count").textContent = formatCount(stock[4] ?? 0);
   const workers = workerIds().length;
   $("construction-controls").classList.toggle("hidden", workers === 0);
@@ -1532,7 +1587,7 @@ function updateEconomyHUD() {
   }
 }
 function updateAgeUI() {
-  updateUnlocks(settlementAge, unlocks, buildingName);
+  updateUnlocks(settlementAge, unlocks, buildingName, research[0] || 0);
   $("build-government").title = hasGovernment()
     ? "Only one government building is allowed, including construction sites."
     : "Build your settlement’s government hall.";
@@ -1561,7 +1616,7 @@ function updateAgeUI() {
       ? "Advancing…"
       : "Advance to " + AGES[settlementAge + 1].name;
   $("age-status").textContent = latest
-    ? "Staff a trading post to exchange bronze for gunpowder. Academies train field engineers."
+    ? "Refine sulfur at a powder mill. Train researchers at the academy to unlock technologies."
     : ageHall >= 0
       ? (paused ? "Paused · " : "") +
         Math.floor(ageProgress * 100) +
@@ -1590,6 +1645,11 @@ function updateAgeUI() {
 function updateTraining() {
   const b = selectedBuilding ? getBuildingInfo(selectedBuilding) : null;
   const producer = !!b && canTrain(b.kind);
+  academyPanel.update(
+    b?.kind === 15 && b.progress === 1 ? b.id : -1,
+    research,
+    paused,
+  );
   document
     .querySelector(".rally-controls")!
     .classList.toggle("hidden", !producer);
@@ -1659,7 +1719,12 @@ function updateTraining() {
         settlementAge,
         unitName(kind),
         stock,
-        reason,
+        reason ||
+          (kind === 10 && !(research[0] & 2)
+            ? "Research Civil engineering at the academy"
+            : kind === 11 && !(research[0] & 4)
+              ? "Research Artillery at the academy"
+              : ""),
       );
   }
   $<HTMLButtonElement>("cancel-training").disabled = paused || !count;
@@ -1687,25 +1752,32 @@ function workerDescription(ids: number[]) {
       phase = details[id * 5 + 1],
       carry = Math.floor(details[id * 5 + 2] + 0.001),
       cargo = details[id * 5 + 3],
-      kind = ["wood", "stone", "bronze", "iron"][cargo];
-    if (cargo === MIXED_ORE && carry)
-      return `${states[phase]} · ${MINE_LOAD[1]} stone, ${MINE_LOAD[2]} bronze, ${MINE_LOAD[3]} iron`;
+      kind = ["wood", "stone", "bronze", "iron", "sulfur"][cargo];
+    if (cargo >= MINE_CARGO && carry)
+      return `${states[phase]} · ${loadLabel(cargo)}`;
     if (details[id * 5 + 4] <= -2) {
-      if (!carry && buildingState[(-2 - details[id * 5 + 4]) * 4] === 16)
-        return phase === 3
-          ? stock[4] > 50
-            ? "Trader · Reserve full"
-            : stock[2] < 5
-              ? "Trader · Waiting for bronze"
-              : "Trader · Importing gunpowder"
-          : "Going to the trading post";
+      if (!carry && buildingState[(-2 - details[id * 5 + 4]) * 4] === 17)
+        return phase !== 3
+          ? "Going to the powder mill"
+          : stock[5] >= 10
+            ? "Refining sulfur"
+            : "Waiting for sulfur";
+      if (!carry && buildingState[(-2 - details[id * 5 + 4]) * 4] === 16) {
+        const route =
+          workplaces[(-2 - details[id * 5 + 4]) * WORKPLACE_SIZE + 9];
+        return phase !== 3
+          ? "Going to the trading post"
+          : route
+            ? "Trader · Assigned to trade"
+            : "Trader · Choose an exchange at the trading post";
+      }
       if (!carry && buildingState[(-2 - details[id * 5 + 4]) * 4] === 14)
         return phase === 3 ? "Sawyer · Milling timber" : "Going to the sawmill";
       if (phase === 2 && !carry)
-        return cargo === MIXED_ORE ? "Going to the mine" : "Going to the lodge";
+        return cargo >= MINE_CARGO ? "Going to the mine" : "Going to the lodge";
       if (phase === 3)
-        return cargo === MIXED_ORE
-          ? "Mining stone, bronze and iron"
+        return cargo >= MINE_CARGO
+          ? "Mining · " + loadLabel(cargo)
           : "Tending trees";
     }
     return `${states[phase] ?? "Idle"}${carry ? ` · Carrying ${carry}/10 ${kind}` : ""}`;
@@ -2160,7 +2232,7 @@ function showResourceHint(x: number, y: number) {
   } else if (data.resourceId !== undefined) {
     const id = data.resourceId,
       r = resources[id];
-    hint.textContent = `${resourceName(r.kind)}${r.kind === "iron" && settlementAge < 2 ? " · Requires Iron Age workers" : r.kind === "bronze" && !settlementAge ? " · Requires Bronze Age workers" : ""} · ${Math.ceil(remaining[id] ?? 0)} remaining · ${resourceStage(id, remaining[id], growth[id])}${remaining[id] > 0.001 ? " · Right-click with workers" : ""}`;
+    hint.textContent = `${resourceName(r.kind)}${r.kind === "sulfur" ? (settlementAge < 4 ? " · Requires the Gunpowder Age" : " · Refine at a powder mill") : r.kind === "iron" && settlementAge < 2 ? " · Requires Iron Age workers" : r.kind === "bronze" && !settlementAge ? " · Requires Bronze Age workers" : ""} · ${Math.ceil(remaining[id] ?? 0)} remaining · ${resourceStage(id, remaining[id], growth[id])}${remaining[id] > 0.001 ? " · Right-click with workers" : ""}`;
   }
   overlayLayout.tooltip(hint, x, y);
 }
@@ -2546,6 +2618,11 @@ function setupControls() {
             if (!ids.length)
               toast("Only workers can gather. Select workers with F1.");
             else if (
+              resources[data.resourceId].kind === "sulfur" &&
+              settlementAge < 4
+            )
+              toast("Sulfur mining requires the Gunpowder Age.");
+            else if (
               (resources[data.resourceId].kind === "bronze" &&
                 settlementAge === 0) ||
               (resources[data.resourceId].kind === "iron" && settlementAge < 2)
@@ -2838,6 +2915,7 @@ function setupControls() {
     "stone",
     "bronze",
     "iron",
+    "sulfur",
     "gunpowder",
     "population",
     "housing",
@@ -2853,6 +2931,8 @@ function setupControls() {
     worker.postMessage({ type: "devGrant", kind: 2 });
   $("dev-iron").onclick = () =>
     worker.postMessage({ type: "devGrant", kind: 3 });
+  $("dev-sulfur").onclick = () =>
+    worker.postMessage({ type: "devGrant", kind: 5 });
   $("dev-gunpowder").onclick = () =>
     worker.postMessage({ type: "devGrant", kind: 4 });
   $("dev-raid").onclick = () => worker.postMessage({ type: "spawnRaid" });
@@ -2903,6 +2983,7 @@ function setupControls() {
     "task-bronze",
     "task-repair",
     "task-iron",
+    "task-sulfur",
   ].entries())
     $(id).onclick = () => {
       cancelPlacement();
@@ -2963,6 +3044,7 @@ function setupControls() {
   $("cycle-stone").onclick = () => cycleWorker("stone");
   $("cycle-bronze").onclick = () => cycleWorker("bronze");
   $("cycle-iron").onclick = () => cycleWorker("iron");
+  $("cycle-sulfur").onclick = () => cycleWorker("sulfur");
   $("move-mode").onclick = () => {
     setMoveMode(!moveMode);
     if (moveMode) toast("Click a destination on the battlefield");
@@ -2977,6 +3059,8 @@ function setupControls() {
         buildingRotations,
         buildingHealth,
         rallies,
+        workplaces,
+        research[0],
       ),
     (layout) => reset(STARTING_WARRIORS, layout),
     toast,

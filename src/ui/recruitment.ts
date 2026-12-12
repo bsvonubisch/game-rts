@@ -36,7 +36,7 @@ export function updateRecruitButton(
   const blocked =
     reason ||
     (missing.length
-      ? `Not enough ${missing.join(" or ")}${missing.includes("gunpowder") ? ". Staff a trading post and supply bronze" : ""}`
+      ? `Not enough ${missing.join(" or ")}${missing.includes("gunpowder") ? ". Refine sulfur in a powder mill or import gunpowder" : ""}`
       : "");
   button.disabled = !!blocked;
   button.title = `${blocked ? blocked + ". " : ""}Train ${name.toLowerCase()} · ${costText} · ${recruits[kind].seconds}s · 1 housing`;

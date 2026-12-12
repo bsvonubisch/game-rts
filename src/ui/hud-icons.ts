@@ -6,6 +6,8 @@ const shapes: Record<string, string> = {
     '<ellipse cx="12" cy="19" rx="8" ry="3" fill="#60422e"/><path fill="#9d6841" d="M5 5h14l1 7-1 7H5l-1-7z"/><path d="M4 8q8 3 16 0M4 16q8 3 16 0" fill="none" stroke="#dac69d" stroke-width="2"/><ellipse cx="12" cy="5" rx="7" ry="3" fill="#d5aa64"/><ellipse cx="12" cy="5" rx="5.4" ry="2" fill="#383940"/><path fill="#ffdb83" d="m12 9 2.5 4-2.5 3-2.5-3z"/>',
   academy:
     '<path fill="#61ad9f" d="M5 10a7 7 0 0 1 14 0z"/><path fill="#f3d9ac" d="M1 10h22v3H1zM3 14h3v6H3zm7 0h4v6h-4zm8 0h3v6h-3zM1 20h22v2H1z"/><circle fill="#f2bc57" cx="12" cy="2" r="2"/>',
+  refinery:
+    '<path fill="#94ac70" d="M2 12 12 4l10 8v9H2z"/><path fill="#f3d16a" d="m12 9 4 5-4 5-4-5z"/><path d="M5 8V3h3v3" fill="#d99369"/>',
   trade:
     '<path fill="#ba8b5a" d="M3 9h2v13H3zm16 0h2v13h-2zM3 15h18v6H3z"/><path fill="#e6cda5" d="M4 2h16l3 9H1z"/><path fill="#d97855" d="m4 2-3 9h4l2-9zm6 0-1 9h6l-1-9zm7 0 2 9h4l-3-9z"/>',
   unstaffed:
@@ -42,6 +44,8 @@ const shapes: Record<string, string> = {
   wood: '<path fill="#a77849" d="m4 8 12-4 5 4v10l-12 4-5-4z"/><path fill="#d5b17b" d="m4 8 5 4v10l-5-4z"/><path fill="none" stroke="#64472f" d="m9 12 12-4M7 10v9m6-10v9m4-10v9"/>',
   stone:
     '<path fill="#a8aaa4" d="m3 17 3-10 10-3 6 9-5 8H8z"/><path fill="#d7d2be" d="m6 7 10-3-3 10-10 4z"/><path fill="#797d78" d="m13 14 9-1-5 8H8z"/>',
+  sulfur:
+    '<path fill="#f3c939" d="M1 17 6 6l4 4 5-8 7 11-2 7H4z"/><path fill="#fff496" d="m6 6 2 9-7 2zm9-4-1 13-4-5z"/><path fill="#b68e2b" d="m8 15 6 0 8-2-2 7H4z"/>',
   iron: '<path fill="#788682" d="m3 14 4-8h11l4 8-3 6H5z"/><path fill="#bac6bb" d="m7 6 11 0 2 7H5z"/><path fill="#485b58" d="M5 13h14l3 1-3 6H5z"/>',
   stable:
     '<path fill="#b28a5d" d="M3 9h18v13H3z"/><path fill="#d5b985" d="m1 9 11-7 11 7z"/><path fill="#4a4935" d="M7 22V12l4-3 6 4-2 3-3-1v7z"/>',
@@ -71,6 +75,7 @@ export function decorateHUD() {
     "stone",
     "bronze",
     "iron",
+    "sulfur",
     "gunpowder",
     "population",
     "housing",
@@ -99,6 +104,7 @@ export function decorateHUD() {
     ["task-stone", "stone"],
     ["task-bronze", "bronze"],
     ["task-iron", "iron"],
+    ["task-sulfur", "sulfur"],
   ]) {
     const button = document.getElementById(id)!;
     button.insertAdjacentHTML("afterbegin", hudIcon(icon));
@@ -109,9 +115,9 @@ export function decorateHUD() {
   }
   const buildings = document.querySelector(".building-buttons")!;
   for (const [group, kinds] of [
-    ["Settlement", [0, 1, 3, 4]],
-    ["Economy", [7, 8, 14, 16]],
-    ["Army", [2, 6, 9, 12, 13, 15]],
+    ["Settlement", [0, 1, 3, 4, 9, 15]],
+    ["Economy", [7, 8, 14, 17, 16]],
+    ["Army", [2, 6, 12, 13]],
     ["Fortifications", [10, 11, 5]],
   ] as const) {
     const heading = document.createElement("span");

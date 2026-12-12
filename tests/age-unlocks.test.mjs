@@ -135,6 +135,12 @@ test("a cart batches complete workplace loads and spends nothing from a yard in 
     const s = setup(2);
     s.add_starting_building(1, -30, 0, 0);
     s.add_starting_building(kind, 20, 0, 0);
+    if (kind === 8) {
+      s.dev_grant(0, 180);
+      s.dev_grant(1, 120);
+      assert.equal(s.upgrade_mine(1), 2);
+      assert.equal(s.upgrade_mine(1), 3);
+    }
     for (let i = 0; i < 3; i++) {
       s.spawn_worker(18 + 2 * i, 5);
       assert.equal(s.assign_workplace(i, 1), i);

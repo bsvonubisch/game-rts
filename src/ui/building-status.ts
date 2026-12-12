@@ -1,3 +1,4 @@
+import { WORKPLACE_SIZE } from "../game/buildings";
 import { workplace } from "../game/roster";
 import { hudIcon } from "./hud-icons";
 import type { OverlayLayout } from "./overlay-layout";
@@ -20,12 +21,13 @@ export class BuildingStatus {
       if (buildings[id * 4 + 3] < 1 || health[id * 2] <= 0) continue;
       // Each production slot stores a worker ID and progress. Workers keep
       // their slot on delivery trips. Freight carts have separate assignments.
-      const at = id * 7;
+      const at = id * WORKPLACE_SIZE;
       if (
         workplace(buildings[id * 4]) &&
         workplaces[at + 1] < 0 &&
         workplaces[at + 3] < 0 &&
-        workplaces[at + 5] < 0
+        workplaces[at + 5] < 0 &&
+        workplaces[at + 7] < 0
       ) {
         empty.add(id);
         if (!this.vacancies.has(id)) {

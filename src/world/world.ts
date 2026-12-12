@@ -5,7 +5,7 @@ export type Obstacle = {
   x: number;
   z: number;
   radius: number;
-  kind: "tree" | "rock" | "bronze" | "iron" | "hut";
+  kind: "tree" | "rock" | "bronze" | "iron" | "sulfur" | "hut";
 };
 export function height(x: number, z: number) {
   const h =
@@ -190,6 +190,16 @@ for (const [x, z] of [
   [65, -4],
 ])
   obstacles.push({ x, z, radius: 1.25, kind: "tree" });
+// Append deposits to preserve existing node IDs and keep the town clear.
+for (const [x, z] of [
+  [-35, -29],
+  [-49, 35],
+  [9, 46],
+  [9, -44],
+  [50, -22],
+  [54, 48],
+])
+  obstacles.push({ x, z, radius: 1.75, kind: "sulfur" });
 placeResourcesOnDryLand(obstacles, riverX, startingBuildings);
 
 export const RESOURCE_CAPACITY = {
@@ -197,9 +207,18 @@ export const RESOURCE_CAPACITY = {
   rock: 800,
   bronze: 1200,
   iron: 1400,
+  sulfur: 720,
 };
 export const resourceKind = (kind: string) =>
-  kind === "tree" ? 0 : kind === "rock" ? 1 : kind === "bronze" ? 2 : 3;
+  kind === "tree"
+    ? 0
+    : kind === "rock"
+      ? 1
+      : kind === "bronze"
+        ? 2
+        : kind === "iron"
+          ? 3
+          : 4;
 export const resourceName = (kind: string) =>
   kind === "tree"
     ? "Wood"
@@ -207,12 +226,17 @@ export const resourceName = (kind: string) =>
       ? "Stone"
       : kind === "bronze"
         ? "Bronze"
-        : "Iron";
+        : kind === "iron"
+          ? "Iron"
+          : "Sulfur";
 export const resources = obstacles
   .map((o, obstacleIndex) => ({ ...o, obstacleIndex }))
   .filter(
-    (o): o is typeof o & { kind: "tree" | "rock" | "bronze" | "iron" } =>
-      o.kind !== "hut",
+    (
+      o,
+    ): o is typeof o & {
+      kind: "tree" | "rock" | "bronze" | "iron" | "sulfur";
+    } => o.kind !== "hut",
   );
 export const workerPositions = Array.from({ length: 3 }, (_, i) => ({
   x: -3 + (i % 3) * 2.1,

@@ -134,9 +134,11 @@ export class TerrainSurface {
           ? "#685f3740"
           : node.kind === "bronze"
             ? "#a3876299"
-            : node.kind === "iron"
-              ? "#82827199"
-              : "#aaa68d99";
+            : node.kind === "sulfur"
+              ? "#c59e4099"
+              : node.kind === "iron"
+                ? "#82827199"
+                : "#aaa68d99";
       g.addColorStop(0, color);
       g.addColorStop(0.55, color);
       g.addColorStop(1, "#8b9b5400");

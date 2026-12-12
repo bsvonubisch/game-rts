@@ -34,8 +34,24 @@ function reset(count: number, layout?: Layout) {
     );
   if (layout) {
     for (let i = 0; i < layout.age; i++) api.dev_advance();
-    for (const b of layout.buildings)
-      api.restore_building(b.kind, b.x, b.z, b.rotation, b.progress, b.health);
+    if (layout.age >= 4)
+      api.restore_technologies(
+        layout.technologies ??
+          (layout.buildings.some((b) => b.kind === 16) ? 1 : 0),
+      );
+    for (const b of layout.buildings) {
+      const site = api.restore_building(
+        b.kind,
+        b.x,
+        b.z,
+        b.rotation,
+        b.progress,
+        b.health,
+      );
+      if (site < 0) continue;
+      if (b.kind === 8) api.restore_mine_level(site, b.mineLevel ?? 3);
+      if (b.kind === 16 && b.trade) api.set_trade(site, ...b.trade);
+    }
     for (const [id, b] of layout.buildings.entries())
       if (b.rally) api.set_rally(id, ...b.rally);
   } else {
@@ -138,14 +154,16 @@ onmessage = (e: MessageEvent) => {
     postMessage({
       type: "devResult",
       message: accepted
-        ? `${accepted} workers assigned to nearest ${["construction", "wood", "stone", "bronze", "repair", "iron"][m.task]}`
-        : (m.task === 3 && api.age() === 0) || (m.task === 5 && api.age() < 2)
-          ? m.task === 5
-            ? "Iron mining requires the Iron Age."
-            : "Bronze mining requires the Bronze Age."
-          : m.task === 4
-            ? "No reachable damaged buildings to repair."
-            : "No reachable work of this type.",
+        ? `${accepted} workers assigned to nearest ${["construction", "wood", "stone", "bronze", "repair", "iron", "sulfur"][m.task]}`
+        : m.task === 6 && api.age() < 4
+          ? "Sulfur requires the Gunpowder Age."
+          : (m.task === 3 && api.age() === 0) || (m.task === 5 && api.age() < 2)
+            ? m.task === 5
+              ? "Iron mining requires the Iron Age."
+              : "Bronze mining requires the Bronze Age."
+            : m.task === 4
+              ? "No reachable damaged buildings to repair."
+              : "No reachable work of this type.",
     });
   }
   if (m.type === "repair") {
@@ -218,7 +236,7 @@ onmessage = (e: MessageEvent) => {
       type: "devResult",
       message: result
         ? "Added 500 " +
-          ["wood", "stone", "bronze", "iron", "gunpowder"][m.kind]
+          ["wood", "stone", "bronze", "iron", "gunpowder", "sulfur"][m.kind]
         : "Resource grant failed",
     });
   }
@@ -287,6 +305,32 @@ onmessage = (e: MessageEvent) => {
           : "Choose a different ally on the ground.",
     });
   }
+  if (m.type === "selectResearch") {
+    if (!paused) api.select_research(m.building, m.project);
+    snapshot();
+    return;
+  }
+  if (m.type === "mineUpgrade" || m.type === "trade") {
+    if (paused) return;
+    const level =
+      m.type === "mineUpgrade"
+        ? api.upgrade_mine(m.building)
+        : api.set_trade(m.building, m.from, m.to);
+    api.step(0);
+    snapshot();
+    postMessage({
+      type: "devResult",
+      message:
+        level <= 0
+          ? "Order unavailable"
+          : m.type === "mineUpgrade"
+            ? "Mine upgraded · " + level + " worker slots"
+            : m.from < 0
+              ? "Trade stopped"
+              : "Trade route active",
+    });
+    return;
+  }
   if (m.type === "assignWorkplace") {
     let assigned = 0,
       full = false;
@@ -304,7 +348,7 @@ onmessage = (e: MessageEvent) => {
       postMessage({
         type: "devResult",
         message: full
-          ? "All three workplaces are filled."
+          ? "All worker slots are filled."
           : "No available worker can reach this building.",
       });
     return;

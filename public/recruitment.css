@@ -553,3 +553,13 @@
   gap: 3px 6px;
   font-size: 10px;
 }
+#academy { display: grid; gap:5px; margin:4px 0 12px; }
+#research-status { color:var(--muted); font-size:11px; margin:0 0 4px; }
+#academy button { position:relative; overflow:hidden; background:#ffffff04; border:1px solid var(--line); border-radius:4px; padding:6px; display:grid; grid-template-columns:24px 1fr auto; gap:7px; align-items:center; text-align:left; font-size:12px; }
+#academy button[aria-pressed="true"] { border-color:var(--gold); background:#e4ba7012; }
+#academy small { display:block; font-size:10px; color:var(--muted); }
+#academy button b { font-size:11px; color:var(--gold); }
+#academy button i { position:absolute; bottom:0; left:0; height:3px; background:#e4ba70; }
+#academy button.complete { opacity:.78; }
+#academy button.complete b { color:#b3dfad; }
+#academy button.complete i { background:#75ad8e; height:1px; }

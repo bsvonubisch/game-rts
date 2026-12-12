@@ -277,8 +277,40 @@ test("automatic waves cap fielded raiders at four in Bronze and six in Iron", as
   run(s, 290);
   assert.equal(deployed(s).length, 4);
   s.dev_advance();
-  run(s, 80);
+  // Research takes time and does not reset the prior wave cooldown.
+  run(s, 150);
   assert.equal(deployed(s).length, 6);
+});
+const rivalAge = (s) =>
+  array(s, "enemy_town_ptr", 8 + 4 * s.enemy_count()).at(-1);
+test("rival advances through five ages with its own workforce, institutions and defenders", async () => {
+  const s = await setup();
+  for (let i = 0; i < 4; i++) s.dev_advance();
+  enableSettlement(s);
+  const ages = new Set();
+  for (let sec = 0; sec < 620; sec += 5) {
+    run(s, 5);
+    ages.add(rivalAge(s));
+    if (sec < 45) assert.equal(rivalAge(s), 0);
+  }
+  assert.deepEqual([...ages], [0, 1, 2, 3, 4]);
+  assert.equal(rival(s)[3], 7);
+  for (const k of [8, 10, 11, 12, 13, 14, 15])
+    assert.ok(enemyKinds(s).includes(k));
+  assert.equal(deployed(s).length, 6);
+  assert.ok(rival(s)[4] >= 3);
+});
+test("rival may lead by one age but opening raids stay small and supplies are mandatory", async () => {
+  const s = await setup();
+  enableSettlement(s);
+  run(s, 720);
+  assert.equal(rivalAge(s), 1);
+  assert.equal(deployed(s).length, 1);
+  const poor = await setup();
+  poor.dev_advance();
+  poor.enable_raids(1);
+  run(poor, 400);
+  assert.equal(rivalAge(poor), 0);
 });
 test("combat units respond when a building is attacked beyond their local sight range", async () => {
   const s = await setup();

@@ -67,30 +67,30 @@ The map is 160 × 160 world units, centered at zero. The navigation grid is 80 �
 
 Frequently used snapshot strides (all floats except where specified):
 
-| Field                        | Elements per item | Purpose                                                                        |
-| ---------------------------- | ----------------: | ------------------------------------------------------------------------------ |
-| `state`                      |                 4 | Unit position, facing and movement state                                       |
-| `details`                    |                 5 | Unit kind, worker phase, cargo and job data                                    |
-| `buildings`                  |                 4 | Kind, X, Z, construction progress; negative progress marks removal             |
-| `rotations`, `buildingFlags` |                 1 | Orientation and construction-site flags (flags are bytes)                      |
-| `combat`                     |                 4 | Friendly unit health and combat state                                          |
-| `enemies`, `enemyInfo`       |              8, 3 | Enemy transform/combat and type metadata                                       |
-| `rival`                      |   7 + 4 per enemy | Rival town totals followed by each enemy’s task, cargo and progress            |
-| `health`                     |                 2 | Building current/max HP                                                        |
-| `workplaces`                 |                 7 | Output type, then three worker ID and progress pairs. An empty slot has ID −1. |
-| `training`, `trainingIds`    |              7, 5 | Queue/progress data and stable uint32 recruit IDs                              |
-| `towers`, `garrison`         |              8, 2 | Four tower slots and each unit's garrison assignment                           |
-| `rallies`                    |                 3 | Building rally destination/active flag                                         |
+| Field                        | Elements per item | Purpose                                                                                   |
+| ---------------------------- | ----------------: | ----------------------------------------------------------------------------------------- |
+| `state`                      |                 4 | Unit position, facing and movement state                                                  |
+| `details`                    |                 5 | Unit kind, worker phase, cargo and job data                                               |
+| `buildings`                  |                 4 | Kind, X, Z, construction progress; negative progress marks removal                        |
+| `rotations`, `buildingFlags` |                 1 | Orientation and construction-site flags (flags are bytes)                                 |
+| `combat`                     |                 4 | Friendly unit health and combat state                                                     |
+| `enemies`, `enemyInfo`       |              8, 3 | Enemy transform/combat and type metadata                                                  |
+| `rival`                      |   8 + 4 per enemy | Seven town totals, task rows, then the rival age                                          |
+| `health`                     |                 2 | Building current/max HP                                                                   |
+| `workplaces`                 |                10 | Output, four (worker ID, progress) pairs, then mine level or trade order. Empty ID is −1. |
+| `training`, `trainingIds`    |              7, 5 | Queue/progress data and stable uint32 recruit IDs                                         |
+| `towers`, `garrison`         |              8, 2 | Four tower slots and each unit's garrison assignment                                      |
+| `rallies`                    |                 3 | Building rally destination/active flag                                                    |
 
 For exact field order, read each Rust `*_ptr` producer alongside `snapshot.ts` and the consuming view. Preserve IDs when units die or buildings are demolished; array positions are identities. Routes have a variable-length encoding owned by `unit_orders.rs` and `render/move-overlay.ts`.
 
 The `unlocks` bit mask uses one bit per building kind. `game/roster.ts` maps recruit IDs to menu labels, producers, minimum ages and costs. `ui/unlocks.ts` renders the next-age previews. Test both sides when editing prices and producers. Worker snapshot strides stay fixed. For healers and carts the job target field identifies their assigned unit or workplace. Phase 11 is waiting for freight and 12 is healing. The one-byte `healing` value is each unit’s current HP gain per second, including healer support. The `freight` array holds buffered load counts by building ID. A full six-load yard keeps each next batch at 100% until pickup. `sawyers` lists active mill workers or effective sawyers per lodge. Both arrays are separate from the seven-field workplace snapshot.
 
-Cargo types 0 through 3 identify individual resources. Type 4 represents a full mixed mine load. Both gathering and workplace jobs use `deposit_cargo` to credit it at the storehouse, including after reassignment. Keep the amounts in `workplaces.rs` and `game/buildings.ts` in sync.
+Cargo types 0 through 4 are wood, stone, bronze, iron and sulfur. Types 5 through 8 represent the four mine grades. A yard queues up to six loads in order. A cart takes consecutive loads of one grade to preserve their value across upgrades. Both jobs use `deposit_cargo` to credit a load at the storehouse. Keep the amounts in `workplaces.rs` and `game/buildings.ts` in sync. Trade orders use 0 for stopped and 1 + export × stock count + import for active routes.
 
 Friendly bridge routes keep right when a clear approach exists. Navigation clips opened river cells to the actual deck, and uses short walkable corner connectors when a displaced unit cannot reach a cell center directly. Traffic recovery replans stalled routes while retaining authored waypoints, jobs, cargo and facing; lateral avoidance always leaves a forward movement budget.
 
-When automatic raids are enabled, `settlement.rs` places the rival outpost on the eastern plain. Workers, foundations, recruits and deployed raiders use the same enemy ID space. Only released raiders and local guards engage in combat. The cooldown sets the earliest departure time, and only developer commands create instant waves. Enemy workers use the hostile navigation grid and withdraw from `s.resources`. Their deliveries and expenses stay in `Battle.town`. The rendering layer reads the copied `rival` buffer through `src/game/rival.ts`. Its header holds status, wood, stone, worker count, ready count, trainee kind and wave. Each enemy row holds activity, load, cargo kind and progress. Rival sites share the terrain foundation logic and stay separate from the player's building IDs and road network.
+When automatic raids are enabled, `settlement.rs` places the rival outpost on the eastern plain. Workers, foundations, recruits and deployed raiders use the same enemy ID space. Only released raiders and local guards engage in combat. The cooldown sets the earliest departure time, and only developer commands create instant waves. Enemy workers use the hostile navigation grid and withdraw from `s.resources`. Their deliveries and expenses stay in `Battle.town`. The rendering layer reads the copied `rival` buffer through `src/game/rival.ts`. Its header holds status, wood, stone, worker count, ready count, trainee kind and wave. Each enemy row holds activity, load, cargo kind and progress. Rival sites share the terrain foundation logic and stay separate from the player's building IDs and road network. The final float holds the independent rival age. Age changes switch the rival clay templates and keep the same actor IDs. The slower town sets raid pressure. The rival can retain up to three local defenders in addition to the deployed raiders.
 
 Raider navigation uses the same grid search with a different stopping condition. A route can finish anywhere it finds a reachable attack position, including just inside a cell edge. Planning and combat share the same range and clearance checks. If the preferred target is cut off, one more search considers all alternatives. Raiders periodically retry so a rebuilt bridge reopens the route.
 
@@ -114,9 +114,9 @@ Keep renderer tests in both WebGPU and WebGL. Use the normal-clock performance s
 
 Resource sites pass through `world/resource-placement.ts` before resource IDs, navigation and artwork are derived. Unsafe shoreline sites are moved to nearby dry ground on the same bank, leaving room for the full model and workers. Resource kinds, counts and capacities are preserved.
 
-Building silhouettes live in the age-specific art modules: `stone-buildings.ts` (home/granary), `stone-civic.ts` (practice ring/council lodge), `bronze-buildings.ts`, `iron-buildings.ts`, `medieval-buildings.ts`, `gunpowder-buildings.ts` and `stable.ts`. `building-parts.ts` contains shared columns, tapered adobe walls, shade cloth and wheels. Each static building remains one merged mesh using the shared clay material. The sawmill sails use one additional rotating mesh. Keep and tower garrison positions come from `towers.rs`, with deck heights in `economy-view.ts`. Friendly kinds 8, 10 and 11 are the knight, field engineer and field cannon. Enemy kind 8 is a raider outpost. Enemy kinds 10 and 11 are the lodge and training yard in `rival-buildings.ts`.
+Building silhouettes live in the age-specific art modules: `stone-buildings.ts` (home/granary), `stone-civic.ts` (practice ring/council lodge), `bronze-buildings.ts`, `iron-buildings.ts`, `medieval-buildings.ts`, `gunpowder-buildings.ts` and `stable.ts`. `building-parts.ts` contains shared columns, tapered adobe walls, shade cloth and wheels. Each static building remains one merged mesh using the shared clay material. The sawmill sails use one additional rotating mesh. Keep and tower garrison positions come from `towers.rs`, with deck heights in `economy-view.ts`. Friendly kinds 8, 10 and 11 are the knight, field engineer and field cannon. Enemy kind 8 is a raider outpost. Enemy kinds 10–15 are the lodge, training yard, council, stables, workshop and college. Rival structures use compact models in `rival-buildings.ts` and scaled building shells with red standards. Roof pigments are grouped by role in `roof-colors.ts`.
 
-Gunpowder is stock index 4 in Age V. It is imported directly by trading post staff. Cargo code 4 still represents a mixed ore load and must never be treated as a stock index. Research consumes only the four basic resources. Recruitment snapshots retain all five paid amounts so cancellation remains exact after trade or an age change.
+Gunpowder is stock index 4. Raw sulfur uses stock index 5. Only trading posts and staffed powder mills supply finished goods in regular play. Recruitment retains the original paid costs for refunds. `academy.rs` counts nearby researchers, tracks separate project progress and applies completed technologies to training, construction and mine production.
 
 `art/clay-buildings.ts` exposes the local chimney opening on models that have one. On completion, `EconomyView` attaches a plume from `render/chimney-smoke.ts`. All plumes share one sprite batch and the paused art clock. Moving a building moves its emitter, and disposing the building removes its smoke.
 

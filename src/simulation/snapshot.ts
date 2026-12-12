@@ -1,3 +1,4 @@
+import { WORKPLACE_SIZE } from "../game/buildings";
 import { TOWN_HEADER, TASK_STRIDE } from "../game/rival";
 import { GRID_SIZE } from "../world/map-size";
 import type { API } from "./api";
@@ -17,7 +18,7 @@ export function sendSnapshot(
   const rival = new Float32Array(
     api.memory.buffer,
     api.enemy_town_ptr(),
-    TOWN_HEADER + TASK_STRIDE * api.enemy_count(),
+    TOWN_HEADER + TASK_STRIDE * api.enemy_count() + 1,
   ).slice();
   const enemyInfo = new Float32Array(
     api.memory.buffer,
@@ -117,7 +118,7 @@ export function sendSnapshot(
   const workplaces = new Float32Array(
     api.memory.buffer,
     api.workplaces_ptr(),
-    api.building_count() * 7,
+    api.building_count() * WORKPLACE_SIZE,
   ).slice();
   const training = new Float32Array(
     api.memory.buffer,
@@ -160,10 +161,14 @@ export function sendSnapshot(
         api.stock(1),
         api.stock(2),
         api.stock(3),
-        ...(api.age() >= 4 ? [api.stock(4)] : []),
+        ...(api.age() >= 4 ? [api.stock(4), api.stock(5)] : []),
       ],
       age: api.age(),
       unlocks: api.unlocks(),
+      research:
+        api.age() >= 4
+          ? Array.from({ length: 7 }, (_, i) => api.research_info(i))
+          : [],
       sawyers: Array.from({ length: buildings.length / 4 }, (_, i) =>
         buildings[i * 4] === 7 || buildings[i * 4] === 14 ? api.sawyers(i) : 0,
       ),

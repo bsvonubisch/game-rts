@@ -1,3 +1,4 @@
+import { roofs } from "./roof-colors";
 import type { Scene } from "@babylonjs/core/scene";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector";
 import { MeshBuilder } from "@babylonjs/core/Meshes/meshBuilder";
@@ -9,11 +10,10 @@ const plaster = "#e7bc87",
   pale = "#f8e3b8",
   sandstone = "#c99f77",
   teal = "#216e68",
-  copper = "#479080",
   gold = "#e9b64d",
   brick = "#b95937",
   ink = "#39373b";
-const tiles = [brick, "#cf7044", "#d67d4e"];
+
 const sides = [-1, 1];
 export const bastionDeck = (keep: boolean) => (keep ? 5.2 : 3.2);
 export const gunpowderFlue = (kind: number) =>
@@ -58,7 +58,7 @@ function villa(
   h: number,
   roof = 1.25,
   paint = plaster,
-  roofTiles = tiles,
+  roofTiles = roofs.army,
 ) {
   s.box(paint, 0, h / 2, z, w, h, d);
   for (const y of [0.22, h - 0.13])
@@ -145,7 +145,7 @@ function cupola(s: Sculpt, y: number, z: number) {
       0.11,
     ).rotation.y = a;
   }
-  s.ball(copper, 0, y + 0.65, z, 4.27, 3.73, 4.27, 14);
+  s.ball(roofs.care[1], 0, y + 0.65, z, 4.27, 3.73, 4.27, 14);
   s.ring(teal, 0, y + 0.75, z, 4.24, 0.19);
   s.ring(gold, 0, y + 0.92, z, 4.22, 0.065);
   drum(s, 0, y + 2.55, z, 0.63, 0.54, pale);
@@ -154,7 +154,16 @@ function cupola(s: Sculpt, y: number, z: number) {
   s.ball(gold, 0, y + 3.43, z, 0.29, 0.29, 0.29);
 }
 function civic(s: Sculpt, academy: boolean) {
-  villa(s, 6.93, 5.24, -0.91, 4.02, academy ? 0 : 1.04);
+  villa(
+    s,
+    6.93,
+    5.24,
+    -0.91,
+    4.02,
+    academy ? 0 : 1.04,
+    plaster,
+    roofs.government,
+  );
   arch(s, 0, 1.76);
   for (let j = 0; j < 4; j++)
     s.box(
@@ -194,7 +203,7 @@ function civic(s: Sculpt, academy: boolean) {
       s.log(ink, [0, 6.43, z + side * 0.2], [0, 5.94, z + side * 0.2], 0.062);
       s.log(ink, [0, 5.94, z + side * 0.2], [0.35, 5.8, z + side * 0.2], 0.055);
     }
-    pitchedRoof(s, 0, 6.91, 0.54, 2.7, 2.72, 0.88, tiles);
+    pitchedRoof(s, 0, 6.91, 0.54, 2.7, 2.72, 0.88, roofs.government);
     s.log(gold, [0, 7.88, 0.5], [0, 9.3, 0.5], 0.06);
     s.box(teal, 0.74, 8.86, 0.5, 1.48, 0.77, 0.1);
     s.box(gold, 0.64, 8.86, 0.56, 0.42, 0.42, 0.06).rotation.z = 0.785;
@@ -230,8 +239,24 @@ function bastion(s: Sculpt, keep: boolean) {
   s.box(pale, 0, h - 0.13, 0, w + 0.57, 0.26, w + 0.57);
   for (const side of sides) {
     for (const x of [-1, 0, 1]) {
-      s.box(teal, x * w * 0.32, h + 0.22, side * w * 0.5, w * 0.21, 0.48, 0.41);
-      s.box(teal, side * w * 0.5, h + 0.22, x * w * 0.32, 0.41, 0.48, w * 0.21);
+      s.box(
+        roofs.army[1],
+        x * w * 0.32,
+        h + 0.22,
+        side * w * 0.5,
+        w * 0.21,
+        0.48,
+        0.41,
+      );
+      s.box(
+        roofs.army[1],
+        side * w * 0.5,
+        h + 0.22,
+        x * w * 0.32,
+        0.41,
+        0.48,
+        w * 0.21,
+      );
     }
     s.box(gold, side * w * 0.5, h - 0.46, 0, 0.25, 0.27, w);
     s.box(gold, 0, h - 0.46, side * w * 0.5, w, 0.27, 0.25);
@@ -242,7 +267,7 @@ function bastion(s: Sculpt, keep: boolean) {
   }
   if (keep) {
     s.box(pale, 0, h + 0.94, 0, 1.86, 1.88, 1.86);
-    pitchedRoof(s, 0, h + 1.86, 0, 2.36, 2.32, 0.81, [teal, copper, "#60a393"]);
+    pitchedRoof(s, 0, h + 1.86, 0, 2.36, 2.32, 0.81, roofs.army);
   }
 }
 function market(s: Sculpt) {
@@ -254,7 +279,7 @@ function market(s: Sculpt) {
   }
   for (const x of [-2.68, -1.34, 0, 1.34, 2.68])
     s.box(C.wood, x, 0.92, -3.66, 0.15, 1.92, 0.17);
-  villa(s, 6.56, 3.77, -1.69, 3.65, 1.06, "#e3ac64");
+  villa(s, 6.56, 3.77, -1.69, 3.65, 1.06, "#e3ac64", roofs.production);
   arch(s, 0, 0.26);
   for (const end of sides) {
     s.log(C.wood, [end * 3.1, 0, 2.53], [end * 3.1, 2.62, 2.53], 0.105);
@@ -281,8 +306,40 @@ export function gunpowderBuilding(scene: Scene, kind: number) {
   if (kind === 5 || kind === 13) bastion(s, kind === 13);
   else if (kind === 4 || kind === 15) civic(s, kind === 15);
   else if (kind === 16) market(s);
-  else if (kind === 0) {
-    villa(s, 4.63, 4.39, -0.25, 4.11, 1.25);
+  else if (kind === 17) {
+    villa(s, 6.42, 3.98, -1.37, 3.02, 1.14, "#d7a977", roofs.production);
+    arch(s, 0, 0.68);
+    // Yellow diamond over the loading bay, raw ore on the left and finished barrels on the right.
+    s.box(roofs.production[0], 0, 2.95, 0.88, 2.84, 0.65, 0.19);
+    s.box("#ffdc58", 0, 2.96, 1.01, 0.59, 0.59, 0.09).rotation.z = Math.PI / 4;
+    for (const x of [-2.5, -1.55]) {
+      s.box(C.wood, x, 0.38, 1.85, 0.92, 0.75, 1.44);
+      for (const depth of [1.32, 2.38])
+        s.box(C.woodLight, x, 0.69, depth, 1, 0.15, 0.14);
+      for (let j = 0; j < 7; j++)
+        s.rock(
+          j % 2 ? "#ffe979" : "#e9b934",
+          x + 0.19 * Math.sin(j * 4),
+          0.86 + 0.18 * Math.sin(j / 2),
+          1.85 + 0.46 * Math.cos(j),
+          0.48,
+          0.48,
+          0.42,
+          j,
+        );
+    }
+    for (const x of [1.67, 2.73])
+      for (const z of [1.36, 2.46]) {
+        drum(s, x, 0.54, z, 0.96, 1.08, C.wood);
+        for (const y of [0.23, 0.82]) s.ring(ink, x, y, z, 0.99, 0.09);
+      }
+    for (const x of [-2.37, 2.37]) {
+      s.box(brick, x, 3.41, -2, 0.84, 3.61, 0.83);
+      s.box(sandstone, x, 5.21, -2, 1.04, 0.32, 1.03);
+      s.box(ink, x, 5.38, -2, 0.65, 0.04, 0.66);
+    }
+  } else if (kind === 0) {
+    villa(s, 4.63, 4.39, -0.25, 4.11, 1.25, plaster, roofs.home);
     arch(s, 0, 1.99, 0.63, 1.32);
     s.box(pale, 0, 2.25, -0.25, 4.82, 0.15, 4.54);
     for (const x of [-1.34, 1.34]) windowPair(s, x, 1.24, -2.46, -1);
@@ -302,7 +359,7 @@ export function gunpowderBuilding(scene: Scene, kind: number) {
         );
     }
   } else if (kind === 1) {
-    villa(s, 6.76, 5.28, -0.85, 3.63, 1.32, "#d59d60");
+    villa(s, 6.76, 5.28, -0.85, 3.63, 1.32, "#d59d60", roofs.production);
     arch(s, 0, 1.85, 1.25, 1.5);
     for (const side of sides) crate(s, side * 2.36, 2.46);
     for (const x of [-2.54, -1.61, 1.56, 2.49]) crate(s, x, -3.55);
@@ -310,7 +367,7 @@ export function gunpowderBuilding(scene: Scene, kind: number) {
     crate(s, -1.55, 3.27);
     s.box(teal, 0, 3.51, 2.28, 4.18, 0.19, 1.44).rotation.x = 0.21;
   } else if (kind === 2) {
-    villa(s, 6.79, 3.25, -1.87, 3.16, 1, plaster, [teal, copper, "#559881"]);
+    villa(s, 6.79, 3.25, -1.87, 3.16, 1, plaster, roofs.army);
     arch(s, 0, -0.2);
     for (const side of sides) {
       s.box(sandstone, side * 3.35, 0.51, 1.55, 0.29, 1, 3.6);
@@ -348,7 +405,7 @@ export function gunpowderBuilding(scene: Scene, kind: number) {
           (i * Math.PI) / 4;
     }
   } else if (kind === 9) {
-    villa(s, 6.51, 5.55, -0.58, 3.32, 1.53, pale, [teal, copper, "#71ac96"]);
+    villa(s, 6.51, 5.55, -0.58, 3.32, 1.53, pale, roofs.care);
     arch(s, 0, 2.24);
     for (const side of sides) {
       s.box(teal, 0, 3.78, -0.58 + side * 3.09, 1.61, 1.51, 0.13);
@@ -368,11 +425,7 @@ export function gunpowderBuilding(scene: Scene, kind: number) {
         );
     }
   } else if (kind === 12) {
-    villa(s, 6.78, 4.62, -1.09, 3.41, 1.07, "#b46c51", [
-      ink,
-      "#596363",
-      "#505b60",
-    ]);
+    villa(s, 6.78, 4.62, -1.09, 3.41, 1.07, "#b46c51", roofs.army);
     arch(s, 0, 1.27, 1.14);
     for (const side of sides) {
       drum(s, side * 2.17, 0.73, 1.92, 1.88, 1.52, ink);

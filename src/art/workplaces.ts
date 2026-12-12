@@ -1,3 +1,4 @@
+import { roofs } from "./roof-colors";
 import type { Scene } from "@babylonjs/core/scene";
 import type { Mesh } from "@babylonjs/core/Meshes/mesh";
 import { MeshBuilder } from "@babylonjs/core/Meshes/meshBuilder";
@@ -60,17 +61,15 @@ export function createLodge(scene: Scene, age: number): WorkplaceModel {
   s.log(C.woodLight, [-0.29, 1.09, 0.86], [-0.29, 2, 0.86], 0.047);
   s.box(C.woodLight, -0.29, 1.07, 0.84, 1.1, 0.12, 0.37);
   if (age >= 4)
-    pitchedRoof(s, center, 2.69, -1.33, 4.92, 4.72, 1.3, [
-      "#bd5839",
-      "#ce6f46",
-      "#d97b4f",
-    ]);
-  else if (age === 3) pitchedRoof(s, center, 2.69, -1.33, 4.92, 4.72, 1.56);
-  else if (age === 2) tiledRoof(s, center, -1.33, 4.92, 4.72, 2.69, 1.46);
+    pitchedRoof(s, center, 2.69, -1.33, 4.92, 4.72, 1.3, roofs.production);
+  else if (age === 3)
+    pitchedRoof(s, center, 2.69, -1.33, 4.92, 4.72, 1.56, roofs.production);
+  else if (age === 2)
+    tiledRoof(s, center, -1.33, 4.92, 4.72, 2.69, 1.46, roofs.production);
   else if (age === 1) {
-    s.box("#b27349", center, 2.74, -1.36, 4.65, 0.31, 4.57);
+    s.box(roofs.production[1], center, 2.74, -1.36, 4.65, 0.31, 4.57);
     for (const z of [-3.49, 0.79])
-      s.log("#eab573", [-3.5, 2.98, z], [1.02, 2.98, z], 0.18);
+      s.log(roofs.production[2], [-3.5, 2.98, z], [1.02, 2.98, z], 0.18);
     for (let i = 0; i < 7; i++)
       s.log(
         C.woodLight,
@@ -84,7 +83,7 @@ export function createLodge(scene: Scene, age: number): WorkplaceModel {
       for (let i = 0; i < 18; i++) {
         const z = -3.53 + i * 0.26;
         s.log(
-          i % 3 ? C.straw : C.strawLight,
+          roofs.production[i % 3 ? 1 : 2],
           [center, 4.25, z],
           [center + 2.42 * side, 2.47, z],
           0.18,
@@ -227,6 +226,19 @@ export function createMine(scene: Scene, age = 2): WorkplaceModel {
       s.box("#505556", x, y, -0.87, 0.49, 0.15, 0.51);
   }
   s.box(C.woodLight, 0, 4.53, -0.87, 6.65, 0.43, 0.49);
+  // A shallow green cover over the hoist keeps the shaft and bins visible.
+  for (const side of [-1, 1]) {
+    s.box(
+      roofs.production[1],
+      0,
+      4.95,
+      -0.87 + side * 0.34,
+      6.86,
+      0.13,
+      0.82,
+    ).rotation.x = side * 0.39;
+  }
+  s.log(roofs.production[2], [-3.43, 5.13, -0.87], [3.43, 5.13, -0.87], 0.085);
   s.log(C.leather, [-3.26, 4.79, -0.87], [3.26, 4.79, -0.87], 0.093);
   for (const x of [0.29, 1.13])
     s.ring("#454947", x, 4.43, -0.86, 0.8, 0.14).rotation.z = Math.PI / 2;
@@ -245,16 +257,17 @@ export function createMine(scene: Scene, age = 2): WorkplaceModel {
       0.065,
     );
   }
-  for (const [i, x] of stations.entries()) {
+  const bins = [-0.91, 0.91, -2.73, 2.73].map((x, i) => {
+    const bin = new Sculpt(scene);
     const z = i === 1 ? 3.23 : 2.86;
-    s.box(C.leather, x, 0.33, z, 1.51, 0.55, 1.02);
+    bin.box(C.leather, x, 0.33, z, 1.51, 0.55, 1.02);
     for (const sign of [-1, 1]) {
-      s.box(C.woodLight, x, 0.61, z + sign * 0.47, 1.57, 0.14, 0.14);
-      s.box("#505556", x + sign * 0.54, 0.34, z, 0.111, 0.62, 1.08);
+      bin.box(C.woodLight, x, 0.61, z + sign * 0.47, 1.57, 0.14, 0.14);
+      bin.box("#505556", x + sign * 0.54, 0.34, z, 0.111, 0.62, 1.08);
     }
     for (let j = 0; j < 5; j++)
-      s.rock(
-        [C.stone, "#bb7744", "#566365"][i],
+      bin.rock(
+        [C.stone, "#bb7744", "#566365", "#f3d03b"][i],
         x + 0.4 * Math.sin(j * 2.3),
         0.63 + (j % 3) * 0.074,
         z + 0.2 * Math.cos(j * 2.3),
@@ -263,7 +276,29 @@ export function createMine(scene: Scene, age = 2): WorkplaceModel {
         0.51,
         j,
       );
-  }
+    if (i === 3) {
+      for (const dx of [-0.3, 0, 0.32])
+        bin.rock(
+          "#fff072",
+          x + dx,
+          1.04,
+          z,
+          0.39,
+          dx === 0 ? 0.97 : 0.64,
+          0.45,
+          3,
+        );
+      bin.log(C.wood, [x, 0, -0.96], [x, 6.1, -0.96], 0.052);
+      bin.box("#f5d13f", x - 0.69, 5.67, -0.96, 1.38, 0.8, 0.079);
+      bin.box("#fff097", x - 0.73, 5.67, -0.96, 0.48, 0.48, 0.097).rotation.z =
+        0.785;
+    }
+    const mesh = bin.finish(
+      ["stone", "bronze", "iron", "sulfur"][i] + " mine bin",
+    );
+    mesh.setEnabled(!i);
+    return mesh;
+  });
   const lift = new Sculpt(scene);
   lift.add(
     MeshBuilder.CreateCylinder(
@@ -297,10 +332,12 @@ export function createMine(scene: Scene, age = 2): WorkplaceModel {
   position(1.38);
   return {
     model: s.finish("deep mine"),
-    parts: [bucket, rope],
+    parts: [bucket, rope, ...bins],
     update(data, offset) {
       // Track one active miner. A smooth round trip ends at the idle height.
-      const slot = [1, 0, 2].find(
+      const tier = data[offset + 9];
+      bins.forEach((bin, i) => bin.setEnabled(i < tier));
+      const slot = [0, 1, 2, 3].find(
         (i) => data[offset + 1 + 2 * i] >= 0 && data[offset + 2 + 2 * i] > 0,
       );
       const progress = slot === undefined ? 0 : data[offset + 2 + slot * 2];

@@ -23,7 +23,7 @@ const building = (s, k, x, z) => s.add_starting_building(k, x, z, 0);
 test("Gunpowder research gates sites and stock, refunds on demolition and preserves a paid queue", () => {
   const s = game(3);
   assert.equal(s.dev_grant(4, 40), 0);
-  for (const k of [15, 16])
+  for (const k of [15, 16, 17])
     assert.ok(s.restore_building(k, 15, 0, 0, 1, 1) < 0);
   for (const k of [10, 11]) assert.ok(s.dev_spawn(k, -10, 0) < 0);
   const old = building(s, 4, 0, 0);
@@ -49,7 +49,7 @@ test("Gunpowder research gates sites and stock, refunds on demolition and preser
   assert.equal(s.train(yard, 3), 1);
   run(s, 0.2);
   assert.equal(s.age(), 4);
-  assert.equal(s.unlocks(), (1 << 17) - 1);
+  assert.equal(s.unlocks(), ((1 << 16) - 1) | (1 << 17));
   assert.equal(s.advance_age(hall), -5);
   assert.equal(s.dev_advance(), 0);
   assert.equal(s.cancel_training(yard), 1);
@@ -60,49 +60,136 @@ test("Gunpowder research gates sites and stock, refunds on demolition and preser
   assert.equal(s.stock(4), 0);
 });
 
-test("Trading posts debit each full lot exactly once, pause for bronze and reserve space, then resume", () => {
-  const s = game(),
-    post = building(s, 16, 0, 0);
-  building(s, 0, -15, 0);
-  const yard = building(s, 2, 15, 0);
-  s.dev_grant(2, 5);
-  run(s, 15);
+test("Every trade pair needs a worker and a full lot. No overdraft or unrequested exchanges", () => {
+  const lots = [20, 15, 10, 8, 5, 12];
+  for (let from = 0; from < lots.length; from++)
+    for (let to = 0; to < lots.length; to++) {
+      const s = game();
+      s.restore_technologies(1);
+      const post = building(s, 16, 0, 0);
+      s.dev_grant(from, lots[from]);
+      assert.equal(s.set_trade(post, from, to), Number(from !== to));
+      if (from === to) continue;
+      run(s, 14);
+      assert.equal(s.stock(to), 0);
+      for (let i = 0; i < 3; i++) {
+        s.spawn_worker(-2 + i * 2, 5);
+        assert.equal(s.assign_workplace(i, post), i);
+      }
+      run(s, 11.9);
+      assert.equal(s.stock(to), 0);
+      run(s, 2);
+      assert.equal(s.stock(from), 0);
+      assert.equal(s.stock(to), lots[to]);
+      assert.equal(s.set_trade(post, -1, -1), 1);
+      s.dev_grant(from, lots[from]);
+      run(s, 14);
+      assert.equal(s.stock(from), lots[from]);
+    }
+});
+test("Research requires staff, retains progress on switch and unlocks the selected benefits", () => {
+  const s = game();
+  grant(s);
+  building(s, 0, -12, 0);
+  const academy = building(s, 15, 0, 0),
+    foundry = building(s, 12, 16, 0);
+  assert.equal(s.train(academy, 10), -2);
+  assert.equal(s.train(foundry, 11), -2);
+  assert.equal(s.unlocks() & (1 << 16), 0);
+  assert.equal(s.select_research(academy, 0), 1);
+  run(s, 10);
+  assert.equal(s.research_info(3), 0);
+  assert.equal(s.train(academy, 12), 1);
+  run(s, 13);
+  assert.equal(s.research_info(2), 1);
+  const work = s.research_info(3);
+  assert.ok(work > 0);
+  assert.equal(s.select_research(academy, 1), 1);
+  run(s, 21);
+  assert.equal(s.research_info(3), work);
+  assert.equal(s.train(academy, 10), 1);
+  assert.equal(s.research_info(0), 2);
+  for (const i of [0, 2, 3]) {
+    assert.equal(s.select_research(academy, i), 1);
+    run(s, 31);
+  }
+  assert.equal(s.research_info(0), 15);
+  assert.ok(s.unlocks() & (1 << 16));
+  assert.equal(s.train(foundry, 11), 1);
+  assert.equal(s.select_research(academy, 3), 0);
+});
+test("Sulfur stays raw until a staffed powder mill finishes a batch", () => {
+  const s = game(3);
+  building(s, 1, -10, 0);
+  s.spawn_worker(0, 5);
+  assert.equal(s.add_resource(4, 4, 0, 1.8, 10), 0);
+  assert.equal(s.gather(0, 0), 0);
+  assert.ok(s.work_nearest(0, 6) < 0);
+  s.dev_advance();
+  assert.ok(s.work_nearest(0, 6) > 0);
+  run(s, 20);
+  assert.equal(s.stock(5), 10);
+  assert.equal(s.stock(4), 0);
+  const mill = building(s, 17, 12, 10);
+  run(s, 12);
   assert.equal(s.stock(4), 0);
   for (let i = 0; i < 3; i++) {
-    s.spawn_worker((i - 1) * 2, 5);
-    assert.equal(s.assign_workplace(i, post), i);
+    s.spawn_worker(10 + 2 * i, 15);
+    assert.equal(s.assign_workplace(i + 1, mill), i + 1);
   }
-  run(s, 11.9);
+  run(s, 9);
   assert.equal(s.stock(4), 0);
-  run(s, 3);
-  assert.deepEqual(stock(s), [0, 0, 0, 0, 10]);
-  s.dev_grant(2, 80);
-  run(s, 35);
-  assert.deepEqual(stock(s), [0, 0, 55, 0, 60]);
-  for (const k of [0, 1, 3]) s.dev_grant(k, 100);
-  assert.equal(s.train(yard, 3), 1);
   run(s, 15);
-  assert.equal(s.stock(4), 55, "a partial lot would exceed 60");
-  assert.equal(s.train(yard, 3), 1);
-  run(s, 15);
-  assert.equal(s.stock(4), 60);
-  assert.equal(s.stock(2), 50);
-  assert.equal(s.demolish(post), 1);
-  run(s, 0.1);
-  assert.deepEqual(
-    [0, 5, 10].map((i) => read(s, "details", 15)[i + 1]),
-    [0, 0, 0],
-  );
+  assert.equal(s.stock(4), 5);
+  assert.equal(s.stock(5), 0);
+  s.dev_grant(5, 30);
+  run(s, 12);
+  assert.equal(s.stock(4), 20);
+  assert.equal(s.stock(5), 0);
 });
-
+test("Four mine levels add one worker and ore at a time. Existing loads keep their contents", () => {
+  const s = game(2);
+  building(s, 1, -10, 0);
+  const mine = building(s, 8, 4, 0);
+  for (let i = 0; i < 4; i++) s.spawn_worker(i * 2, 6);
+  assert.equal(s.assign_workplace(0, mine), 0);
+  assert.equal(s.assign_workplace(1, mine), -2);
+  assert.equal(s.upgrade_mine(mine), -4);
+  grant(s);
+  for (let i = 0; i < 600; i++) {
+    s.step(1 / 30);
+    if (read(s, "details", 5)[2] === 10) break;
+  }
+  assert.equal(read(s, "details", 5)[3], 5);
+  assert.equal(s.upgrade_mine(mine), 2);
+  assert.equal(s.assign_workplace(1, mine), 1);
+  assert.equal(s.assign_workplace(2, mine), -2);
+  assert.equal(s.upgrade_mine(mine), 3);
+  assert.equal(s.assign_workplace(2, mine), 2);
+  assert.equal(s.assign_workplace(3, mine), -2);
+  assert.equal(s.upgrade_mine(mine), -3);
+  run(s, 6);
+  assert.deepEqual(stock(s), [820, 890, 1000, 1000, 0]);
+  s.dev_advance();
+  s.dev_advance();
+  assert.equal(s.upgrade_mine(mine), 4);
+  assert.equal(s.assign_workplace(3, mine), 3);
+  assert.equal(s.upgrade_mine(mine), -2);
+  run(s, 18);
+  assert.ok(s.stock(5) >= 12);
+  assert.equal(s.stock(4), 0);
+  assert.ok(s.stock(1) > 770 && s.stock(2) > 1000 && s.stock(3) > 940);
+});
 test("Each Age V recruit reserves housing, uses the right producer and refunds its original price", () => {
   for (const [type, site, cost, seconds] of [
     [11, 12, [140, 70, 0, 65, 20], 26],
     [10, 15, [45, 20, 0, 20, 0], 12],
+    [12, 15, [40, 15, 0, 10, 0], 10],
     [3, 2, [30, 20, 0, 10, 5], 8],
   ]) {
-    const s = game(),
-      id = building(s, site, 0, 0);
+    const s = game();
+    s.restore_technologies(15);
+    const id = building(s, site, 0, 0);
     for (const k of [0, 1, 2, 3]) s.dev_grant(k, 1000);
     if (cost[4]) assert.equal(s.train(id, type), -5);
     s.dev_grant(4, 1000);

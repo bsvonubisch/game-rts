@@ -33,6 +33,7 @@ pub(crate) fn recruit_cost(kind: u32, age: u32) -> [f32; STOCK_COUNT] {
         KNIGHT => (60., 35., 45.),
         TREBUCHET => (150., 80., 50.),
         ENGINEER => (45., 20., 20.),
+        RESEARCHER => (40., 15., 10.),
         CANNON => (140., 70., 65.),
         _ => (20., 10., 10.),
     };
@@ -46,6 +47,7 @@ pub(crate) fn recruit_cost(kind: u32, age: u32) -> [f32; STOCK_COUNT] {
             CANNON => 20.,
             _ => 0.,
         },
+        0., // Raw sulfur is not usable for recruitment.
     ]
 }
 pub fn advance_training(s: &mut Simulation, dt: f32) {
@@ -118,13 +120,17 @@ pub extern "C" fn train(building: u32, kind: u32) -> i32 {
         let Some(s) = borrow.as_mut() else {
             return -1;
         };
-        if kind > CANNON {
+        if kind > RESEARCHER {
             return -1;
         }
         let Some(b) = s.buildings.get(building as usize) else {
             return -1;
         };
-        if !b.active || !trains(b.kind, kind) || s.age < unit_age(kind) || b.progress < 1.0 {
+        if !b.active
+            || !trains(b.kind, kind)
+            || !academy::unit_unlocked(s, kind)
+            || b.progress < 1.0
+        {
             return -2;
         }
         if b.queue.len() >= 5 {

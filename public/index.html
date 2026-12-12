@@ -65,6 +65,7 @@
         <button id="cycle-iron" title="Cycle iron miners, including deep miners">
           <strong id="iron-worker-count">0</strong><span>Iron miners</span>
         </button>
+        <button id="cycle-sulfur" class="hidden" title="Cycle sulfur miners, including deep miners"><strong id="sulfur-worker-count">0</strong><span>Sulfur miners</span></button>
       </div>
       <div class="top-actions">
         <button
@@ -99,7 +100,8 @@
         >
           <strong id="iron-count">0</strong><small>Iron</small>
         </button>
-        <button id="info-gunpowder" class="stat-button hidden" aria-expanded="false" title="Gunpowder · Import at a staffed trading post">
+        <button id="info-sulfur" class="stat-button hidden" aria-expanded="false" title="Raw sulfur · Powder mill input"><strong id="sulfur-count">0</strong><small>Sulfur</small></button>
+        <button id="info-gunpowder" class="stat-button hidden" aria-expanded="false" title="Gunpowder · Refining and trade">
           <strong id="gunpowder-count">0</strong><small>Gunpowder</small>
         </button>
         <button
@@ -297,6 +299,12 @@
             <p id="workplace-warning" hidden>No workers assigned</p>
             <div id="mine-yield" aria-label="Each miner delivers"></div>
             <p id="workplace-info"></p>
+            <button type="button" class="hidden production-action" id="mine-upgrade"></button>
+            <div class="hidden" id="trade-controls">
+              <label>Export<select id="trade-from"></select></label>
+              <label>Import<select id="trade-to"></select></label>
+              <button type="button" class="production-action" id="trade-action">Start trade</button>
+            </div>
             <div id="workplace-slots"></div><p id="freight-status"></p>
             <button id="assign-idle">Assign idle worker</button>
           </div>
@@ -359,6 +367,7 @@
               <strong id="building-stored-stone">0</strong> stone
               <strong id="building-stored-bronze">0</strong> bronze
               <strong id="building-stored-iron">0</strong> iron
+              <span id="sulfur-storage" class="hidden"><strong id="building-stored-sulfur">0</strong> sulfur</span>
               <span id="powder-storage" class="hidden"><strong id="building-stored-gunpowder">0</strong> gunpowder</span>
             </div>
           </div>
@@ -427,6 +436,7 @@
         </p>
       </section>
       <section id="training-panel" class="glass worker-panel hidden">
+        <div id="academy" class="hidden"><div class="dock-heading">Research</div><p id="research-status"></p></div>
         <div class="panel-title">
           <span>TRAIN UNITS</span
           ><span id="training-building">TRAINING GROUNDS</span>
@@ -447,6 +457,7 @@
           <button id="train-ram" class="hidden"></button>
           <button id="train-knight" class="hidden"></button>
           <button id="train-trebuchet" class="hidden"></button>
+          <button id="train-researcher" class="hidden"></button>
           <button id="train-engineer" class="hidden"></button>
           <button id="train-cannon" class="hidden"></button>
           <button id="train-rider">
@@ -527,6 +538,7 @@
             <button id="task-iron" title="Requires the Iron Age">
               Iron
             </button>
+            <button id="task-sulfur" class="hidden" title="Gather raw sulfur for the powder mill">Sulfur</button>
           </div>
         </div>
 
@@ -545,6 +557,7 @@
               <strong>Keep</strong><small></small>
             </button>
             <button id="build-academy" disabled><strong>Academy</strong><small></small></button>
+            <button id="build-refinery" disabled><strong>Powder mill</strong><small></small></button>
             <button id="build-trade" disabled><strong>Trading post</strong><small></small></button>
             <button id="build-sawmill" disabled>
               <strong>Sawmill</strong><small></small>
@@ -622,6 +635,7 @@
       ><button id="dev-stone" title="Add 500 stone">+500<span> stone</span></button
       ><button id="dev-bronze" title="Add 500 bronze">+500<span> bronze</span></button
       ><button id="dev-iron" title="Add 500 iron">+500<span> iron</span></button
+      ><button id="dev-sulfur" class="hidden" title="Add 500 sulfur">+500<span> sulfur</span></button
       ><button id="dev-gunpowder" class="hidden" title="Add 500 gunpowder">+500<span> gunpowder</span></button
       ><button
         id="dev-advance"
@@ -642,7 +656,7 @@
         <option value="8">Knight</option>
         <option value="9">Trebuchet</option>
         <option value="10">Field engineer</option>
-        <option value="11">Field cannon</option></select
+        <option value="11">Field cannon</option><option value="12">Researcher</option></select
       ><button
         id="dev-spawn"
         title="Spawn near the center of the camera on open ground"

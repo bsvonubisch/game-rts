@@ -1,3 +1,4 @@
+import { roofs } from "./roof-colors";
 import { MeshBuilder } from "@babylonjs/core/Meshes/meshBuilder";
 import { Scene } from "@babylonjs/core/scene";
 import { Sculpt, C } from "./clay";
@@ -35,7 +36,7 @@ export function createStoneCivic(scene: Scene, kind: number) {
       s.log(C.wood, [-2.25, 0, z], [-2.25, 2, z], 0.12);
     for (let i = 0; i < 12; i++)
       s.log(
-        i % 3 ? C.straw : C.strawLight,
+        roofs.army[i % 3 ? 1 : 2],
         [-3.1, 1.3, -2.5 + i * 0.28],
         [-1.85, 2.12, -2.5 + i * 0.28],
         0.15,
@@ -72,13 +73,13 @@ export function createStoneCivic(scene: Scene, kind: number) {
       { diameterTop: 0.3, diameterBottom: 6.7, height: 2.55, tessellation: 24 },
       scene,
     );
-    s.add(roof, "#a96e46", 0, 3.85, 0);
+    s.add(roof, roofs.government[1], 0, 3.85, 0);
     for (let i = 0; i < 12; i++) {
       const a = (i * Math.PI) / 6,
         x = Math.sin(a),
         z = Math.cos(a);
       s.log(
-        "#d3ac7f",
+        roofs.government[2],
         [x * 0.18, 5.13, z * 0.18],
         [x * 3.35, 2.59, z * 3.35],
         0.04,

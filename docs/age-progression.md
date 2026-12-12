@@ -15,7 +15,7 @@ Keep the current starting party of **3 workers, 2 warriors, 2 bow archers and 1 
 | II · Bronze | Stable, defense tower, healer’s house | Stable → armored rider. Training grounds → spearman. Healer’s house → healer. Workers can gather surface bronze. |
 | III · Iron | Deep mine, stone wall, gatehouse, siege workshop | Siege workshop → ram. Stable → freight cart alongside the chariot. Workers can gather surface iron and staff mines. |
 | IV · Medieval | Keep and sawmill | Keep → knight. Siege workshop → trebuchet. Spearmen upgrade to pikemen. Workers can become sawyers. |
-| V · Gunpowder | Academy and trading post | Academy → field engineer. Foundry → field cannon. Crossbow units upgrade to musketeers. Traders import gunpowder for bronze. |
+| V · Gunpowder | Powder mill, academy and trading post | Academy researchers unlock trade, field engineers, field cannons and mine hoists. Crossbow units upgrade to musketeers. |
 
 ### I · Stone — grow the village
 
@@ -36,7 +36,7 @@ Bow archers become crossbowmen and the original rider becomes an armored rider. 
 
 ### III · Iron — hold a larger territory
 
-- **Deep mine.** Keep the current mixed load of 4 stone, 3 bronze and 3 iron per miner trip. Up to three workers give a dependable supply when nearby surface deposits run out.
+- **Deep mine.** Start with one stone miner and upgrade to add bronze and then iron. Each upgrade adds one worker slot and a new material to every load. The final upgrade adds sulfur in Age V.
 - **Freight cart.** Train one at the stable. Assign it to a distant lodge or mine to collect several loads and deliver them to a storehouse. A local buffer keeps the workers busy. Only delivered cargo counts as stock. Ordinary worker delivery resumes when the cart leaves. A second storehouse remains a simpler alternative.
 - **Stone walls and gatehouses.** Drag out wall sections and put gates across friendly routes. Show the effect on roads and access before placement. Keep bridge mouths and production exits usable. Gates let friendly traffic through.
 - **Siege workshop and ram.** Escort a ram to a raider outpost across the river. Destroying it buys 35 extra seconds before the next automatic raid. Large Iron Age waves can bring their own rams against the settlement.
@@ -53,7 +53,7 @@ Staff a wind-powered sawmill to speed up forester’s lodges within 20 units. Ea
 
 Research the Gunpowder Age at the town hall for **1,000 wood, 800 stone, 250 bronze and 400 iron over 75 seconds**. The town hall becomes a council palace, the defense tower becomes a bastion, and the siege workshop becomes a foundry. Existing guards keep their posts as musketeers.
 
-Each active trading post worker exchanges **5 bronze for 10 gunpowder every 12 seconds** until a full shipment would exceed 60. New musketeers cost 5 gunpowder and field cannons cost 20 in addition to wood, stone and iron. A deep mine provides renewable bronze. An academy can train engineers without imports, so you can still maintain distant gates and bridges during a shortage.
+Gather sulfur from yellow deposits or level 4 mines and refine it at a staffed powder mill. Researchers unlock a trading post that can exchange any pair of resources, including raw sulfur and finished gunpowder. Additional research unlocks engineers, field cannons and faster mining. New musketeers cost 5 gunpowder and field cannons cost 20 in addition to wood, stone and iron.
 
 ## Two later ages
 
@@ -64,7 +64,7 @@ Continue researching at the government hall. Set costs and research times after 
 | VI · Industrial | **Factory** → steam tractor, **rail depot** → freight train. Training grounds upgrade the ranged line to rifle infantry. Healer’s house becomes a **clinic** → field medic. | Use flexible road transport or link two fixed depots for large deliveries. Rail pays off over long distances and needs a continuous route. |
 | VII · Modern | **Power station**, **vehicle plant** → troop carrier and tank, **research campus** → survey drone. Factory upgrades tractors to trucks. | Divide limited power between production and scouting. Carriers move infantry, drones reveal terrain and heavy vehicles consume more production capacity. A power shortage slows advanced production while gathering and basic recruitment continue. |
 
-Keep wood and stone useful for construction. Keep the current bronze cost for Bronze recruits and iron cost for Iron recruits. Keep gunpowder imports tied to trade in Age V. Introduce fuel only if transport needs a running cost, and model power as local capacity. Revisit farming and food separately once housing and recruitment are balanced.
+Keep wood and stone useful for construction. Keep the current bronze cost for Bronze recruits and iron cost for Iron recruits. Let players choose between local refining and trade in Age V. Introduce fuel only if transport needs a running cost, and model power as local capacity. Revisit farming and food separately once housing and recruitment are balanced.
 
 ## How players discover unlocks
 

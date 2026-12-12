@@ -1,3 +1,4 @@
+import { WORKPLACE_SIZE } from "../game/buildings";
 import { bastionDeck } from "../art/gunpowder-buildings";
 import { lineSites, neighbors, type Piece, type Planned } from "../game/walls";
 import { producer, garrisonSite } from "../game/roster";
@@ -447,7 +448,7 @@ export class EconomyView {
       }
       b.progress = progress;
       b.shell.scaling.y = 0.12 + progress * 0.88;
-      b.workplace?.update(workplaces, i * 7);
+      b.workplace?.update(workplaces, i * WORKPLACE_SIZE);
       b.scaffold.setEnabled(progress < 1);
       const hp = health[i * 2],
         max = health[i * 2 + 1];

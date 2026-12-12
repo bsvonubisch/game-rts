@@ -8,6 +8,41 @@ const ivory = "#f8e6b9",
   red = "#b35033";
 
 export function specialist(scene: Scene, kind: number, age: number) {
+  if (kind === 12) {
+    const s = new Sculpt(scene);
+    s.ball("#35577b", 0, 1.02, 0, 1.04, 1.33, 0.81, 9);
+    s.ball(ivory, 0, 1.41, 0.03, 1.04, 0.23, 0.8);
+    s.ball(C.skin, 0, 1.74, 0, 0.79, 0.73, 0.68, 9);
+    s.ball(C.hair, 0, 1.81, -0.19, 0.85, 0.77, 0.62);
+    s.ball(C.skin, 0, 1.7, 0.34, 0.15, 0.17, 0.18, 6);
+    for (const side of [-1, 1]) {
+      s.ball(C.dark, 0.152 * side, 1.78, 0.31, 0.061, 0.092, 0.063, 5);
+      s.ring(BRONZE, 0.152 * side, 1.78, 0.352, 0.26, 0.036).rotation.x =
+        Math.PI / 2;
+      s.log(
+        "#d8a34f",
+        [0.35 * side, 1.41, 0.19],
+        [0.13 * side, 0.61, 0.38],
+        0.065,
+      );
+    }
+    s.ball("#25344c", 0, 2.1, 0, 0.92, 0.35, 0.82);
+    s.box("#25344c", 0, 2.26, 0, 0.91, 0.11, 0.91).rotation.y = 0.785;
+    s.log(C.straw, [0, 2.33, 0], [0.57, 2.25, 0], 0.033);
+    s.ball(C.straw, 0.57, 2.11, 0, 0.13, 0.31, 0.13, 6);
+    const arms = [-1, 1].map((side) => {
+      const a = new Sculpt(scene);
+      a.ball("#35577b", 0, -0.12, 0, 0.35, 0.54, 0.35);
+      a.ball(C.skin, 0, -0.39, 0.09, 0.26, 0.27, 0.25);
+      if (side === 1) {
+        a.box(C.leather, 0, -0.36, 0.31, 0.59, 0.65, 0.19);
+        a.box(ivory, 0, -0.36, 0.32, 0.54, 0.55, 0.2);
+        a.box(C.cloth, 0, -0.36, 0.44, 0.6, 0.65, 0.06);
+      }
+      return a.finish("scholar sleeve");
+    });
+    return { body: s.finish("academy researcher"), arms };
+  }
   if (kind === 10) return createWorkerTemplate(scene, 4, 0, false, true);
   const s = new Sculpt(scene),
     knight = kind === 8,
@@ -140,9 +175,9 @@ function wheel(scene: Scene) {
   s.ball(C.leather, 0, 0, 0, 0.29, 0.31, 0.31);
   return s.finish("oak wheel");
 }
-export function equipment(scene: Scene, kind: number, enemy: boolean) {
-  if (enemy && (kind === 10 || kind === 11))
-    return { frame: rivalBuilding(scene, kind) };
+export function equipment(scene: Scene, kind: number, enemy: boolean, age = 0) {
+  if (enemy && (kind >= 10 || (kind === 8 && age > 0)))
+    return { frame: rivalBuilding(scene, kind, age) };
   const s = new Sculpt(scene),
     accent = enemy ? red : C.cloth;
   if (kind === 11) {

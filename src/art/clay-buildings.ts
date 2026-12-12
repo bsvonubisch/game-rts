@@ -19,6 +19,28 @@ import { C, Sculpt } from "./clay";
 import { createClayBridge } from "./clay-bridge";
 import { createLodge, createMine } from "./workplaces";
 
+// Both towns use the same roof, footprint orientation and age silhouettes.
+export function buildingShell(
+  scene: Scene,
+  kind: number,
+  age: number,
+  connections = 0,
+) {
+  if (age >= 4 && kind !== 10 && kind !== 11)
+    return gunpowderBuilding(scene, kind);
+  if (age >= 3 && (kind <= 5 || kind === 13))
+    return medievalBuilding(scene, kind);
+  if (kind >= 9) return ageBuilding(scene, kind, age, connections);
+  if (kind === 6) return createStable(scene, age);
+  if (age >= 2) return createIronBuilding(scene, kind, connections);
+  if (kind === 5) return createDefenseTower(scene, age);
+  if (age === 0 && (kind === 2 || kind === 4))
+    return createStoneCivic(scene, kind);
+  return age
+    ? createBronzeBuilding(scene, kind)
+    : createStoneBuilding(scene, kind);
+}
+
 export function createClayBuilding(
   scene: Scene,
   shadows: ShadowGenerator,
@@ -52,40 +74,8 @@ export function createClayBuilding(
       mesh.parent = shell;
       shadows.addShadowCaster(mesh);
     }
-  } else if (age >= 4 && kind !== 10 && kind !== 11) {
-    const mesh = gunpowderBuilding(scene, kind);
-    mesh.parent = shell;
-    shadows.addShadowCaster(mesh);
-  } else if (age >= 3 && (kind <= 5 || kind === 13)) {
-    const mesh = medievalBuilding(scene, kind);
-    mesh.parent = shell;
-    shadows.addShadowCaster(mesh);
-  } else if (kind >= 9) {
-    const mesh = ageBuilding(scene, kind, age, connections);
-    mesh.parent = shell;
-    shadows.addShadowCaster(mesh);
-  } else if (kind === 6) {
-    const stable = createStable(scene, age);
-    stable.parent = shell;
-    shadows.addShadowCaster(stable);
-  } else if (age >= 2) {
-    const mesh = createIronBuilding(scene, kind, connections);
-    mesh.parent = shell;
-    shadows.addShadowCaster(mesh);
-  } else if (kind === 5) {
-    const tower = createDefenseTower(scene, age);
-    tower.parent = shell;
-    shadows.addShadowCaster(tower);
-  } else if (age === 0 && (kind === 2 || kind === 4)) {
-    const mesh = createStoneCivic(scene, kind);
-    mesh.parent = shell;
-    shadows.addShadowCaster(mesh);
-  } else if (age > 0) {
-    const mesh = createBronzeBuilding(scene, kind);
-    mesh.parent = shell;
-    shadows.addShadowCaster(mesh);
   } else {
-    const mesh = createStoneBuilding(scene, kind);
+    const mesh = buildingShell(scene, kind, age, connections);
     mesh.parent = shell;
     shadows.addShadowCaster(mesh);
   }

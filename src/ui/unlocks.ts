@@ -9,11 +9,21 @@ export function updateUnlocks(
   age: number,
   mask: number,
   name: (k: number) => string,
+  tech: number,
 ) {
-  const key = age + ":" + mask;
+  const key = age + ":" + mask + ":" + tech;
   if (key === last) return;
   last = key;
-  for (const id of ["info-gunpowder", "powder-storage", "dev-gunpowder"])
+  for (const id of [
+    "cycle-sulfur",
+    "task-sulfur",
+    "info-sulfur",
+    "dev-sulfur",
+    "sulfur-storage",
+    "info-gunpowder",
+    "powder-storage",
+    "dev-gunpowder",
+  ])
     document.getElementById(id)!.classList.toggle("hidden", age < 4);
   document.body.classList.toggle("trade-age", age >= 4);
   for (const [k, id] of buildIds.entries()) {
@@ -44,7 +54,9 @@ export function updateUnlocks(
     for (const option of Array.from(menu.options)) {
       const k = Number(option.value);
       option.hidden = option.disabled =
-        age < (id === "dev-enemy-kind" && k === 8 ? 2 : recruits[k].age);
+        age < (id === "dev-enemy-kind" && k === 8 ? 2 : recruits[k].age) ||
+        (id === "dev-unit" &&
+          ((k === 10 && !(tech & 2)) || (k === 11 && !(tech & 4))));
       if (id === "dev-unit") option.textContent = unitLabel(k, age);
     }
     if (menu.selectedOptions[0]?.disabled) menu.selectedIndex = 0;
@@ -54,7 +66,7 @@ export function updateUnlocks(
     [6, 5, 9],
     [8, 10, 11, 12],
     [13, 14],
-    [15, 16],
+    [15, 17],
   ][age];
   const units = recruits.flatMap((r, k) => (r.age === age + 1 ? [k] : []));
   const producer = (k: number) =>
@@ -63,5 +75,5 @@ export function updateUnlocks(
       : BUILDINGS[recruits[k].producer].name;
   next.innerHTML = !buildings
     ? ""
-    : `<strong>New buildings</strong><div class="next-sites">${buildings.map((k) => `<span>${hudIcon(buildIds[k])}${BUILDINGS[k].name}</span>`).join("")}</div><strong>New recruits</strong><div class="next-units">${units.map((k) => `<span title="Trained at ${producer(k)}"><img src="${portrait(age + 1, k)}" alt="">${unitLabel(k, age + 1)}<small>${producer(k)}</small></span>`).join("")}</div><p>${age === 0 ? "Your rider gains armor and archers become crossbow units." : age === 1 ? "Armored riders become chariots. Workers can gather iron." : age === 3 ? "Crossbows become musketeers. Towers become bastions and siege workshops become foundries. Trade bronze for gunpowder." : "Spearmen become pikemen. Assign sawyers to boost nearby lodges."}</p>`;
+    : `<strong>New buildings</strong><div class="next-sites">${buildings.map((k) => `<span>${hudIcon(buildIds[k])}${BUILDINGS[k].name}</span>`).join("")}</div><strong>New recruits</strong><div class="next-units">${units.map((k) => `<span title="Trained at ${producer(k)}"><img src="${portrait(age + 1, k)}" alt="">${unitLabel(k, age + 1)}<small>${producer(k)}</small></span>`).join("")}</div><p>${age === 0 ? "Your rider gains armor and archers become crossbow units." : age === 1 ? "Armored riders become chariots. Workers can gather iron." : age === 3 ? "Crossbows become musketeers. Towers become bastions and siege workshops become foundries. Refine sulfur in a powder mill. Train researchers at the academy to unlock trade, engineers and cannons." : "Spearmen become pikemen. Assign sawyers to boost nearby lodges."}</p>`;
 }

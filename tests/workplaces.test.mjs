@@ -14,13 +14,19 @@ async function setup() {
   for (let i = 0; i < 4; i++) s.spawn_worker(i * 2, 9);
   return s;
 }
+function upgradeIron(s) {
+  s.dev_grant(0, 180);
+  s.dev_grant(1, 120);
+  assert.equal(s.upgrade_mine(1), 2);
+  assert.equal(s.upgrade_mine(1), 3);
+}
 function tick(s, t) {
   for (let i = 0; i < t * 30; i++) s.step(1 / 30);
 }
 function workplace(s, id = 1) {
   s.step(0);
   return Array.from(
-    new Float32Array(s.memory.buffer, s.workplaces_ptr() + 28 * id, 7),
+    new Float32Array(s.memory.buffer, s.workplaces_ptr() + 40 * id, 9),
   );
 }
 const staff = (s) => workplace(s).filter((v, i) => i % 2 && v >= 0);
@@ -76,6 +82,7 @@ test("One Iron Age miner delivers all three minerals in each load without using 
     stone = s.stock(1);
   assert.equal(s.build(0, 8, 4, 0), 1);
   until(s, () => staff(s).includes(0));
+  upgradeIron(s);
   assert.equal(s.stock(0), wood - 160);
   assert.deepEqual(minerals(s), [stone - 120, 0, 0]);
   assert.deepEqual(staff(s), [0]);
@@ -91,7 +98,7 @@ test("One Iron Age miner delivers all three minerals in each load without using 
         2,
         4,
       ),
-      [10, 4],
+      [10, 7],
     );
     until(s, () => minerals(s).some((amount, i) => amount !== before[i]));
     assert.deepEqual(minerals(s), [stone - 120 + 4 * trip, 3 * trip, 3 * trip]);
@@ -104,6 +111,7 @@ test("Reassignment preserves a mixed load and subsequent surface loads stay sepa
   s.dev_advance();
   s.dev_advance();
   s.add_starting_building(8, 4, 0, 0);
+  upgradeIron(s);
   s.add_resource(1, 3, 14, 1, 6);
   const stone = s.stock(1);
   assert.equal(s.assign_workplace(0, 1), 0);
@@ -142,6 +150,7 @@ test("A full yard waits for the assigned cart on long routes, then workers take 
     // Cross nearly the full width of the bank to saturate even the slower lodge.
     assert.ok(s.relocate_building(0, 9, 44, Math.PI) >= 0);
     s.add_starting_building(kind, -47, -42, 0);
+    if (kind === 8) upgradeIron(s);
     for (let id = 0; id < 3; id++) assert.equal(s.assign_workplace(id, 1), id);
     s.spawn_kind(6, -47, -36);
     assert.equal(s.assign_support(4, 1), 1);
@@ -170,6 +179,7 @@ test("Filling all three mine slots scales the same mixed output", async () => {
   s.dev_advance();
   s.dev_advance();
   s.add_starting_building(8, 4, 0, 0);
+  upgradeIron(s);
   const stone = s.stock(1);
   for (let i = 0; i < 3; i++) assert.equal(s.assign_workplace(i, 1), i);
   until(s, () => s.stock(1) >= stone + 12);

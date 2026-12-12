@@ -136,14 +136,10 @@ fn freight(s: &mut Simulation, id: usize, dt: f32) {
     if loads < CAPACITY && u.wait_load < 4. {
         return;
     }
-    u.cargo = if b.kind == workplaces::MINE {
-        workplaces::MIXED_ORE
-    } else {
-        0
-    };
-    u.carry = loads as f32 * 10.;
+    let (cargo, count) = s.buildings[site].production.pickup(loads);
+    u.cargo = cargo;
+    u.carry = count as f32 * 10.;
     u.wait_load = 0.;
-    s.buildings[site].production.stored -= loads;
     return_load(s, id);
 }
 

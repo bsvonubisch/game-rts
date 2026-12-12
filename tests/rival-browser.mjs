@@ -125,6 +125,26 @@ try {
       assert.equal(after.enemyInfo[id * 3], 0);
       await p.waitForTimeout(200);
       assert.ok(await redMarkers(), "A raider crossing the river is visible");
+      for (let age = 1; age <= 4; age++) {
+        await p.click("#dev-advance");
+        await p.waitForFunction((n) => window.__rts.age === n, age);
+      }
+      assert.ok(
+        (await read()).rival.at(-1) < 4,
+        "No instant rival age matching",
+      );
+      await p.waitForFunction(
+        () => {
+          const town = window.__rts.inspectCombat().rival;
+          return town.at(-1) === 4 && town[3] === 7;
+        },
+        null,
+        { timeout: 130000 },
+      );
+      await shot("developed");
+      const mature = await read();
+      for (const kind of [8, 10, 11, 12, 13, 14, 15])
+        assert.ok(mature.enemyInfo.some((k, i) => i % 3 === 0 && k === kind));
       await p.click("#dev-raids");
       await p.waitForFunction(
         () => window.__rts.inspectCombat().rival[0] === 2,

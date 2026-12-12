@@ -1,3 +1,4 @@
+import { roofs, roofColors } from "./roof-colors";
 import { MeshBuilder } from "@babylonjs/core/Meshes/meshBuilder";
 import { column } from "./building-parts";
 import { Scene } from "@babylonjs/core/scene";
@@ -8,8 +9,6 @@ import { C, Sculpt } from "./clay";
 export const ironHouseChimney = new Vector3(-1.4, 4.34, -1.2);
 
 const stone = "#aaa69b",
-  tile = "#bf7049",
-  lightTile = "#d88b58",
   plaster = "#e2d0aa";
 // Repeated tiles and masonry are baked into the building mesh, using one clay material.
 export function tiledRoof(
@@ -20,10 +19,11 @@ export function tiledRoof(
   d: number,
   y: number,
   rise = 1.15,
+  colors = roofs.home,
 ) {
   for (const side of [-1, 1]) {
     const panel = s.box(
-      tile,
+      colors[0],
       x + (side * w) / 4,
       y + rise / 2,
       z,
@@ -39,7 +39,7 @@ export function tiledRoof(
           b = Math.min(1, (row + 1.12) / 3),
           zz = z - d / 2 + (j * d) / columns;
         s.log(
-          j % 3 ? tile : lightTile,
+          j % 3 ? colors[1] : colors[2],
           [x + ((side * w) / 2) * a, y + rise * (1 - a) + 0.11, zz],
           [x + ((side * w) / 2) * b, y + rise * (1 - b) + 0.11, zz],
           0.115,
@@ -47,7 +47,7 @@ export function tiledRoof(
       }
   }
   s.log(
-    lightTile,
+    colors[2],
     [x, y + rise + 0.17, z - d / 2],
     [x, y + rise + 0.17, z + d / 2],
     0.18,
@@ -174,7 +174,7 @@ export function createIronBuilding(
     // Twin granary ridges and a loading crane distinguish storage from a home.
     room(s, 0, -0.6, 6.1, 5, 3.25, { x: 0, width: 2.3 });
     for (const x of [-1.7, 1.7]) {
-      tiledRoof(s, x, -0.6, 3.55, 5.85, 3.2, 0.95);
+      tiledRoof(s, x, -0.6, 3.55, 5.85, 3.2, 0.95, roofColors(kind));
       s.box(C.dark, x, 2.75, 1.94, 0.8, 0.55, 0.09);
     }
     door(s, 0, 1.96, 2.3, 2.35);
@@ -191,10 +191,10 @@ export function createIronBuilding(
   } else if (kind === 2) {
     // A fortified barracks court: gate piers, rear hall and one low armory wing.
     room(s, 0, -2.35, 6.2, 1.7, 2.8, { x: 0, width: 1.2 });
-    tiledRoof(s, 0, -2.35, 7, 2.6, 2.75, 0.85);
+    tiledRoof(s, 0, -2.35, 7, 2.6, 2.75, 0.85, roofColors(kind));
     door(s, 0, -1.45);
     room(s, -2.4, 0.15, 1.6, 3.2, 1.85);
-    tiledRoof(s, -2.4, 0.15, 2.2, 3.8, 1.8, 0.45);
+    tiledRoof(s, -2.4, 0.15, 2.2, 3.8, 1.8, 0.45, roofColors(kind));
     for (const x of [-2.65, 2.65]) {
       s.box(stone, x, 1.2, 2.7, 1.15, 2.4, 1.05);
       s.box("#c5bfb0", x, 2.43, 2.7, 1.4, 0.22, 1.3);
@@ -217,15 +217,23 @@ export function createIronBuilding(
   } else if (kind === 4) {
     // A civic basilica: high central nave, lower aisles, columned stone portico.
     room(s, 0, -0.55, 3.4, 4.8, 4.15, { x: 0, width: 1.7 });
-    tiledRoof(s, 0, -0.55, 3.95, 5.4, 4.1, 1.1);
+    tiledRoof(s, 0, -0.55, 3.95, 5.4, 4.1, 1.1, roofColors(kind));
     for (const side of [-1, 1]) {
       room(s, side * 2.45, -0.55, 1.5, 4.8, 2.65);
-      const roof = s.box(tile, side * 2.6, 2.96, -0.55, 1.95, 0.16, 5.35);
+      const roof = s.box(
+        roofs.government[0],
+        side * 2.6,
+        2.96,
+        -0.55,
+        1.95,
+        0.16,
+        5.35,
+      );
       roof.rotation.z = -side * 0.3;
       for (let j = 0; j < 12; j++) {
         const z = -3.2 + j * 0.48;
         s.log(
-          j % 3 ? tile : lightTile,
+          j % 3 ? roofs.government[1] : roofs.government[2],
           [side * 1.65, 3.3, z],
           [side * 3.5, 2.7, z],
           0.085,
@@ -238,7 +246,7 @@ export function createIronBuilding(
     }
     door(s, 0, 1.9, 1.7, 2.6);
     for (const x of [-2.65, -1.05, 1.05, 2.65]) column(s, x, 3, 2.95);
-    tiledRoof(s, 0, 2.75, 6.55, 1.65, 2.95, 1.08);
+    tiledRoof(s, 0, 2.75, 6.55, 1.65, 2.95, 1.08, roofColors(kind));
     for (let i = 0; i < 3; i++)
       s.box(stone, 0, 0.08 + i * 0.1, 3.7 - i * 0.2, 6.3 - i * 0.2, 0.16, 0.34);
     s.ball(C.amber, 0, 3.55, 3.59, 0.66, 0.66, 0.12, 10);
@@ -283,11 +291,11 @@ export function createIronBuilding(
       3.92,
       0,
     );
-    s.ring("#b5b1a0", 0, 4.43, 0, 3.95, 0.22);
+    s.ring(roofs.army[1], 0, 4.43, 0, 3.95, 0.22);
     for (let i = 0; i < 12; i++) {
       const a = (i * Math.PI) / 6;
       s.box(
-        stone,
+        roofs.army[i % 2],
         Math.sin(a) * 1.96,
         4.2,
         Math.cos(a) * 1.96,

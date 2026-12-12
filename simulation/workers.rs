@@ -55,7 +55,7 @@ pub(crate) fn continue_construction(s: &mut Simulation, id: usize, finished: usi
     false
 }
 
-// 0 construction, 1 wood, 2 stone, 3 bronze, 4 repair. Validate before replacing an order.
+// 0 construction, 1 wood, 2 stone, 3 bronze, 4 repair, 5 iron, 6 sulfur. Validate before replacing an order.
 #[no_mangle]
 pub extern "C" fn work_nearest(id: u32, task: u32) -> i32 {
     let target = SIM.with(|store| {
@@ -66,10 +66,10 @@ pub extern "C" fn work_nearest(id: u32, task: u32) -> i32 {
             .get(id as usize)
             .filter(|u| u.kind == 1 && u.hp > 0.0)
             .ok_or(-1)?;
-        if task > 5 {
+        if task > 6 {
             return Err(-1);
         }
-        if (task == 3 && s.age == 0) || (task == 5 && s.age < 2) {
+        if (task == 3 && s.age == 0) || (task == 5 && s.age < 2) || (task == 6 && s.age < 4) {
             return Err(-3);
         }
         let mut candidates: Vec<(f32, usize, f32, f32, f32)> = if task == 0 || task == 4 {
@@ -98,7 +98,8 @@ pub extern "C" fn work_nearest(id: u32, task: u32) -> i32 {
                 .iter()
                 .enumerate()
                 .filter(|(_, r)| {
-                    r.kind == (if task == 5 { 3 } else { task - 1 }) as usize && r.remaining > 0.001
+                    r.kind == (if task >= 5 { task - 2 } else { task - 1 }) as usize
+                        && r.remaining > 0.001
                 })
                 .map(|(i, r)| ((u.x - r.x).hypot(u.z - r.z), i, r.x, r.z, r.radius))
                 .collect()

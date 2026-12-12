@@ -264,10 +264,17 @@ export class GameSounds {
       else if (
         phase === 3 &&
         s.details[d + 4] <= -2 &&
-        s.buildings[(-2 - s.details[d + 4]) * 4] === 16
+        [16, 17].includes(s.buildings[(-2 - s.details[d + 4]) * 4])
       ) {
         if (prev.details[d + 1] !== 3)
-          this.local("coin", x, z, "trade", 900, 0.64);
+          this.local(
+            s.buildings[(-2 - s.details[d + 4]) * 4] === 16 ? "coin" : "metal",
+            x,
+            z,
+            "trade",
+            900,
+            0.64,
+          );
       } else this.work(x, z, phase, s.details[d + 3]);
     }
     for (let i = 0; i < s.enemies.length; i += 8) {
@@ -294,7 +301,7 @@ export class GameSounds {
         continue;
       }
       if (s.enemies[i + 6] > 0 && prev.enemies[i + 6] !== s.enemies[i + 6])
-        this.strike(kind, x, z);
+        this.strike(kind, x, z, s.rival[s.rival.length - 1]);
       if (s.enemies[i + 5]) this.footfall(s, x, z, kind);
       else if (kind === 1) this.work(x, z, s.rival[task], s.rival[task + 2]);
       if (kind === 1 && prev.rival[task + 1] > 0 && !s.rival[task + 1])

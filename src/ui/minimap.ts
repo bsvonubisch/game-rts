@@ -81,9 +81,11 @@ export function drawMinimap(mini: HTMLCanvasElement, state: MinimapState) {
         ? "#294837"
         : o.kind === "bronze"
           ? "#cf954a"
-          : o.kind === "iron"
-            ? "#c5d3d0"
-            : "#9a9c83";
+          : o.kind === "sulfur"
+            ? "#ffdf40"
+            : o.kind === "iron"
+              ? "#c5d3d0"
+              : "#9a9c83";
     ctx.beginPath();
     ctx.arc(px(o.x), pz(o.z), o.kind === "tree" ? 2.2 : 3, 0, Math.PI * 2);
     ctx.fill();

@@ -28,7 +28,7 @@ The **speaker** on the top bar opens the master volume, mute and four sliders fo
 
 ## Across the river
 
-Three rival workers build an outpost on the eastern bank and carry wood and stone back from the same trees and deposits you can harvest. They spend those deliveries on a lodge, a training yard and recruits. Watch for soldiers gathering west of the yard. Those are the troops that will cross the bridge.
+Three rival workers build an outpost on the eastern bank and carry wood and stone back from the same trees and deposits you can harvest. They spend those deliveries on a lodge, a training yard and recruits. Watch for soldiers gathering west of the yard. Those are the troops that will cross the bridge. As the town grows, it can hire up to seven workers and build a council, stables, workshop and college. It pays for advances from its own deliveries. Scout a building to see the rival’s age and current activity.
 
 Disrupt deliveries to slow recruitment or destroy the yard to cancel training. Workers can rebuild the yard and lodge. **Destroy the central red-roofed outpost to stop future raids.** Soldiers already on the march keep fighting.
 
@@ -42,7 +42,7 @@ Stone Age raids give you 75–95 seconds to recover after each fight. The enemy 
 | **Bronze Age**    | Gather bronze, train spearmen and armored riders, build towers and train healers at a healer’s house. Archers upgrade to crossbows.                                     |
 | **Iron Age**      | Mine underground, haul loads by freight cart and build walls with friendly gates. Riders upgrade to chariots. Train rams at siege workshops to destroy raider outposts. |
 | **Medieval Age**  | Garrison a keep and train knights there. Spearmen become pikemen, siege workshops train trebuchets and staffed sawmills speed up nearby forester’s lodges.              |
-| **Gunpowder Age** | Staff a trading post, train field engineers at the academy and field cannons at the foundry. Crossbow units become musketeers.                                          |
+| **Gunpowder Age** | Refine sulfur, train researchers and choose which buildings, units and improvements to unlock. Crossbow units become musketeers.                                        |
 
 Select the **government hall** to preview the next age’s buildings, units and training locations. Research upgrades your whole settlement while keeping orders and paid queues.
 
@@ -61,9 +61,13 @@ The government hall costs **120 wood + 80 stone**. Research each age there.
 | Medieval  |  750 |   600 |    200 |  300 |  60s |
 | Gunpowder | 1000 |   800 |    250 |  400 |  75s |
 
+Read the roofs from any age. **Ochre** marks homes, **green** marks storage and production, **red** marks military buildings, **blue** marks government and **teal** marks care and education.
+
 ### Where gunpowder comes from
 
-In the Gunpowder Age, build a **Trading post** and assign up to three workers. Every 12 seconds each active trader spends **5 bronze for 10 gunpowder**. Traders wait if the next shipment would push your stock above 60. A deep mine keeps bronze coming in after the nearby deposits run out.
+Gather **sulfur** at yellow deposits or upgrade a deep mine to level 4. Assign workers to a **Powder mill** to turn the raw stock into gunpowder. Each worker processes 10 sulfur into 5 gunpowder every 10 seconds.
+
+Train a **researcher** at the **Academy** and leave them nearby. Choose **Trade charter** to build trading posts and exchange any two resources, including sulfur and finished gunpowder. The other projects unlock field engineers, field cannons or faster mine production. Switching projects preserves your work.
 
 A new **musketeer** costs 5 gunpowder at the drill square. A **field cannon** costs 20 at the foundry. Each cannon comes with one operator and uses one housing place. You pay once when you queue the recruit. Your existing ranged units upgrade for free.
 
@@ -98,14 +102,14 @@ Choose **Grid** or **Free** placement while building. Rotate the preview with Q/
 - **Explore a richer landscape.** Oak, alder and pine groves surround layered stone and ore outcrops. Flowing water, shallow edges, reeds and gravel give the river a natural bank. Streets curve between buildings, with earth, clay and stone surfaces as your settlement advances.
 - **Watch for the amber worker badge.** A completed lodge, mine or sawmill has no workers assigned. Select it and click **Assign idle worker**, or select a worker and right-click the building.
 - **Grow your own timber.** Wild trees disappear permanently when cut. A forester’s lodge plants one tree for each one harvested in its nursery.
-- **Mine underground.** Each Iron Age miner brings back 4 stone, 3 bronze and 3 iron in one trip. Both the mine and the lodge take up to three workers. Select workers and right-click the building, or use **Assign idle worker** in its panel.
+- **Mine underground.** An Iron Age mine opens with one stone miner. Each upgrade adds a worker slot and a material. Bronze comes second, iron third and sulfur fourth in Age V. Assign workers from the building panel or right-click with selected workers.
 - **Use your specialists.** Select a healer and right-click an ally to follow them. Train a freight cart at the Iron Age chariot workshop, then select it and right-click a staffed lodge or mine to collect up to four loads per trip. While assigned, the cart handles all new deliveries. Workers wait for pickup if the yard fills.
 - **Fortify a crossing.** From the Iron Age, drag a wall between towers. Drag diagonally to turn a corner and press **Tab** to switch the bend. Drag with **Gatehouse** to include a passage, or click a wall with **Gatehouse** or **Tower** to upgrade it for the difference in cost.
 - **Watch the landscape change.** Buildings share streets, and repeated trips wear narrower paths to busy destinations. Unused trails fade. Foundations cover roads beneath buildings and upgrade with each age. Surface deposits stay depleted.
 
 The bottom **developer bar** lets you add resources, advance ages, spawn units or raids, and try the 200-unit scenario. **Iron town** starts a ready-built settlement with four houses and two empty towers guarding the bridge. Choose **Advance age** once from there to try Medieval immediately.
 
-Use **Save layout** to keep your current town in this browser. **Load layout** starts a fresh match with your saved age, buildings, bridges, rotations, construction progress, health and reachable rally points. Units, staffing, stock and queues reset. You can reuse the same layout after refreshing the page.
+Use **Save layout** to keep your town in this browser. **Load layout** starts a fresh match with your saved age, buildings, bridges, rotations, construction progress, health and reachable rally points. It also restores mine levels, trade routes and completed research. Units, staff assignments, stock, queues and unfinished research reset.
 
 The initial river bridge works like bridges you build: click it for stats and demolition. Move everyone off the deck before demolishing it. Removing a bridge closes that crossing until you rebuild it.
 

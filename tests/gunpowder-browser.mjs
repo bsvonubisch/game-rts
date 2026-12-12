@@ -26,6 +26,9 @@ try {
         "wood",
         "wood",
         "stone",
+        "stone",
+        "wood",
+        "stone",
         "wood",
         "stone",
         "wood",
@@ -71,16 +74,39 @@ try {
         17,
       );
       await shot("menu");
+      await pan(-6, 21);
+      const academy = await build("academy", -6, 24);
+      await train(academy, "researcher", 12);
+      await select(academy);
+      for (const i of [0, 1, 2, 3]) {
+        const project = p.locator("#research-" + i);
+        await project.click();
+        if (i === 1) await shot("projects");
+        await p.waitForFunction(
+          (i) =>
+            document
+              .getElementById("research-" + i)
+              .classList.contains("complete"),
+          i,
+          { timeout: 16000 },
+        );
+      }
+      await train(academy, "engineer", 10);
+      await pan(4, 8);
       const post = await build("trade", 0, 12);
       await select(post);
       assert.equal(await p.textContent("#workplace-count"), "3 / 3");
       assert.ok(await p.isHidden("#resource-hint"));
       assert.equal(await p.textContent("#wood-worker-count"), "0");
+      await p.selectOption("#trade-from", "2");
+      await p.selectOption("#trade-to", "4");
+      await p.click("#trade-action");
       await p.waitForFunction(() => window.__rts.stock[4] >= 30);
+      await p.click("#trade-action");
       await shot("trade");
       await pan(-6, 21);
-      const academy = await build("academy", -6, 24);
-      await train(academy, "engineer", 10);
+      await select(academy);
+      assert.equal(await p.locator("#academy .complete").count(), 4);
       await pan(-21, 12);
       const cannon = await train(6, "cannon", 11);
       await pan(6, 5);
@@ -102,7 +128,66 @@ try {
         await p.evaluate(() =>
           window.__rts.buildings.slice(-2).map((b) => b.kind),
         ),
-        [16, 15],
+        [15, 16],
+      );
+      await p.click("#dev-wood");
+      await p.click("#dev-stone");
+      await pan(2, 23);
+      const refinery = await build("refinery", 4, 24);
+      await select(refinery);
+      await p.waitForFunction(
+        () =>
+          document.querySelector("#workplace-count").textContent === "3 / 3",
+      );
+      assert.equal(await p.textContent("#gunpowder-count"), "0");
+      await p.click("#dev-sulfur");
+      await p.waitForFunction(() => window.__rts.stock[4] > 0);
+      await shot("refining");
+      assert.ok(
+        await p.evaluate(
+          () => window.__rts.stock[5] + 2 * window.__rts.stock[4] === 500,
+        ),
+      );
+      // Reuse a known clear footprint to check a fresh mine and a restored level-four one.
+      await p.evaluate(() => {
+        const key = "first-dawn.layout.v1",
+          layout = JSON.parse(localStorage.getItem(key));
+        Object.assign(layout.buildings[7], { kind: 8, mineLevel: 1 });
+        localStorage.setItem(key, JSON.stringify(layout));
+      });
+      const loadMine = async (tier) => {
+        await p.click("#dev-load-layout");
+        await p.click("#layout-accept");
+        await p.waitForFunction(
+          (t) => window.__rts.inspectWorkplaces()[79] === t,
+          tier,
+        );
+        await pan(-16, 32);
+        await select(7);
+      };
+      await loadMine(1);
+      await p.click("#dev-wood");
+      await p.click("#dev-stone");
+      await p.click("#dev-iron");
+      for (const tier of [2, 3, 4]) {
+        await p.click("#mine-upgrade");
+        await p.waitForFunction(
+          (t) => document.querySelectorAll("#mine-yield span").length === t,
+          tier,
+        );
+      }
+      assert.equal(await p.textContent("#workplace-count"), "0 / 4");
+      await p.click("#assign-idle");
+      await p.waitForFunction(() => window.__rts.stock[5] > 0);
+      assert.equal(await p.textContent("#sulfur-worker-count"), "1");
+      assert.equal(await p.textContent("#gunpowder-count"), "0");
+      await shot("sulfur-mine");
+      await p.click("#dev-save-layout");
+      await p.click("#layout-accept");
+      await loadMine(4);
+      await p.waitForFunction(
+        () =>
+          document.querySelector("#workplace-count").textContent === "0 / 4",
       );
       assert.deepEqual(errors, []);
       console.log(
@@ -113,7 +198,7 @@ try {
       await shot("failure");
       console.log(
         await p.evaluate(() => ({
-          toast: document.querySelector("#toast").textContent,
+          toast: document.querySelector("#toast")?.textContent,
           selection: window.__rts.selected,
           sites: window.__rts.buildings.map((b) => [
             b.kind,

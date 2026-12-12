@@ -204,7 +204,7 @@ try {
           .querySelector("#freight-status")
           .textContent.includes("Cart handles deliveries"),
       );
-      assert.equal(await p.textContent("#workplace-count"), "3 / 3");
+      assert.equal(await p.textContent("#workplace-count"), "1 / 1");
       await p.waitForFunction(() =>
         window.__rts.units.some((u) => u.kind === 6 && u.carry > 0),
       );
@@ -248,7 +248,7 @@ try {
       await shot("failure");
       console.log(
         await p.evaluate(() => ({
-          toast: document.querySelector("#toast").textContent,
+          toast: document.querySelector("#toast")?.textContent,
           selection: window.__rts.selected,
           freight: window.__rts.units.filter(
             (u) => u.kind === 6 || u.kind === 1,

@@ -1,3 +1,4 @@
+import { roofs } from "./roof-colors";
 import { Scene } from "@babylonjs/core/scene";
 import { C, Sculpt } from "./clay";
 export function createStoneBuilding(scene: Scene, kind: number) {
@@ -45,7 +46,7 @@ export function createStoneBuilding(scene: Scene, kind: number) {
       for (let i = 0; i < n; i++) {
         const a = ((i + 0.45 * (row % 2)) * Math.PI * 2) / n;
         s.log(
-          i % 3 ? C.straw : C.strawLight,
+          roofs.home[i % 3 ? 1 : 2],
           [Math.sin(a) * rb, yb + 0.035 * Math.sin(i * 3), Math.cos(a) * rb],
           [Math.sin(a) * rt, yt, Math.cos(a) * rt],
           0.16,
@@ -110,7 +111,7 @@ export function createStoneBuilding(scene: Scene, kind: number) {
           b = (Math.PI * (arc + 1)) / 8,
           z = -2.7 + row * 0.33;
         s.log(
-          row % 4 ? C.straw : C.strawLight,
+          roofs.production[row % 4 ? 1 : 2],
           [Math.cos(a) * 3.15, 2.35 + Math.sin(a) * 1.6, z],
           [Math.cos(b) * 3.15, 2.35 + Math.sin(b) * 1.6, z],
           0.17,

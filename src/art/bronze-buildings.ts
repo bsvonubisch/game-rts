@@ -1,3 +1,4 @@
+import { roofColors } from "./roof-colors";
 import { batteredWall, shade } from "./building-parts";
 import { Scene } from "@babylonjs/core/scene";
 import { Sculpt, C } from "./clay";
@@ -6,7 +7,7 @@ export function createBronzeBuilding(scene: Scene, kind: number) {
   const s = new Sculpt(scene),
     bronze = "#b47b3d",
     adobe = "#dfbd82",
-    trim = "#e1a653";
+    trim = roofColors(kind)[2];
   // Building roles are legible from silhouette, even at the normal RTS zoom.
   const room = (
     x: number,
@@ -20,7 +21,7 @@ export function createBronzeBuilding(scene: Scene, kind: number) {
     for (const xx of [-w / 2, w / 2])
       for (const zz of [-d / 2, d / 2])
         s.log(color, [x + xx, 0.12, z + zz], [x + xx, h, z + zz], 0.16);
-    s.box("#bd915d", x, h - 0.02, z, w - 0.2, 0.12, d - 0.2);
+    s.box(roofColors(kind)[1], x, h - 0.02, z, w - 0.2, 0.12, d - 0.2);
     for (const zz of [-d / 2, d / 2])
       s.log(
         trim,
@@ -126,10 +127,10 @@ export function createBronzeBuilding(scene: Scene, kind: number) {
     room(0, -2.25, 6.1, 1.65, 2.25, "#d3ad73");
     for (const x of [-2.65, 2.65]) {
       batteredWall(s, "#c99562", x, 2.6, 0.95, 1.25, 2.5);
-      s.box("#e1a653", x, 2.55, 2.6, 1.05, 0.2, 1.35);
+      s.box(roofColors(kind)[1], x, 2.55, 2.6, 1.05, 0.2, 1.35);
       s.ball(bronze, x, 1.75, 3.25, 0.6, 0.7, 0.1, 8);
     }
-    shade(s, -2.2, -0.2, 1.6, 2.1, 2.4, "#597f6e");
+    shade(s, -2.2, -0.2, 1.6, 2.1, 2.4, roofColors(kind)[0]);
     door(0, -1.39, 1.3, 1.9);
     for (const x of [-2.1, 2.1]) s.box(C.cloth, x, 1.55, -1.36, 0.6, 1.1, 0.1);
     s.box("#b28e62", 0, 0.055, 0.9, 6.2, 0.11, 4.8);
@@ -156,10 +157,12 @@ export function createBronzeBuilding(scene: Scene, kind: number) {
     room(0, 0, 6.6, 5.7, 1.5, "#dfba7d");
     for (const x of [-2.45, 2.45]) {
       batteredWall(s, "#c99562", x, 2.15, 1.45, 1.25, 3.6);
-      s.box("#e9c994", x, 3.64, 2.15, 1.5, 0.22, 1.35);
+      s.box(roofColors(kind)[1], x, 3.64, 2.15, 1.5, 0.22, 1.35);
       s.box(C.cloth, x, 2.6, 2.8, 0.5, 1.3, 0.08);
     }
 
+    s.box(roofColors(kind)[0], 0, 3.26, -0.65, 4.93, 0.09, 3.83);
+    s.box(roofColors(kind)[1], 0, 4.66, -1.05, 3.05, 0.09, 2.74);
     s.box(adobe, 0, 2.35, -0.65, 4.9, 1.8, 3.8);
     s.box("#e9c994", 0, 3.9, -1.05, 3, 1.5, 2.7);
     for (const z of [-2.4, 0.3])

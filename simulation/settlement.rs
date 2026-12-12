@@ -5,7 +5,12 @@ use super::*;
 pub(super) const HOUSE: u32 = 10;
 pub(super) const YARD: u32 = 11;
 const LOAD: f32 = 16.;
-const RESERVE: [f32; 2] = [96., 48.];
+pub(super) const HALL: u32 = 12;
+pub(super) const STABLE: u32 = 13;
+const WORKSHOP: u32 = 14;
+pub(super) const COLLEGE: u32 = 15;
+const ADVANCE: [[f32; 2]; 4] = [[48., 24.], [72., 36.], [96., 48.], [128., 64.]];
+const WORKER_COST: [f32; 2] = [16., 4.];
 const HOUSE_COST: [f32; 2] = [16., 6.];
 const YARD_COST: [f32; 2] = [24., 14.];
 
@@ -14,6 +19,10 @@ pub(super) struct Town {
     home: Option<usize>,
     defeated: bool,
     stock: [f32; 2],
+    pub(super) age: u32,
+    age_time: f32,
+    research: Option<f32>,
+    hiring: Option<f32>,
     planning: f32,
     recruit: Option<(u32, f32)>,
     pub output: Vec<f32>,
@@ -99,6 +108,8 @@ pub(super) fn lost(s: &mut Simulation, id: usize) {
     match e.kind {
         OUTPOST => {
             town.defeated = true;
+            town.hiring = None;
+            town.research = None;
             town.recruit = None;
             for e in &mut s.battle.enemies {
                 if matches!(e.task, Task::Labor(_) | Task::Forming | Task::Guard) {
@@ -115,15 +126,38 @@ pub(super) fn lost(s: &mut Simulation, id: usize) {
         _ => {}
     }
 }
+fn completed(s: &Simulation, kind: u32) -> bool {
+    site(s, kind).is_some_and(|id| s.battle.enemies[id].task == Task::Site(1.))
+}
+fn workforce(s: &Simulation) -> usize {
+    s.battle
+        .enemies
+        .iter()
+        .filter(|e| e.hp > 0. && e.kind == 1)
+        .count()
+}
+
+// Only the timing of the next ambition responds to the player. A town
+// still needs its previous age's infrastructure, goods and time to advance.
 fn develop(s: &mut Simulation, home: usize) {
     if s.battle.enemies[home].task != Task::Site(1.) {
         return;
     }
     let (x, z) = (s.battle.enemies[home].x, s.battle.enemies[home].z);
-    for (kind, cost, p) in [
-        (HOUSE, HOUSE_COST, (x + 8., z + 2.)),
-        (YARD, YARD_COST, (x - 8., z)),
+    let town = &s.battle.town;
+    let age = town.age;
+    let expand = age > 0 || town.age_time >= 80. || s.age > 0 && town.age_time >= 48.;
+    for (kind, cost, p, enabled) in [
+        (HOUSE, HOUSE_COST, (x + 8., z + 2.), true),
+        (YARD, YARD_COST, (x - 8., z), true),
+        (HALL, [32., 16.], (x, z - 8.), expand),
+        (STABLE, [32., 12.], (x - 8., z - 8.), age >= 1),
+        (WORKSHOP, [40., 20.], (x + 8., z - 8.), age >= 2),
+        (COLLEGE, [48., 24.], (x + 8., z + 10.), age >= 3),
     ] {
+        if !enabled {
+            break;
+        }
         if let Some(id) = site(s, kind) {
             if s.battle.enemies[id].task != Task::Site(1.) {
                 return;
@@ -134,6 +168,60 @@ fn develop(s: &mut Simulation, home: usize) {
             }
             return;
         }
+    }
+    let Some(&cost) = ADVANCE.get(age as usize) else {
+        return;
+    };
+    let wait = if age < s.age {
+        40.
+    } else {
+        300. + age as f32 * 45.
+    };
+    if age <= s.age
+        && s.battle.town.age_time >= wait
+        && s.battle.town.research.is_none()
+        && completed(s, HALL)
+        && can_pay(s, cost)
+    {
+        pay(s, cost);
+        s.battle.town.research = Some(0.);
+    }
+}
+
+fn grow(s: &mut Simulation, grid: &Navigation, home: usize, dt: f32) {
+    if !completed(s, OUTPOST) {
+        return;
+    }
+    s.battle.town.age_time += dt;
+    if completed(s, HALL) {
+        let town = &mut s.battle.town;
+        if let Some(progress) = &mut town.research {
+            *progress += dt / (24. + 6. * town.age as f32);
+            if *progress >= 1. {
+                town.age += 1;
+                town.age_time = 0.;
+                town.research = None;
+            }
+        }
+    }
+    if !completed(s, HOUSE) {
+        return;
+    }
+    if s.battle.town.hiring.is_none() {
+        if workforce(s) >= 3 + s.battle.town.age as usize || !can_pay(s, WORKER_COST) {
+            return;
+        }
+        pay(s, WORKER_COST);
+        s.battle.town.hiring = Some(0.);
+    }
+    let progress = s.battle.town.hiring.as_mut().unwrap();
+    *progress = (*progress + dt / 10.).min(1.);
+    if *progress < 1. {
+        return;
+    }
+    if let Some(p) = open_exit(s, grid, home) {
+        insert_enemy(s, 1, p, Task::Labor(Labor::default()));
+        s.battle.town.hiring = None;
     }
 }
 
@@ -210,7 +298,11 @@ fn choose_job(s: &mut Simulation, grid: &Navigation, id: usize, home: usize) -> 
             }
         }
     }
-    if supplies[0] >= RESERVE[0] && supplies[1] >= RESERVE[1] {
+    let reserve = [
+        112. + 32. * s.battle.town.age as f32,
+        56. + 16. * s.battle.town.age as f32,
+    ];
+    if supplies[0] >= reserve[0] && supplies[1] >= reserve[1] {
         return None;
     }
     let preferred = usize::from(supplies[0] > 2. * supplies[1]);
@@ -222,7 +314,7 @@ fn choose_job(s: &mut Simulation, grid: &Navigation, id: usize, home: usize) -> 
             if r.kind > 1
                 || r.x < 37.
                 || r.remaining <= 0.001
-                || supplies[r.kind] >= RESERVE[r.kind]
+                || supplies[r.kind] >= reserve[r.kind]
             {
                 return None;
             }
@@ -337,6 +429,23 @@ fn formation(age: u32, wave: u32) -> (usize, usize, f32) {
     (size, limit, interval)
 }
 
+fn open_exit(s: &Simulation, grid: &Navigation, id: usize) -> Option<(f32, f32)> {
+    let b = &s.battle.enemies[id];
+    let (x, z) = (b.x, b.z);
+    [(x, z + 3.), (x - 3., z), (x, z - 3.), (x + 3., z)]
+        .into_iter()
+        .find(|&(px, pz)| {
+            free(grid, px, pz)
+                && s.battle
+                    .enemies
+                    .iter()
+                    .all(|e| e.hp <= 0. || (e.x - px).hypot(e.z - pz) > 1.3)
+                && !s
+                    .units
+                    .iter()
+                    .any(|u| u.hp > 0. && (u.x - px).hypot(u.z - pz) < 1.3)
+        })
+}
 fn train(s: &mut Simulation, grid: &Navigation, dt: f32, ready: usize) {
     let Some(yard) = site(s, YARD) else { return };
     if s.battle.enemies[yard].task != Task::Site(1.)
@@ -345,7 +454,11 @@ fn train(s: &mut Simulation, grid: &Navigation, dt: f32, ready: usize) {
         return;
     }
     if s.battle.town.recruit.is_none() {
-        let kind = wave_kind(s.age, ready);
+        let kind = match wave_kind(s.battle.town.age.min(s.age), ready) {
+            2 if !completed(s, STABLE) => 0,
+            RAM if !completed(s, WORKSHOP) => 3,
+            kind => kind,
+        };
         let price = match kind {
             2 => [24., 12.],
             RAM => [36., 18.],
@@ -366,20 +479,7 @@ fn train(s: &mut Simulation, grid: &Navigation, dt: f32, ready: usize) {
     let kind = *kind;
     let b = &s.battle.enemies[yard];
     let (x, z) = (b.x, b.z);
-    let Some(exit) = [(x, z + 3.), (x - 3., z), (x, z - 3.), (x + 3., z)]
-        .into_iter()
-        .find(|&(px, pz)| {
-            free(grid, px, pz)
-                && s.battle
-                    .enemies
-                    .iter()
-                    .all(|e| e.hp <= 0. || (e.x - px).hypot(e.z - pz) > 1.3)
-                && !s
-                    .units
-                    .iter()
-                    .any(|u| u.hp > 0. && (u.x - px).hypot(u.z - pz) < 1.3)
-        })
-    else {
+    let Some(exit) = open_exit(s, grid, yard) else {
         return;
     };
     let slot = (
@@ -429,6 +529,7 @@ pub(super) fn advance(s: &mut Simulation, grid: &Navigation, dt: f32) {
             _ => {}
         }
     }
+    grow(s, grid, home, dt);
     // Recruits intercept intruders locally, then re-form at the yard. A
     // scouting party must not trigger an early raid on the player's base.
     let base = &s.battle.enemies[home];
@@ -466,14 +567,16 @@ pub(super) fn advance(s: &mut Simulation, grid: &Navigation, dt: f32) {
     {
         return;
     }
-    let (size, limit, interval) = formation(s.age, s.battle.wave);
+    // Home reserves defend the settlement without enlarging early raids.
+    let pressure = s.age.min(s.battle.town.age);
+    let (size, limit, interval) = formation(pressure, s.battle.wave);
     let active = s.battle.enemies.iter().filter(|e| e.deployed()).count();
     let ready = s.battle.enemies.iter().filter(|e| e.waiting()).count();
     let target = size.min(limit.saturating_sub(active));
-    if ready < target {
+    if ready < target + pressure.min(3) as usize || s.battle.town.recruit.is_some() {
         train(s, grid, dt, ready);
     }
-    if (s.age == 0 && active > 0) || target == 0 {
+    if (pressure == 0 && active > 0) || target == 0 {
         return;
     }
     s.battle.timer -= dt;
@@ -541,6 +644,12 @@ pub(super) fn snapshot(b: &mut Battle) {
                 [phase, w.amount, w.cargo as f32, 0.]
             }
             Task::Site(progress) if progress < 1. => [6., 0., 0., progress],
+            Task::Site(_) if e.kind == HALL && town.research.is_some() => {
+                [16., 0., 0., town.research.unwrap()]
+            }
+            Task::Site(_) if e.kind == OUTPOST && town.hiring.is_some() => {
+                [12., 0., 0., town.hiring.unwrap()]
+            }
             Task::Site(_) if e.kind == YARD && town.recruit.is_some() => {
                 [12., 0., 0., town.recruit.unwrap().1]
             }
@@ -549,6 +658,8 @@ pub(super) fn snapshot(b: &mut Battle) {
         };
         output.extend_from_slice(&row);
     }
+    // Trailing age preserves all existing per-ID offsets.
+    output.push(town.age as f32);
 }
 #[no_mangle]
 pub extern "C" fn enemy_town_ptr() -> *const f32 {

@@ -11,6 +11,7 @@ use training::*;
 mod combat;
 mod roster;
 use roster::*;
+mod academy;
 mod rally;
 mod relocation;
 mod repairs;
@@ -74,6 +75,7 @@ struct Simulation {
     hall_completed: bool,
     research_hall: Option<usize>,
     research_time: f32,
+    academy: academy::Academy,
     details: Vec<f32>,
     resource_output: Vec<f32>,
     growth_output: Vec<f32>,
@@ -110,6 +112,7 @@ pub extern "C" fn init() {
             hall_completed: false,
             research_hall: None,
             research_time: 0.0,
+            academy: Default::default(),
             details: Vec::new(),
             resource_output: Vec::new(),
             growth_output: Vec::new(),
@@ -394,6 +397,7 @@ pub extern "C" fn step(dt: f32) {
             repairs::auto_repair(s, dt);
             advance_economy(s, dt);
             advance_training(s, dt);
+            academy::update(s, dt);
             towers::advance_garrisons(s);
             advance_combat(s, dt);
             specialists::advance(s, dt);

@@ -1,3 +1,4 @@
+import { roofs } from "./roof-colors";
 import { batteredWall } from "./building-parts";
 import { Scene } from "@babylonjs/core/scene";
 import { C, Sculpt } from "./clay";
@@ -33,7 +34,7 @@ export function createDefenseTower(scene: Scene, age: number) {
         s.log(C.wood, [x, 5.25, z], [x, 7.15, z], 0.085);
     for (let i = 0; i < 10; i++)
       s.log(
-        i % 3 ? C.straw : C.strawLight,
+        roofs.army[i % 3 ? 1 : 2],
         [-1, 7.2, -0.95 + i * 0.21],
         [1, 7.3, -0.95 + i * 0.21],
         0.12,
@@ -93,7 +94,7 @@ export function createDefenseTower(scene: Scene, age: number) {
     for (const side of [-1, 1])
       for (let i = 0; i < 10; i++)
         s.log(
-          i % 3 ? C.straw : C.strawLight,
+          roofs.army[i % 3 ? 1 : 2],
           [0, 7.95, -1 + i * 0.22],
           [side * 1.1, 7.45, -1 + i * 0.22],
           0.14,

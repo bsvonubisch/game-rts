@@ -17,6 +17,7 @@ function healthBarHeight(kind: number) {
 }
 export class CombatView {
   private template: ClayUnits;
+  private rivalModels = new Map<number, ClayUnits>();
   private enemies: ClayRig[] = [];
   private friendlyBars: HealthBar[] = [];
   private enemyBars: HealthBar[] = [];
@@ -33,8 +34,12 @@ export class CombatView {
   }[] = [];
   private shots: number[] = [];
   private enemyShots: number[] = [];
-  constructor(scene: Scene, shadows: ShadowGenerator) {
+  constructor(
+    private scene: Scene,
+    private shadows: ShadowGenerator,
+  ) {
     this.template = new ClayUnits(scene, shadows, 0, true);
+    this.rivalModels.set(0, this.template);
     this.bars = ["#6f9681", "#ae7562"].map(
       (color) => new HealthBars(scene, color),
     );
@@ -63,14 +68,23 @@ export class CombatView {
     garrison: Float32Array,
     age: number,
   ) {
+    const theirAge = rival[rival.length - 1] || 0;
+    if (theirAge !== this.template.age) {
+      this.template =
+        this.rivalModels.get(theirAge) ??
+        new ClayUnits(this.scene, this.shadows, theirAge, true);
+      this.rivalModels.set(theirAge, this.template);
+      for (const rig of this.enemies) rig.root.dispose();
+      this.enemies.length = 0;
+      for (const b of this.enemyBars) b.setEnabled(false);
+    }
     while (this.enemies.length < enemies.length / 8) {
       const id = this.enemies.length,
         r = this.template.create(id, enemyInfo[id * 3] || 0);
       for (const mesh of r.root.getChildMeshes())
         mesh.metadata = { enemyId: id };
       this.enemies.push(r);
-      const b = this.bars[1].create("raider health");
-      this.enemyBars.push(b);
+      this.enemyBars[id] ??= this.bars[1].create("raider health");
     }
     for (let i = 0; i < this.enemies.length; i++) {
       const kind = enemyInfo[i * 3] || 0;
@@ -142,7 +156,8 @@ export class CombatView {
                   buildings[building * 4 + 2],
                 )
               : null;
-        if (to) this.fire(r.root.position.add(new Vector3(0, 1.5, 0)), to);
+        if (to)
+          this.fire(r.root.position.add(new Vector3(0, 1.5, 0)), to, theirAge);
       }
       this.enemyShots[i] = enemies[at + 6];
     }
@@ -238,9 +253,12 @@ export class CombatView {
       enemyBarGeometry: this.enemyBars.map(inspectHealthBar),
     };
   }
-  fire(from: Vector3, to: Vector3) {
+  private fire(from: Vector3, to: Vector3, age: number) {
     if (this.arrows.length >= 64) return;
-    const mesh = this.arrow.createInstance("tower arrow or bolt");
+    const mesh = (age >= 4 ? this.stone : this.arrow).createInstance(
+      "rival projectile",
+    );
+    if (age >= 4) mesh.scaling.setAll(0.3);
     mesh.isPickable = false;
     this.arrows.push({ mesh, from, to, time: 0 });
   }
