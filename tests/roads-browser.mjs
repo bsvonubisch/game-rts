@@ -24,7 +24,7 @@ for (const [kind, x, z, rotation = 0] of [
 const positions = spawnPositions(count);`,
   )
   .replace(
-    "api.enable_raids(\n",
+    "// The benchmark runs without a rival.",
     `
 // The lodge and mine are the last two buildings in the fixture.
 for (let i = 0; i < 6; i++) {
@@ -35,7 +35,7 @@ for (const [i, x, z] of [[5, -28, -9], [6, -18, 20], [7, -33, 14]]) {
   const node = resources.findIndex(r => r.x === x && r.z === z);
   if (node >= 0) api.gather(i, node);
 }
-api.enable_raids(\n`,
+// The benchmark runs without a rival.`,
   )
   .replace("if (!paused) {", "if (!paused && tick<4800) {")
   .replace("api.step(1 / 30);", "for(let i=0;i<6;i++)api.step(1/30);")

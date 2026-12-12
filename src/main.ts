@@ -38,6 +38,7 @@ import {
   recruits,
   producer as hasRecruits,
   unitLabel,
+  rangedReach,
   fighter,
   unitGroup,
   productionSummary,
@@ -668,7 +669,7 @@ async function setup() {
       towerState = m.towers;
       garrison = m.garrison;
       enemyInfo = m.enemyInfo;
-      if (rival[0] === 1 && m.rival[0] === -1)
+      if (rival[0] > 0 && m.rival[0] === -1)
         toast("Rival settlement defeated. No more raids will leave this camp.");
       rival = m.rival;
       enemies = m.enemies;
@@ -3605,7 +3606,7 @@ function render() {
           $("unit-description").textContent = "Attacking an enemy building";
         if (details[id * 5] === 3)
           $("unit-description").textContent +=
-            ` · Range ${settlementAge >= 4 ? 16 : settlementAge ? 14 : 12}`;
+            ` · Range ${rangedReach(settlementAge)}`;
       }
     }
     selectionHealth.update(selected, combatState, healing, paused);

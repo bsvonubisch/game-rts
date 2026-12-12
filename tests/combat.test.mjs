@@ -115,66 +115,80 @@ test("defenders automatically attack nearby enemies and resume their queued move
   assert.equal(s.attack_enemy(0, 99), 0);
   assert.equal(s.attack_enemy(0, 0), 0);
 });
-function enableSettlement(s) {
-  s.add_resource(0, 66, -4, 1.25, 1200);
-  s.add_resource(1, 48, 20, 1.8, 1200);
-  s.add_resource(2, 58, -30, 1.8, 900);
-  s.add_resource(3, 57, 62, 1.8, 900);
-  s.enable_raids(1);
+function enableSettlement(s, raids = true, supplies = 10000) {
+  s.add_resource(0, 66, -4, 1.25, supplies);
+  s.add_resource(1, 48, 20, 1.8, supplies);
+  s.add_resource(2, 58, -30, 1.8, 3500);
+  s.add_resource(3, 57, 62, 1.8, 3500);
+  s.enable_raids(Number(raids));
 }
 const rival = (s) => array(s, "enemy_town_ptr", 7 + s.enemy_count() * 4);
 const enemyKinds = (s) =>
   array(s, "enemy_info_ptr", s.enemy_count() * 3).filter((_, i) => i % 3 === 0);
 function startTraining(s) {
-  enableSettlement(s);
-  for (let t = 0; t < 115; t++) {
+  enableSettlement(s, false, 1200);
+  for (let t = 0; t < 300; t++) {
     run(s, 1);
     if (rival(s)[5] === 0) return;
   }
   assert.fail("The yard did not start training a recruit");
 }
-test("the raid clock cannot create soldiers when rival deliveries are missing", async () => {
+test("both sides start housed with eight units and no free income or reinforcements", async () => {
   const s = await setup();
-  s.enable_raids(1);
+  s.enable_raids(0);
   run(s, 150);
-  assert.equal(s.raid_wave(), 0);
-  assert.deepEqual(enemyKinds(s), [8, 1, 1, 1]);
-  assert.deepEqual(rival(s).slice(0, 6), [1, 0, 0, 3, 0, -1]);
-  s.add_resource(0, 66, -4, 1.25, 24);
-  run(s, 50);
-  assert.equal(array(s, "resources_ptr", 1)[0], 0);
-  assert.ok(Math.abs(rival(s)[1] - 24) < 0.01);
+  assert.deepEqual(enemyKinds(s), [8, 10, 1, 1, 1, 0, 0, 3, 3, 2]);
+  assert.deepEqual(rival(s).slice(0, 7), [2, 0, 0, 3, 5, -1, 0]);
+  s.add_resource(0, 66, -4, 1.25, 39);
+  s.add_resource(1, 48, 20, 1.8, 20);
+  run(s, 90);
+  assert.ok(Math.abs(s.enemy_stock(0) - 39) < 0.01);
+  assert.equal(s.enemy_count(), 10, "one timber short of a house");
   assert.equal(s.stock(0), 0);
+  s.add_resource(0, 66, -8, 1.25, 1);
+  run(s, 65);
+  assert.equal(s.enemy_count(), 11);
+  assert.equal(enemyKinds(s)[10], 10);
+  assert.ok(s.enemy_stock(0) < 0.01 && s.enemy_stock(1) < 0.01);
   assert.equal(s.raid_wave(), 0);
-  s.add_resource(0, 66, -8, 1.25, 600);
-  s.add_resource(1, 48, 20, 1.8, 600);
-  run(s, 115);
-  assert.equal(s.raid_wave(), 1);
-  assert.ok(enemyKinds(s).includes(11));
 });
-test("rival construction and training spend only delivered timber and stone", async () => {
+test("rival pays full prices for housing, workers, training yard, troops and Bronze advancement", async () => {
   const s = await setup();
   startTraining(s);
   const t = rival(s);
-  assert.deepEqual(enemyKinds(s), [8, 1, 1, 1, 10, 11]);
+  assert.equal(t[3], 7);
+  assert.equal(t[4], 5);
+  assert.equal(t[6], 0);
   const remaining = array(s, "resources_ptr", 2);
-  const accounted = [t[1] + 16 + 24 + 16, t[2] + 6 + 14 + 8];
-  for (let i = 1; i <= 3; i++) {
-    const row = 7 + 4 * i;
-    accounted[t[row + 2]] += t[row + 1];
+  // The first extra house, four workers, one yard and one paid melee order.
+  const accounted = [t[1] + 40 + 4 * 30 + 100 + 20, t[2] + 20 + 60 + 10];
+  for (const [i, kind] of enemyKinds(s).entries()) {
+    if (kind !== 1) continue;
+    const at = 7 + i * 4;
+    assert.ok(t[at + 1] <= 10);
+    accounted[t[at + 2]] += t[at + 1];
   }
   for (const k of [0, 1]) {
-    assert.ok(Math.abs(1200 - remaining[k] - accounted[k]) < 0.2);
+    assert.ok(
+      Math.abs(1200 - remaining[k] - accounted[k]) < 0.2,
+      JSON.stringify({ remaining, accounted }),
+    );
     assert.equal(s.stock(k), 0);
   }
-  s.enable_raids(0);
-  run(s, 60);
-  assert.deepEqual(rival(s).slice(1), t.slice(1));
-  assert.deepEqual(array(s, "resources_ptr", 2), remaining);
-  s.enable_raids(1);
-  run(s, 10);
-  assert.equal(rival(s)[4], 1);
-  assert.equal(s.enemy_count(), 7);
+  // Wait for the first hall payment. The worker's hand-in may be on that tick.
+  for (let i = 0; i < 300 * 30; i++) {
+    const prev = [s.enemy_stock(0), s.enemy_stock(1)];
+    s.step(1 / 30);
+    const hall = enemyKinds(s).indexOf(12);
+    if (hall < 0 || rival(s)[7 + hall * 4] !== 16) continue;
+    assert.ok(Math.abs(prev[0] - s.enemy_stock(0) - 300) < 0.01);
+    assert.ok(Math.abs(prev[1] - s.enemy_stock(1) - 200) < 0.01);
+    assert.equal(s.raid_wave(), 0);
+    run(s, 26);
+    assert.equal(rivalAge(s), 1);
+    return;
+  }
+  assert.fail("missing Bronze payment");
 });
 function destroySite(s, kind, shots) {
   for (let i = 0; i < 3; i++) s.dev_advance();
@@ -195,20 +209,15 @@ function destroySite(s, kind, shots) {
 test("destroying the training yard cancels the paid recruit", async () => {
   const s = await setup();
   startTraining(s);
-  destroySite(s, 11, 3);
+  destroySite(s, 11, 4);
   assert.equal(rival(s)[5], -1);
-  assert.equal(rival(s)[0], 1);
-  for (let i = 0; i < 3; i++) s.move_unit(i, 0, 10 + i * 2, 0);
+  assert.equal(rival(s)[0], 2);
+  for (let i = 0; i < 4; i++) s.move_unit(i, 0, 10 + i * 2, 0);
   run(s, 9);
-  assert.equal(rival(s)[4], 0);
-  const replacement = enemyKinds(s).indexOf(11);
-  assert.equal(
-    rival(s)[7 + replacement * 4],
-    6,
-    "a replacement yard needs to be built",
-  );
-  run(s, 42);
-  assert.equal(rival(s)[4], 1, "the rebuilt yard can train again");
+  assert.equal(rival(s)[4], 5, "the lost recruit never emerged");
+  run(s, 125);
+  assert.ok(enemyKinds(s).includes(11));
+  assert.ok(rival(s)[4] >= 6, "the rebuilt yard can train again");
 });
 test("destroying the outpost stops production permanently, even after re-enabling raids", async () => {
   const s = await setup();
@@ -225,20 +234,20 @@ test("destroying the outpost stops production permanently, even after re-enablin
   assert.equal(s.raid_wave(), 0);
   assert.deepEqual(array(s, "resources_ptr", 2), remaining);
 });
-test("a recruit defends the yard and returns to the group without starting a raid", async () => {
+test("guards stand down on Raids off even with a worker beside the rival house", async () => {
   const s = await setup();
-  s.add_starting_building(0, 0, 0, 0);
-  startTraining(s);
-  run(s, 12);
-  assert.equal(rival(s)[4], 1);
-  const recruit = enemyKinds(s).indexOf(0);
-  s.spawn_worker(49, 12);
-  run(s, 2);
-  assert.ok(fight(s)[0] < 60);
-  assert.equal(s.raid_wave(), 0);
-  run(s, 11);
-  assert.equal(rival(s)[4], 1);
-  assert.ok(enemies(s)[8 * recruit] > 45);
+  s.enable_raids(0);
+  s.spawn_worker(52, 12);
+  run(s, 20);
+  assert.equal(fight(s)[0], 60);
+  s.enable_raids(1);
+  run(s, 0.3);
+  const hurt = fight(s)[0];
+  assert.ok(hurt < 60 && hurt > 0);
+  s.enable_raids(0);
+  run(s, 4);
+  assert.equal(fight(s)[0], hurt);
+  assert.equal(deployed(s).length, 0);
   assert.equal(s.raid_wave(), 0);
 });
 function deployed(s) {
@@ -270,46 +279,72 @@ test("automatic raids march out of the eastern town after the opening respite an
   );
   s.enable_raids(0);
   run(s, 100);
-  assert.equal(deployed(s).length, 1);
+  assert.equal(deployed(s).length, 0);
+  assert.equal(s.raid_wave(), 1);
+});
+test("disabling a live attack recalls the attacker and resumes the raid countdown only on request", async () => {
+  const s = await setup();
+  s.add_starting_building(0, 0, 0, 0);
+  enableSettlement(s);
+  run(s, 136);
+  const id = deployed(s)[0];
+  const hp = () => array(s, "building_health_ptr", 2)[0];
+  const injured = hp();
+  assert.ok(injured > 0 && injured < 240);
+  assert.equal(enemies(s)[8 * id + 7], 1);
+  s.enable_raids(0);
+  s.step(0);
+  assert.equal(array(s, "battle_ptr", 5)[0], 0);
+  assert.equal(enemies(s)[8 * id + 7], 0);
+  run(s, 330);
+  assert.ok(enemies(s)[8 * id] > 40);
+  assert.equal(hp(), injured);
+  assert.equal(s.raid_wave(), 1);
+  assert.ok(rivalAge(s) >= 1);
+  s.enable_raids(1);
+  run(s, 74);
+  assert.equal(s.raid_wave(), 1);
+  run(s, 23);
+  assert.equal(s.raid_wave(), 2);
 });
 test("automatic waves cap fielded raiders at four in Bronze and six in Iron", async () => {
   const s = await setup();
   s.dev_advance();
   enableSettlement(s);
-  run(s, 290);
+  run(s, 560);
   assert.equal(deployed(s).length, 4);
   s.dev_advance();
   // Research takes time and does not reset the prior wave cooldown.
-  run(s, 150);
+  run(s, 480);
   assert.equal(deployed(s).length, 6);
 });
 const rivalAge = (s) =>
   array(s, "enemy_town_ptr", 8 + 4 * s.enemy_count()).at(-1);
-test("rival advances through five ages with its own workforce, institutions and defenders", async () => {
+test("rival advances through all six ages with its own workforce, institutions and defenders", async () => {
   const s = await setup();
   for (let i = 0; i < 4; i++) s.dev_advance();
   enableSettlement(s);
   const ages = new Set();
-  for (let sec = 0; sec < 620; sec += 5) {
+  for (let sec = 0; sec < 1850; sec += 5) {
     run(s, 5);
     ages.add(rivalAge(s));
     if (sec < 45) assert.equal(rivalAge(s), 0);
   }
-  assert.deepEqual([...ages], [0, 1, 2, 3, 4]);
+  assert.deepEqual([...ages], [0, 1, 2, 3, 4, 5]);
   const [, , bronze, iron] = array(s, "resources_ptr", 4);
-  assert.ok(bronze <= 900 - 82 && iron <= 900 - 88);
+  assert.ok(bronze <= 3500 - 650 && iron <= 3500 - 700);
   assert.equal(s.stock(2) + s.stock(3), 0);
-  assert.equal(rival(s)[3], 7);
+  assert.ok(rival(s)[3] >= 17);
   for (const k of [8, 10, 11, 12, 13, 14, 15])
     assert.ok(enemyKinds(s).includes(k));
   assert.equal(deployed(s).length, 6);
   assert.ok(rival(s)[4] >= 3);
 });
-test("rival may lead by one age but opening raids stay small and supplies are mandatory", async () => {
+test("rival advances independently but opening raids stay small and supplies are mandatory", async () => {
   const s = await setup();
   enableSettlement(s);
-  run(s, 720);
-  assert.equal(rivalAge(s), 1);
+  run(s, 1000);
+  assert.ok(rivalAge(s) >= 2);
   assert.equal(deployed(s).length, 1);
   const poor = await setup();
   poor.dev_advance();
@@ -560,16 +595,17 @@ test("new recruits defend on the way to their rally point", async () => {
 });
 test("Defenders can stop a raid beside a settlement without automatically attacking its buildings or workers", async () => {
   const s = await setup();
-  s.enable_raids(1);
+  s.enable_raids(0);
   run(s, 1);
   const [x, z] = enemies(s);
   s.spawn_kind(3, x - 8, z);
   s.spawn_kind(3, x - 9, z);
-  s.spawn_enemy(x - 10, z);
+  const practice = s.spawn_enemy(x - 10, z);
   run(s, 15);
   const state = enemies(s);
-  assert.equal(state[4 * 8 + 3], 0);
-  for (let i = 0; i < 4; i++) assert.equal(state[i * 8 + 3], state[i * 8 + 4]);
+  assert.equal(state[practice * 8 + 3], 0);
+  for (let i = 0; i < practice; i++)
+    assert.equal(state[i * 8 + 3], state[i * 8 + 4]);
   assert.equal(s.attack_enemy(0, 0), 1);
   run(s, 3);
   assert.ok(enemies(s)[3] < state[3]);
@@ -583,6 +619,6 @@ test("The rival cannot skip metal deliveries to advance", async () => {
   run(s, 360);
   assert.equal(rivalAge(s), 1);
   s.add_resource(2, 58, -30, 1.8, 900);
-  run(s, 250);
+  run(s, 520);
   assert.equal(rivalAge(s), 2);
 });

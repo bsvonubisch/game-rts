@@ -119,11 +119,11 @@ pub fn separate_raiders(s: &mut Simulation, hostile: &Navigation) {
                 && !e.path.is_empty()
                 && !other.path.is_empty()
                 && (e.angle - other.angle).cos() < -0.5;
-            if passing && (e.x - other.x).hypot(e.z - other.z) < 1.9 {
+            if passing && (e.x - other.x).hypot(e.z - other.z) < 1.4 {
                 for unit in [&mut *e, &mut *other] {
                     let to = (
-                        unit.x + unit.angle.cos() * 0.08,
-                        unit.z - unit.angle.sin() * 0.08,
+                        unit.x + unit.angle.cos() * 0.024,
+                        unit.z - unit.angle.sin() * 0.024,
                     );
                     if valid_step(hostile, (unit.x, unit.z), to) {
                         (unit.x, unit.z) = to;
@@ -133,7 +133,7 @@ pub fn separate_raiders(s: &mut Simulation, hostile: &Navigation) {
             // The normal push can exceed a villager's 30 Hz step and
             // pin two loads against each other on a narrow trail.
             let gap = if hauling && (!e.path.is_empty() || !other.path.is_empty()) {
-                ((e.x - other.x).hypot(e.z - other.z) + 0.05).min(1.)
+                ((e.x - other.x).hypot(e.z - other.z) + 0.035).min(1.)
             } else if hauling {
                 1.
             } else {

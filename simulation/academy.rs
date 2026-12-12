@@ -84,7 +84,7 @@ const PROJECTS: [(u32, f32); 37] = [
 pub fn project_seconds(discovery: u64) -> f32 {
     PROJECTS[discovery.trailing_zeros() as usize].1
 }
-fn available(age: u32) -> u64 {
+pub fn available(age: u32) -> u64 {
     PROJECTS
         .iter()
         .enumerate()
@@ -156,6 +156,9 @@ impl Academy {
     }
 }
 pub fn unit_unlocked(s: &Simulation, kind: u32) -> bool {
+    can_train(&s.academy, s.age, kind)
+}
+pub fn can_train(academy: &Academy, age: u32, kind: u32) -> bool {
     let need = match kind {
         ENGINEER => ENGINEERING,
         CANNON => ARTILLERY,
@@ -165,7 +168,7 @@ pub fn unit_unlocked(s: &Simulation, kind: u32) -> bool {
         super::HEAVY => HEAVY,
         _ => 0,
     };
-    contemporary(kind, s.age) == kind && s.age >= unit_age(kind) && s.academy.knows(need)
+    contemporary(kind, age) == kind && age >= unit_age(kind) && academy.knows(need)
 }
 fn ready(b: &Building) -> bool {
     b.active && b.kind == ACADEMY && b.progress >= 1. && b.hp > 0.
@@ -189,8 +192,18 @@ pub fn update(s: &mut Simulation, dt: f32) {
         return;
     }
     let staff = s.units.iter().filter(|u| station(s, u).is_some()).count();
-    let a = &mut s.academy;
-    a.staff = staff as u32;
+    progress(&mut s.academy, staff as u32, dt);
+}
+pub fn pursue(a: &mut Academy, age: u32, discovery: u64) {
+    if a.queue.is_empty() && !a.knows(discovery) && available(age) & discovery != 0 {
+        a.queue.push(discovery.trailing_zeros() as usize);
+    }
+}
+pub fn project_progress(a: &Academy, discovery: u64) -> f32 {
+    a.work[discovery.trailing_zeros() as usize] / project_seconds(discovery)
+}
+pub fn progress(a: &mut Academy, staff: u32, dt: f32) {
+    a.staff = staff;
     if let Some(i) = a.active() {
         let duration = PROJECTS[i].1;
         let rate = if a.knows(SCHOLARSHIP) { 1.25 } else { 1. };

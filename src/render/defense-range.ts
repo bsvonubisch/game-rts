@@ -3,6 +3,7 @@ import { MeshBuilder } from "@babylonjs/core/Meshes/meshBuilder";
 import type { LinesMesh } from "@babylonjs/core/Meshes/linesMesh";
 import { Color3 } from "@babylonjs/core/Maths/math.color";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector";
+import { rangedReach } from "../game/roster";
 export class DefenseRange {
   private line: LinesMesh | null = null;
   private key = "";
@@ -17,7 +18,7 @@ export class DefenseRange {
     this.state.visible = !!site;
     this.line?.setEnabled(!!site);
     if (!site) return;
-    const radius = sawmill || age >= 4 ? 20 : age > 0 ? 18 : 16;
+    const radius = sawmill ? 20 : rangedReach(age) + 4;
     this.state = { visible: true, radius, ...site };
     const key = [site.x, site.z, radius].join(",");
     if (key === this.key) return;

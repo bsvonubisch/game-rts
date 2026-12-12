@@ -28,9 +28,9 @@ The **speaker** on the top bar opens the master volume, mute and four sliders fo
 
 ## Across the river
 
-Three rival workers build a storehouse on the eastern bank, then a home and training grounds. Look for red pennants on buildings like yours. The rival can reach all six ages. Its smaller workforce pays a reduced resource bill, using the same map deposits and advancement times as yours. Its smelter must supply refined metal before it advances to Industrial. After researching Steam power and Armored transport, it can build an armored carriage at its Factory if it has coal and metal.
+Both settlements start with a house, a storehouse, three workers, two melee troops, two ranged troops and one rider. Look for red pennants on the eastern bank. The rival gathers from the same deposits and pays the same prices for buildings, recruits and advancement. It needs housing for its queues, researchers at the Academy and workers for its powder mill, smelter and Factory. Check the **activity log** for rival age changes. Hover over a rival building to see its current work.
 
-Check the **activity log** for rival age changes. Hover over a rival building to see what it’s doing. The **Raids off** developer setting also pauses rival building, gathering and research. Raiders already in the field stay active.
+**Raids off** recalls attackers, stops local guards from engaging and freezes the raid countdown. The rival keeps gathering, building, training, researching and advancing. **Raids on** resumes the countdown. You can still spawn practice enemies from the developer bar.
 
 Your troops automatically fight active raiders and guards. **Right-click a rival building to order an attack.** Defenders leave the town and its workers alone unless you give that order. Destroying the rival storehouse stops future raids. Soldiers already on the march keep fighting.
 

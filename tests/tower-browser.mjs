@@ -128,7 +128,8 @@ try {
   await page.locator("#dev-spawn").click();
   await page.waitForFunction(() => window.__rts.units.length === 10);
   const population = (await state()).housing.population;
-  await selectUnit(8, true);
+  // The first spawned recruit can be hidden behind the tower roof.
+  await selectUnit(2, true);
   assert.equal((await state()).selected.length, 4);
   await towerClick(3, true);
   await page.waitForFunction(
@@ -188,10 +189,7 @@ try {
     path: "test-results/screenshots/tower-archers-under-fire.png",
   });
   await page.waitForFunction(
-    () =>
-      window.__rts
-        .inspectCombat()
-        .enemies.every((v, i) => i % 8 !== 3 || v <= 0),
+    () => window.__rts.inspectCombat().battle[4] >= 4,
     null,
     { timeout: 30000 },
   );

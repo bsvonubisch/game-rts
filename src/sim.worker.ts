@@ -87,12 +87,11 @@ function reset(count: number, layout?: Layout) {
   }
   if (count === STARTING_WARRIORS)
     for (const p of workerPositions) api.spawn_worker(p.x, p.z);
-  api.enable_raids(
-    Number(
-      count === STARTING_WARRIORS &&
-        new URL(self.location.href).searchParams.get("raids") !== "off",
-    ),
-  );
+  // The benchmark runs without a rival. Normal matches always have one.
+  if (count === STARTING_WARRIORS)
+    api.enable_raids(
+      Number(new URL(self.location.href).searchParams.get("raids") !== "off"),
+    );
   tick = 0;
   api.step(0);
   snapshot();

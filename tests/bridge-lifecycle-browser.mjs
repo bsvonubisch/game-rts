@@ -97,13 +97,16 @@ try {
     await p.waitForFunction(
       () => {
         const e = window.__rts.inspectCombat().enemies;
-        return e.length > 0 && e[0] < 27;
+        return e.some((v, i) => i % 8 === 0 && v < 27 && e[i + 3] > 0);
       },
       null,
       { timeout: 20000 },
     );
     await p.waitForFunction(
-      () => window.__rts.inspectCombat().enemies[6] > 0,
+      () =>
+        window.__rts
+          .inspectCombat()
+          .enemies.some((v, i) => i % 8 === 6 && v > 0),
       null,
       { timeout: 20000 },
     );

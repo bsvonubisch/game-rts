@@ -224,6 +224,8 @@ export const retired = (kind: number, age: number) =>
   (age >= 5 && [2, 6, 8].includes(kind));
 export const producer = (kind: number | null) =>
   recruits.some((r) => r.producer === kind);
+export const rangedReach = (age: number) =>
+  age === 5 ? 17 : age >= 4 ? 16 : age ? 14 : 12;
 export const unitLabel = (kind: number, age: number, tech = 0) =>
   [
     [
@@ -273,9 +275,15 @@ export function productionSummary(site: number, age: number, tech: number) {
   );
   const guard = garrisonSite(site)
     ? "Station up to four " +
-      unitLabel(3, age).toLowerCase() +
-      " units. Range " +
-      (age >= 4 ? 20 : age ? 18 : 16) +
+      (age === 5
+        ? "rifle infantry"
+        : age === 4
+          ? "musketeers"
+          : age
+            ? "crossbow guards"
+            : "archers") +
+      ". Range " +
+      (rangedReach(age) + 4) +
       "."
     : "";
   return [offers.length ? "Train " + offers.join(", ") + "." : "", guard]

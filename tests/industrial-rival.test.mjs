@@ -18,7 +18,7 @@ const module = await WebAssembly.compile(
   await readFile("public/simulation.wasm"),
 );
 // Seed the actual valley rather than a hand-picked clearing.
-function simulate(playerAge, seconds, coal = true) {
+function simulate(playerAge, seconds, coal = true, raids = true) {
   const s = new WebAssembly.Instance(module).exports;
   s.init();
   for (let z = 0; z < GRID_SIZE; z++)
@@ -37,13 +37,18 @@ function simulate(playerAge, seconds, coal = true) {
     s.add_starting_building(b.kind, b.x, b.z, b.rotation);
   for (let i = 0; i < playerAge; i++) s.dev_advance();
 
-  s.enable_raids(1);
+  // A hall belongs to one settlement and must never block the other.
+  assert.ok(s.add_starting_building(4, -10, 12, 0) >= 0);
+  s.enable_raids(Number(raids));
   const arr = (ptr, n) => Array.from(new Float32Array(s.memory.buffer, ptr, n));
   const ages = new Map(),
     phases = new Set(),
     sites = new Set();
   let firstVehicle = -1,
     crew = 0;
+  let lastStock,
+    advancing = false,
+    assembling = false;
   for (let sec = 1; sec <= seconds; sec++) {
     for (let i = 0; i < 30; i++) s.step(1 / 30);
     const count = s.enemy_count(),
@@ -53,38 +58,82 @@ function simulate(playerAge, seconds, coal = true) {
     const age = town.at(-1);
     if (!ages.has(age)) ages.set(age, sec);
     crew = town[3];
-    let active = 0;
+    let active = 0,
+      beds = 0,
+      population = 0;
+    let hallActive = false;
     for (let id = 0; id < count; id++) {
       if (!state[8 * id + 3]) continue;
       const kind = kinds[3 * id],
         phase = town[7 + id * 4];
       phases.add(phase);
+      if (kind === 12 && phase === 16) hallActive = true;
       if (kind === 8 || kind >= 10) {
-        if (phase !== 6) sites.add(kind);
-      } else if (kind !== 1 && phase !== 14) active++;
+        if (phase !== 6) {
+          sites.add(kind);
+          if (kind === 10) beds += 8;
+        }
+        if (phase === 12) population++;
+      } else {
+        population++;
+        if (kind !== 1 && kind !== 5 && phase !== 14) active++;
+      }
       if (kind === 9 && firstVehicle < 0) firstVehicle = sec;
     }
+    const stock = Array.from({ length: 8 }, (_, k) => s.enemy_stock(k));
+    if (hallActive && !advancing && age === 4) {
+      assert.equal(
+        lastStock[6] - stock[6],
+        200,
+        "Industrial requires the full refined metal payment",
+      );
+    }
+    if (town[5] === 9 && !assembling) {
+      assert.equal(lastStock[6] - stock[6], 60);
+      assert.equal(lastStock[7] - stock[7], 20);
+      assert.equal(lastStock[0] - stock[0], 120);
+    }
+    lastStock = stock;
+    advancing = hallActive;
+    assembling = town[5] === 9;
     assert.ok(active <= 6);
+    assert.ok(population <= beds, "recruits need completed housing");
+    if (!raids) {
+      assert.equal(active, 0);
+      assert.equal(town[6], 0);
+    }
+    if (age < 1) assert.equal(s.enemy_stock(2), 0);
+    if (age < 2) assert.equal(s.enemy_stock(3), 0);
+    if (age < 4)
+      assert.equal(s.enemy_stock(5) + s.enemy_stock(6) + s.enemy_stock(4), 0);
+    if (age < 5) assert.equal(s.enemy_stock(7), 0);
   }
   return { ages, phases, sites, firstVehicle, crew };
 }
-test("Rival leaves Stone in the normal valley but does not run away from a new player", () => {
+test("Rival pays for Bronze while the player remains in Stone", () => {
   const { ages } = simulate(0, 400);
   assert.deepEqual([...ages.keys()], [0, 1]);
-  assert.ok(ages.get(1) <= 180);
+  assert.ok(ages.get(1) <= 400 && ages.get(1) > 120);
 });
 test("Rival delivers, refines, advances, studies and assembles an Industrial vehicle in a full match", () => {
-  const { ages, phases, sites, firstVehicle, crew } = simulate(5, 1500);
+  const { ages, phases, sites, firstVehicle, crew } = simulate(5, 2800);
   assert.deepEqual([...ages.keys()], [0, 1, 2, 3, 4, 5]);
-  assert.equal(crew, 8);
-  for (const phase of [3, 4, 6, 12, 16, 17, 18, 19])
+  assert.equal(crew, 22);
+  for (const phase of [3, 4, 6, 12, 16, 17, 18, 19, 20, 21, 22, 23])
     assert.ok(phases.has(phase), "Missing activity " + phase);
-  for (const k of [8, 10, 11, 12, 13, 14, 15, 16, 17])
+  for (const k of [8, 10, 11, 12, 13, 14, 15, 16, 17, 18])
     assert.ok(sites.has(k), "Missing site " + k);
-  assert.ok(firstVehicle >= ages.get(5) + 240 + 300);
+  // Two trained researchers, then at least 26 seconds on the Factory floor.
+  assert.ok(firstVehicle >= ages.get(5) + (240 + 300) / 2 + 26);
+});
+test("Raids off from launch still pays for an Industrial city and vehicle without a single attack", () => {
+  const { ages, firstVehicle, crew } = simulate(0, 2800, true, false);
+  assert.deepEqual([...ages.keys()], [0, 1, 2, 3, 4, 5]);
+  assert.equal(crew, 22);
+  assert.ok(firstVehicle > ages.get(5));
 });
 test("Without a coal supply the rival cannot manufacture an armored carriage", () => {
-  const { sites, firstVehicle } = simulate(5, 1500, false);
+  const { sites, firstVehicle } = simulate(5, 2800, false);
   assert.ok(sites.has(17));
   assert.equal(firstVehicle, -1);
 });

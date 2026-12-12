@@ -239,8 +239,7 @@ export class GameSounds {
         "alarm",
         9500,
       );
-    if (prev.rival[0] === 1 && s.rival[0] === -1)
-      this.command("bell", 0.9, 1.13);
+    if (prev.rival[0] > 0 && s.rival[0] === -1) this.command("bell", 0.9, 1.13);
     for (let i = 0; i < s.state.length; i += 4) {
       const id = i / 4,
         d = id * 5,

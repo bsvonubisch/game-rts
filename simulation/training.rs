@@ -4,12 +4,7 @@ pub(crate) fn housing_capacity(s: &Simulation) -> usize {
     s.buildings
         .iter()
         .filter(|b| b.active && b.progress >= 1.)
-        .map(|b| match b.kind {
-            APARTMENT => 24,
-            0 if s.academy.knows(academy::FRAMING) => 10,
-            0 => 8,
-            _ => 0,
-        })
+        .map(|b| housing_places(b.kind, &s.academy))
         .sum()
 }
 pub(crate) fn reserved_population(s: &Simulation) -> usize {
@@ -58,6 +53,64 @@ pub(crate) fn recruit_cost(kind: u32, age: u32) -> [f32; STOCK_COUNT] {
         0.,
     ]
 }
+pub(crate) fn housing_places(kind: u32, academy: &academy::Academy) -> usize {
+    match kind {
+        APARTMENT => 24,
+        0 if academy.knows(academy::FRAMING) => 10,
+        0 => 8,
+        _ => 0,
+    }
+}
+pub(crate) fn recruit_price(kind: u32, age: u32, academy: &academy::Academy) -> [f32; STOCK_COUNT] {
+    let mut c = recruit_cost(kind, age);
+    if machine(kind) {
+        let (wood, metal, fuel) = match kind {
+            TRACTOR => (80., 30., 10.),
+            BUILDER => (90., 35., 12.),
+            CARRIAGE => (120., 60., 20.),
+            _ => (150., 90., 30.),
+        };
+        c = [wood, 0., 0., 0., 0., 0., metal, fuel];
+        let percent = 100
+            - (if academy.knows(academy::MASS) { 20 } else { 0 })
+            - (if academy.knows(academy::LOGISTICS) {
+                10
+            } else {
+                0
+            });
+        for price in &mut c {
+            *price = (*price * percent as f32 / 100.).ceil();
+        }
+    }
+    c
+}
+pub(crate) fn training_rate(
+    kind: u32,
+    building: u32,
+    staff: u8,
+    academy: &academy::Academy,
+) -> f32 {
+    let mut rate = if academy.knows(academy::APPRENTICESHIP) {
+        1.25
+    } else {
+        1.
+    };
+    if machine(kind) {
+        if matches!(building, FACTORY | YARD) {
+            rate *= staff as f32 / if building == YARD { 3. } else { 4. };
+        }
+        if academy.knows(academy::ASSEMBLY) {
+            rate *= 1.3;
+        }
+    } else if matches!(
+        kind,
+        0 | 2 | 3 | SPEAR | KNIGHT | SCOUT | RAM | TREBUCHET | CANNON
+    ) && academy.knows(academy::ORGANIZATION)
+    {
+        rate *= 1.25;
+    }
+    rate
+}
 pub fn advance_training(s: &mut Simulation, dt: f32) {
     let capacity = housing_capacity(s);
     for index in 0..s.buildings.len() {
@@ -73,25 +126,7 @@ pub fn advance_training(s: &mut Simulation, dt: f32) {
             continue;
         }
         let duration = duration(kind);
-        let mut rate = if s.academy.knows(academy::APPRENTICESHIP) {
-            1.25
-        } else {
-            1.
-        };
-        if machine(kind) {
-            if matches!(b.kind, FACTORY | YARD) {
-                rate *= b.production.staff as f32 / if b.kind == YARD { 3. } else { 4. };
-            }
-            if s.academy.knows(academy::ASSEMBLY) {
-                rate *= 1.3;
-            }
-        } else if matches!(
-            kind,
-            0 | 2 | 3 | SPEAR | KNIGHT | SCOUT | RAM | TREBUCHET | CANNON
-        ) && s.academy.knows(academy::ORGANIZATION)
-        {
-            rate *= 1.25;
-        }
+        let rate = training_rate(kind, b.kind, b.production.staff, &s.academy);
         s.buildings[index].training = (b.training + dt * rate).min(duration);
         if s.buildings[index].training < duration || living(s) >= MAX_UNITS {
             continue;
@@ -166,29 +201,7 @@ pub extern "C" fn train(building: u32, kind: u32) -> i32 {
         if living(s) + s.buildings.iter().map(|b| b.queue.len()).sum::<usize>() >= MAX_UNITS {
             return -4;
         }
-        let mut c = recruit_cost(kind, s.age);
-        if machine(kind) {
-            let (wood, metal, fuel) = match kind {
-                TRACTOR => (80., 30., 10.),
-                BUILDER => (90., 35., 12.),
-                CARRIAGE => (120., 60., 20.),
-                _ => (150., 90., 30.),
-            };
-            c = [wood, 0., 0., 0., 0., 0., metal, fuel];
-            let percent =
-                100 - (if s.academy.knows(academy::MASS) {
-                    20
-                } else {
-                    0
-                }) - (if s.academy.knows(academy::LOGISTICS) {
-                    10
-                } else {
-                    0
-                });
-            for price in &mut c {
-                *price = (*price * percent as f32 / 100.).ceil();
-            }
-        }
+        let c = recruit_price(kind, s.age, &s.academy);
         if (0..STOCK_COUNT).any(|i| s.stock[i] + 0.001 < c[i]) {
             return -5;
         }

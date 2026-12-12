@@ -60,8 +60,15 @@ try {
   await page.locator("#worker-stop").click();
   await page.keyboard.press("Escape");
   await page.locator("#dev-enemy").click();
-  await page.waitForFunction(
-    () => window.__rts.inspectCombat().enemies.length > 0,
+  await page.waitForFunction(() =>
+    window.__rts
+      .inspectCombat()
+      .enemies.some(
+        (v, i) =>
+          i % 8 === 5 &&
+          v &&
+          window.__rts.inspectCombat().enemyInfo[3 * Math.floor(i / 8)] === 0,
+      ),
   );
   assert.ok((await combat()).enemies[0] > 35);
   // Put the army near the crossing so the raid reaches them before the workers.
@@ -108,7 +115,8 @@ try {
   await page.waitForFunction(
     () =>
       window.__rts.age === 0 &&
-      window.__rts.inspectCombat().enemies.length === 0,
+      window.__rts.inspectCombat().rival[0] === 2 &&
+      window.__rts.inspectCombat().battle[4] === 0,
   );
   await page.waitForTimeout(700);
   assert.deepEqual(
@@ -150,21 +158,31 @@ try {
   }
   await page.selectOption("#dev-enemy-kind", "8");
   await page.click("#dev-enemy");
-  await page.waitForFunction(
-    () => window.__rts.inspectCombat().enemyInfo[0] === 8,
+  await page.waitForFunction(() =>
+    window.__rts
+      .inspectCombat()
+      .rival.some((v, i) => i >= 7 && (i - 7) % 4 === 0 && v === 15),
   );
   await page.keyboard.press("F2");
   await pan(42, 13);
-  const post = await page.evaluate(() => {
-    const [x, z] = window.__rts.inspectCombat().enemies;
+  const marker = await page.evaluate(
+    () =>
+      (window.__rts
+        .inspectCombat()
+        .rival.findIndex((v, i) => i >= 7 && (i - 7) % 4 === 0 && v === 15) -
+        7) /
+      4,
+  );
+  const post = await page.evaluate((id) => {
+    const [x, z] = window.__rts.inspectCombat().enemies.slice(id * 8);
     return window.__rts.projectWorld(x, 1.35, z);
-  });
+  }, marker);
   await page.mouse.click(post.x, post.y, { button: "right" });
   await pan(24, 13);
   const destination = await page.evaluate(() => window.__rts.project(6, 13));
   await page.waitForFunction(
-    () => window.__rts.inspectCombat().enemies[3] < 420,
-    null,
+    (id) => window.__rts.inspectCombat().enemies[8 * id + 3] < 420,
+    marker,
     { timeout: 20000 },
   );
   await page.mouse.click(destination.x, destination.y, { button: "right" });
@@ -174,7 +192,7 @@ try {
     { timeout: 2500 },
   );
   await page.waitForTimeout(200);
-  const remaining = (await combat()).enemies[3];
+  const remaining = (await combat()).enemies[8 * marker + 3];
   assert.ok(remaining > 0);
   await page.screenshot({ path: "test-results/screenshots/withdrawal.png" });
   await page.waitForFunction(
@@ -185,7 +203,7 @@ try {
     null,
     { timeout: 15000 },
   );
-  assert.equal((await combat()).enemies[3], remaining);
+  assert.equal((await combat()).enemies[8 * marker + 3], remaining);
   assert.deepEqual(errors, []);
   assert.deepEqual((await state()).errors, []);
   const result = {

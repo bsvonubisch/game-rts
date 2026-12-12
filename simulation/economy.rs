@@ -382,7 +382,29 @@ fn travel_to_resource(s: &mut Simulation, id: usize, node: usize) -> bool {
     u.phase = 2;
     true
 }
-fn resource_unlocked(kind: usize, age: u32) -> bool {
+pub(crate) fn construction_time(kind: u32) -> f32 {
+    match kind {
+        TRACK => 2.,
+        WALL => 5.,
+        FLAG | STATUE | GARDEN | FOUNTAIN | TORCHBEARER => 4.,
+        KEEP => 30.,
+        _ => 18.,
+    }
+}
+pub(crate) fn harvest_rate(academy: &academy::Academy, kind: usize) -> f32 {
+    let skill = if kind == 0 {
+        academy::FORESTRY
+    } else {
+        academy::PROSPECTING
+    };
+    if academy.knows(skill) {
+        5.
+    } else {
+        4.
+    }
+}
+pub(crate) const WORKER_LOAD: f32 = 10.;
+pub(crate) fn resource_unlocked(kind: usize, age: u32) -> bool {
     match kind {
         0 | 1 => true,
         2 => age >= 1,
@@ -406,18 +428,26 @@ pub(crate) fn deposit_cargo(s: &mut Simulation, id: usize) {
             *stock += amount * u.carry / 10.0;
         }
     } else {
-        // Subtracting fractional ticks from a deposit can leave a full load a
-        // few millionths short of its price in the market.
-        let whole = u.carry.round();
-        // Map nodes use kind 4 for sulfur. Stock 4 is reserved for finished goods.
-        let stock = if u.cargo == 4 { SULFUR } else { u.cargo };
-        s.stock[stock] += if (u.carry - whole).abs() < 0.0001 {
-            whole
-        } else {
-            u.carry
-        };
+        s.stock[raw_stock(u.cargo)] += delivered(u.carry);
     }
-    u.carry = 0.0;
+    u.carry = 0.;
+}
+// Map nodes use 4 and 5 for sulfur and coal. The stockpile has separate
+// slots for their refined products and for mixed cargo from staffed mines.
+pub(crate) fn raw_stock(kind: usize) -> usize {
+    match kind {
+        4 => SULFUR,
+        5 => COAL,
+        _ => kind,
+    }
+}
+pub(crate) fn delivered(amount: f32) -> f32 {
+    // Fractional ticks can leave a full load a few millionths short.
+    if (amount - amount.round()).abs() < 0.0001 {
+        amount.round()
+    } else {
+        amount
+    }
 }
 
 pub(crate) fn return_load(s: &mut Simulation, id: usize) -> bool {
@@ -580,14 +610,9 @@ pub fn advance_economy(s: &mut Simulation, dt: f32) {
                         continue;
                     }
                     let r = &mut s.resources[node];
-                    let skill = if r.kind == 0 {
-                        academy::FORESTRY
-                    } else {
-                        academy::PROSPECTING
-                    };
-                    let rate = if s.academy.knows(skill) { 5. } else { 4. };
+                    let rate = harvest_rate(&s.academy, r.kind);
                     let amount = (dt * rate)
-                        .min(10.0 - s.units[id].carry)
+                        .min(WORKER_LOAD - s.units[id].carry)
                         .min(r.remaining)
                         .max(0.0);
                     r.remaining -= amount;
@@ -603,7 +628,7 @@ pub fn advance_economy(s: &mut Simulation, dt: f32) {
                         r.kind
                     };
                     s.units[id].angle = (r.x - s.units[id].x).atan2(r.z - s.units[id].z);
-                    if s.units[id].carry >= 9.999 || r.remaining <= 0.001 {
+                    if s.units[id].carry >= WORKER_LOAD - 0.001 || r.remaining <= 0.001 {
                         if s.units[id].carry > 0.001 {
                             if !return_load(s, id) {
                                 s.units[id].job = Job::None;
@@ -658,13 +683,7 @@ pub fn advance_economy(s: &mut Simulation, dt: f32) {
                         1.25
                     } else {
                         1.
-                    } / match b.kind {
-                        TRACK => 2.,
-                        WALL => 5.,
-                        FLAG | STATUE | GARDEN | FOUNTAIN | TORCHBEARER => 4.,
-                        KEEP => 30.,
-                        _ => 18.,
-                    })
+                    } / construction_time(b.kind))
                 .min(1.0);
                 if b.kind == 4 && b.progress >= 1.0 {
                     s.hall_completed = true;
@@ -825,6 +844,11 @@ pub(crate) fn placement_geometry(s: &Simulation, kind: u32, x: f32, z: f32, rota
     if kind > LAST_BUILDING || !x.is_finite() || !z.is_finite() || !rotation.is_finite() {
         return false;
     }
+    site_geometry(s, kind, x, z, rotation)
+}
+
+// Ownership checks such as the single government hall apply to one town only.
+pub(crate) fn site_geometry(s: &Simulation, kind: u32, x: f32, z: f32, rotation: f32) -> bool {
     for b in &s.buildings {
         if b.active && producer(b.kind) {
             let p = building_exit(b.x, b.z, b.rotation);

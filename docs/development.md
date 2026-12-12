@@ -42,7 +42,7 @@ Start the preview first. Browser tests use local Edge on Windows when available;
 | `npm run test:foundation-browser`    | Terrain leveling and model clearance                                                                                |
 | `npm run test:unit-controls-browser` | Directed formations, routes, selection and healing                                                                  |
 | `npm run test:combat-browser`        | Raids, ranged fire, worker commands, withdrawal across a bridge and combat UI                                       |
-| `npm run test:rival`                 | Follows the eastern settlement from first deliveries to a trained soldier crossing the river in WebGPU and WebGL    |
+| `npm run test:rival`                 | Checks peaceful growth, attack and recall, then Industrial production on WebGPU and WebGL                           |
 | `npm run test:tower-browser`         | Garrison, casualties, release and demolition; `WEBGL=1` selects fallback                                            |
 | `npm run test:health-browser`        | Camera-facing bars, footprints, repair markers and worker counts                                                    |
 | `npm run test:maintenance-browser`   | Repair, rally, roads and worker controls                                                                            |

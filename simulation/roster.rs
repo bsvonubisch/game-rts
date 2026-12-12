@@ -82,18 +82,21 @@ pub fn building_age(kind: u32) -> u32 {
         _ => 0,
     }
 }
-pub fn unlocked(s: &Simulation, kind: u32) -> bool {
+pub fn can_build(academy: &academy::Academy, age: u32, kind: u32) -> bool {
     kind <= LAST_BUILDING
-        && s.academy.knows(match kind {
+        && academy.knows(match kind {
             DEPOT | TRACK => academy::RAIL,
             TELEGRAPH => academy::TELEGRAPH,
             APARTMENT => academy::URBAN,
             YARD => academy::CIVIL,
             _ => 0,
         })
-        && (kind != FACTORY || s.academy.knows(academy::STEAM))
-        && (kind != TRADING_POST || s.academy.completed & academy::CHARTER != 0)
-        && s.age >= building_age(kind)
+        && (kind != FACTORY || academy.knows(academy::STEAM))
+        && (kind != TRADING_POST || academy.completed & academy::CHARTER != 0)
+        && age >= building_age(kind)
+}
+pub fn unlocked(s: &Simulation, kind: u32) -> bool {
+    can_build(&s.academy, s.age, kind)
         && (kind != workplaces::LODGE
             || s.age > 0
             || s.hall_completed

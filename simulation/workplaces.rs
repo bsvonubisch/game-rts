@@ -4,6 +4,37 @@ pub const LODGE: u32 = 7;
 pub const MINE: u32 = 8;
 const SLOTS: usize = 4;
 const STRIDE: usize = 10; // output, four (worker, progress) pairs, mine level or trade order
+pub(crate) fn refine(
+    stock: &mut [f32; STOCK_COUNT],
+    academy: &academy::Academy,
+    kind: u32,
+    progress: &mut f32,
+    dt: f32,
+) {
+    let (input, output) = if kind == SMELTER {
+        (3, METAL)
+    } else {
+        (SULFUR, POWDER)
+    };
+    if stock[input] >= 10. {
+        *progress += dt
+            / if academy.knows(academy::REFINING) {
+                8.
+            } else {
+                10.
+            };
+        if *progress >= 1. {
+            stock[input] -= 10.;
+            stock[output] += if output == METAL && academy.knows(academy::METALLURGY) {
+                6.5
+            } else {
+                5.
+            };
+            *progress = 0.;
+        }
+    }
+}
+
 const LOTS: [f32; STOCK_COUNT] = [20., 15., 10., 8., 5., 12., 4., 12.];
 const YARD_CAPACITY: u8 = 6;
 // A mixed load is a cargo type, never a stock index. It stays intact even
@@ -428,29 +459,13 @@ pub fn advance(s: &mut Simulation, id: usize, site: usize, slot: usize, dt: f32)
         return;
     }
     if matches!(b.kind, POWDER_MILL | SMELTER) {
-        let (input, output) = if b.kind == SMELTER {
-            (3, METAL)
-        } else {
-            (SULFUR, POWDER)
-        };
-        if s.stock[input] >= 10. {
-            let progress = &mut b.production.progress[slot];
-            *progress += dt
-                / if s.academy.knows(academy::REFINING) {
-                    8.
-                } else {
-                    10.
-                };
-            if *progress >= 1. {
-                s.stock[input] -= 10.;
-                s.stock[output] += if output == METAL && s.academy.knows(academy::METALLURGY) {
-                    6.5
-                } else {
-                    5.
-                };
-                *progress = 0.;
-            }
-        }
+        refine(
+            &mut s.stock,
+            &s.academy,
+            b.kind,
+            &mut b.production.progress[slot],
+            dt,
+        );
         return;
     }
     if b.kind == TRADING_POST {

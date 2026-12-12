@@ -37,13 +37,16 @@ try {
       });
     };
     try {
-      await p.goto("http://127.0.0.1:4173/");
+      await p.goto("http://127.0.0.1:4173/?raids=off");
       await p.waitForFunction(() => window.__rts?.ready);
       const read = () => p.evaluate(() => window.__rts.inspectCombat());
       await p.waitForFunction(
-        () => window.__rts.inspectCombat().rival[0] === 1,
+        () => window.__rts.inspectCombat().rival[0] === 2,
       );
       const town = await read();
+      assert.equal(town.rival[3], 3);
+      assert.equal(town.rival[4], 5);
+      assert.equal(await p.innerText("#dev-raids"), "Raids off");
       const home =
         town.enemyInfo.findIndex((kind, i) => i % 3 === 0 && kind === 8) / 3;
       assert.ok(home >= 0);
@@ -75,12 +78,12 @@ try {
         const t = window.__rts.inspectCombat().rival;
         return t[1] > 0 && t[2] > 0;
       });
-      assert.equal((await read()).rival[3], 3);
+      assert.equal((await read()).rival[6], 0);
       await shot("gathering");
       await p.waitForFunction(
         () => window.__rts.inspectCombat().rival[5] >= 0,
         null,
-        { timeout: 25000 },
+        { timeout: 46000 },
       );
       await p.click("#pause");
       await shot("training");
@@ -96,7 +99,7 @@ try {
       assert.deepEqual((await read()).rival, training.rival);
       await p.click("#pause");
       await p.waitForFunction(
-        () => window.__rts.inspectCombat().rival[4] === 1,
+        () => window.__rts.inspectCombat().rival[4] === 6,
       );
       const ready = await read();
       assert.ok(ready.enemyInfo.includes(10) && ready.enemyInfo.includes(11));
@@ -112,19 +115,33 @@ try {
         false,
         "No rival town or mustering markers",
       );
+      assert.equal(ready.rival[6], 0);
+      assert.ok(ready.rival[3] > 3);
+      await p.click("#dev-raids");
       await p.waitForFunction(
         (id) => {
           const c = window.__rts.inspectCombat();
           return c.rival[6] === 1 && c.enemies[id * 8] < 27;
         },
         id,
-        { timeout: 30000 },
+        { timeout: 42000 },
       );
       const after = await read();
       assert.equal(after.rival[recruit], 0);
       assert.equal(after.enemyInfo[id * 3], 0);
       await p.waitForTimeout(200);
       assert.ok(await redMarkers(), "A raider crossing the river is visible");
+      await p.click("#dev-raids");
+      await p.waitForFunction((id) => {
+        const c = window.__rts.inspectCombat();
+        return (
+          c.rival[0] === 2 &&
+          c.rival[7 + id * 4] === 14 &&
+          c.enemies[id * 8] > 40
+        );
+      }, id);
+      for (const worker of p.workers())
+        await worker.evaluate(() => (globalThis.testSpeed = 60));
       for (let age = 1; age <= 4; age++) {
         await p.click("#dev-advance");
         await p.waitForFunction((n) => window.__rts.age === n, age);
@@ -136,7 +153,7 @@ try {
       await p.waitForFunction(
         () => {
           const town = window.__rts.inspectCombat().rival;
-          return town.at(-1) === 4 && town[3] === 7;
+          return town.at(-1) === 4 && town[3] >= 17;
         },
         null,
         { timeout: 130000 },
@@ -148,7 +165,7 @@ try {
       await p.click("#dev-advance");
       await p.waitForFunction(() => window.__rts.age === 5);
       for (const worker of p.workers())
-        await worker.evaluate(() => (globalThis.testSpeed = 36));
+        await worker.evaluate(() => (globalThis.testSpeed = 60));
       await p.waitForFunction(
         () => {
           const c = window.__rts.inspectCombat();
@@ -166,13 +183,13 @@ try {
         assert.ok(
           industrial.enemyInfo.some((k, i) => i % 3 === 0 && k === kind),
         );
-      await p.click("#dev-raids");
-      await p.waitForFunction(
-        () => window.__rts.inspectCombat().rival[0] === 2,
-      );
+      assert.equal(industrial.rival[0], 2);
+      assert.equal(industrial.rival[6], 1);
+      assert.equal(industrial.rival[3], 22);
+      assert.ok(industrial.enemyInfo.some((k, i) => i % 3 === 0 && k === 18));
       assert.deepEqual(errors, []);
       console.log(
-        "Enemy gathering, training, pause, mustering and first crossing passed",
+        "Peaceful growth, pause, first crossing, recall and Industrial production passed",
         mode,
       );
     } catch (e) {

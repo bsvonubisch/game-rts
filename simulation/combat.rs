@@ -4,7 +4,7 @@ pub(crate) mod settlement;
 use settlement::{Task, Town};
 const MOTOR: u32 = 9;
 pub(crate) fn enemy_structure(kind: u32) -> bool {
-    matches!(kind, OUTPOST | settlement::HOUSE..=settlement::PLANT)
+    matches!(kind, OUTPOST | settlement::HOUSE..=settlement::MILL)
 }
 
 pub struct Raider {
@@ -24,6 +24,7 @@ pub struct Raider {
     hit: u32,
     attacking: bool,
     raiding_building: bool,
+    recover_in: f32,
 }
 pub struct Battle {
     town: Town,
@@ -135,18 +136,74 @@ fn alert(s: &mut Simulation, x: f32, z: f32) {
     s.battle.x = x;
     s.battle.z = z;
 }
-fn enemy_hp(kind: u32) -> f32 {
+fn attack_period(kind: u32, age: u32) -> f32 {
+    if matches!(kind, CANNON | HEAVY) {
+        3.0
+    } else if kind == TREBUCHET {
+        3.8
+    } else if kind == 3 {
+        if age > 0 {
+            1.6
+        } else {
+            1.25
+        }
+    } else {
+        1.0
+    }
+}
+
+fn attack_damage(kind: u32, age: u32, target: u32) -> f32 {
     match kind {
-        2 => 135.,
-        RAM => 190.,
-        MOTOR => 275.,
-        OUTPOST => 420.,
-        1 => 60.,
-        settlement::HOUSE => 200.,
-        settlement::YARD => 320.,
-        settlement::HALL => 380.,
-        settlement::STABLE..=settlement::PLANT => 300.,
-        _ => 110.,
+        1 => 4.0,
+        2 => 18.0,
+        KNIGHT => 27.,
+        TREBUCHET => 110.,
+        CANNON => 145.,
+        HEAVY => 205.,
+        SCOUT => 13.,
+        CARRIAGE => 37.,
+        3 if age == 5 => 36.,
+        SPEAR if age == 5 => {
+            if target == 2 {
+                51.
+            } else {
+                22.
+            }
+        }
+        3 if age >= 4 => 30.,
+        SPEAR if age >= 3 && target == 2 => 48.,
+        SPEAR if age >= 3 => 16.,
+        SPEAR if target == 2 => 34.,
+        SPEAR => 11.,
+        RAM => 70.,
+        3 => {
+            if age > 0 {
+                22.0
+            } else {
+                14.0
+            }
+        }
+        _ => 12.0,
+    }
+}
+
+fn enemy_hp(kind: u32, task: Task, age: u32) -> f32 {
+    if task == Task::Practice {
+        // Fixed targets for developer scenarios, independent of the rival's army.
+        return match kind {
+            2 => 135.,
+            RAM => 190.,
+            _ => 110.,
+        };
+    }
+    if enemy_structure(kind) {
+        if task == Task::Marker {
+            420.
+        } else {
+            building_health(settlement::building_kind(kind))
+        }
+    } else {
+        max_health(settlement::roster(kind, age))
     }
 }
 // Camps occupy two by two navigation cells, clear of units, exits and bridges.
@@ -161,7 +218,7 @@ fn outpost_site(s: &Simulation, kind: u32, x: f32, z: f32) -> Option<(f32, f32)>
                     continue;
                 }
                 let (x, z) = (origin.0 + 2. * dx as f32, origin.1 + 2. * dz as f32);
-                if placement_geometry(s, role, x, z, 0.)
+                if site_geometry(s, role, x, z, 0.)
                     && !s.resources.iter().any(|r| {
                         r.kind == 0 && r.remaining > 0.001 && inside(r.x, r.z, x, z, 0., h + 1.45)
                     })
@@ -215,7 +272,7 @@ fn spawn_raider(s: &mut Simulation, kind: u32, x: f32, z: f32) -> i32 {
         if kind == OUTPOST {
             Task::Marker
         } else {
-            Task::Raid
+            Task::Practice
         },
     );
     if kind == OUTPOST {
@@ -233,7 +290,7 @@ fn insert_enemy(s: &mut Simulation, kind: u32, p: (f32, f32), task: Task) -> usi
         x: p.0,
         z: p.1,
         angle: 0.0,
-        hp: enemy_hp(kind),
+        hp: enemy_hp(kind, task, s.battle.town.age),
         path: Vec::new(),
         cursor: 0,
         cooldown: 0.0,
@@ -242,6 +299,7 @@ fn insert_enemy(s: &mut Simulation, kind: u32, p: (f32, f32), task: Task) -> usi
         hit: 0,
         attacking: false,
         raiding_building: false,
+        recover_in: 0.,
     };
     let index = if let Some(i) = s.battle.enemies.iter().position(|e| e.hp <= 0.0) {
         // A new recruit may reuse a dead raider's slot on the same tick.
@@ -352,12 +410,17 @@ impl RaidTarget {
     }
 }
 
-fn sees_unit(kind: u32, from: (f32, f32), u: &Unit) -> bool {
+fn sees_unit(kind: u32, age: u32, from: (f32, f32), u: &Unit) -> bool {
     let ranged = matches!(kind, 3 | MOTOR);
     u.hp > 0.
         && kind != RAM
         && (!u.garrisoned || ranged)
-        && (u.x - from.0).hypot(u.z - from.1) < if ranged { 14. } else { 9. }
+        && (u.x - from.0).hypot(u.z - from.1)
+            < if ranged {
+                attack_range(settlement::roster(kind, age), age) + 2.
+            } else {
+                9.
+            }
 }
 
 fn raid_target(
@@ -369,13 +432,21 @@ fn raid_target(
     reserved: &[(f32, f32)],
 ) -> Option<RaidTarget> {
     let from = (e.x, e.z);
-    let ranged = matches!(e.kind, 3 | MOTOR);
+    let reach = attack_range(settlement::roster(e.kind, age), age);
     let nearby = units.iter().enumerate().filter_map(|(id, u)| {
-        sees_unit(e.kind, from, u).then_some(RaidTarget {
+        sees_unit(e.kind, age, from, u).then_some(RaidTarget {
             id,
             unit: true,
             position: (u.x, u.z),
-            range: if ranged { 12.0 } else { 1.5 },
+            range: if e.task == Task::Practice {
+                if e.kind == 3 {
+                    12.
+                } else {
+                    1.5
+                }
+            } else {
+                reach
+            },
             needs_clear_path: !u.garrisoned,
         })
     });
@@ -384,16 +455,12 @@ fn raid_target(
             id,
             unit: false,
             position: (b.x, b.z),
-            range: if e.kind == RAM && age >= 3 {
-                if age == 3 {
-                    18.
-                } else {
-                    23.
-                }
-            } else if ranged {
-                12.0
+            range: if e.task == Task::Practice && e.kind == 3 {
+                12.
+            } else if e.task == Task::Practice && e.kind == 0 {
+                half(b.kind) + 1.2
             } else {
-                half(b.kind) + if fortification(b.kind) { 1.65 } else { 1.2 }
+                reach + half(b.kind) - 0.2
             },
             needs_clear_path: false,
         })
@@ -457,13 +524,16 @@ fn raid_target(
     Some(target)
 }
 
-fn move_raider(e: &mut Raider, grid: &Navigation, dt: f32) {
+fn move_raider(e: &mut Raider, grid: &Navigation, dt: f32, age: u32) {
     let mut travel = dt
-        * match e.kind {
-            2 => 6.2,
-            RAM => 2.7,
-            MOTOR => 5.9,
-            _ => 3.4,
+        * if e.task == Task::Practice {
+            match e.kind {
+                2 => 6.2,
+                RAM => 2.7,
+                _ => 3.4,
+            }
+        } else {
+            speed(settlement::roster(e.kind, age))
         };
     while travel > 0.0 && e.cursor < e.path.len() {
         let p = e.path[e.cursor];
@@ -535,6 +605,17 @@ fn clear_approach(grid: &Navigation, from: (f32, f32), enemy: &Raider) -> bool {
     }
     clear_segment(grid, from, (x, z))
 }
+fn hostile_grid(s: &Simulation) -> Navigation {
+    let mut hostile = s.blocked;
+    for b in &s.buildings {
+        if b.active && b.kind == GATE && b.progress >= 1.0 {
+            block_site(&mut hostile, b.x, b.z, b.rotation, clearance(GATE));
+        }
+    }
+
+    hostile
+}
+
 pub fn advance_combat(s: &mut Simulation, dt: f32) {
     s.battle.alert = (s.battle.alert - dt).max(0.0);
 
@@ -686,55 +767,14 @@ pub fn advance_combat(s: &mut Simulation, dt: f32) {
             u.path.clear();
             u.cursor = 0;
             if u.cooldown <= 0.0 {
-                u.cooldown = if matches!(u.kind, CANNON | HEAVY) {
-                    3.0
-                } else if u.kind == TREBUCHET {
-                    3.8
-                } else if u.kind == 3 {
-                    if s.age > 0 {
-                        1.6
-                    } else {
-                        1.25
-                    }
-                } else {
-                    1.0
-                };
+                u.cooldown = attack_period(u.kind, s.age);
                 u.shot = u.shot.wrapping_add(1);
                 u.last_enemy = enemy as i32;
-                let damage = match u.kind {
-                    1 => 4.0,
-                    2 => 18.0,
-                    KNIGHT => 27.,
-                    TREBUCHET => 110.,
-                    CANNON => 145.,
-                    HEAVY => 205.,
-                    SCOUT => 13.,
-                    CARRIAGE => 37.,
-                    3 if s.age == 5 => 36.,
-                    SPEAR if s.age == 5 => {
-                        if e.kind == 2 {
-                            51.
-                        } else {
-                            22.
-                        }
-                    }
-                    3 if s.age >= 4 => 30.,
-                    SPEAR if s.age >= 3 && e.kind == 2 => 48.,
-                    SPEAR if s.age >= 3 => 16.,
-                    SPEAR if e.kind == 2 => 34.,
-                    SPEAR => 11.,
-                    RAM => 70.,
-                    3 => {
-                        if s.age > 0 {
-                            22.0
-                        } else {
-                            14.0
-                        }
-                    }
-                    _ => 12.0,
-                };
+                let damage =
+                    attack_damage(u.kind, s.age, settlement::roster(e.kind, s.battle.town.age));
                 let e = &mut s.battle.enemies[enemy];
                 e.hp = (e.hp - damage).max(0.0);
+                e.recover_in = 8.;
                 if e.hp == 0.0 {
                     s.battle.kills += 1;
                     if enemy_structure(e.kind) {
@@ -747,17 +787,35 @@ pub fn advance_combat(s: &mut Simulation, dt: f32) {
             }
         } else if !u.garrisoned && u.repath <= 0.0 {
             u.repath = 0.5;
-            let d = distance.max(0.01);
-            let back = if clear_approach(&s.blocked, (u.x, u.z), e) {
-                range * 0.8
+            let path = if enemy_structure(e.kind) {
+                // A new neighboring house can block the nearest side. Look for an
+                // actual reachable point within range of any clear outer face.
+                raid_route(&s.blocked, (u.x, u.z), (ex, ez), |i| {
+                    let c = center(i);
+                    let edge = (
+                        ex.clamp(c.0 - 0.8, c.0 + 0.8),
+                        ez.clamp(c.1 - 0.8, c.1 + 0.8),
+                    );
+                    [c, edge].into_iter().find(|&p| {
+                        (p.0 - ex).hypot(p.1 - ez) < range - 0.05
+                            && clear_segment(&s.blocked, c, p)
+                            && clear_approach(&s.blocked, p, e)
+                    })
+                })
             } else {
-                0.0
+                let d = distance.max(0.01);
+                let back = if clear_approach(&s.blocked, (u.x, u.z), e) {
+                    range * 0.8
+                } else {
+                    0.
+                };
+                route(
+                    &s.blocked,
+                    (u.x, u.z),
+                    (ex - dx / d * back, ez - dz / d * back),
+                )
             };
-            if let Some(path) = route(
-                &s.blocked,
-                (u.x, u.z),
-                (ex - dx / d * back, ez - dz / d * back),
-            ) {
+            if let Some(path) = path {
                 u.path = path;
                 u.cursor = 0;
             }
@@ -765,17 +823,12 @@ pub fn advance_combat(s: &mut Simulation, dt: f32) {
     }
     // Friendly traffic passes completed gates. Raiders must use another
     // opening or break through. Copy the grid once per active raid.
-    if !s.battle.enabled && !s.battle.enemies.iter().any(|e| e.deployed()) {
+    if s.battle.town.home.is_none() && !s.battle.enemies.iter().any(|e| e.deployed()) {
         s.battle.alert = 0.;
         return;
     }
     settlement::plan(s, dt);
-    let mut hostile = s.blocked;
-    for b in &s.buildings {
-        if b.active && b.kind == GATE && b.progress >= 1.0 {
-            block_site(&mut hostile, b.x, b.z, b.rotation, clearance(GATE));
-        }
-    }
+    let hostile = hostile_grid(s);
     settlement::advance(s, &hostile, dt);
     let mut destroyed = false;
     let mut reserved = [(0.0, 0.0); 6];
@@ -790,7 +843,7 @@ pub fn advance_combat(s: &mut Simulation, dt: f32) {
         e.attacking = false;
         e.raiding_building = false;
         let (ex, ez) = (e.x, e.z);
-        let ranged = matches!(e.kind, 3 | MOTOR);
+        let role = settlement::roster(e.kind, s.battle.town.age);
         let Some(goal) = raid_target(
             e,
             s.battle.town.age,
@@ -823,24 +876,20 @@ pub fn advance_combat(s: &mut Simulation, dt: f32) {
             e.attacking = true;
             e.raiding_building = !goal.unit;
             if e.cooldown <= 0.0 {
-                e.cooldown = if e.kind == RAM && s.battle.town.age >= 3 {
-                    3.
-                } else if ranged {
-                    1.25
-                } else {
+                e.cooldown = if e.task == Task::Practice && role == 0 {
                     1.2
+                } else {
+                    attack_period(role, s.battle.town.age)
                 };
+                e.recover_in = 8.;
                 e.hit = e.hit.wrapping_add(1);
                 e.target_unit = if goal.unit { target as i32 } else { -1 };
                 e.target_building = if goal.unit { -1 } else { target as i32 };
                 if goal.unit {
-                    let damage = match e.kind {
-                        2 if s.units[target].kind == SPEAR => 6.,
-                        2 => 16.,
-                        MOTOR => 20.,
-                        3 if s.battle.town.age >= 4 => 18.,
-                        3 => 14.,
-                        _ => 9.,
+                    let damage = if e.task == Task::Practice && role == 0 {
+                        9.
+                    } else {
+                        attack_damage(role, s.battle.town.age, s.units[target].kind)
                     };
                     damage_unit(s, target, damage);
                 } else {
@@ -851,7 +900,7 @@ pub fn advance_combat(s: &mut Simulation, dt: f32) {
                             0.75
                         } else {
                             1.
-                        }) * if e.kind == RAM { 60. } else { 12. })
+                        }) * attack_damage(role, s.battle.town.age, u32::MAX))
                     .max(0.0);
                     alert(s, x, z);
                     if s.buildings[target].hp <= 0.0 {
@@ -869,7 +918,7 @@ pub fn advance_combat(s: &mut Simulation, dt: f32) {
                 }
             }
         } else {
-            move_raider(e, &hostile, dt);
+            move_raider(e, &hostile, dt, s.battle.town.age);
         }
         let e = &s.battle.enemies[id];
         reserved[count] = e.path.last().map_or((e.x, e.z), |p| (p.0, p.1));
@@ -917,7 +966,7 @@ pub fn snapshot_combat(s: &mut Simulation) {
             e.z,
             e.angle,
             e.hp,
-            enemy_hp(e.kind),
+            enemy_hp(e.kind, e.task, s.battle.town.age),
             if e.path.is_empty() { 0.0 } else { 1.0 },
             e.hit as f32,
             if e.attacking { 1.0 } else { 0.0 },
@@ -942,8 +991,9 @@ pub extern "C" fn enable_raids(value: u32) {
     SIM.with(|s| {
         if let Some(s) = s.borrow_mut().as_mut() {
             s.battle.enabled = value != 0;
-            if s.battle.enabled {
-                settlement::found(s);
+            settlement::found(s);
+            if !s.battle.enabled {
+                settlement::recall(s);
             }
         }
     });

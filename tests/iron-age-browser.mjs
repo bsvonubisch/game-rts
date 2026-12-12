@@ -248,7 +248,7 @@ try {
     );
     await page.locator("#dev-raid").click();
     await page.waitForFunction(
-      () => window.__rts.inspectCombat().enemies.length >= 16,
+      () => window.__rts.inspectCombat().rival[6] >= 1,
     );
     const kinds = await page.evaluate(() =>
       window.__rts.inspectCombat().enemyInfo.filter((_, i) => i % 3 === 0),

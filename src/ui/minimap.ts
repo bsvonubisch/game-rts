@@ -95,7 +95,13 @@ export function drawMinimap(mini: HTMLCanvasElement, state: MinimapState) {
     const kind = enemyInfo[(i / 8) * 3];
     // Only show active raiders. Workers, buildings and recruits waiting
     // inside the rival town stay off the map.
-    if (kind === 1 || enemySite(kind) || rival[taskAt(i / 8)] === 14) continue;
+    if (
+      kind === 1 ||
+      kind === 5 ||
+      enemySite(kind) ||
+      rival[taskAt(i / 8)] === 14
+    )
+      continue;
     ctx.fillStyle = "#ed6453";
     ctx.beginPath();
     ctx.arc(px(enemies[i]), pz(enemies[i + 1]), 2.4, 0, Math.PI * 2);

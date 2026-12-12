@@ -7,11 +7,12 @@ export const TOWN_HEADER = 7,
   TASK_STRIDE = 4;
 export const taskAt = (id: number) => TOWN_HEADER + id * TASK_STRIDE;
 export const enemySite = (kind: number) =>
-  kind === 8 || (kind >= 10 && kind <= 17);
+  kind === 8 || (kind >= 10 && kind <= 18);
 export const rivalRole = (kind: number) =>
-  kind === 8 ? 1 : [0, 2, 4, 6, 12, 15, 18, 22][kind - 10];
+  kind === 8 ? 1 : [0, 2, 4, 6, 12, 15, 18, 22, 17][kind - 10];
 // Hostile IDs are stable. Age determines the corresponding player model.
 export function rivalUnit(kind: number, age: number) {
+  if (kind === 5) return 12;
   if (kind === 7) return age >= 4 ? 11 : age === 3 ? 9 : 7;
   if (kind === 9) return 15;
   return kind;
@@ -20,8 +21,16 @@ function rivalLabel(kind: number, age: number) {
   if (enemySite(kind))
     return "Rival " + buildingLabel(rivalRole(kind), age).toLowerCase();
   if (kind === 1) return "Rival worker";
+  if (kind === 5) return "Rival researcher";
   return "Enemy " + unitLabel(rivalUnit(kind, age), age).toLowerCase();
 }
+const projects = new Map([
+  [17, "Refining metal"],
+  [18, "Steam power"],
+  [19, "Armored transport"],
+  [20, "Refining gunpowder"],
+  [23, "Artillery"],
+]);
 export function enemyHint(id: number, info: Float32Array, town: Float32Array) {
   const kind = info[id * 3],
     at = taskAt(id),
@@ -29,16 +38,12 @@ export function enemyHint(id: number, info: Float32Array, town: Float32Array) {
   const age = town[town.length - 1] || 0;
   let label = rivalLabel(kind, age);
   if (phase === 15) return label + " · Destroy to delay raids";
-  if (town[0] === 2)
-    return label + " · " + AGES[age].name + " · Rival town paused";
-  if (town[0] === -1 && (enemySite(kind) || kind === 1))
+  if (town[0] === -1 && (enemySite(kind) || kind === 1 || kind === 5))
     return label + " · Abandoned";
   if (enemySite(kind)) {
     label += " · " + AGES[age].name;
-    if (phase >= 17 && phase <= 19) {
-      const project = ["Refining metal", "Steam power", "Armored transport"][
-        phase - 17
-      ];
+    const project = projects.get(phase);
+    if (project) {
       return (
         label + " · " + project + " " + Math.floor(town[at + 3] * 100) + "%"
       );
@@ -58,7 +63,10 @@ export function enemyHint(id: number, info: Float32Array, town: Float32Array) {
       return (
         label +
         " · Training " +
-        unitLabel(kind === 8 ? 1 : rivalUnit(town[5], age), age).toLowerCase() +
+        unitLabel(
+          kind === 8 ? 1 : kind === 15 ? 12 : rivalUnit(town[5], age),
+          age,
+        ).toLowerCase() +
         " " +
         Math.floor(town[at + 3] * 100) +
         "%"
@@ -74,6 +82,9 @@ export function enemyHint(id: number, info: Float32Array, town: Float32Array) {
     else if (phase === 4)
       label += " · Delivering " + Math.ceil(town[at + 1]) + " " + cargo;
     else if (phase === 6) label += " · Building";
+    else if (phase === 22) label += " · Working";
   }
-  return phase === 14 ? label + " · Assembling" : label;
+  return phase === 14
+    ? label + (town[0] === 2 ? " · Raids off" : " · Assembling")
+    : label;
 }

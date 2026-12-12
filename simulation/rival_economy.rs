@@ -1,0 +1,384 @@
+//! The AI chooses what to buy. The shared player rules decide what it
+//! costs, when it unlocks and how fast a staffed building can produce it.
+use super::*;
+
+pub(crate) fn roster(kind: u32, age: u32) -> u32 {
+    match kind {
+        MOTOR => CARRIAGE,
+        SCHOLAR => RESEARCHER,
+        _ => contemporary(kind, age),
+    }
+}
+
+fn afford(t: &Town, bill: &[f32]) -> bool {
+    t.stock
+        .iter()
+        .zip(bill)
+        .all(|(have, need)| *have + 0.001 >= *need)
+}
+fn spend(t: &mut Town, bill: &[f32]) {
+    for (stock, price) in t.stock.iter_mut().zip(bill) {
+        *stock = (*stock - price).max(0.);
+    }
+}
+fn count(s: &Simulation, kind: u32) -> usize {
+    s.battle
+        .enemies
+        .iter()
+        .filter(|e| e.hp > 0. && e.kind == kind)
+        .count()
+}
+fn beds(s: &Simulation) -> usize {
+    s.battle
+        .enemies
+        .iter()
+        .filter(|e| e.hp > 0. && e.kind == HOUSE && e.task == Task::Site(1.))
+        .count()
+        * housing_places(0, &s.battle.town.academy)
+}
+fn population(s: &Simulation) -> usize {
+    s.battle
+        .enemies
+        .iter()
+        .filter(|e| e.hp > 0. && !matches!(e.task, Task::Marker | Task::Practice | Task::Site(_)))
+        .count()
+}
+fn reserved(s: &Simulation) -> usize {
+    let t = &s.battle.town;
+    population(s)
+        + usize::from(t.recruit.is_some())
+        + usize::from(t.hiring.is_some())
+        + usize::from(t.teaching.is_some())
+}
+fn place(s: &mut Simulation, kind: u32, p: (f32, f32)) {
+    let bill = cost(building_kind(kind));
+    if afford(&s.battle.town, &bill) && foundation(s, kind, p).is_some() {
+        spend(&mut s.battle.town, &bill);
+    }
+}
+fn worker_target(age: u32) -> usize {
+    [7, 10, 14, 17, 20, 22][age as usize]
+}
+
+pub(super) fn develop(s: &mut Simulation, home: usize) {
+    let (x, z) = (s.battle.enemies[home].x, s.battle.enemies[home].z);
+    let age = s.battle.town.age;
+    // Leave room for queued troops and researchers, including the next wave.
+    if s.battle
+        .enemies
+        .iter()
+        .any(|e| e.hp > 0. && matches!(e.task,Task::Site(p) if p<1.))
+    {
+        return;
+    }
+    let homes = count(s, HOUSE);
+    if beds(s) <= reserved(s) {
+        place(
+            s,
+            HOUSE,
+            (x + 10., z + [2., -10., 14., -22., 26., -34.][homes.min(5)]),
+        );
+        return;
+    }
+    for (kind, dx, dz) in [
+        (YARD, -12., 0.),
+        (HALL, 0., -12.),
+        (STABLE, -12., -12.),
+        (COLLEGE, 0., 14.),
+        (WORKSHOP, -12., 14.),
+        (METALWORKS, 0., -24.),
+        (MILL, -12., -24.),
+        (PLANT, -12., 26.),
+    ] {
+        if completed(s, kind) || !can_build(&s.battle.town.academy, age, building_kind(kind)) {
+            continue;
+        }
+        place(s, kind, (x + dx, z + dz));
+        return;
+    }
+    let town = &mut s.battle.town;
+    if age < LAST_AGE && town.research.is_none() {
+        let bill = age_cost(age);
+        if afford(town, &bill) {
+            spend(town, &bill);
+            town.research = Some(0.);
+        }
+    }
+}
+
+pub(super) fn project(t: &Town) -> Option<u64> {
+    [academy::ARTILLERY, academy::STEAM, academy::ARMOR]
+        .into_iter()
+        .find(|&tech| !t.academy.knows(tech) && academy::available(t.age) & tech != 0)
+}
+
+fn stock_goal(t: &Town) -> [f32; STOCK_COUNT] {
+    let mut goal = if t.research.is_none() {
+        age_cost(t.age)
+    } else {
+        [0.; STOCK_COUNT]
+    };
+    // Hold working capital above the next age bill for housing and recruits.
+    goal[0] += 320.;
+    goal[1] += 240.;
+    if t.age == 1 {
+        goal[2] += 100.;
+    }
+    if t.age >= 2 {
+        goal[3] += 160.;
+    }
+    if t.age >= 4 {
+        goal[POWDER] = 50.;
+    }
+    if t.age == LAST_AGE {
+        goal[METAL] = 90.;
+        goal[COAL] = 60.;
+    }
+    goal
+}
+// Map IDs differ from stock IDs for sulfur and coal. Count raw inputs once,
+// including cargo already on the way to the storehouse.
+pub(super) fn supplies_needed(s: &Simulation) -> [f32; RAW] {
+    let t = &s.battle.town;
+    let goal = stock_goal(t);
+    let mut needs = [
+        goal[0],
+        goal[1],
+        goal[2],
+        goal[3] + 2. * (goal[METAL] - t.stock[METAL]).max(0.),
+        2. * (goal[POWDER] - t.stock[POWDER]).max(0.),
+        goal[COAL],
+    ];
+    for (i, n) in needs.iter_mut().enumerate() {
+        *n -= t.stock[raw_stock(i)];
+    }
+    for e in &s.battle.enemies {
+        if e.hp <= 0. {
+            continue;
+        }
+        if let Task::Labor(w) = e.task {
+            if let Some(JobSite::Resource(i)) = w.goal {
+                needs[s.resources[i].kind] -= WORKER_LOAD;
+            } else if w.amount > 0. {
+                needs[w.cargo] -= w.amount;
+            }
+        }
+    }
+    // Share early trips between materials instead of exhausting the largest
+    // shortfall before bringing home any stone or ore.
+    for (n, target) in needs.iter_mut().zip([
+        goal[0],
+        goal[1],
+        goal[2],
+        goal[3] + 2. * goal[METAL],
+        2. * goal[POWDER],
+        goal[COAL],
+    ]) {
+        *n /= target.max(1.);
+    }
+    needs
+}
+pub(super) fn jobs(t: &Town, kind: u32) -> usize {
+    let goal = stock_goal(t);
+    match kind {
+        METALWORKS if t.stock[METAL] < goal[METAL] && t.stock[3] >= 10. => 3,
+        MILL if t.stock[POWDER] < goal[POWDER] && t.stock[SULFUR] >= 10. => 1,
+        PLANT if t.recruit.is_some_and(|(k, _)| k == MOTOR) => 4,
+        _ => 0,
+    }
+}
+fn staff(s: &Simulation, kind: u32) -> usize {
+    let Some(i) = site(s, kind) else { return 0 };
+    s.battle
+        .enemies
+        .iter()
+        .filter(|e| {
+            e.hp > 0.
+                && matches!(e.task,Task::Labor(w) if w.working && w.goal==Some(JobSite::Work(i)))
+        })
+        .count()
+}
+fn industry(s: &mut Simulation, dt: f32) {
+    for (kind, slot) in [(METALWORKS, 0), (MILL, 1)] {
+        if !completed(s, kind) {
+            continue;
+        }
+        let n = staff(s, kind).min(jobs(&s.battle.town, kind));
+        let t = &mut s.battle.town;
+        for progress in &mut t.processing[slot][..n] {
+            workplaces::refine(&mut t.stock, &t.academy, building_kind(kind), progress, dt);
+        }
+    }
+    if let Some(i) = site(s, COLLEGE).filter(|_| completed(s, COLLEGE)) {
+        let a = &s.battle.enemies[i];
+        let staff = s
+            .battle
+            .enemies
+            .iter()
+            .filter(|e| e.hp > 0. && e.task == Task::Study && (e.x - a.x).hypot(e.z - a.z) <= 12.)
+            .count();
+        let town = &mut s.battle.town;
+        if let Some(tech) = project(town) {
+            academy::pursue(&mut town.academy, town.age, tech);
+        }
+        academy::progress(&mut town.academy, staff as u32, dt);
+    }
+}
+fn order(s: &mut Simulation, kind: u32) -> bool {
+    let town = &s.battle.town;
+    let role = roster(kind, town.age);
+    if !completed(s, recruit_site(kind))
+        || !trains(building_kind(recruit_site(kind)), role)
+        || !academy::can_train(&town.academy, town.age, role)
+        || reserved(s) >= beds(s)
+    {
+        return false;
+    }
+    let price = recruit_price(role, town.age, &town.academy);
+    if !afford(town, &price) {
+        return false;
+    }
+    spend(&mut s.battle.town, &price);
+    true
+}
+
+fn hire(s: &mut Simulation, grid: &Navigation, kind: u32, dt: f32) {
+    let source = recruit_site(kind);
+    let Some(origin) = site(s, source).filter(|_| completed(s, source)) else {
+        return;
+    };
+    let t = &s.battle.town;
+    let pending = if kind == 1 { t.hiring } else { t.teaching };
+    if pending.is_none() {
+        let limit = if kind == 1 {
+            worker_target(t.age)
+        } else if t.age >= 4 {
+            2
+        } else {
+            1
+        };
+        if count(s, kind) >= limit || !order(s, kind) {
+            return;
+        }
+    }
+    if population(s) >= beds(s) {
+        return;
+    }
+    let role = roster(kind, s.battle.town.age);
+    let rate = training_rate(role, building_kind(source), 0, &s.battle.town.academy);
+    let progress = (pending.unwrap_or_default() + dt * rate / duration(role)).min(1.);
+    let mut next = Some(progress);
+    if progress >= 1. {
+        if let Some(exit) = open_exit(s, grid, origin) {
+            let task = if kind == 1 {
+                Task::Labor(Labor::default())
+            } else {
+                Task::Study
+            };
+            insert_enemy(s, kind, exit, task);
+            next = None;
+        }
+    }
+    let t = &mut s.battle.town;
+    if kind == 1 {
+        t.hiring = next;
+    } else {
+        t.teaching = next;
+    }
+}
+
+pub(super) fn grow(s: &mut Simulation, grid: &Navigation, dt: f32) {
+    industry(s, dt);
+    if completed(s, HALL) {
+        let t = &mut s.battle.town;
+        if let Some(p) = &mut t.research {
+            *p += dt / age_seconds(t.age);
+            if *p >= 1. {
+                t.age += 1;
+                t.research = None;
+                for e in &mut s.battle.enemies {
+                    if e.hp > 0. && e.task != Task::Practice && !enemy_structure(e.kind) {
+                        e.hp *= max_health(roster(e.kind, t.age))
+                            / max_health(roster(e.kind, t.age - 1));
+                    }
+                }
+            }
+        }
+    }
+    hire(s, grid, 1, dt);
+    hire(s, grid, SCHOLAR, dt);
+}
+pub(super) fn vehicle_ready(s: &Simulation) -> bool {
+    let t = &s.battle.town;
+    completed(s, PLANT)
+        && academy::can_train(&t.academy, t.age, CARRIAGE)
+        && count(s, MOTOR) == 0
+        && afford(t, &recruit_price(CARRIAGE, t.age, &t.academy))
+}
+pub(super) fn train(s: &mut Simulation, grid: &Navigation, dt: f32, ready: usize) {
+    let Some(yard) = site(s, YARD).filter(|_| completed(s, YARD)) else {
+        return;
+    };
+    if s.battle.town.recruit.is_none() {
+        let preferred = if count(s, 0) < 3 {
+            0
+        } else {
+            wave_kind(s.battle.town.age, ready % 6)
+        };
+        if let Some(kind) = [MOTOR, preferred, 3, 0]
+            .into_iter()
+            .find(|&kind| (kind != MOTOR || vehicle_ready(s)) && order(s, kind))
+        {
+            s.battle.town.recruit = Some((kind, 0.));
+        } else {
+            return;
+        }
+    }
+    let (kind, progress) = s.battle.town.recruit.unwrap();
+    let source = recruit_site(kind);
+    let Some(origin) = site(s, source).filter(|_| completed(s, source)) else {
+        return;
+    };
+    if population(s) >= beds(s) {
+        return;
+    }
+    let t = &s.battle.town;
+    let role = roster(kind, t.age);
+    let rate = training_rate(
+        role,
+        building_kind(source),
+        staff(s, source) as u8,
+        &t.academy,
+    );
+    let progress = (progress + dt * rate / duration(role)).min(1.);
+    s.battle.town.recruit = Some((kind, progress));
+    if progress < 1. {
+        return;
+    }
+    let Some(exit) = open_exit(s, grid, origin) else {
+        return;
+    };
+    let b = &s.battle.enemies[yard];
+    let slot = (
+        b.x - 6. - (ready / 3) as f32 * 2.,
+        b.z + (ready % 3) as f32 * 2.,
+    );
+    let Some(path) = route(grid, exit, slot) else {
+        return;
+    };
+    let id = insert_enemy(s, kind, exit, Task::Forming);
+    s.battle.enemies[id].path = path;
+    s.battle.town.recruit = None;
+}
+
+// Expose the same stock lookup as the player's for simulation audits.
+#[no_mangle]
+pub extern "C" fn enemy_stock(kind: u32) -> f32 {
+    SIM.with(|s| {
+        s.borrow()
+            .as_ref()
+            .and_then(|s| s.battle.town.stock.get(kind as usize))
+            .copied()
+            .unwrap_or_default()
+    })
+}

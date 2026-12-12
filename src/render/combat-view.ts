@@ -105,7 +105,7 @@ export class CombatView {
         phase = rival[row];
       this.enemyBars[i].setEnabled(
         alive &&
-          (!(enemySite(kind) || kind === 1) ||
+          (!(enemySite(kind) || kind === 1 || kind === 5) ||
             enemies[at + 3] < enemies[at + 4]),
       );
       if (!alive) {

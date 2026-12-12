@@ -218,25 +218,37 @@ try {
       });
       await p.selectOption("#dev-enemy-kind", "8");
       await p.click("#dev-enemy");
-      await p.waitForFunction(
-        () => window.__rts.inspectCombat().enemyInfo[0] === 8,
+      await p.waitForFunction(() =>
+        window.__rts
+          .inspectCombat()
+          .rival.some((v, i) => i >= 7 && (i - 7) % 4 === 0 && v === 15),
       );
       await pan(39, 13);
-      const post = await p.evaluate(() => {
-        const [x, z] = window.__rts.inspectCombat().enemies;
+      const marker = await p.evaluate(
+        () =>
+          (window.__rts
+            .inspectCombat()
+            .rival.findIndex(
+              (v, i) => i >= 7 && (i - 7) % 4 === 0 && v === 15,
+            ) -
+            7) /
+          4,
+      );
+      const post = await p.evaluate((id) => {
+        const [x, z] = window.__rts.inspectCombat().enemies.slice(id * 8);
         return window.__rts.projectWorld(x, 1.35, z);
-      });
+      }, marker);
       await p.mouse.click(post.x, post.y, { button: "right" });
       await p.waitForFunction(
-        () => window.__rts.inspectCombat().enemies[3] < 420,
-        null,
+        (id) => window.__rts.inspectCombat().enemies[8 * id + 3] < 420,
+        marker,
         { timeout: 18000 },
       );
       await p.mouse.move(700, 650);
       await shot("outpost");
       await p.waitForFunction(
-        () => window.__rts.inspectCombat().enemies[3] === 0,
-        null,
+        (id) => window.__rts.inspectCombat().enemies[8 * id + 3] === 0,
+        marker,
         { timeout: 7000 },
       );
       assert.deepEqual(errors, []);
@@ -249,7 +261,10 @@ try {
       console.log(
         await p.evaluate(() => ({
           toast: document.querySelector("#toast")?.textContent,
-          selection: window.__rts.selected,
+          selection: window.__rts.selected.map((i) => window.__rts.units[i]),
+          enemies: window.__rts
+            .inspectCombat()
+            .enemies.filter((_, i) => i % 8 < 2),
           freight: window.__rts.units.filter(
             (u) => u.kind === 6 || u.kind === 1,
           ),
