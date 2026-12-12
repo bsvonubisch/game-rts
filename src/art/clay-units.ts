@@ -3,6 +3,7 @@ import {
   attachOperator,
   operatorModel,
 } from "./cannon-operator";
+import { createMine, createLodge, type WorkplaceModel } from "./workplaces";
 import { rivalStandard } from "./rival-buildings";
 import { enemySite, rivalUnit } from "../game/rival";
 import { specialist, equipment } from "./specialists";
@@ -34,6 +35,7 @@ export type ClayRig = {
   wheels: TransformNode[];
   freight?: TransformNode;
   kind: number;
+  workplace?: WorkplaceModel;
   appearance?: number;
   operator?: ReturnType<typeof attachOperator>;
 };
@@ -422,6 +424,24 @@ export class ClayUnits {
       return m;
     };
     const wheels: TransformNode[] = [];
+    if (this.enemy && enemySite(kind) && kind !== 19 && kind !== 22) {
+      if (!this.standard) {
+        this.standard = rivalStandard(this.scene);
+        this.standard.setEnabled(false);
+      }
+      instance(this.standard, root);
+      if (kind === 23 || kind === 24) {
+        const workplace =
+          kind === 23
+            ? createLodge(this.scene, this.age)
+            : createMine(this.scene, this.age);
+        for (const mesh of [workplace.model, ...workplace.parts]) {
+          mesh.parent = root;
+          this.shadows.addShadowCaster(mesh);
+        }
+        return { root, torso, arms: [], legs: [], wheels, kind, workplace };
+      }
+    }
     if (
       kind >= 6 &&
       (this.enemy || (kind !== 8 && kind !== 10 && kind !== 12 && kind !== 17))
@@ -434,13 +454,6 @@ export class ClayUnits {
         for (const part of Object.values(vehicle)) part?.setEnabled(false);
       }
       instance(vehicle.frame, root);
-      if (this.enemy && enemySite(kind) && kind !== 19 && kind !== 22) {
-        if (!this.standard) {
-          this.standard = rivalStandard(this.scene);
-          this.standard.setEnabled(false);
-        }
-        instance(this.standard, root);
-      }
       const freight = vehicle.cargo ? instance(vehicle.cargo, root) : undefined;
       freight?.setEnabled(false);
       if (vehicle.moving) instance(vehicle.moving, torso);

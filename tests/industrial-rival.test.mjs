@@ -44,14 +44,35 @@ function simulate(playerAge, seconds, coal = true, raids = true) {
   const ages = new Map(),
     armies = new Map(),
     phases = new Set(),
-    sites = new Set();
+    sites = new Set(),
+    mineLevels = new Set(),
+    working = new Set(),
+    loads = new Set();
   let firstVehicle = -1,
     crew = 0;
   let lastStock,
     advancing = false,
     assembling = false;
   for (let sec = 1; sec <= seconds; sec++) {
-    for (let i = 0; i < 30; i++) s.step(1 / 30);
+    for (let i = 0; i < 30; i++) {
+      // Check the payment on the actual order tick. The mine can deliver
+      // four coal during the same second as a vehicle purchase.
+      if (ages.has(5) && !assembling) {
+        const before = [s.enemy_stock(0), s.enemy_stock(6), s.enemy_stock(7)];
+        s.step(1 / 30);
+        if (new Float32Array(s.memory.buffer, s.enemy_town_ptr(), 6)[5] === 9) {
+          assert.deepEqual(
+            [
+              before[0] - s.enemy_stock(0),
+              before[1] - s.enemy_stock(6),
+              before[2] - s.enemy_stock(7),
+            ],
+            [120, 60, 20],
+          );
+          assembling = true;
+        }
+      } else s.step(1 / 30);
+    }
     const count = s.enemy_count(),
       town = arr(s.enemy_town_ptr(), 8 + 4 * count),
       kinds = arr(s.enemy_info_ptr(), 3 * count),
@@ -70,6 +91,12 @@ function simulate(playerAge, seconds, coal = true, raids = true) {
       const kind = kinds[3 * id],
         phase = town[7 + id * 4];
       phases.add(phase);
+      if (phase === 27 && town[8 + id * 4] > 0) {
+        working.add(kind);
+        if (kind === 24) mineLevels.add(town[9 + id * 4]);
+      }
+      if (kind === 1 && phase === 4 && town[8 + id * 4] > 0)
+        loads.add(town[9 + id * 4]);
       if (kind === 12 && phase === 16) hallActive = true;
       if (kind === 8 || kind >= 10) {
         if (phase !== 6) {
@@ -95,11 +122,6 @@ function simulate(playerAge, seconds, coal = true, raids = true) {
         "Industrial requires the full refined metal payment",
       );
     }
-    if (town[5] === 9 && !assembling) {
-      assert.equal(lastStock[6] - stock[6], 60);
-      assert.equal(lastStock[7] - stock[7], 20);
-      assert.equal(lastStock[0] - stock[0], 120);
-    }
     lastStock = stock;
     advancing = hallActive;
     assembling = town[5] === 9;
@@ -117,7 +139,18 @@ function simulate(playerAge, seconds, coal = true, raids = true) {
       assert.equal(s.enemy_stock(5) + s.enemy_stock(6) + s.enemy_stock(4), 0);
     if (age < 5) assert.equal(s.enemy_stock(7), 0);
   }
-  return { s, ages, armies, phases, sites, firstVehicle, crew };
+  return {
+    s,
+    ages,
+    armies,
+    phases,
+    sites,
+    firstVehicle,
+    crew,
+    mineLevels,
+    working,
+    loads,
+  };
 }
 test("Rival pays for Bronze while the player remains in Stone", () => {
   const { ages } = simulate(0, 400);
@@ -131,19 +164,19 @@ test("Rival delivers, refines, advances, studies and assembles an Industrial veh
   assert.equal(crew, 22);
   for (const phase of [3, 4, 6, 12, 16, 17, 18, 19, 20, 21, 22, 23])
     assert.ok(phases.has(phase), "Missing activity " + phase);
-  for (const k of [8, 10, 11, 12, 13, 14, 15, 16, 17, 18])
+  for (const k of [8, 10, 11, 12, 13, 14, 15, 16, 17, 18, 23, 24])
     assert.ok(sites.has(k), "Missing site " + k);
   // Two trained researchers, then at least 26 seconds on the Factory floor.
   assert.ok(firstVehicle >= ages.get(5) + (240 + 300) / 2 + 26);
 });
 test("Raids off from launch still pays for an Industrial city and vehicle without a single attack", () => {
-  const { ages, firstVehicle, crew } = simulate(0, 2800, true, false);
+  const { ages, firstVehicle, crew } = simulate(0, 3200, true, false);
   assert.deepEqual([...ages.keys()], [0, 1, 2, 3, 4, 5]);
   assert.equal(crew, 22);
   assert.ok(firstVehicle > ages.get(5));
 });
 test("A paid Industrial raid crosses the river while the home guard fights independently and returns to post", () => {
-  const { s } = simulate(5, 2700, true, false);
+  const { s } = simulate(5, 3200, true, false);
   const run = (seconds) => {
     for (let i = 0; i < seconds * 30; i++) s.step(1 / 30);
   };
@@ -160,7 +193,12 @@ test("A paid Industrial raid crosses the river while the home guard fights indep
       forts = [];
     for (let id = 0; id < n; id++) {
       const kind = info[3 * id];
-      if (kind >= 19 && state[8 * id + 3] > 0 && town[7 + 4 * id] !== 6)
+      if (
+        kind >= 19 &&
+        kind <= 22 &&
+        state[8 * id + 3] > 0 &&
+        town[7 + 4 * id] !== 6
+      )
         forts.push({ id, kind, x: state[8 * id], z: state[8 * id + 1] });
       if (![0, 2, 3, 7, 9].includes(kind) || state[8 * id + 3] <= 0) continue;
       troops.push({
@@ -236,8 +274,16 @@ test("A paid Industrial raid crosses the river while the home guard fights indep
     armies().troops.every((e) => !e.active && !e.returning && e.x > 32),
   );
 });
-test("Without a coal supply the rival cannot manufacture an armored carriage", () => {
-  const { sites, firstVehicle } = simulate(5, 2800, false);
+test("A staffed rival lodge and upgraded mine supply industry even without surface coal", () => {
+  const { sites, firstVehicle, working, loads, mineLevels } = simulate(
+    5,
+    3200,
+    false,
+  );
   assert.ok(sites.has(17));
-  assert.equal(firstVehicle, -1);
+  assert.ok(working.has(23) && working.has(24));
+  assert.ok(mineLevels.has(5));
+  assert.ok(loads.has(10), "a miner carries coal in a deep mine load");
+  assert.ok(!loads.has(5), "no surface coal gathered");
+  assert.ok(firstVehicle > 0);
 });

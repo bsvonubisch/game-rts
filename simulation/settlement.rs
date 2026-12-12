@@ -21,6 +21,8 @@ const WORKSHOP: u32 = 14;
 pub(super) const COLLEGE: u32 = 15;
 const METALWORKS: u32 = 16;
 pub(super) const PLANT: u32 = 17;
+pub(super) const FORESTER: u32 = 23;
+pub(super) const SHAFT: u32 = 24;
 const RAW: usize = 6;
 #[derive(Default)]
 pub(super) struct Town {
@@ -28,6 +30,7 @@ pub(super) struct Town {
     defeated: bool,
     stock: [f32; STOCK_COUNT],
     processing: [[f32; 3]; 2],
+    mine_level: usize,
     academy: academy::Academy,
     pub(super) age: u32,
     research: Option<f32>,
@@ -60,6 +63,7 @@ pub(super) struct Labor {
     cargo: usize,
     amount: f32,
     working: bool,
+    progress: f32,
 }
 #[derive(Clone, Copy, PartialEq)]
 enum JobSite {
@@ -99,6 +103,8 @@ pub(super) fn building_kind(kind: u32) -> u32 {
         METALWORKS => SMELTER,
         PLANT => FACTORY,
         MILL => POWDER_MILL,
+        FORESTER => workplaces::LODGE,
+        SHAFT => workplaces::MINE,
         forts::MASONRY | forts::CORNER => WALL,
         forts::PASSAGE => GATE,
         forts::LOOKOUT => TOWER,
@@ -184,6 +190,7 @@ pub(super) fn lost(s: &mut Simulation, id: usize) {
             }
         }
         HALL => town.research = None,
+        SHAFT => town.mine_level = 0,
         COLLEGE => town.teaching = None,
         METALWORKS => town.processing[0] = [0.; 3],
         MILL => town.processing[1] = [0.; 3],
@@ -263,7 +270,7 @@ fn choose_job(s: &mut Simulation, grid: &Navigation, id: usize, home: usize) -> 
             return Some(goal);
         }
     }
-    for kind in [METALWORKS, MILL, PLANT] {
+    for kind in [METALWORKS, MILL, PLANT, FORESTER, SHAFT] {
         let need = jobs(&s.battle.town, kind);
         if need == 0 {
             continue;
@@ -332,6 +339,7 @@ fn labor(s: &mut Simulation, grid: &Navigation, id: usize, home: usize, mut w: L
         .is_some_and(|job| destination(s, home, job).is_none())
     {
         w.goal = None;
+        w.progress = 0.;
         s.battle.enemies[id].path.clear();
     }
     if w.goal.is_none() {
@@ -364,7 +372,26 @@ fn labor(s: &mut Simulation, grid: &Navigation, id: usize, home: usize, mut w: L
             e.cursor = 0;
             e.angle = (x - e.x).atan2(z - e.z);
             match goal {
-                JobSite::Work(_) => w.working = true,
+                JobSite::Work(i) => {
+                    w.working = true;
+                    let kind = s.battle.enemies[i].kind;
+                    if matches!(kind, FORESTER | SHAFT) {
+                        let town = &s.battle.town;
+                        w.progress +=
+                            dt * workplaces::batch_rate(&town.academy, building_kind(kind), 0);
+                        if w.progress >= 1. {
+                            // Preserve the grade even if the mine is upgraded in transit.
+                            w.cargo = if kind == FORESTER {
+                                0
+                            } else {
+                                RAW + town.mine_level
+                            };
+                            w.progress = 0.;
+                            w.amount = WORKER_LOAD;
+                            w.goal = None;
+                        }
+                    }
+                }
                 JobSite::Construction(i) => {
                     let seconds = construction_time(building_kind(s.battle.enemies[i].kind));
                     if let Task::Site(ref mut progress) = s.battle.enemies[i].task {
@@ -396,7 +423,16 @@ fn labor(s: &mut Simulation, grid: &Navigation, id: usize, home: usize, mut w: L
                 }
                 JobSite::Depot => {
                     if s.battle.enemies[home].task == Task::Site(1.) {
-                        s.battle.town.stock[raw_stock(w.cargo)] += delivered(w.amount);
+                        let stock = &mut s.battle.town.stock;
+                        if w.cargo >= RAW {
+                            for (v, n) in
+                                stock.iter_mut().zip(workplaces::MINE_LOADS[w.cargo - RAW])
+                            {
+                                *v += n;
+                            }
+                        } else {
+                            stock[raw_stock(w.cargo)] += delivered(w.amount);
+                        }
                         w.amount = 0.;
                         w.goal = None;
                     }
@@ -522,7 +558,7 @@ pub(super) fn snapshot(b: &mut Battle) {
         town.recruit.map_or(-1., |r| r.0 as f32),
         b.wave as f32,
     ]);
-    for e in &b.enemies {
+    for (id, e) in b.enemies.iter().enumerate() {
         let row = match e.task {
             _ if e.hp <= 0. => [0.; 4],
             Task::Study => [21., 0., 0., 1.],
@@ -540,6 +576,28 @@ pub(super) fn snapshot(b: &mut Battle) {
                 [phase, w.amount, w.cargo as f32, 0.]
             }
             Task::Site(progress) if progress < 1. => [6., 0., 0., progress],
+            Task::Site(_) if matches!(e.kind, FORESTER | SHAFT) => {
+                let mut active = 0;
+                let mut progress: f32 = 0.;
+                for a in b.enemies.iter().filter(|a| a.hp > 0.) {
+                    if let Task::Labor(w) = a.task {
+                        if w.goal == Some(JobSite::Work(id)) && w.working {
+                            active += 1;
+                            progress = progress.max(w.progress);
+                        }
+                    }
+                }
+                [
+                    27.,
+                    active as f32,
+                    if e.kind == SHAFT {
+                        (town.mine_level + 1) as f32
+                    } else {
+                        0.
+                    },
+                    progress,
+                ]
+            }
             Task::Site(_) if e.kind == HALL && town.research.is_some() => {
                 [16., 0., 0., town.research.unwrap()]
             }

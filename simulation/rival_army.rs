@@ -78,7 +78,7 @@ fn defend(s: &mut Simulation, grid: &Navigation, center: (f32, f32), dt: f32) {
                 && s.battle.enemies.iter().any(|e| {
                     e.hp > 0.
                         && matches!(e.task, Task::Site(_))
-                        && e.kind < forts::MASONRY
+                        && !(forts::MASONRY..=forts::CORNER).contains(&e.kind)
                         && (u.x - e.x).hypot(u.z - e.z) <= footprint(e.kind) + 17.
                 })
             {

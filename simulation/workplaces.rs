@@ -49,7 +49,7 @@ pub const MINE_LOADS: [[f32; STOCK_COUNT]; 6] = [
     [0., 2., 1., 1., 0., 2., 0., 4.],
     [0., 0., 0., 0., 0., 0., 0., 10.],
 ];
-const UPGRADE_COSTS: [[f32; 4]; 4] = [
+pub(crate) const UPGRADE_COSTS: [[f32; 4]; 4] = [
     [60., 40., 0., 0.],
     [120., 80., 0., 0.],
     [160., 120., 0., 60.],
@@ -88,6 +88,34 @@ impl Production {
         (cargo as usize, count as u8)
     }
 }
+pub(crate) fn upgrade_unlocked(level: usize, age: u32) -> bool {
+    level < 2 || (level == 2 && age >= 4) || (level == 3 && age >= 5)
+}
+pub(crate) fn batch_rate(academy: &academy::Academy, kind: u32, sawyers: u8) -> f32 {
+    if matches!(kind, MINE | COAL_MINE) {
+        (if academy.knows(academy::MECHANIZED) {
+            1.35
+        } else {
+            1.
+        }) / if academy.completed & academy::HOISTS != 0 {
+            6.
+        } else {
+            9.
+        }
+    } else {
+        let bonus = if academy.knows(academy::WHEELS) {
+            0.3
+        } else {
+            0.2
+        };
+        let rate = if academy.knows(academy::COPPICING) {
+            1.25
+        } else {
+            1.
+        };
+        rate * (1. + bonus * sawyers as f32) / 12.
+    }
+}
 #[no_mangle]
 pub extern "C" fn upgrade_mine(site: u32) -> i32 {
     SIM.with(|store| {
@@ -106,7 +134,7 @@ pub extern "C" fn upgrade_mine(site: u32) -> i32 {
         let Some(cost) = UPGRADE_COSTS.get(level) else {
             return -2;
         };
-        if (level == 2 && s.age < 4) || (level == 3 && s.age < 5) {
+        if !upgrade_unlocked(level, s.age) {
             return -3;
         }
         if cost.iter().enumerate().any(|(i, c)| s.stock[i] < *c) {
@@ -347,6 +375,32 @@ pub fn resume(s: &mut Simulation, id: usize, site: usize, slot: usize) -> bool {
     true
 }
 
+// Give every empty workplace a first worker before topping up crews.
+// Use normal assignments so reservations, upgrades and paths still apply.
+#[no_mangle]
+pub extern "C" fn dev_staff_idle() -> u32 {
+    SIM.with(|store| {
+        let mut borrow = store.borrow_mut();
+        let Some(s) = borrow.as_mut() else { return 0 };
+        let mut staffed = vec![0; s.buildings.len()];
+        for u in &s.units {
+            if let Some((site, _)) = assignment(u) {
+                staffed[site] += 1;
+            }
+        }
+        let mut assigned = 0;
+        for round in 0..SLOTS {
+            for (site, count) in staffed.iter_mut().enumerate() {
+                if *count == round && assign(s, u32::MAX, site) >= 0 {
+                    *count += 1;
+                    assigned += 1;
+                }
+            }
+        }
+        assigned
+    })
+}
+
 #[no_mangle]
 pub extern "C" fn assign_workplace(worker: u32, building: u32) -> i32 {
     SIM.with(|store| {
@@ -516,29 +570,7 @@ pub fn advance(s: &mut Simulation, id: usize, site: usize, slot: usize, dt: f32)
     let b = &mut s.buildings[site];
     // A mature tree or finished batch waits at its station when the cart yard is full.
     let progress = &mut b.production.progress[slot];
-    *progress += if matches!(b.kind, MINE | COAL_MINE) {
-        dt * (if s.academy.knows(academy::MECHANIZED) {
-            1.35
-        } else {
-            1.
-        }) / if s.academy.completed & academy::HOISTS != 0 {
-            6.
-        } else {
-            9.
-        }
-    } else {
-        let bonus = if s.academy.knows(academy::WHEELS) {
-            0.3
-        } else {
-            0.2
-        };
-        let rate = if s.academy.knows(academy::COPPICING) {
-            1.25
-        } else {
-            1.
-        };
-        dt * rate * (1. + bonus * b.production.sawyers as f32) / 12.
-    };
+    *progress += dt * batch_rate(&s.academy, b.kind, b.production.sawyers);
     if *progress >= 1.0 {
         *progress = 1.;
         if s.buildings[site].production.station.is_some() || specialists::cart_at(s, site) {

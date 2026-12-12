@@ -85,16 +85,30 @@ pub(super) fn develop(s: &mut Simulation, home: usize) {
         (HALL, 0., -12.),
         (STABLE, -12., -12.),
         (COLLEGE, 0., 14.),
+        (FORESTER, 0., 34.),
         (WORKSHOP, -12., 12.),
+        (SHAFT, -12., -46.),
         (METALWORKS, -6., -28.),
         (MILL, -14., -22.),
         (PLANT, -4., 18.),
     ] {
-        if completed(s, kind) || !can_build(&s.battle.town.academy, age, building_kind(kind)) {
+        if (kind == FORESTER && age == 0)
+            || completed(s, kind)
+            || !can_build(&s.battle.town.academy, age, building_kind(kind))
+        {
             continue;
         }
         place(s, kind, (x + dx, z + dz));
         return;
+    }
+    if completed(s, SHAFT) {
+        let town = &mut s.battle.town;
+        if let Some(bill) = workplaces::UPGRADE_COSTS.get(town.mine_level) {
+            if workplaces::upgrade_unlocked(town.mine_level, age) && afford(town, bill) {
+                spend(town, bill);
+                town.mine_level += 1;
+            }
+        }
     }
     forts::build(s, home);
     let town = &mut s.battle.town;
@@ -168,7 +182,14 @@ pub(super) fn supplies_needed(s: &Simulation) -> [f32; RAW] {
             if let Some(JobSite::Resource(i)) = w.goal {
                 needs[s.resources[i].kind] -= WORKER_LOAD;
             } else if w.amount > 0. {
-                needs[w.cargo] -= w.amount;
+                if w.cargo >= RAW {
+                    let load = workplaces::MINE_LOADS[w.cargo - RAW];
+                    for (i, n) in needs.iter_mut().enumerate() {
+                        *n -= load[raw_stock(i)];
+                    }
+                } else {
+                    needs[w.cargo] -= w.amount;
+                }
             }
         }
     }
@@ -189,6 +210,15 @@ pub(super) fn supplies_needed(s: &Simulation) -> [f32; RAW] {
 pub(super) fn jobs(t: &Town, kind: u32) -> usize {
     let goal = stock_goal(t);
     match kind {
+        // Keep field crews on nearby deposits while the town is expanding.
+        FORESTER => {
+            if t.age == LAST_AGE {
+                3
+            } else {
+                1
+            }
+        }
+        SHAFT => (t.mine_level + 1).min(if t.age == LAST_AGE { 4 } else { 2 }),
         METALWORKS if t.stock[METAL] < goal[METAL] && t.stock[3] >= 10. => 3,
         MILL if t.stock[POWDER] < goal[POWDER] && t.stock[SULFUR] >= 10. => 1,
         PLANT if t.recruit.is_some_and(|(k, _)| k == MOTOR) => 4,

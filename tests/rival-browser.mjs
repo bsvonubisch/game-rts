@@ -179,7 +179,7 @@ try {
       );
       await shot("industrial");
       const industrial = await read();
-      for (const kind of [16, 17, 19, 20, 21, 22])
+      for (const kind of [16, 17, 19, 20, 21, 22, 23, 24])
         assert.ok(
           industrial.enemyInfo.some((k, i) => i % 3 === 0 && k === kind),
         );

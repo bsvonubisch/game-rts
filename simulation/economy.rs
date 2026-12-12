@@ -1491,6 +1491,19 @@ pub extern "C" fn navigation_ptr() -> *const u8 {
 }
 
 // Explicit prototype developer actions; validate all inputs at the simulation boundary.
+const DEV_STOCK_LIMIT: f32 = 1_000_000.;
+
+// Bulk grants include later goods without unlocking their production or use.
+#[no_mangle]
+pub extern "C" fn dev_grant_all() {
+    SIM.with(|store| {
+        if let Some(s) = store.borrow_mut().as_mut() {
+            for amount in &mut s.stock {
+                *amount = (*amount + 10_000.).min(DEV_STOCK_LIMIT).max(*amount);
+            }
+        }
+    })
+}
 #[no_mangle]
 pub extern "C" fn dev_grant(kind: u32, amount: f32) -> u32 {
     if kind as usize >= STOCK_COUNT || !amount.is_finite() || amount <= 0.0 || amount > 10000.0 {
@@ -1504,7 +1517,7 @@ pub extern "C" fn dev_grant(kind: u32, amount: f32) -> u32 {
         if (kind as usize >= POWDER && s.age < 4) || (kind as usize == COAL && s.age < 5) {
             return 0;
         }
-        s.stock[kind as usize] = (s.stock[kind as usize] + amount).min(1000000.0);
+        s.stock[kind as usize] = (s.stock[kind as usize] + amount).min(DEV_STOCK_LIMIT);
         1
     })
 }

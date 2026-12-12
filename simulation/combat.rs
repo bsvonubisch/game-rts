@@ -4,10 +4,7 @@ pub(crate) mod settlement;
 use settlement::{Task, Town};
 const MOTOR: u32 = 9;
 pub(crate) fn enemy_structure(kind: u32) -> bool {
-    matches!(
-        kind,
-        OUTPOST | settlement::HOUSE..=settlement::forts::CORNER
-    )
+    matches!(kind, OUTPOST | settlement::HOUSE..=settlement::SHAFT)
 }
 
 pub struct Raider {

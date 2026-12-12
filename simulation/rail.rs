@@ -195,8 +195,7 @@ fn refresh(s: &mut Simulation) {
 const CAPACITY: u8 = 8;
 const WAIT: f32 = 6.;
 
-// Both vehicles sample the same line. The engine backs up on the return
-// trip so the wagon stays on track through bends and at both terminals.
+// Both vehicles sample the same line, including through bends.
 fn pose(path: &[(f32, f32)], distance: f32) -> [f32; 3] {
     let i = ((distance / 4.) as usize).min(path.len() - 2);
     let (x, z) = path[i];
@@ -314,9 +313,19 @@ pub fn advance(s: &mut Simulation, dt: f32) {
         }
         // Keep both vehicles inside even a two-tile line.
         let back = t.distance / end * (end - 3.5);
-        s.rail.output.extend_from_slice(&pose(&t.path, back + 3.5));
+        // Switch ends at each depot so the locomotive always pulls the wagon.
+        let (front, rear) = if t.returning {
+            (back, back + 3.5)
+        } else {
+            (back + 3.5, back)
+        };
+        let mut engine = pose(&t.path, front);
+        if t.returning {
+            engine[2] += std::f32::consts::PI;
+        }
+        s.rail.output.extend_from_slice(&engine);
         s.rail.output.push(count as f32);
-        s.rail.output.extend_from_slice(&pose(&t.path, back));
+        s.rail.output.extend_from_slice(&pose(&t.path, rear));
     }
 }
 #[no_mangle]

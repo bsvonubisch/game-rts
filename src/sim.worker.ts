@@ -232,6 +232,16 @@ onmessage = (e: MessageEvent) => {
     snapshot();
     postMessage({ type: "ageResult", result, dev: m.type === "devAdvance" });
   }
+  if (m.type === "devGrantAll") {
+    api.dev_grant_all();
+    api.step(0);
+    snapshot();
+    postMessage({
+      type: "devResult",
+      message: "All resources +10,000 each · Up to 1,000,000",
+    });
+    return;
+  }
   if (m.type === "devGrant") {
     const result = api.dev_grant(m.kind, 500);
     api.step(0);
@@ -346,6 +356,18 @@ onmessage = (e: MessageEvent) => {
             : m.from < 0
               ? "Trade stopped"
               : "Trade route active",
+    });
+    return;
+  }
+  if (m.type === "devStaffIdle") {
+    const n = api.dev_staff_idle();
+    api.step(0);
+    snapshot(true);
+    postMessage({
+      type: "devResult",
+      message: n
+        ? `Assigned ${n} idle worker${n === 1 ? "" : "s"}`
+        : "No idle workers or reachable job openings.",
     });
     return;
   }

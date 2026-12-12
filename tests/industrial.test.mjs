@@ -24,6 +24,61 @@ const staff = (s, site, n, x = 0, z = 5) => {
 const fund = (s) => {
   for (let i = 0; i < 8; i++) s.dev_grant(i, 2000);
 };
+test("Bulk grants add 10,000 of each good per click without advancing the age", () => {
+  const s = game(0, 0);
+  const read = () => Array.from({ length: 8 }, (_, k) => s.stock(k));
+  s.dev_grant(0, 500);
+  const initial = read();
+  for (let n = 1; n <= 2; n++) {
+    s.dev_grant_all();
+    assert.deepEqual(
+      read(),
+      initial.map((value) => value + n * 10000),
+    );
+    assert.equal(s.dev_grant(7, 500), 0);
+  }
+  for (let i = 0; i < 5; i++) s.dev_advance();
+  assert.deepEqual(
+    read(),
+    initial.map((value) => value + 20000),
+  );
+});
+test("Assign idle spreads workers across vacant workplaces before filling partial crews", () => {
+  const s = game();
+  const mill = building(s, 14, -14),
+    mine = building(s, 8),
+    depot = building(s, 28, 14);
+  const employees = (site) => {
+    s.step(0);
+    const data = new Float32Array(
+      s.memory.buffer,
+      s.workplaces_ptr() + site * 40,
+      10,
+    );
+    return [1, 3, 5, 7].map((i) => data[i]).filter((id) => id >= 0);
+  };
+  const existing = s.spawn_worker(-14, 6);
+  assert.equal(s.assign_workplace(existing, mill), existing);
+  const busy = s.spawn_worker(23, 7);
+  assert.equal(s.gather(busy, s.add_resource(1, 25, 7, 1, 80)), 1);
+  const miner = s.spawn_worker(0, 6),
+    crew = s.spawn_worker(14, 6);
+  assert.equal(s.dev_staff_idle(), 2);
+  assert.deepEqual(employees(mill), [existing]);
+  assert.deepEqual(employees(mine), [miner]);
+  assert.deepEqual(employees(depot), [crew]);
+  assert.equal(s.dev_staff_idle(), 0);
+  for (let i = 0; i < 5; i++) s.spawn_worker(i, 12);
+  assert.equal(s.dev_staff_idle(), 3);
+  assert.equal(employees(mill).length, 3);
+  assert.equal(employees(depot).length, 2);
+  assert.deepEqual(employees(mine), [miner]);
+  assert.equal(s.dev_staff_idle(), 0);
+  fund(s);
+  assert.equal(s.upgrade_mine(mine), 2);
+  assert.equal(s.dev_staff_idle(), 1);
+  assert.equal(employees(mine).length, 2);
+});
 test("Surface coal stays locked until Industrial and is delivered as coal", () => {
   const s = game(0, 4);
   building(s, 1, -10, 0);
@@ -166,7 +221,7 @@ const report = (s, id) =>
   Array.from(
     new Float32Array(s.memory.buffer, s.rail_report_ptr() + 16 * id, 4),
   );
-test("Train batches freight, leaves miners at work, delivers once to a warehouse and backs up empty", () => {
+test("Train batches freight, leaves miners at work, delivers once to a warehouse and leads the empty wagon home", () => {
   const { s, source, sink, mine } = freightLine();
   assert.equal(report(s, source)[0], 8);
   s.dev_grant(7, 1);
@@ -188,7 +243,20 @@ test("Train batches freight, leaves miners at work, delivers once to a warehouse
         count,
       );
     }
-    if (state === 12) break;
+    if (state === 11 || state === 12) {
+      const [x, , yaw, loads, wagon] = new Float32Array(
+        s.memory.buffer,
+        s.rail_ptr(),
+        7,
+      );
+      const direction = state === 11 ? 1 : -1;
+      assert.ok((x - wagon) * direction > 3.49);
+      assert.ok(Math.sin(yaw) * direction > 0.99);
+      if (state === 12) {
+        assert.equal(loads, 0);
+        break;
+      }
+    }
   }
   assert.deepEqual([...states], [9, 10, 11, 12]);
   assert.equal(s.stock(7), shipment * 10);

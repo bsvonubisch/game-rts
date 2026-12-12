@@ -1,4 +1,4 @@
-import { COAL_LOAD } from "../game/buildings";
+import { COAL_LOAD, MINE_CARGO, WORKPLACE_SIZE } from "../game/buildings";
 import { bastionDeck } from "../art/gunpowder-buildings";
 import { taskAt, enemySite } from "../game/rival";
 import { Scene } from "@babylonjs/core/scene";
@@ -20,6 +20,7 @@ function healthBarHeight(kind: number) {
 }
 export class CombatView {
   private template: ClayUnits;
+  private work = new Float32Array(WORKPLACE_SIZE);
   private rivalModels = new Map<number, ClayUnits>();
   private enemies: ClayRig[] = [];
   private friendlyBars: HealthBar[] = [];
@@ -129,14 +130,26 @@ export class CombatView {
       r.root.rotation.y = enemies[at + 2];
       if (enemySite(kind))
         r.root.scaling.y = phase === 6 ? 0.12 + 0.88 * rival[row + 3] : 1;
+      if (r.workplace) {
+        // The rival shares one activity row per site. Use the leading
+        // worker's progress to drive the hoist or active nursery beds.
+        for (let slot = 0; slot < 4; slot++) {
+          const active = phase === 27 && slot < rival[row + 1];
+          this.work[1 + 2 * slot] = active ? slot : -1;
+          this.work[2 + 2 * slot] = active ? rival[row + 3] : 0;
+        }
+        this.work[9] = rival[row + 2];
+        r.workplace.update(this.work, 0);
+      }
+      const cargo = rival[row + 2];
       this.template.animate(
         r,
         time,
         i,
         enemies[at + 5] > 0,
-        enemies[at + 7] ? 7 : phase,
+        enemies[at + 7] ? 7 : phase === 22 ? 3 : phase,
         rival[row + 1],
-        rival[row + 2] === 5 ? COAL_LOAD : rival[row + 2],
+        cargo >= 6 ? MINE_CARGO + cargo - 6 : cargo === 5 ? COAL_LOAD : cargo,
         paused,
       );
       const bar = this.enemyBars[i];

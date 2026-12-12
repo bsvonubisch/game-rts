@@ -7,9 +7,11 @@ export const TOWN_HEADER = 7,
   TASK_STRIDE = 4;
 export const taskAt = (id: number) => TOWN_HEADER + id * TASK_STRIDE;
 export const enemySite = (kind: number) =>
-  kind === 8 || (kind >= 10 && kind <= 22);
+  kind === 8 || (kind >= 10 && kind <= 24);
 export const rivalRole = (kind: number) =>
-  kind === 8 ? 1 : [0, 2, 4, 6, 12, 15, 18, 22, 17, 10, 11, 5, 10][kind - 10];
+  kind === 8
+    ? 1
+    : [0, 2, 4, 6, 12, 15, 18, 22, 17, 10, 11, 5, 10, 7, 8][kind - 10];
 // Hostile IDs are stable. Age determines the corresponding player model.
 export function rivalUnit(kind: number, age: number) {
   if (kind === 5) return 12;
@@ -74,6 +76,13 @@ export function enemyHint(id: number, info: Float32Array, town: Float32Array) {
         Math.floor(town[at + 3] * 100) +
         "%"
       );
+    if (phase === 27) {
+      const level = town[at + 2],
+        active = town[at + 1];
+      return (
+        label + (level ? " · Level " + level : "") + " · " + active + " working"
+      );
+    }
     if (kind === 21) {
       let crew = 0;
       for (
@@ -102,7 +111,10 @@ export function enemyHint(id: number, info: Float32Array, town: Float32Array) {
   }
   if (kind === 1) {
     label += " · " + AGES[age].name;
-    const cargo = RAW_GOODS[town[at + 2]]?.toLowerCase();
+    const cargo =
+      town[at + 2] >= 6
+        ? "mined goods"
+        : RAW_GOODS[town[at + 2]]?.toLowerCase();
     if (phase === 3) label += " · Gathering " + cargo;
     else if (phase === 4)
       label += " · Delivering " + Math.ceil(town[at + 1]) + " " + cargo;

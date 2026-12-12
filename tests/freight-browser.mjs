@@ -52,13 +52,12 @@ try {
       await useTool(p, "#dev-load-layout");
       await p.click("#layout-accept");
       await p.waitForFunction(() => window.__rts.age === 5);
-      await useTool(p, "#dev-coal");
+      await useTool(p, "#dev-all");
+      await p.waitForFunction(
+        () => document.querySelector("#coal-count").textContent === "10,000",
+      );
       await pan(-6, 13);
-      for (const id of [3, 4, 5]) {
-        await p.keyboard.press("Escape");
-        await select(id);
-        await p.click("#assign-idle");
-      }
+      await p.click("#dev-staff");
       await p.waitForFunction(() => window.__rts.inspectRail()[5 * 4] === 14);
       await p.keyboard.press("Escape");
       await select(4);
@@ -72,7 +71,12 @@ try {
       );
       assert.ok(
         await p.evaluate(
-          () => Number(document.querySelector("#coal-count").textContent) > 500,
+          () =>
+            Number(
+              document
+                .querySelector("#coal-count")
+                .textContent.replaceAll(",", ""),
+            ) > 10000,
         ),
       );
       await p.keyboard.press("Escape");

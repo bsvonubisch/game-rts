@@ -3127,6 +3127,7 @@ function setupControls() {
     $(kind === "housing" ? "housing-summary" : "info-" + kind).onclick = () =>
       openEconomyInfo(kind);
   $("close-economy-info").onclick = closeEconomyInfo;
+  $("dev-all").onclick = () => worker.postMessage({ type: "devGrantAll" });
   $("dev-wood").onclick = () =>
     worker.postMessage({ type: "devGrant", kind: 0 });
   $("dev-stone").onclick = () =>
@@ -3153,6 +3154,7 @@ function setupControls() {
     const b = selectedBuilding ? getBuildingInfo(selectedBuilding) : null;
     if (b) worker.postMessage({ type: "advanceAge", building: b.id });
   };
+  $("dev-staff").onclick = () => worker.postMessage({ type: "devStaffIdle" });
   $("dev-spawn").onclick = () =>
     worker.postMessage({
       type: "devSpawn",
