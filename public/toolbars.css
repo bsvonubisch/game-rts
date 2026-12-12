@@ -1,4 +1,6 @@
 #freight-status {white-space:pre-line;font-size:12px;line-height:1.55;color:#c9d5c6;}
+#freight-status > div {display:flex;align-items:center;gap:7px;color:#dbe5d8;font-size:12px}
+#freight-status > div::before {content:"";width:9px;height:9px;box-sizing:border-box;border:2px solid var(--zone);border-radius:50%}
 /* One row of live settlement totals. Keep individual jobs in the menu. */
 .topbar, .industrial .topbar {
   gap: 14px;

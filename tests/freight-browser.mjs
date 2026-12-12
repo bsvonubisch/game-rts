@@ -62,6 +62,13 @@ try {
       await p.keyboard.press("Escape");
       await select(4);
       await p.waitForFunction(() => window.__rts.inspectRail()[4 * 4] === 11);
+      const pickup = await p.evaluate(() => window.__rts.inspectRange());
+      assert.deepEqual(pickup.radii, [10, 16, 18]);
+      assert.deepEqual(pickup.affected, [11, 12, 5]);
+      assert.match(
+        await p.innerText("#freight-status"),
+        /Storage .*receiving depot/,
+      );
       await shot("shipment");
       await p.waitForFunction(() => window.__rts.inspectRail()[4 * 4 + 3] > 0);
       await p.waitForFunction(() =>
@@ -79,6 +86,16 @@ try {
             ) > 10000,
         ),
       );
+      await p.keyboard.press("Escape");
+      await select(3);
+      await p.waitForFunction(() =>
+        window.__rts.inspectRange().affected.includes(1),
+      );
+      assert.match(
+        await p.innerText("#freight-status"),
+        /Pickup .*other depot/,
+      );
+      await shot("receiving");
       await p.keyboard.press("Escape");
       await p.selectOption("#dev-unit", "1");
       await p.click("#dev-spawn");

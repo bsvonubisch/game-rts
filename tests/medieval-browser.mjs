@@ -85,6 +85,11 @@ try {
         await p.evaluate(() => window.__rts.inspectRange().radius),
         20,
       );
+      assert.deepEqual(
+        await p.evaluate(() => window.__rts.inspectRange().affected),
+        [7],
+      );
+      assert.match(await p.innerText("#freight-status"), /Lodges .*1 in range/);
       await shot("sawmill");
       const vacant = p.locator(
         `.world-badge.unstaffed[data-building="${mill}"]`,

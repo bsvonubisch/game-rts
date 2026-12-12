@@ -126,25 +126,32 @@ export async function ageTown(p, mode, age, labelPrefix, speed = 6) {
     });
     await useTool(p, "#dev-enemy-kind", "8");
     await useTool(p, "#dev-enemy");
-    await p.waitForFunction(
-      () => window.__rts.inspectCombat().enemyInfo[0] === 8,
-    );
-    await pan(39, 13);
-    const post = await p.evaluate(() => {
-      const [x, z] = window.__rts.inspectCombat().enemies;
-      return window.__rts.projectWorld(x, 1.35, z);
+    // Both the rival storehouse and practice outpost use kind 8. Only
+    // the practice target has the marker activity.
+    const marker = await p.waitForFunction(() => {
+      const { rival, enemies } = window.__rts.inspectCombat();
+      for (let at = 0; at < enemies.length; at += 8) {
+        if (rival[7 + at / 2] === 15)
+          return { at, x: enemies[at], z: enemies[at + 1] };
+      }
     });
+    const { at, x, z } = await marker.jsonValue();
+    await pan(x, z);
+    const post = await p.evaluate(
+      ([x, z]) => window.__rts.projectWorld(x, 1.35, z),
+      [x, z],
+    );
     await p.mouse.click(post.x, post.y, { button: "right" });
     await p.waitForFunction(
-      () => window.__rts.inspectCombat().enemies[3] < 420,
-      null,
+      (at) => window.__rts.inspectCombat().enemies[at + 3] < 420,
+      at,
       { timeout: 18000 },
     );
     await p.mouse.move(700, 650);
     await shot("outpost");
     await p.waitForFunction(
-      () => window.__rts.inspectCombat().enemies[3] === 0,
-      null,
+      (at) => window.__rts.inspectCombat().enemies[at + 3] === 0,
+      at,
       { timeout: 7000 },
     );
   };

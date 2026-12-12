@@ -62,7 +62,8 @@ import {
   updateRecruitButton,
   updateRecruitQueue,
 } from "./ui/recruitment";
-import { DefenseRange } from "./render/defense-range";
+import { BuildingRange } from "./render/building-range";
+import { zones } from "./game/influence";
 import { WorldBadges } from "./ui/world-badges";
 import { AGES, ageCostLabel } from "./game/ages";
 import { CombatView } from "./render/combat-view";
@@ -73,7 +74,7 @@ import { MoveOverlay } from "./render/move-overlay";
 import { RallyView } from "./render/rally-view";
 import { ConstructionView } from "./ui/construction-view";
 import { bridgeSurface } from "./art/clay-bridge";
-import { depotCoverage } from "./ui/rail-coverage";
+import { showCoverage } from "./ui/coverage";
 import { setupToolbars } from "./ui/toolbars";
 import { decorateHUD } from "./ui/hud-icons";
 import { Engine } from "@babylonjs/core/Engines/engine";
@@ -142,7 +143,7 @@ let movingBuilding: number | null = null;
 let relocationKey = "",
   relocationValid = false,
   relocationCheckedAt = 0;
-let defenseRange: DefenseRange;
+let buildingRange: BuildingRange;
 const worldBadges = new WorldBadges();
 let unitNodes: TransformNode[] = [];
 let rings: InstancedMesh[] = [];
@@ -377,7 +378,7 @@ const debug = {
   inspectTerrain: () => clayWorld.inspectFoundations(),
   inspectFootprint: () => economy.inspectFootprint(),
   inspectSmoke: () => economy.inspectSmoke(),
-  inspectRange: () => defenseRange.inspect(),
+  inspectRange: () => buildingRange.inspect(),
   inspectRoads: () => clayWorld.inspectRoads(),
   inspectOrders: () => ({
     routes: moveOverlay?.inspect() ?? [],
@@ -663,7 +664,7 @@ async function setup() {
   combatView = new CombatView(scene, shadows);
   moveOverlay = new MoveOverlay(scene);
   rallyView = new RallyView(scene);
-  defenseRange = new DefenseRange(scene);
+  buildingRange = new BuildingRange(scene);
   const workerURL = new URL("./sim.worker.js", import.meta.url);
   workerURL.search = location.search;
   worker = new Worker(workerURL, {
@@ -1333,21 +1334,29 @@ function updateBuildingStats() {
         details[i + 4] === b.id &&
         alive(i / 5),
     );
-    $("freight-status").textContent =
-      settlementAge < 2 || !freightSite(b.kind)
-        ? b.kind === 28
-          ? depotCoverage(buildingState, b.x, b.z)
-          : ""
-        : railService
-          ? "Train collects freight · " + freight[b.id] + " / 6 loads waiting"
-          : cart
-            ? (settlementAge === 5 ? "Tractor" : "Cart") +
-              " handles deliveries · " +
-              freight[b.id] +
-              " / 6 loads waiting"
-            : "Right-click with a " +
-              unitName(settlementAge === 5 ? 13 : 6).toLowerCase() +
-              " to collect loads.";
+    if (b.kind === 28 || b.kind === 14) {
+      showCoverage(
+        $("freight-status"),
+        zones(b.kind, settlementAge, research[0]),
+        buildingState,
+        b.x,
+        b.z,
+        railReport[b.id * 4],
+      );
+    } else
+      $("freight-status").textContent =
+        settlementAge < 2 || !freightSite(b.kind)
+          ? ""
+          : railService
+            ? "Train collects freight · " + freight[b.id] + " / 6 loads waiting"
+            : cart
+              ? (settlementAge === 5 ? "Tractor" : "Cart") +
+                " handles deliveries · " +
+                freight[b.id] +
+                " / 6 loads waiting"
+              : "Right-click with a " +
+                unitName(settlementAge === 5 ? 13 : 6).toLowerCase() +
+                " to collect loads.";
   }
   if (garrisonSite(b.kind))
     towerPanel.update(
@@ -3468,7 +3477,7 @@ function render() {
     else economy.hideExit();
   }
   const rangeId =
-    exitBuilding?.kind === 28
+    exitBuilding && zones(exitBuilding.kind, settlementAge, research[0]).length
       ? exitBuilding.id
       : (hoveredBuilding ?? exitBuilding?.id);
   const rangeKind =
@@ -3482,13 +3491,12 @@ function render() {
             z: buildingState[rangeId * 4 + 2],
           }
         : null;
-  defenseRange.show(
-    garrisonSite(rangeKind) || rangeKind === 14 || rangeKind === 28
-      ? rangeSite
-      : null,
-    settlementAge,
+  buildingRange.show(
+    rangeSite,
+    zones(rangeKind, settlementAge, research[0]),
+    buildingState,
+    buildingRotations,
     unitSurface,
-    rangeKind === 28 ? 18 : rangeKind === 14 ? 20 : 0,
   );
   const shownExit =
     canTrain(placementKind) && placementPoint
