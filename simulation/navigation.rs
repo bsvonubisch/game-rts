@@ -224,6 +224,18 @@ pub extern "C" fn add_terrain_bridge(x: f32, z: f32, angle: f32, width: f32) -> 
     })
 }
 
+// A ford opens four rows for traffic. Keep the underlying water mask intact
+// for construction, even when roads or buildings rebuild navigation.
+#[no_mangle]
+pub extern "C" fn add_ford(west: f32, z: f32) {
+    SIM.with(|store| {
+        if let Some(s) = store.borrow_mut().as_mut() {
+            s.fords.push((west, z));
+            rebuild_navigation(s);
+        }
+    })
+}
+
 pub(super) fn cell(x: f32, z: f32) -> usize {
     let gx = ((x + HALF_MAP) / 2.0).floor().clamp(0.0, EDGE) as usize;
     let gz = ((z + HALF_MAP) / 2.0).floor().clamp(0.0, EDGE) as usize;

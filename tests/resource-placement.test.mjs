@@ -30,8 +30,8 @@ test("all tree roots and full mineral footprints stay clear of water and steep b
       );
     }
   }
-  assert.equal(w.resources.filter((r) => r.kind === "bronze").length, 11);
-  assert.equal(w.resources.filter((r) => r.kind === "iron").length, 12);
+  assert.equal(w.resources.filter((r) => r.kind === "bronze").length, 13);
+  assert.equal(w.resources.filter((r) => r.kind === "iron").length, 14);
 });
 test("workers can reach every relocated shoreline deposit from its bank", async () => {
   const { instance } = await WebAssembly.instantiate(

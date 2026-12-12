@@ -1,5 +1,6 @@
 import { enemySite, taskAt } from "../game/rival";
 import { EDGE, HALF_MAP, MAP_SIZE } from "../world/map-size";
+import { fordRows } from "../world/river";
 import { riverX, riverHalfWidth, resources } from "../world/world";
 import { BUILDINGS } from "../game/buildings";
 type MinimapState = {
@@ -75,6 +76,16 @@ export function drawMinimap(mini: HTMLCanvasElement, state: MinimapState) {
     ctx.lineTo(px(riverX(z) + riverHalfWidth(z)), pz(z));
   ctx.closePath();
   ctx.fill();
+  ctx.fillStyle = "#ced6b1";
+  for (const row of fordRows) {
+    const left = px(riverX(row) - riverHalfWidth(row));
+    ctx.fillRect(
+      left,
+      pz(row + 4),
+      px(riverX(row) + riverHalfWidth(row)) - left,
+      pz(row - 4) - pz(row + 4),
+    );
+  }
   for (const [resourceId, o] of resources.entries()) {
     if (growth[resourceId] < 0 || remaining[resourceId] <= 0.001) continue;
     ctx.fillStyle =

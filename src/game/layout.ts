@@ -1,6 +1,9 @@
 import {
   crossing,
   EAST_SHIFT,
+  FRONTIER_SHIFT,
+  mapSeed,
+  riverX,
   oldRiverX,
   MIN_SPAN,
   MAX_SPAN,
@@ -43,6 +46,7 @@ type Site = {
 export type Layout = {
   technologies?: number;
   version: 1 | 2;
+  seed?: number;
   age: number;
   buildings: Site[];
 };
@@ -50,6 +54,7 @@ export type Layout = {
 // A ready-made version of the riverside town, available before the first save.
 export const ironTown: Layout = {
   version: 2,
+  seed: mapSeed,
   age: 2,
   buildings: [
     ...startingBuildings,
@@ -95,6 +100,7 @@ export function captureLayout(
   }
   return {
     version: 2,
+    seed: mapSeed,
     age,
     buildings,
     technologies: age >= 1 ? technologies : undefined,
@@ -103,14 +109,22 @@ export function captureLayout(
 
 // Move old eastern sites and their rally points with the plain, exactly once.
 export function adaptLayout(layout: Layout): Layout {
-  if (layout.version === 2) return layout;
+  if (layout.seed !== undefined) return layout;
+  const legacy = layout.version === 1;
   const shift = (x: number, z: number) =>
-    x + (x > oldRiverX(z) ? EAST_SHIFT : 0);
+    x +
+    (x > (legacy ? oldRiverX(z) : riverX(z))
+      ? legacy
+        ? EAST_SHIFT
+        : FRONTIER_SHIFT
+      : 0);
   return {
     ...layout,
     version: 2,
+    seed: mapSeed,
     buildings: layout.buildings.map((b) => {
       if (b.kind === 3) {
+        if (!legacy) return b;
         // A very oblique old bridge may no longer fit between the new banks.
         const angle = Math.abs(Math.cos(b.rotation)) < 0.92 ? 0 : b.rotation;
         return { ...b, ...crossing(b.z, angle), rotation: angle };
@@ -130,6 +144,8 @@ export function validLayout(value: unknown): value is Layout {
     Number.isFinite(n) && Math.abs(n) <= limit;
   if (
     (layout?.version !== 1 && layout?.version !== 2) ||
+    (layout.seed !== undefined &&
+      (layout.version !== 2 || layout.seed !== layout.seed >>> 0)) ||
     !Number.isInteger(layout.age) ||
     !AGES[layout.age] ||
     (layout.technologies !== undefined &&

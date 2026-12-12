@@ -21,6 +21,7 @@ pub struct Raider {
     cooldown: f32,
     repath: f32,
     alternate: Option<(bool, usize)>,
+    flanking: bool,
     hit: u32,
     attacking: bool,
     raiding_building: bool,
@@ -296,6 +297,7 @@ fn insert_enemy(s: &mut Simulation, kind: u32, p: (f32, f32), task: Task) -> usi
         cooldown: 0.0,
         repath: 0.0,
         alternate: None,
+        flanking: false,
         hit: 0,
         attacking: false,
         raiding_building: false,
@@ -334,7 +336,7 @@ fn wave_kind(age: u32, i: usize) -> u32 {
 }
 // Instant waves are exclusive to the developer controls.
 fn spawn_wave(s: &mut Simulation, size: usize) -> u32 {
-    let x = 59.0 + next_random(&mut s.battle) * 7.0;
+    let x = 70.0 + next_random(&mut s.battle) * 7.0;
     let z = -24.0 + next_random(&mut s.battle) * 56.0;
     let mut count = 0;
     for i in 0..size {
@@ -872,6 +874,23 @@ pub fn advance_combat(s: &mut Simulation, dt: f32) {
         e.raiding_building = false;
         let (ex, ez) = (e.x, e.z);
         let role = settlement::roster(e.kind, s.battle.town.age);
+        // Follow the ordered crossing until contact. A newly blocked path
+        // or a nearby defender returns the group to normal target selection.
+        if e.flanking {
+            if !e.path.is_empty()
+                && !s
+                    .units
+                    .iter()
+                    .any(|u| sees_unit(e.kind, s.battle.town.age, (ex, ez), u))
+            {
+                if e.repath <= 0. {
+                    move_raider(e, &hostile, dt, s.battle.town.age);
+                }
+                continue;
+            }
+            e.flanking = false;
+            e.repath = 0.;
+        }
         let Some(goal) = raid_target(
             e,
             s.battle.town.age,

@@ -306,7 +306,7 @@ fn choose_job(s: &mut Simulation, grid: &Navigation, id: usize, home: usize) -> 
         .enumerate()
         .filter_map(|(i, r)| {
             if !resource_unlocked(r.kind, age)
-                || r.x < 54.
+                || r.x < HALF_MAP - 62.
                 || r.remaining <= 0.001
                 || needs[r.kind] < 0.00001
             {

@@ -125,7 +125,7 @@ test("out-of-map orders are clamped and invalid input is rejected", async () => 
   assert.equal(s.move_unit(0, NaN, 0, 0), 0);
   assert.equal(s.move_unit(999, 0, 0, 0), 0);
   s.move_unit(0, 500, 500, 0);
-  run(s, 35);
+  run(s, GRID_SIZE / 3);
   const p = state(s);
   assert.ok(p[0] <= GRID_SIZE - 3 && p[1] <= GRID_SIZE - 3);
   assert.equal(p[3], 0);

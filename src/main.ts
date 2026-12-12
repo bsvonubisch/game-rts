@@ -51,7 +51,7 @@ import {
 import { updateUnlocks } from "./ui/unlocks";
 import { trackEdgePan } from "./ui/edge-pan";
 import { drawMinimap, minimapTarget } from "./ui/minimap";
-import { setupLayoutControls } from "./ui/layout-controls";
+import { setupLayoutControls, restoreValley } from "./ui/layout-controls";
 import { captureLayout, type Layout } from "./game/layout";
 import { WorkplacePanel } from "./ui/workplace-panel";
 import { OverlayLayout } from "./ui/overlay-layout";
@@ -74,6 +74,8 @@ import { MoveOverlay } from "./render/move-overlay";
 import { RallyView } from "./render/rally-view";
 import { ConstructionView } from "./ui/construction-view";
 import {
+  mapSeed,
+  fordDistance,
   crossing,
   riverHalfWidth,
   riverX,
@@ -697,6 +699,7 @@ async function setup() {
   buildingRange = new BuildingRange(scene);
   const workerURL = new URL("./sim.worker.js", import.meta.url);
   workerURL.search = location.search;
+  workerURL.searchParams.set("seed", String(mapSeed));
   worker = new Worker(workerURL, {
     type: "module",
   });
@@ -913,6 +916,9 @@ async function setup() {
       updateTraining();
     }
     if (m.type === "ready") {
+      restoreValley((layout, match, staff) =>
+        reset(STARTING_WARRIORS, layout, match, staff),
+      );
       ready = true;
       debug.ready = true;
       $("loading").style.opacity = "0";
@@ -2270,6 +2276,7 @@ function validPlacement(
   if (kind === 3) {
     const cell = cellIndex;
     if (
+      fordDistance(z) < 7 + length * Math.abs(Math.sin(rotation)) ||
       !terrainBlocked[cell(x, z)] ||
       Math.abs(x) +
         length * Math.abs(Math.cos(rotation)) +
@@ -2322,8 +2329,7 @@ function validPlacement(
     ) {
       const i = gz * GRID_SIZE + gx;
       if (
-        blocked[i] &&
-        !treeCells[i] &&
+        (terrainBlocked[i] || (blocked[i] && !treeCells[i])) &&
         rotatedInside(gx * 2 - EDGE, gz * 2 - EDGE, x, z, rotation, h)
       )
         return false;
@@ -3412,6 +3418,7 @@ function setupControls() {
       ),
     (layout, matchRival, staffed) =>
       reset(STARTING_WARRIORS, layout, matchRival, staffed),
+    () => !!battle[3],
     toast,
   );
   $("benchmark").onclick = () =>

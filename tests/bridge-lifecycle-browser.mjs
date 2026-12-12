@@ -28,9 +28,12 @@ try {
           (await response.text()),
       });
     });
-    await p.goto(process.env.BASE_URL || "http://127.0.0.1:4173/?raids=off", {
-      waitUntil: "networkidle",
-    });
+    await p.goto(
+      process.env.BASE_URL || "http://127.0.0.1:4173/?raids=off&seed=0",
+      {
+        waitUntil: "networkidle",
+      },
+    );
     await p.waitForFunction(
       () => window.__rts?.ready && window.__rts.buildings.length === 3,
     );

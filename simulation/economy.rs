@@ -292,6 +292,13 @@ pub(crate) fn rebuild_navigation(s: &mut Simulation) {
     let roads = s.blocked.roads;
     s.blocked = Navigation::new(s.terrain);
     s.blocked.roads = roads;
+    for &(_, z) in &s.fords {
+        let start = cell(-EDGE, z - 3.);
+        let end = cell(EDGE, z + 3.);
+        for i in start..=end {
+            s.blocked[i] = false;
+        }
+    }
     for bridge in &s.terrain_bridges {
         s.blocked.add_bridge(*bridge);
     }
@@ -945,7 +952,9 @@ pub(crate) fn site_geometry(s: &Simulation, kind: u32, x: f32, z: f32, rotation:
     }
     for i in 0..CELLS {
         let p = center(i);
-        if s.blocked[i] && !s.blocked.tree_only[i] && covers_cell(p, x, z, rotation, h) {
+        if (s.terrain[i] || (s.blocked[i] && !s.blocked.tree_only[i]))
+            && covers_cell(p, x, z, rotation, h)
+        {
             return false;
         }
     }
@@ -1675,7 +1684,10 @@ pub(crate) fn bridge_inside(px: f32, pz: f32, x: f32, z: f32, a: f32, span: u32,
 }
 fn bridge_placement(s: &Simulation, x: f32, z: f32, a: f32, span: u32) -> bool {
     let h = span as f32 * 0.5;
-    if !valid_span(span, x, z, a)
+    if s.fords
+        .iter()
+        .any(|&(_, row)| (row - z).abs() < 7. + h * a.sin().abs())
+        || !valid_span(span, x, z, a)
         || s.resources
             .iter()
             .any(|r| deposit_overlaps(r, 3, x, z, a, span))

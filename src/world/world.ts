@@ -1,6 +1,8 @@
 import {
   crossing,
   EAST_SHIFT,
+  FRONTIER_SHIFT,
+  fordDistance,
   oldRiverX,
   riverHalfWidth,
   riverX,
@@ -21,7 +23,10 @@ export function height(x: number, z: number) {
     0.12 * Math.sin(z * 0.23 + x * 0.08);
   const d = Math.abs(x - riverX(z)) - riverHalfWidth(z);
   const bank = Math.max(0, Math.min(1, (d + 0.8) / 1.3));
-  return d < 0.5 ? -0.65 + (h + 0.65) * bank * bank * (3 - 2 * bank) : h;
+  if (d >= 0.5) return h;
+  const bed =
+    -0.65 + 0.49 * Math.min(1, Math.max(0, (6 - fordDistance(z)) / 2));
+  return bed + (h - bed) * bank * bank * (3 - 2 * bank);
 }
 let seed = 7281;
 function random() {
@@ -234,6 +239,7 @@ for (const [x, z] of [
 for (const node of obstacles)
   if (node.x > oldRiverX(node.z)) node.x += EAST_SHIFT;
 
+const frontierStart = obstacles.length;
 // Fill the expanded frontier without renumbering the original deposits.
 for (const [cx, cz] of [
   [-95, -86],
@@ -281,6 +287,34 @@ for (const [x, z, kind] of [
   [102, 92, "bronze"],
 ] as const)
   obstacles.push({ x, z, radius: 1.8, kind });
+for (const node of obstacles.slice(frontierStart))
+  if (node.x > 50) node.x += FRONTIER_SHIFT;
+
+// Timber pockets and remote deposits reward scouting beyond the old valley.
+for (const [cx, cz, kind] of [
+  [-122, -113, "iron"],
+  [-125, -62, "coal"],
+  [-121, 20, "bronze"],
+  [-122, 100, "rock"],
+  [-69, 122, "coal"],
+  [-21, 120, "sulfur"],
+  [-81, -124, "rock"],
+  [2, -121, "iron"],
+  [88, 118, "bronze"],
+  [104, -121, "sulfur"],
+] as const) {
+  obstacles.push({ x: cx, z: cz, radius: 1.8, kind });
+  for (let i = 0; i < 8; i++) {
+    const a = 2.4 * i,
+      r = 5 + random() * 6;
+    obstacles.push({
+      x: cx + Math.cos(a) * r,
+      z: cz + Math.sin(a) * r,
+      radius: 1.25,
+      kind: "tree",
+    });
+  }
+}
 placeResourcesOnDryLand(obstacles, riverX, startingBuildings, riverHalfWidth);
 
 export const RESOURCE_CAPACITY = {
@@ -337,7 +371,7 @@ for (let gz = 0; gz < GRID_SIZE; gz++) {
     const water = Math.abs(x - riverX(z)) < riverHalfWidth(z);
     terrainBlocked[gz * GRID_SIZE + gx] = Number(water);
     blocked[gz * GRID_SIZE + gx] = Number(
-      water ||
+      (water && fordDistance(z) >= 4) ||
         obstacles.some((o) => Math.hypot(x - o.x, z - o.z) < o.radius + 1) ||
         startingBuildings.some(
           (b) =>

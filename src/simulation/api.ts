@@ -26,6 +26,7 @@ export type API = {
     angle: number,
     width: number,
   ) => number;
+  add_ford: (west: number, z: number) => void;
   set_blocked: (x: number, z: number, v: number) => void;
   spawn: (x: number, z: number) => number;
   can_place: (kind: number, x: number, z: number) => number;

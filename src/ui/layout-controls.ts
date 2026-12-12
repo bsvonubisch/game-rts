@@ -1,3 +1,4 @@
+import { mapSeed } from "../world/river";
 import { AGES } from "../game/ages";
 import { ironTown, validLayout, type Layout } from "../game/layout";
 
@@ -5,9 +6,35 @@ const key = "first-dawn.layout.v1";
 const describe = (layout: Layout) =>
   `${AGES[layout.age].name} · ${layout.buildings.length} structures`;
 
+const pending = "first-dawn.pending-valley";
+type Apply = (l: Layout, matchRival: boolean, staffed: boolean) => void;
+
+function changeValley(seed: number, raids?: boolean) {
+  const url = new URL(location.href);
+  url.searchParams.set("seed", String(seed));
+  if (raids !== undefined) url.searchParams.set("raids", raids ? "on" : "off");
+  location.replace(url);
+}
+
+// Terrain meshes are built once at startup. Carry an explicitly confirmed
+// load across the reload when the saved river belongs to another valley.
+export function restoreValley(apply: Apply) {
+  try {
+    const data = sessionStorage.getItem(pending);
+    if (!data) return;
+    sessionStorage.removeItem(pending);
+    const { layout, match, staff } = JSON.parse(data);
+    if (validLayout(layout) && (layout.seed ?? 0) === mapSeed)
+      apply(layout, match, staff);
+  } catch {
+    /* Standard play still works without browser storage. */
+  }
+}
+
 export function setupLayoutControls(
   capture: () => Layout,
-  apply: (l: Layout, matchRival: boolean, staffed: boolean) => void,
+  apply: Apply,
+  raids: () => boolean,
   toast: (message: string) => void,
 ) {
   const button = (id: string) =>
@@ -80,7 +107,24 @@ export function setupLayoutControls(
     confirm(
       `${describe(layout)}. Replace this match? Keeps buildings, progress, health and rally points. Supplies and queues reset.`,
       "Load layout",
-      () => apply(layout, match.checked, staff.checked),
+      () => {
+        const seed = layout.seed ?? 0;
+        if (seed === mapSeed)
+          return apply(layout, match.checked, staff.checked);
+        try {
+          sessionStorage.setItem(
+            pending,
+            JSON.stringify({
+              layout,
+              match: match.checked,
+              staff: staff.checked,
+            }),
+          );
+          changeValley(seed, raids());
+        } catch {
+          toast("Enable browser storage to load a different valley.");
+        }
+      },
       true,
     );
   }
@@ -92,6 +136,16 @@ export function setupLayoutControls(
       toast("No compatible layout found in this browser.");
     }
   };
+  button("dev-valley").onclick = () =>
+    confirm(
+      "Start over with a new river and two new shallows? Your saved layout will stay available.",
+      "New valley",
+      () =>
+        changeValley(
+          crypto.getRandomValues(new Uint32Array(1))[0] || 1,
+          raids(),
+        ),
+    );
   button("dev-town").onclick = () => start(ironTown);
   window.addEventListener("storage", refresh);
   refresh();

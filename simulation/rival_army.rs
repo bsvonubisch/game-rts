@@ -24,6 +24,7 @@ impl Raider {
 
     pub(super) fn assign(&mut self, task: Task) {
         self.task = task;
+        self.flanking = false;
         self.attacking = false;
         self.raiding_building = false;
         self.target_unit = -1;
@@ -176,6 +177,63 @@ fn regroup(s: &mut Simulation, grid: &Navigation, center: (f32, f32), dt: f32) {
     }
 }
 
+// Compare the western approaches once per expedition. A staffed tower
+// matters far more than an empty structure. Rotate ties after the opener.
+fn approaches(s: &Simulation) -> Vec<Option<(f32, f32)>> {
+    let mut choices = Vec::new();
+    let danger = |x: f32, z: f32| {
+        s.units
+            .iter()
+            .filter(|u| {
+                u.hp > 0.
+                    && u.kind != 1
+                    && (u.x - x).hypot(u.z - z) <= if u.garrisoned { 26. } else { 14. }
+            })
+            .map(|u| if u.garrisoned { 4 } else { 1 })
+            .sum::<u32>()
+    };
+    if let Some(guarded) = s
+        .buildings
+        .iter()
+        .filter(|b| b.active && b.kind == 3 && b.progress >= 1.)
+        .map(|b| danger(b.x - b.span as f32 * 0.5 * b.rotation.cos().abs(), b.z))
+        .min()
+    {
+        choices.push((guarded, None));
+    }
+    for &(west, z) in &s.fords {
+        choices.push((danger(west, z), Some((west, z))));
+    }
+    if choices.is_empty() {
+        return vec![None];
+    }
+    let n = choices.len();
+    choices.rotate_left(s.battle.wave as usize % n);
+    choices.sort_by_key(|v| v.0);
+    let low = choices[0].0;
+    choices
+        .into_iter()
+        .take_while(|v| v.0 == low)
+        .map(|v| v.1)
+        .collect()
+}
+
+// Route through the shallows first, then turn inland before approaching
+// the town. If a route is cut, ordinary raid pathfinding takes over.
+fn flank(e: &mut Raider, grid: &Navigation, west: f32, z: f32) {
+    let middle = (west + 10., z);
+    let Some(mut path) = route(grid, (e.x, e.z), middle) else {
+        return;
+    };
+    let inland = nearest(grid, (west - 27.).min(0.), z);
+    let Some(exit) = route(grid, middle, inland) else {
+        return;
+    };
+    path.extend(exit);
+    e.path = path;
+    e.flanking = true;
+}
+
 pub(super) fn advance(s: &mut Simulation, grid: &Navigation, home: usize, dt: f32) {
     let base = &s.battle.enemies[home];
     let center = (base.x, base.z);
@@ -228,7 +286,9 @@ pub(super) fn advance(s: &mut Simulation, grid: &Navigation, home: usize, dt: f3
     {
         return;
     }
-    for slot in 0..target.min(ready) {
+    let routes = approaches(s);
+    let count = target.min(ready);
+    for slot in 0..count {
         let preferred = if pressure == 0 && s.battle.town.age > 0 && s.battle.wave < 5 {
             0
         } else if pressure == LAST_AGE && slot == 0 {
@@ -246,6 +306,14 @@ pub(super) fn advance(s: &mut Simulation, grid: &Navigation, home: usize, dt: f3
             break;
         };
         e.assign(Task::Raid);
+        let wing = if count >= 6 && routes.len() > 1 && slot % 2 == 1 {
+            1
+        } else {
+            0
+        };
+        if let Some((west, z)) = routes[wing] {
+            flank(e, grid, west, z);
+        }
         // Space out the first small parties as they leave the yard.
         if pressure == 0 && s.battle.wave < 5 {
             e.repath = slot as f32 * 1.3;

@@ -48,14 +48,23 @@ function simulate(playerAge, seconds, coal = true, raids = true) {
     mineLevels = new Set(),
     working = new Set(),
     loads = new Set();
-  // Track actual incoming timber independently of the purchase price.
-  const inboundWood = () => {
+  // Track deliveries of timber, coal and mixed ore independently of the purchase price.
+  const inboundLoads = () => {
     const n = s.enemy_count(),
       rows = new Float32Array(s.memory.buffer, s.enemy_town_ptr(), 8 + 4 * n);
     const loads = [];
     for (let i = 0; i < n; i++)
-      if (rows[7 + 4 * i] === 4 && rows[9 + 4 * i] === 0)
-        loads.push([i, rows[8 + 4 * i]]);
+      if (rows[7 + 4 * i] === 4) {
+        const amount = rows[8 + 4 * i],
+          cargo = rows[9 + 4 * i];
+        loads.push([
+          i,
+          [
+            cargo === 0 ? amount : 0,
+            cargo === 5 ? amount : cargo === 10 ? 4 : 0,
+          ],
+        ]);
+      }
     return loads;
   };
   let firstVehicle = -1,
@@ -68,20 +77,22 @@ function simulate(playerAge, seconds, coal = true, raids = true) {
       // Check the payment on the actual order tick. The mine can deliver
       // coal or a lumber crew can return ten wood on the purchase tick.
       if (ages.has(5) && !assembling) {
-        const returning = inboundWood();
+        const returning = inboundLoads();
         const before = [s.enemy_stock(0), s.enemy_stock(6), s.enemy_stock(7)];
         s.step(1 / 30);
         if (new Float32Array(s.memory.buffer, s.enemy_town_ptr(), 6)[5] === 9) {
-          const remaining = new Map(inboundWood());
-          const delivered = returning.reduce(
-            (sum, [id, wood]) => sum + (remaining.has(id) ? 0 : wood),
-            0,
-          );
+          const remaining = new Map(inboundLoads());
+          const delivered = [0, 0];
+          for (const [id, goods] of returning)
+            if (!remaining.has(id)) {
+              delivered[0] += goods[0];
+              delivered[1] += goods[1];
+            }
           assert.deepEqual(
             [
-              before[0] - s.enemy_stock(0) + delivered,
+              before[0] - s.enemy_stock(0) + delivered[0],
               before[1] - s.enemy_stock(6),
-              before[2] - s.enemy_stock(7),
+              before[2] - s.enemy_stock(7) + delivered[1],
             ],
             [120, 60, 20],
           );
@@ -360,7 +371,7 @@ test("A paid Industrial raid crosses the river while the home guard fights indep
     "all raiders crossed",
   );
   // An incursion at home still triggers a response with a full force away.
-  const worker = s.spawn_worker(78, 12);
+  const worker = s.spawn_worker(106, 12);
   assert.ok(worker >= 0);
   run(1 / 30);
   assert.ok(armies().guards.every((g) => g.active));

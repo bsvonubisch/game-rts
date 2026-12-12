@@ -7,6 +7,7 @@ import { Color3 } from "@babylonjs/core/Maths/math.color";
 import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial";
 import { DynamicTexture } from "@babylonjs/core/Materials/Textures/dynamicTexture";
 import { Sculpt } from "../art/clay";
+import { fordDistance, fordRows } from "./river";
 import { height, riverHalfWidth, riverX } from "./world";
 
 /** Opaque river: depth colors, two scrolling texture layers and instanced banks.
@@ -78,7 +79,18 @@ export function createClayRiver(scene: Scene) {
   for (let i = 0; i < positions.length; i += 3) {
     const z = positions[i + 2],
       d = Math.abs(positions[i] - riverX(z)) / riverHalfWidth(z);
-    const color = Color3.Lerp(deep, shallow, Math.pow(d, 2.4) * 0.85);
+    const shoal = Math.min(
+      1,
+      Math.max(
+        0,
+        (5.5 - fordDistance(z) + Math.sin(positions[i] * 1.3) * 0.45) / 2,
+      ),
+    );
+    const color = Color3.Lerp(
+      Color3.Lerp(deep, shallow, Math.pow(d, 2.4) * 0.85),
+      new Color3(0.65, 0.78, 0.66),
+      shoal * 0.92,
+    );
     const variation = 0.95 + 0.05 * Math.sin(z * 0.39 + positions[i] * 0.8);
     colors.push(
       color.r * variation,
@@ -103,6 +115,22 @@ export function createClayRiver(scene: Scene) {
         0.022,
       );
   }
+  // A pair of broken gravel lines frames each shallow crossing.
+  for (const row of fordRows)
+    for (const side of [-1, 1]) {
+      const mid = riverX(row),
+        width = riverHalfWidth(row);
+      for (let i = 0; i < width * 2; i += 0.68) {
+        const x = mid - width + i,
+          z = row + side * (3.45 + 0.38 * Math.cos(2.2 * i));
+        ripples.log(
+          Math.sin(i * 18) > 0 ? "#c3b28c" : "#958e76",
+          [x, -0.16, z],
+          [x + 0.23, -0.15, z + 0.09],
+          0.13 + 0.06 * Math.sin(i * 3),
+        );
+      }
+    }
   const highlights = ripples.finish("soft river current highlights");
   highlights.receiveShadows = false;
   // Gravel and reeds occur in patches, leaving broad stretches of exposed silt.
@@ -155,6 +183,7 @@ export function createClayRiver(scene: Scene) {
       side = rand() < 0.5 ? -1 : 1,
       band = rand();
     if (Math.sin(z * 0.38 + side * 2) < -0.35 && band > 0.3) continue;
+    if (fordDistance(z) < 4.3) continue;
     const x = riverX(z) + side * (riverHalfWidth(z) + 0.05 + rand() * 0.65),
       kind = band < 0.5 ? 0 : band < 0.8 ? 1 : 2;
     const m = templates[kind].createInstance("riverbank detail");

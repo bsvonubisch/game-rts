@@ -17,19 +17,27 @@ const result = await build({
   write: false,
   platform: "node",
 });
-const w = await import(
-  "data:text/javascript;base64," +
-    Buffer.from(result.outputFiles[0].text).toString("base64")
-);
+async function generate(seed) {
+  const bundle =
+    'const location={search:"?seed=' +
+    seed +
+    '"};\n' +
+    result.outputFiles[0].text;
+  return import(
+    "data:text/javascript;base64," + Buffer.from(bundle).toString("base64")
+  );
+}
+const world = await generate(0);
 const module = await WebAssembly.compile(
   await readFile("public/simulation.wasm"),
 );
-function valley(age) {
+function valley(age, w = world) {
   const s = new WebAssembly.Instance(module).exports;
   s.init();
   for (let i = 0; i < w.terrainBlocked.length; i++)
     if (w.terrainBlocked[i])
       s.set_blocked(i % w.GRID_SIZE, Math.floor(i / w.GRID_SIZE), 1);
+  for (const z of w.fordRows) s.add_ford(w.riverX(z) - w.riverHalfWidth(z), z);
   for (const r of w.resources)
     s.add_resource(
       w.resourceKind(r.kind),
@@ -41,6 +49,7 @@ function valley(age) {
   for (let i = 0; i < age; i++) s.dev_advance();
   return s;
 }
+const w = world;
 function read(s, name, n) {
   return Array.from(new Float32Array(s.memory.buffer, s[name](), n));
 }
@@ -173,9 +182,83 @@ test("matched towns respect housing and start with equally staffed towers outsid
       const x = e[i * 8],
         z = e[i * 8 + 1];
       assert.ok(
-        x > (z > 2 && z < 26 ? 68 : 64) && x < 108 && z > -38 && z < 46,
+        x > (z > 2 && z < 26 ? 96 : 92) && x < 136 && z > -38 && z < 46,
         "site outside the wall",
       );
     }
   }
+});
+
+test("both shallow crossings stay open without a bridge, and cannot be built on", () => {
+  const s = valley(0);
+  for (const z of w.fordRows) {
+    const x = w.riverX(z);
+    assert.equal(s.can_place(0, x, z), 0);
+    const id = s.spawn(x + 19, z);
+    assert.equal(s.move_unit(id, x - 19, z, 0), 1);
+    for (let i = 0; i < 600; i++) s.step(1 / 30);
+    assert.ok(read(s, "state_ptr", s.unit_count() * 4)[id * 4] < x - 12);
+  }
+});
+
+test("a paid raid bypasses a bridge guarded by two full towers and reaches the village", () => {
+  const s = valley(2);
+  for (const b of w.ironTown.buildings)
+    s.add_starting_building(b.kind, b.x, b.z, b.rotation, b.span);
+  assert.equal(s.dev_staff_layout(), 0);
+  s.enable_raids(1);
+  let crossed = false,
+    reached = false;
+  for (let i = 0; i < 2300 && !reached; i++) {
+    s.step(0.1);
+    if (!s.raid_wave()) continue;
+    const es = read(s, "enemies_ptr", s.enemy_count() * 8);
+    for (let j = 0; j < es.length; j += 8) {
+      if (es[j + 3] <= 0) continue;
+      const x = es[j],
+        z = es[j + 1];
+      if (Math.abs(x - w.riverX(z)) < 5) {
+        assert.ok(w.fordDistance(z) < 4.01, "walked into the bridge defenses");
+        crossed = true;
+      }
+      if (x < 10 && Math.abs(z) < 24) reached = true;
+    }
+  }
+  assert.ok(crossed);
+  assert.ok(reached);
+});
+
+test("random valleys fit the starter town and keep a dry approach at both ends of each ford", async () => {
+  const shapes = new Set();
+  for (const seed of [1, 2, 7, 17, 101, 989, 9234, 2074489480, 4294967295]) {
+    const map = await generate(seed);
+    assert.equal(map.mapSeed, seed);
+    shapes.add([map.riverX(-80), map.riverX(80), ...map.fordRows].join());
+    const s = valley(2, map);
+    for (const b of map.ironTown.buildings) {
+      assert.ok(
+        s.restore_building(b.kind, b.x, b.z, b.rotation, 1, 1, b.span) >= 0,
+        "site " + b.kind + " seed " + seed,
+      );
+    }
+    const deck = map.startingBuildings[2];
+    for (const side of [-1, 1])
+      for (const dz of [-2, 0, 2]) {
+        assert.ok(
+          Math.abs(deck.x + (side * deck.span) / 2 - map.riverX(deck.z + dz)) >
+            map.riverHalfWidth(deck.z + dz),
+        );
+      }
+    for (const z of map.fordRows) {
+      const x = map.riverX(z);
+      const id = s.spawn(x + 18, z);
+      assert.equal(s.move_unit(id, x - 18, z, 0), 1);
+      for (let i = 0; i < 160; i++) s.step(0.1);
+      assert.ok(
+        read(s, "state_ptr", s.unit_count() * 4)[id * 4] < x - 11,
+        "ford at " + z + " seed " + seed,
+      );
+    }
+  }
+  assert.equal(shapes.size, 9);
 });

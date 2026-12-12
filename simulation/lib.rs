@@ -25,7 +25,7 @@ mod work_sites;
 mod workers;
 mod workplaces;
 use combat::*;
-const GRID: usize = 116;
+const GRID: usize = 144;
 const HALF_MAP: f32 = GRID as f32;
 const EDGE: f32 = HALF_MAP - 1.;
 const BUILD_LIMIT: f32 = HALF_MAP - 2.;
@@ -68,6 +68,7 @@ struct Simulation {
     terrain: [bool; CELLS],
     blocked: Navigation,
     terrain_bridges: Vec<BridgePassage>,
+    fords: Vec<(f32, f32)>,
     units: Vec<Unit>,
     output: Vec<f32>,
     resources: Vec<Resource>,
@@ -106,6 +107,7 @@ pub extern "C" fn init() {
             terrain: [false; CELLS],
             blocked: Navigation::new([false; CELLS]),
             terrain_bridges: Vec::new(),
+            fords: Vec::new(),
             units: Vec::new(),
             output: Vec::with_capacity(MAX_UNITS * 4),
             resources: Vec::new(),

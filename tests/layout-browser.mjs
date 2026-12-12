@@ -23,7 +23,7 @@ try {
     const town = () =>
       p.waitForFunction(
         () =>
-          window.__rts.age === 2 &&
+          window.__rts?.age === 2 &&
           window.__rts.buildings.length === 11 &&
           window.__rts.inspectSmoke().length === 5,
       );
