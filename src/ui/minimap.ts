@@ -1,4 +1,4 @@
-import { enemySite } from "../game/rival";
+import { enemySite, taskAt } from "../game/rival";
 import { EDGE, HALF_MAP, MAP_SIZE } from "../world/map-size";
 import { riverX, resources } from "../world/world";
 import { BUILDINGS } from "../game/buildings";
@@ -13,33 +13,23 @@ type MinimapState = {
   selected: ReadonlySet<number>;
   buildingState: Float32Array;
   buildingRotations: Float32Array;
-  camera: { alpha: number };
+  rival: Float32Array;
   canvas: HTMLCanvasElement;
   viewGround: (x: number, y: number) => { x: number; z: number };
 };
-// Fit the full square even on a diagonal and invert the last frame the player saw.
-function fit(angle: number) {
-  return 1 / (Math.abs(Math.cos(angle)) + Math.abs(Math.sin(angle)));
-}
+// North stays up. The camera footprint is projected into the same X/Z space.
 export function minimapTarget(
   mini: HTMLCanvasElement,
   clientX: number,
   clientY: number,
 ) {
   const rect = mini.getBoundingClientRect();
-  const angle = Number(mini.dataset.angle ?? 0),
-    c = Math.cos(angle),
-    s = Math.sin(angle);
-  const dx =
-    (((clientX - rect.left - mini.clientLeft) / mini.clientWidth - 0.5) *
-      MAP_SIZE) /
-    fit(angle);
-  const dy =
-    (((clientY - rect.top - mini.clientTop) / mini.clientHeight - 0.5) *
-      MAP_SIZE) /
-    fit(angle);
-  const x = dx * c + dy * s,
-    z = dx * s - dy * c;
+  const x =
+    ((clientX - rect.left - mini.clientLeft) / mini.clientWidth - 0.5) *
+    MAP_SIZE;
+  const z =
+    (0.5 - (clientY - rect.top - mini.clientTop) / mini.clientHeight) *
+    MAP_SIZE;
   return Math.max(Math.abs(x), Math.abs(z)) > HALF_MAP ? null : { x, z };
 }
 export function drawMinimap(mini: HTMLCanvasElement, state: MinimapState) {
@@ -54,7 +44,7 @@ export function drawMinimap(mini: HTMLCanvasElement, state: MinimapState) {
     selected,
     buildingState,
     buildingRotations,
-    camera,
+    rival,
     canvas,
     viewGround,
   } = state;
@@ -64,20 +54,8 @@ export function drawMinimap(mini: HTMLCanvasElement, state: MinimapState) {
     h = w;
   const px = (x: number) => ((x + HALF_MAP) / MAP_SIZE) * w,
     pz = (z: number) => ((HALF_MAP - z) / MAP_SIZE) * h;
-  const angle = camera.alpha + Math.PI / 2,
-    scale = fit(angle);
-  mini.dataset.angle = String(angle);
-  document.getElementById("north-pointer")!.style.transform =
-    "rotate(" + angle + "rad)";
-  ctx.clearRect(0, 0, mini.width, mini.height);
   ctx.save();
-  ctx.translate(mini.width / 2, mini.height / 2);
-  ctx.rotate(angle);
-  ctx.scale((scale * mini.width) / w, (scale * mini.height) / h);
-  ctx.translate(-w / 2, -h / 2);
-  ctx.beginPath();
-  ctx.rect(0, 0, w, h);
-  ctx.clip();
+  ctx.scale(mini.width / w, mini.height / h);
   ctx.fillStyle = "#4c6243";
   ctx.fillRect(0, 0, w, h);
   ctx.fillStyle = "#728a6c";
@@ -113,18 +91,10 @@ export function drawMinimap(mini: HTMLCanvasElement, state: MinimapState) {
   for (let i = 0; i < enemies.length; i += 8) {
     if (enemies[i + 3] <= 0) continue;
     const kind = enemyInfo[(i / 8) * 3];
-    if (enemySite(kind)) {
-      const x = px(enemies[i]),
-        z = pz(enemies[i + 1]),
-        r = kind === 8 ? 5 : 3.5;
-      ctx.fillStyle = "#a63827";
-      ctx.fillRect(x - r, z - r, r * 2, r * 2);
-      ctx.strokeStyle = "#ffae7f";
-      ctx.lineWidth = 1.2;
-      ctx.strokeRect(x - r, z - r, r * 2, r * 2);
-      continue;
-    }
-    ctx.fillStyle = kind === 1 ? "#ea9c76" : "#ed6453";
+    // Only show active raiders. Workers, buildings and recruits waiting
+    // inside the rival town stay off the map.
+    if (kind === 1 || enemySite(kind) || rival[taskAt(i / 8)] === 14) continue;
+    ctx.fillStyle = "#ed6453";
     ctx.beginPath();
     ctx.arc(px(enemies[i]), pz(enemies[i + 1]), 2.4, 0, Math.PI * 2);
     ctx.fill();
@@ -159,7 +129,7 @@ export function drawMinimap(mini: HTMLCanvasElement, state: MinimapState) {
   }
 
   ctx.strokeStyle = "#f0dfa0";
-  ctx.lineWidth = 1.2 / scale;
+  ctx.lineWidth = 1.2;
   ctx.beginPath();
   for (const [sx, sy] of [
     [0, 94],
@@ -174,5 +144,22 @@ export function drawMinimap(mini: HTMLCanvasElement, state: MinimapState) {
   ctx.fillStyle = "#ffedac18";
   ctx.fill();
   ctx.stroke();
+
+  // A small arrow at the camera target identifies the near and far sides
+  // even when the viewport outline extends past the edge of the map.
+  const center = viewGround(canvas.clientWidth / 2, canvas.clientHeight / 2);
+  const ahead = viewGround(canvas.clientWidth / 2, 94);
+  ctx.translate(px(center.x), pz(center.z));
+  ctx.rotate(Math.atan2(ahead.x - center.x, ahead.z - center.z));
+  ctx.beginPath();
+  ctx.moveTo(0, -6);
+  ctx.lineTo(4.5, 5);
+  ctx.lineTo(0, 3);
+  ctx.lineTo(-4.5, 5);
+  ctx.closePath();
+  ctx.strokeStyle = "#293828";
+  ctx.stroke();
+  ctx.fillStyle = "#ffeba6";
+  ctx.fill();
   ctx.restore();
 }

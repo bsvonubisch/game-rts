@@ -1,5 +1,5 @@
 import { setupSound } from "./ui/sound-controls";
-import { RivalReport } from "./ui/rival-report";
+import { setupMinimapDrag } from "./ui/minimap-drag";
 import { enemyHint } from "./game/rival";
 import {
   GRID_SIZE,
@@ -92,11 +92,6 @@ const mini = $<HTMLCanvasElement>("minimap");
 const overlayLayout = new OverlayLayout();
 const activityLog = new ActivityLog();
 const { mixer, sounds } = setupSound();
-const rivalReport = new RivalReport((x, z) => {
-  // Frame the workers and yard without pointing past the eastern map edge.
-  camera.target.set(x - 2, 0, z - 1);
-  camera.radius = 27;
-});
 let rival = new Float32Array(0);
 const countFormat = new Intl.NumberFormat("en-US", {
   maximumFractionDigits: 0,
@@ -2931,7 +2926,9 @@ function setupControls() {
     formation = (e.target as HTMLSelectElement).value;
     $("formation-label").textContent = formation.toUpperCase() + " FORMATION";
   };
+  setupMinimapDrag();
   mini.addEventListener("pointerdown", (e) => {
+    if (e.button !== 0 || !e.isPrimary) return;
     const p = minimapTarget(mini, e.clientX, e.clientY);
     if (p) {
       camera.target.set(p.x, 0, p.z);
@@ -3357,7 +3354,6 @@ function render() {
   miniTime += dt;
   if ((miniTime > 0.12 || camera.alpha !== miniAngle) && ready) {
     miniAngle = camera.alpha;
-    rivalReport.update(enemyInfo, enemies, rival, camera.target);
     drawMinimap(mini, {
       enemyInfo,
       growth,
@@ -3369,7 +3365,7 @@ function render() {
       selected,
       buildingState,
       buildingRotations,
-      camera,
+      rival,
       canvas,
       viewGround,
     });

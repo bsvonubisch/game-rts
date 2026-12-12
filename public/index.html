@@ -196,24 +196,18 @@
       SIMULATION PAUSED <span>Press P to resume</span>
     </div>
     <section class="glass minimap-panel">
-      <div class="panel-title">
-        <span>FRONTIER VALLEY</span><span class="north" title="North">N <span aria-hidden="true" id="north-pointer">↑</span></span>
-      </div>
+      <button type="button" class="panel-title" id="minimap-handle"
+        title="Drag to move the minimap · Double-click to reset"
+        aria-label="Move minimap with the arrow keys. Press Home to reset.">
+        <span>FRONTIER VALLEY</span><span class="north" aria-hidden="true">N <span id="north-pointer">↑</span></span>
+      </button>
       <canvas
         id="minimap"
         width="384"
         height="384"
         tabindex="0"
-        aria-label="Minimap follows the camera direction. Click to move camera."
+        aria-label="North-up minimap. Click to move the camera."
       ></canvas>
-      <div class="map-footer">
-        <span>160 × 160</span><button hidden id="rival-focus" title="Focus the enemy settlement on the eastern bank">Rival town ↗</button>
-      </div>
-      <div hidden id="rival-report">
-        <strong id="rival-task"></strong>
-        <div id="rival-progress"></div>
-        <span id="rival-stock"></span><span id="rival-people"></span>
-      </div>
     </section>
     <footer class="hud">
       <section id="activity-log" class="glass hidden" aria-label="Settlement activity">
@@ -655,7 +649,7 @@
       ><button id="dev-raid">Spawn raid</button>
       <button id="benchmark" title="Reset the battlefield with 200 warriors">
         Test 200 units</button
-      ><span class="prototype">PROTOTYPE 0.28.1</span>
+      ><span class="prototype">PROTOTYPE 0.28.2</span>
     </div>
     <dialog id="layout-confirm" aria-labelledby="layout-heading">
       <form method="dialog">

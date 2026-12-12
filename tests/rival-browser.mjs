@@ -1,4 +1,5 @@
 import { chromium } from "playwright";
+import { minimapPoint } from "./support/map.mjs";
 import { browserExecutable } from "./support/browser.mjs";
 import { mkdir } from "node:fs/promises";
 import assert from "node:assert/strict";
@@ -38,11 +39,38 @@ try {
     try {
       await p.goto("http://127.0.0.1:4173/");
       await p.waitForFunction(() => window.__rts?.ready);
-      await p.click("#rival-focus", { timeout: 8000 });
-      await p
-        .locator("#rival-report")
-        .waitFor({ state: "visible", timeout: 5000 });
       const read = () => p.evaluate(() => window.__rts.inspectCombat());
+      await p.waitForFunction(
+        () => window.__rts.inspectCombat().rival[0] === 1,
+      );
+      const town = await read();
+      const home =
+        town.enemyInfo.findIndex((kind, i) => i % 3 === 0 && kind === 8) / 3;
+      assert.ok(home >= 0);
+      const map = p.locator("#minimap");
+      await p.mouse.click(
+        ...minimapPoint(
+          await map.boundingBox(),
+          town.enemies[home * 8],
+          town.enemies[home * 8 + 1],
+        ),
+      );
+      const redMarkers = () =>
+        map.evaluate((map) => {
+          const pixels = map
+            .getContext("2d")
+            .getImageData(0, 0, map.width, map.height).data;
+          for (let i = 0; i < pixels.length; i += 4) {
+            if (
+              pixels[i] > 145 &&
+              pixels[i + 1] < 180 &&
+              pixels[i + 2] < 150 &&
+              pixels[i] > pixels[i + 1] * 1.4
+            )
+              return true;
+          }
+          return false;
+        });
       await p.waitForFunction(() => {
         const t = window.__rts.inspectCombat().rival;
         return t[1] > 0 && t[2] > 0;
@@ -50,10 +78,7 @@ try {
       assert.equal((await read()).rival[3], 3);
       await shot("gathering");
       await p.waitForFunction(
-        () =>
-          document
-            .querySelector("#rival-task")
-            .textContent.startsWith("Training "),
+        () => window.__rts.inspectCombat().rival[5] >= 0,
         null,
         { timeout: 25000 },
       );
@@ -61,7 +86,12 @@ try {
       await shot("training");
       const training = await read();
       assert.equal(training.rival[5], 0);
-      assert.ok(await p.isVisible("#rival-progress"));
+      assert.ok(
+        training.rival.some(
+          (value, i) => i >= 7 && (i - 7) % 4 === 0 && value === 12,
+        ),
+      );
+      assert.equal(await p.locator("#rival-focus,#rival-report").count(), 0);
       await p.waitForTimeout(300);
       assert.deepEqual((await read()).rival, training.rival);
       await p.click("#pause");
@@ -77,6 +107,11 @@ try {
       const id = (recruit - 7) / 4;
       assert.ok(ready.enemies[id * 8] > 45);
       await shot("ready");
+      assert.equal(
+        await redMarkers(),
+        false,
+        "No rival town or mustering markers",
+      );
       await p.waitForFunction(
         (id) => {
           const c = window.__rts.inspectCombat();
@@ -88,6 +123,8 @@ try {
       const after = await read();
       assert.equal(after.rival[recruit], 0);
       assert.equal(after.enemyInfo[id * 3], 0);
+      await p.waitForTimeout(200);
+      assert.ok(await redMarkers(), "A raider crossing the river is visible");
       await p.click("#dev-raids");
       await p.waitForFunction(
         () => window.__rts.inspectCombat().rival[0] === 2,
@@ -101,7 +138,6 @@ try {
       await shot("failure");
       console.log(
         await p.evaluate(() => ({
-          hint: document.querySelector("#rival-task")?.textContent,
           t: window.__rts?.inspectCombat().rival,
           errors: window.__rts?.errors,
         })),

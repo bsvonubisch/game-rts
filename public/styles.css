@@ -691,12 +691,27 @@ button:disabled {
   padding: 0 10px 8px;
 }
 .minimap-panel .panel-title {
-  padding: 10px 3px;
+  width: 100%;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  padding: 10px 1px;
   border: 0;
   font-size: 10px;
   letter-spacing: 1.5px;
 }
+.minimap-panel .panel-title:active {
+  cursor: grabbing;
+}
+#minimap-handle::before {
+  content: "";
+  width: 9px;
+  height: 14px;
+  background: radial-gradient(circle, #c8d7bca6 1px, transparent 1.4px) 0 0 / 4.5px 4.5px;
+  margin-right: 7px;
+}
 .north {
+  margin-left: auto;
   font-family: Georgia, serif;
   font-size: 12px !important;
 }
@@ -713,14 +728,6 @@ button:disabled {
   display: block;
   border: 1px solid #c5d7b535;
   cursor: crosshair;
-}
-.map-footer {
-  display: flex;
-  justify-content: space-between;
-  font-size: 8px;
-  letter-spacing: 0.9px;
-  padding-top: 8px;
-  color: #a6b59d;
 }
 .army-panel {
   width: 430px;
@@ -1015,7 +1022,6 @@ kbd {
   }
   #minimap {
     width: 180px;
-    height: 145px;
   }
   .army-panel {
     width: 360px;
@@ -1039,9 +1045,6 @@ kbd {
   .guide {
     right: 18px;
     width: 280px;
-  }
-  .map-footer span + span {
-    display: none;
   }
 }
 @media (max-width: 800px) {
@@ -1128,9 +1131,6 @@ kbd {
   }
   .guide > .panel-title {
     margin-bottom: 7px;
-  }
-  .minimap-panel canvas {
-    height: 135px;
   }
   .scenario p {
     display: none;
@@ -1262,9 +1262,6 @@ kbd {
 }
 #minimap {
   width: 188px;
-}
-.map-footer span + span {
-  display: none;
 }
 .hud {
   left: auto;

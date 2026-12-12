@@ -16,11 +16,13 @@ You start with **3 workers, 2 melee warriors, 2 archers, 1 horse rider, a hut an
 2. **Make room to grow.** Select workers and build another hut. Each completed home houses eight people; recruits need a free housing place.
 3. **Build your army.** Train workers at the storehouse and warriors and archers at the training grounds. Look after your starting rider until the stable unlocks in Bronze. Set a rally point with a right-click while a recruitment building is selected.
 4. **Advance your settlement.** Build a government hall, collect its research cost and advance to the next age. Existing people and buildings upgrade together.
-5. **Watch the rival town.** Click **Rival town ↗** beneath the minimap to see enemy workers, supplies and training progress. The first raider can leave after two minutes. Click **Under attack** to jump back to a fight.
+5. **Watch for raids.** The first raider can leave after two minutes. Look for red dots on the minimap and click **Under attack** to jump to the fight.
 
 ## Listen to the valley
 
-Click or press a key to start the **Living village** soundscape. Pan toward the river to hear the current, follow a worker from a tree to the storehouse, or listen for the horn when you're under attack. Sounds follow the camera. The minimap turns with your view and its arrow points north.
+Click or press a key to start the **Living village** soundscape. Pan toward the river to hear the current, follow a worker from a tree to the storehouse, or listen for the horn when you're under attack. Sounds follow the camera.
+
+The minimap keeps north at the top. The gold outline and arrow show your view and facing. Drag **Frontier Valley** to move the map. Double-click the title to return it to the top left.
 
 The **speaker** on the top bar opens the master volume, mute and four sliders for nature, village activity, combat and orders. Settings stay in this browser. Pausing silences the game. There is no music. [Sound credits](docs/sounds.md)
 
