@@ -1,6 +1,6 @@
 {
   "name": "first-dawn-rts",
-  "version": "0.26.0",
+  "version": "0.27.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -21,6 +21,7 @@
     "test:bridge-lifecycle": "node tests/bridge-lifecycle-browser.mjs",
     "test:age-browser": "node tests/age-browser.mjs",
     "test:medieval-browser": "node tests/medieval-browser.mjs",
+    "test:rival": "node tests/rival-browser.mjs",
     "test:fortifications": "node tests/fortifications-browser.mjs",
     "test:age-unlocks": "node tests/age-unlocks-browser.mjs",
     "test:foundation-browser": "node tests/foundation-browser.mjs",

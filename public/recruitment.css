@@ -505,7 +505,11 @@
 .world-badge.healing {
   width: 18px;
   height: 18px;
-  font: bold 16px/1 system-ui;
+  padding: 0;
+}
+.world-badge.healing .hud-icon {
+  width: 12px;
+  height: 12px;
 }
 .building-damage-label.repairing {
   width: auto;
@@ -535,4 +539,50 @@
   100% {
     box-shadow: 0 0 0 6px #91f8be00;
   }
+}
+#rival-focus {
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.2;
+  background: none;
+  color: #f2a88f;
+  padding: 1px 5px;
+  border: none;
+}
+#rival-focus:hover {
+  color: #ffdcbb;
+  text-decoration: underline;
+}
+#rival-focus:disabled {
+  color: #c6ccb1;
+}
+#rival-report {
+  margin: 8px 0 0;
+  padding: 9px 5px 1px;
+  border-top: 1px solid #ffffff20;
+  color: #d1d6c9;
+  font-size: 12px;
+  line-height: 1.5;
+}
+#rival-report strong {
+  display: block;
+  color: #ffb097;
+  font-weight: 600;
+}
+#rival-report span {
+  display: block;
+}
+#rival-progress {
+  height: 4px;
+  background: #ffffff20;
+  border-radius: 4px;
+  margin: 6px 0;
+  overflow: hidden;
+}
+#rival-progress::before {
+  display: block;
+  content: "";
+  background: #e99672;
+  width: var(--progress);
+  height: 100%;
 }

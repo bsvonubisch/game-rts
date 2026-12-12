@@ -1,3 +1,4 @@
+import { rivalBuilding } from "./rival-buildings";
 import type { Scene } from "@babylonjs/core/scene";
 import { C, Sculpt } from "./clay";
 import { BRONZE, IRON } from "./unit-outfits";
@@ -138,6 +139,8 @@ function wheel(scene: Scene) {
   return s.finish("oak wheel");
 }
 export function equipment(scene: Scene, kind: number, enemy: boolean) {
+  if (enemy && (kind === 10 || kind === 11))
+    return { frame: rivalBuilding(scene, kind) };
   const s = new Sculpt(scene),
     accent = enemy ? red : C.cloth;
   if (kind === 9) {

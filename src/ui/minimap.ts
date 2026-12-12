@@ -1,3 +1,4 @@
+import { enemySite } from "../game/rival";
 import { EDGE, HALF_MAP, MAP_SIZE } from "../world/map-size";
 import { riverX, resources } from "../world/world";
 import { BUILDINGS } from "../game/buildings";
@@ -5,6 +6,7 @@ type MinimapState = {
   growth: Float32Array;
   remaining: Float32Array;
   enemies: Float32Array;
+  enemyInfo: Float32Array;
   current: Float32Array;
   details: Float32Array;
   combatState: Float32Array;
@@ -20,6 +22,7 @@ export function drawMinimap(mini: HTMLCanvasElement, state: MinimapState) {
     growth,
     remaining,
     enemies,
+    enemyInfo,
     current,
     details,
     combatState,
@@ -70,7 +73,19 @@ export function drawMinimap(mini: HTMLCanvasElement, state: MinimapState) {
   }
   for (let i = 0; i < enemies.length; i += 8) {
     if (enemies[i + 3] <= 0) continue;
-    ctx.fillStyle = "#ed6453";
+    const kind = enemyInfo[(i / 8) * 3];
+    if (enemySite(kind)) {
+      const x = px(enemies[i]),
+        z = pz(enemies[i + 1]),
+        r = kind === 8 ? 5 : 3.5;
+      ctx.fillStyle = "#a63827";
+      ctx.fillRect(x - r, z - r, r * 2, r * 2);
+      ctx.strokeStyle = "#ffae7f";
+      ctx.lineWidth = 1.2;
+      ctx.strokeRect(x - r, z - r, r * 2, r * 2);
+      continue;
+    }
+    ctx.fillStyle = kind === 1 ? "#ea9c76" : "#ed6453";
     ctx.beginPath();
     ctx.arc(px(enemies[i]), pz(enemies[i + 1]), 2.4, 0, Math.PI * 2);
     ctx.fill();

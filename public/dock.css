@@ -119,12 +119,20 @@
   color: var(--muted);
 }
 #unit-health-status.healing {
+  display: flex;
+  align-items: center;
+  gap: 4px;
   color: #ade4be;
   font-weight: 600;
 }
 #unit-health-status.healing::before {
-  content: "+ ";
-  font-weight: 700;
+  content: "";
+  width: 8px;
+  height: 8px;
+  flex: none;
+  background:
+    linear-gradient(currentColor 0 0) center / 100% 2px no-repeat,
+    linear-gradient(currentColor 0 0) center / 2px 100% no-repeat;
 }
 .hud .formation-help {
   padding: 0 14px 12px;

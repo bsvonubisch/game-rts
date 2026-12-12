@@ -16,7 +16,15 @@ You start with **3 workers, 2 melee warriors, 2 archers, 1 horse rider, a hut an
 2. **Make room to grow.** Select workers and build another hut. Each completed home houses eight people; recruits need a free housing place.
 3. **Build your army.** Train workers at the storehouse and warriors and archers at the training grounds. Look after your starting rider until the stable unlocks in Bronze. Set a rally point with a right-click while a recruitment building is selected.
 4. **Advance your settlement.** Build a government hall, collect its research cost and advance to the next age. Existing people and buildings upgrade together.
-5. **Defend your people.** You have two minutes before a lone raider appears across the river. Stone Age raids give you 75–95 seconds to recover after each fight. They grow to three attackers in Stone, four in Bronze and six from Iron onward. Your combat units defend nearby allies automatically. Click the **Under attack** notice to jump to the fight.
+5. **Watch the rival town.** Click **Rival town ↗** beneath the minimap to see enemy workers, supplies and training progress. The first raider can leave after two minutes. Click **Under attack** to jump back to a fight.
+
+## Across the river
+
+Three rival workers build an outpost on the eastern bank and carry wood and stone back from the same trees and deposits you can harvest. They spend those deliveries on a lodge, a training yard and recruits. Watch for soldiers gathering west of the yard. Those are the troops that will cross the bridge.
+
+Disrupt deliveries to slow recruitment or destroy the yard to cancel training. Workers can rebuild the yard and lodge. **Destroy the central red-roofed outpost to stop future raids.** Soldiers already on the march keep fighting.
+
+Stone Age raids give you 75–95 seconds to recover after each fight. The enemy can field up to three attackers in Stone, four in Bronze and six from Iron onward. Shortages can delay a wave.
 
 ## Four ages to explore
 
@@ -74,7 +82,7 @@ Choose **Grid** or **Free** placement while building. Rotate the preview with Q/
 - **Grow your own timber.** Wild trees disappear permanently when cut. A forester’s lodge plants one tree for each one harvested in its nursery.
 - **Mine underground.** Each Iron Age miner brings back 4 stone, 3 bronze and 3 iron in one trip. Both the mine and the lodge take up to three workers. Select workers and right-click the building, or use **Assign idle worker** in its panel.
 - **Use your specialists.** Select a healer and right-click an ally to follow them. Train a freight cart at the Iron Age chariot workshop, then select it and right-click a staffed lodge or mine to collect up to four loads per trip. While assigned, the cart handles all new deliveries. Workers wait for pickup if the yard fills.
-- **Fortify a crossing.** From the Iron Age, drag a wall between towers. Drag diagonally to turn a corner and press **Tab** to switch the bend. Drag with **Gatehouse** to include a passage, or click a wall with **Gatehouse** or **Tower** to upgrade it for the difference in cost. Destroying a raider outpost delays the next automatic raid by 35 seconds.
+- **Fortify a crossing.** From the Iron Age, drag a wall between towers. Drag diagonally to turn a corner and press **Tab** to switch the bend. Drag with **Gatehouse** to include a passage, or click a wall with **Gatehouse** or **Tower** to upgrade it for the difference in cost.
 - **Watch the landscape change.** Buildings share streets, and repeated trips wear narrower paths to busy destinations. Unused trails fade. Foundations cover roads beneath buildings and upgrade with each age. Surface deposits stay depleted.
 
 The bottom **developer bar** lets you add resources, advance ages, spawn units or raids, and try the 200-unit scenario. **Iron town** starts a ready-built settlement with four houses and two empty towers guarding the bridge. Choose **Advance age** once from there to try Medieval immediately.
@@ -87,7 +95,7 @@ The initial river bridge works like bridges you build: click it for stats and de
 
 Use a desktop browser with hardware acceleration enabled. The game prefers WebGPU and falls back to WebGL. Performance depends on your device.
 
-**Only manually saved layouts persist.** Refreshing or closing the page ends the current match. Multiplayer, strategic enemy AI, fog of war and later ages are planned. For a quiet building session, [play with automatic raids disabled](https://bsvonubisch.github.io/game-rts/?raids=off).
+**Only manually saved layouts persist.** Refreshing or closing the page ends the current match. Multiplayer, fog of war and later ages are planned. For a quiet building session, [play with automatic raids disabled](https://bsvonubisch.github.io/game-rts/?raids=off).
 
 [Full player guide](docs/gameplay.md) · [Planned ages](docs/age-progression.md) · [Age concept artwork](docs/age-art/README.md)
 

@@ -115,15 +115,151 @@ test("defenders automatically attack nearby enemies and resume their queued move
   assert.equal(s.attack_enemy(0, 99), 0);
   assert.equal(s.attack_enemy(0, 0), 0);
 });
-test("automatic raids start on the opposite riverbank and can be disabled", async () => {
+function enableSettlement(s) {
+  s.add_resource(0, 66, -4, 1.25, 1200);
+  s.add_resource(1, 48, 20, 1.8, 1200);
+  s.enable_raids(1);
+}
+const rival = (s) => array(s, "enemy_town_ptr", 7 + s.enemy_count() * 4);
+const enemyKinds = (s) =>
+  array(s, "enemy_info_ptr", s.enemy_count() * 3).filter((_, i) => i % 3 === 0);
+function startTraining(s) {
+  enableSettlement(s);
+  for (let t = 0; t < 115; t++) {
+    run(s, 1);
+    if (rival(s)[5] === 0) return;
+  }
+  assert.fail("The yard did not start training a recruit");
+}
+test("the raid clock cannot create soldiers when rival deliveries are missing", async () => {
   const s = await setup();
   s.enable_raids(1);
+  run(s, 150);
+  assert.equal(s.raid_wave(), 0);
+  assert.deepEqual(enemyKinds(s), [8, 1, 1, 1]);
+  assert.deepEqual(rival(s).slice(0, 6), [1, 0, 0, 3, 0, -1]);
+  s.add_resource(0, 66, -4, 1.25, 24);
+  run(s, 50);
+  assert.equal(array(s, "resources_ptr", 1)[0], 0);
+  assert.ok(Math.abs(rival(s)[1] - 24) < 0.01);
+  assert.equal(s.stock(0), 0);
+  assert.equal(s.raid_wave(), 0);
+  s.add_resource(0, 66, -8, 1.25, 600);
+  s.add_resource(1, 48, 20, 1.8, 600);
+  run(s, 115);
+  assert.equal(s.raid_wave(), 1);
+  assert.ok(enemyKinds(s).includes(11));
+});
+test("rival construction and training spend only delivered timber and stone", async () => {
+  const s = await setup();
+  startTraining(s);
+  const t = rival(s);
+  assert.deepEqual(enemyKinds(s), [8, 1, 1, 1, 10, 11]);
+  const remaining = array(s, "resources_ptr", 2);
+  const accounted = [t[1] + 16 + 24 + 16, t[2] + 6 + 14 + 8];
+  for (let i = 1; i <= 3; i++) {
+    const row = 7 + 4 * i;
+    accounted[t[row + 2]] += t[row + 1];
+  }
+  for (const k of [0, 1]) {
+    assert.ok(Math.abs(1200 - remaining[k] - accounted[k]) < 0.2);
+    assert.equal(s.stock(k), 0);
+  }
+  s.enable_raids(0);
+  run(s, 60);
+  assert.deepEqual(rival(s).slice(1), t.slice(1));
+  assert.deepEqual(array(s, "resources_ptr", 2), remaining);
+  s.enable_raids(1);
+  run(s, 10);
+  assert.equal(rival(s)[4], 1);
+  assert.equal(s.enemy_count(), 7);
+});
+function destroySite(s, kind, shots) {
+  for (let i = 0; i < 3; i++) s.dev_advance();
+  const id = enemyKinds(s).indexOf(kind);
+  const x = enemies(s)[id * 8],
+    z = enemies(s)[id * 8 + 1];
+  for (let i = 0; i < shots; i++) {
+    // Approach from the west so only the yard is in autonomous range.
+    const unit =
+      kind === 11
+        ? s.spawn_kind(9, x - 20, z + (i - 1) * 1.6)
+        : s.spawn_kind(9, x + (i - 1) * 1.6, z + 20);
+    assert.equal(s.attack_enemy(unit, id), 1);
+  }
+  s.step(1 / 30);
+  assert.equal(enemies(s)[id * 8 + 3], 0);
+}
+test("destroying the training yard cancels the paid recruit", async () => {
+  const s = await setup();
+  startTraining(s);
+  destroySite(s, 11, 3);
+  assert.equal(rival(s)[5], -1);
+  assert.equal(rival(s)[0], 1);
+  for (let i = 0; i < 3; i++) s.move_unit(i, 0, 10 + i * 2, 0);
+  run(s, 9);
+  assert.equal(rival(s)[4], 0);
+  const replacement = enemyKinds(s).indexOf(11);
+  assert.equal(
+    rival(s)[7 + replacement * 4],
+    6,
+    "a replacement yard needs to be built",
+  );
+  run(s, 42);
+  assert.equal(rival(s)[4], 1, "the rebuilt yard can train again");
+});
+test("destroying the outpost stops production permanently, even after re-enabling raids", async () => {
+  const s = await setup();
+  startTraining(s);
+  destroySite(s, 8, 4);
+  const t = rival(s);
+  assert.equal(t[0], -1);
+  assert.equal(t[5], -1);
+  const remaining = array(s, "resources_ptr", 2);
+  s.enable_raids(0);
+  s.enable_raids(1);
+  run(s, 240);
+  assert.equal(rival(s)[0], -1);
+  assert.equal(s.raid_wave(), 0);
+  assert.deepEqual(array(s, "resources_ptr", 2), remaining);
+});
+test("a recruit defends the yard and returns to the group without starting a raid", async () => {
+  const s = await setup();
+  s.add_starting_building(0, 0, 0, 0);
+  startTraining(s);
+  run(s, 12);
+  assert.equal(rival(s)[4], 1);
+  const recruit = enemyKinds(s).indexOf(0);
+  s.spawn_worker(49, 12);
+  run(s, 2);
+  assert.ok(fight(s)[0] < 60);
+  assert.equal(s.raid_wave(), 0);
+  run(s, 11);
+  assert.equal(rival(s)[4], 1);
+  assert.ok(enemies(s)[8 * recruit] > 45);
+  assert.equal(s.raid_wave(), 0);
+});
+function deployed(s) {
+  const info = array(s, "enemy_info_ptr", s.enemy_count() * 3);
+  const town = array(s, "enemy_town_ptr", 7 + s.enemy_count() * 4);
+  const all = enemies(s);
+  return Array.from({ length: s.enemy_count() }, (_, i) => i).filter(
+    (i) =>
+      all[8 * i + 3] > 0 &&
+      [0, 2, 3, 7].includes(info[3 * i]) &&
+      town[7 + 4 * i] !== 14,
+  );
+}
+test("automatic raids march out of the eastern town after the opening respite and can be disabled", async () => {
+  const s = await setup();
+  enableSettlement(s);
   run(s, 119.9);
-  assert.equal(s.enemy_count(), 0);
+  assert.equal(deployed(s).length, 0);
   run(s, 0.2);
-  assert.equal(s.enemy_count(), 1);
-  assert.equal(array(s, "enemy_info_ptr", 3)[0], 0);
-  assert.ok(enemies(s)[0] >= 40);
+  assert.equal(deployed(s).length, 1);
+  const id = deployed(s)[0];
+  assert.equal(array(s, "enemy_info_ptr", s.enemy_count() * 3)[id * 3], 0);
+  assert.ok(enemies(s)[id * 8] >= 40);
   run(s, 120);
   assert.equal(
     s.raid_wave(),
@@ -132,17 +268,17 @@ test("automatic raids start on the opposite riverbank and can be disabled", asyn
   );
   s.enable_raids(0);
   run(s, 100);
-  assert.equal(s.enemy_count(), 1);
+  assert.equal(deployed(s).length, 1);
 });
-test("automatic waves cap living enemies at four in Bronze and six in Iron", async () => {
+test("automatic waves cap fielded raiders at four in Bronze and six in Iron", async () => {
   const s = await setup();
   s.dev_advance();
-  s.enable_raids(1);
+  enableSettlement(s);
   run(s, 290);
-  assert.equal(s.enemy_count(), 4);
+  assert.equal(deployed(s).length, 4);
   s.dev_advance();
   run(s, 80);
-  assert.equal(s.enemy_count(), 6);
+  assert.equal(deployed(s).length, 6);
 });
 test("combat units respond when a building is attacked beyond their local sight range", async () => {
   const s = await setup();

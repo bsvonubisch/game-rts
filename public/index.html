@@ -197,7 +197,12 @@
         aria-label="Minimap. Click to move camera."
       ></canvas>
       <div class="map-footer">
-        <span>160 × 160</span><span>UNEXPLORED POSSIBILITIES</span>
+        <span>160 × 160</span><button hidden id="rival-focus" title="Focus the enemy settlement on the eastern bank">Rival town ↗</button>
+      </div>
+      <div hidden id="rival-report">
+        <strong id="rival-task"></strong>
+        <div id="rival-progress"></div>
+        <span id="rival-stock"></span><span id="rival-people"></span>
       </div>
     </section>
     <footer class="hud">
@@ -639,7 +644,7 @@
       ><button id="dev-raid">Spawn raid</button>
       <button id="benchmark" title="Reset the battlefield with 200 warriors">
         Test 200 units</button
-      ><span class="prototype">PROTOTYPE 0.26</span>
+      ><span class="prototype">PROTOTYPE 0.27</span>
     </div>
     <dialog id="layout-confirm" aria-labelledby="layout-heading">
       <form method="dialog">

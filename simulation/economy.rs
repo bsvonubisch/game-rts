@@ -274,7 +274,7 @@ pub(crate) fn rebuild_navigation(s: &mut Simulation) {
         block_resource(&mut s.blocked, r);
     }
     for e in &s.battle.enemies {
-        if e.hp > 0. && e.kind == OUTPOST {
+        if e.hp > 0. && enemy_structure(e.kind) {
             block_site(&mut s.blocked, e.x, e.z, 0., 2.);
         }
     }

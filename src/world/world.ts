@@ -136,7 +136,7 @@ for (const [x, z] of [
   obstacles.push({ x, z, radius: 1.8, kind: "iron" });
 }
 // Append frontier resources so existing gathering orders and layouts keep
-// their node IDs. The eastern plain (x 50–76, z -22–28) stays open for camps.
+// their node IDs. The eastern plain (x 50–76, z 2–28) stays open for camps.
 for (const [cx, cz] of [
   [-66, -56],
   [-65, -11],
@@ -180,6 +180,16 @@ for (const [x, z, kind] of [
   [50, 59, "bronze"],
 ] as const)
   obstacles.push({ x, z, radius: 1.8, kind });
+// A stand of timber near the eastern clearing gives the rival a short first haul.
+for (const [x, z] of [
+  [69, -5],
+  [72, -2],
+  [67, -7],
+  [71, -9],
+  [74, -6],
+  [65, -4],
+])
+  obstacles.push({ x, z, radius: 1.25, kind: "tree" });
 placeResourcesOnDryLand(obstacles, riverX, startingBuildings);
 
 export const RESOURCE_CAPACITY = {

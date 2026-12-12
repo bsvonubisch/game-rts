@@ -1,3 +1,4 @@
+import { taskAt, enemySite } from "../game/rival";
 import { Scene } from "@babylonjs/core/scene";
 import { ShadowGenerator } from "@babylonjs/core/Lights/Shadows/shadowGenerator";
 import { Mesh } from "@babylonjs/core/Meshes/mesh";
@@ -5,7 +6,7 @@ import { Vector3 } from "@babylonjs/core/Maths/math.vector";
 import { ClayUnits, type ClayRig } from "../art/clay-units";
 import { Sculpt, C } from "../art/clay";
 import { HealthBars, inspectHealthBar, type HealthBar } from "./health-bars";
-export function healthBarHeight(kind: number) {
+function healthBarHeight(kind: number) {
   return kind === 9
     ? 5.5
     : kind === 8
@@ -50,6 +51,7 @@ export class CombatView {
   update(
     enemies: Float32Array,
     enemyInfo: Float32Array,
+    rival: Float32Array,
     buildings: Float32Array,
     combat: Float32Array,
     units: ClayRig[],
@@ -82,7 +84,13 @@ export class CombatView {
         at = i * 8,
         alive = at < enemies.length && enemies[at + 3] > 0;
       r.root.setEnabled(alive);
-      this.enemyBars[i].setEnabled(alive);
+      const row = taskAt(i),
+        phase = rival[row];
+      this.enemyBars[i].setEnabled(
+        alive &&
+          (!(enemySite(kind) || kind === 1) ||
+            enemies[at + 3] < enemies[at + 4]),
+      );
       if (!alive) {
         this.enemyShots[i] = 0;
         continue;
@@ -93,19 +101,25 @@ export class CombatView {
         enemies[at + 1],
       );
       r.root.rotation.y = enemies[at + 2];
+      if (enemySite(kind))
+        r.root.scaling.y = phase === 6 ? 0.12 + 0.88 * rival[row + 3] : 1;
       this.template.animate(
         r,
         time,
         i,
         enemies[at + 5] > 0,
-        enemies[at + 7] ? 7 : 0,
-        0,
-        0,
+        enemies[at + 7] ? 7 : phase,
+        rival[row + 1],
+        rival[row + 2],
         paused,
       );
       const bar = this.enemyBars[i];
       bar.position.copyFrom(r.root.position);
-      bar.position.y += kind === 8 ? 4.9 : kind === 2 ? 3.5 : 2.6;
+      bar.position.y += enemySite(kind)
+        ? 4.9 * r.root.scaling.y
+        : kind === 2
+          ? 3.5
+          : 2.6;
       bar.setFraction(enemies[at + 3] / enemies[at + 4]);
       if (
         kind === 3 &&
@@ -201,6 +215,11 @@ export class CombatView {
           this.arrows.splice(i, 1);
         }
       }
+  }
+  // The bar keeps this vector and updates it with the unit every render.
+  // Badges can follow it even between throttled UI updates.
+  healthAnchor(id: number) {
+    return this.friendlyBars[id].position;
   }
   inspect() {
     return {

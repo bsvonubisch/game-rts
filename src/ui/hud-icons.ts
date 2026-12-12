@@ -2,6 +2,7 @@ import { BUILDINGS } from "../game/buildings";
 import { buildIds } from "../game/roster";
 // One lightweight SVG vocabulary, shared by stocks, worker roles and dev grants.
 const shapes: Record<string, string> = {
+  healing: '<path fill="currentColor" d="M9 2h6v7h7v6h-7v7H9v-7H2V9h7z"/>',
   healer:
     '<path fill="#f3e5b7" d="M3 9h18v13H3z"/><path fill="#4a9b88" d="M1 10 12 1l11 9zM10 11h4v3h3v3h-3v3h-4v-3H7v-3h3z"/>',
   wall: '<path fill="#bab2a0" d="M2 5h5v4h3V5h4v4h3V5h5v16H2z"/><path stroke="#756957" d="M2 12h20M2 17h20M8 12v5m8-5v5m-4 0v4"/>',

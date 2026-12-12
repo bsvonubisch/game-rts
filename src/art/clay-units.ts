@@ -339,7 +339,12 @@ export class ClayUnits {
   private workerTemplate(variant: number) {
     let template = this.workers.get(variant);
     if (!template) {
-      template = createWorkerTemplate(this.scene, this.age, variant);
+      template = createWorkerTemplate(
+        this.scene,
+        this.age,
+        variant,
+        this.enemy,
+      );
       this.workers.set(variant, template);
     }
     return template;

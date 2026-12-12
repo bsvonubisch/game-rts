@@ -42,6 +42,10 @@ async function drag(x, z, tx, tz) {
 }
 try {
   await fs.mkdir("test-results/screenshots", { recursive: true });
+  if (process.env.FORCE_WEBGL)
+    await page.addInitScript(() =>
+      Object.defineProperty(navigator, "gpu", { value: undefined }),
+    );
   await page.route("**/sim.worker.js*", async (route) => {
     const r = await route.fetch();
     await route.fulfill({
@@ -118,10 +122,12 @@ try {
     "routes persist after deselection",
   );
   await page.keyboard.press("p");
+  // Routes may clear on deselection before the sampled unit positions refresh.
+  // Wait for the army to actually arrive before inspecting its facing.
   await page.waitForFunction(
     () =>
       window.__rts.inspectOrders().routes.length === 0 &&
-      window.__rts.units.every((u) => !u.moving),
+      window.__rts.units.slice(0, 5).every((u) => !u.moving && u.z > 11),
     null,
     { timeout: 20000 },
   );
@@ -154,7 +160,7 @@ try {
   await page.waitForFunction(
     () =>
       window.__rts.inspectOrders().routes.length === 0 &&
-      window.__rts.units.every((u) => !u.moving),
+      window.__rts.units.slice(0, 5).every((u) => !u.moving && u.z > 23),
     null,
     { timeout: 20000 },
   );
@@ -220,6 +226,49 @@ try {
   const badge = page.locator('.world-badge.healing[data-badge="healing:5"]');
   await badge.waitFor({ state: "visible" });
   await page.screenshot({ path: "test-results/screenshots/unit-healing.png" });
+  // Follow the rendered HP bar, including frames between badge UI refreshes.
+  const alignment = () =>
+    badge.evaluate((el) => {
+      const game = window.__rts;
+      const bar = game.inspectCombat().visuals.friendlyBarGeometry[5];
+      const p = game.projectWorld(...bar.position);
+      const rect = el.getBoundingClientRect();
+      const cross = el.querySelector("svg").getBoundingClientRect();
+      return {
+        x: bar.position[0],
+        error: Math.max(
+          Math.abs(rect.left + rect.width / 2 - p.x),
+          Math.abs(rect.bottom + 5 - p.y),
+          Math.abs(cross.left + cross.width / 2 - p.x),
+          Math.abs(cross.top + cross.height / 2 - rect.top - rect.height / 2),
+        ),
+      };
+    });
+  const atRest = await alignment();
+  assert.ok(atRest.error < 0.5);
+  const destination = await point(-8, 24);
+  await page.keyboard.press("m");
+  await page.mouse.click(destination.x, destination.y);
+  await page.mouse.wheel(0, -425);
+  await page.keyboard.down("q");
+  let moved = false;
+  for (let i = 0; i < 8; i++) {
+    await page.waitForTimeout(45);
+    const sample = await alignment();
+    moved ||= Math.abs(sample.x - atRest.x) > 0.2;
+    assert.ok(
+      sample.error < 0.5,
+      "Healing badge drifted by " + sample.error + "px",
+    );
+  }
+  await page.keyboard.up("q");
+  assert.ok(moved, "worker moved during healing");
+  await page.screenshot({
+    path:
+      "test-results/screenshots/healing-motion-" +
+      (await state()).renderer +
+      ".png",
+  });
   await page.keyboard.press("p");
   await badge.waitFor({ state: "detached" });
   assert.equal(
@@ -266,7 +315,7 @@ try {
       "facing retained on arrival",
       "Escape cancels direction preview",
       "actual routes persist through deselection and pause then disappear",
-      "healing indicator, pause and full recovery",
+      "healing badge alignment in motion, zoom, rotation, pause and full recovery",
       "compact health layout",
     ],
   };

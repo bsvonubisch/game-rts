@@ -1,3 +1,4 @@
+import { TOWN_HEADER, TASK_STRIDE } from "../game/rival";
 import { GRID_SIZE } from "../world/map-size";
 import type { API } from "./api";
 // Copy WASM memory before transferring buffers; never detach the WASM heap.
@@ -12,6 +13,11 @@ export function sendSnapshot(
     api.memory.buffer,
     api.garrison_ptr(),
     n * 2,
+  ).slice();
+  const rival = new Float32Array(
+    api.memory.buffer,
+    api.enemy_town_ptr(),
+    TOWN_HEADER + TASK_STRIDE * api.enemy_count(),
   ).slice();
   const enemyInfo = new Float32Array(
     api.memory.buffer,
@@ -131,6 +137,7 @@ export function sendSnapshot(
       towers,
       garrison,
       enemyInfo,
+      rival,
       healing,
       routes,
       enemies,
@@ -170,6 +177,7 @@ export function sendSnapshot(
       towers.buffer,
       garrison.buffer,
       enemyInfo.buffer,
+      rival.buffer,
       healing.buffer,
       ...(routes ? [routes.buffer] : []),
       enemies.buffer,

@@ -38,7 +38,7 @@ export class WorldBadges {
           type === "advance"
             ? '<span aria-hidden="true">⇧</span>'
             : type === "healing"
-              ? '<span aria-hidden="true">+</span>'
+              ? hudIcon("healing")
               : hudIcon(type === "repairing" ? "repair" : "idle");
         el.title = title;
         el.setAttribute("aria-label", title);

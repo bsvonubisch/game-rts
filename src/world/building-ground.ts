@@ -21,8 +21,10 @@ export function foundationLevel(
   z: number,
   rotation: number,
 ) {
-  const h = BUILDINGS[kind].half,
-    c = Math.cos(rotation),
+  return padLevel(BUILDINGS[kind].half, x, z, rotation);
+}
+export function padLevel(h: number, x: number, z: number, rotation: number) {
+  const c = Math.cos(rotation),
     s = Math.sin(rotation);
   let level = height(x, z);
   for (let px = -h; px <= h; px += 0.5)

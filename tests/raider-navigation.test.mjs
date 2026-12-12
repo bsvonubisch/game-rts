@@ -51,8 +51,25 @@ test("the starting party can repel the first five Stone waves with recovery time
     s.spawn_kind(formation[i], p.x, p.z);
   for (const p of world.workerPositions) s.spawn_worker(p.x, p.z);
   s.enable_raids(1);
-  const living = () =>
-    enemies(s).filter((hp, i) => i % 8 === 3 && hp > 0).length;
+  const living = () => {
+    const info = new Float32Array(
+      s.memory.buffer,
+      s.enemy_info_ptr(),
+      s.enemy_count() * 3,
+    );
+    const town = new Float32Array(
+      s.memory.buffer,
+      s.enemy_town_ptr(),
+      7 + 4 * s.enemy_count(),
+    );
+    return enemies(s).filter(
+      (hp, i) =>
+        i % 8 === 3 &&
+        hp > 0 &&
+        [0, 2, 3, 7].includes(info[3 * Math.floor(i / 8)]) &&
+        town[7 + 4 * Math.floor(i / 8)] !== 14,
+    ).length;
+  };
   for (const [wave, size] of [1, 2, 2, 3, 3].entries()) {
     const quiet = wave === 0 ? 120 : 75;
     run(s, quiet - 0.1);

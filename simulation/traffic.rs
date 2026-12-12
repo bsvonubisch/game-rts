@@ -101,18 +101,45 @@ pub fn separate_raiders(s: &mut Simulation, hostile: &Navigation) {
     for i in 0..s.battle.enemies.len() {
         let (before, rest) = s.battle.enemies.split_at_mut(i);
         let e = &mut rest[0];
-        if e.hp <= 0.0 || e.kind == OUTPOST {
+        if e.hp <= 0.0 || enemy_structure(e.kind) {
             continue;
         }
         for (j, other) in before.iter_mut().enumerate() {
-            if other.hp <= 0.0 || other.kind == OUTPOST {
+            if other.hp <= 0.0 || enemy_structure(other.kind) {
                 continue;
             }
+            // Incoming loads and outgoing gatherers favor their own right
+            // when passing on a shared route around the depot.
+            let hauling = e.kind == 1 || other.kind == 1;
+            let passing = hauling
+                && !e.path.is_empty()
+                && !other.path.is_empty()
+                && (e.angle - other.angle).cos() < -0.5;
+            if passing && (e.x - other.x).hypot(e.z - other.z) < 1.9 {
+                for unit in [&mut *e, &mut *other] {
+                    let to = (
+                        unit.x + unit.angle.cos() * 0.08,
+                        unit.z - unit.angle.sin() * 0.08,
+                    );
+                    if valid_step(hostile, (unit.x, unit.z), to) {
+                        (unit.x, unit.z) = to;
+                    }
+                }
+            }
+            // The normal push can exceed a villager's 30 Hz step and
+            // pin two loads against each other on a narrow trail.
+            let gap = if hauling && (!e.path.is_empty() || !other.path.is_empty()) {
+                ((e.x - other.x).hypot(e.z - other.z) + 0.05).min(1.)
+            } else if hauling {
+                1.
+            } else {
+                1.32
+            };
             separate(
                 hostile,
                 (&mut e.x, &mut e.z),
                 (&mut other.x, &mut other.z),
-                1.32,
+                gap,
                 i * 7 + j,
             );
         }

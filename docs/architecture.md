@@ -49,6 +49,7 @@ The initial river bridge is an entry in `world.ts`'s `startingBuildings`, alongs
 | `unit_orders.rs`              | Facing, route export and movement-order state                                              |
 | `repairs.rs`, `rally.rs`      | Repairs, idle-worker assistance and spawn destinations                                     |
 | `combat.rs`, `towers.rs`      | Raids, target acquisition, damage, healing, alerts and actual archer garrisons             |
+| `settlement.rs`               | Rival construction, deliveries, training, local guards and raid departures                 |
 
 The crate deliberately uses shared state through the parent module; there is no ECS or network layer yet. Add a focused module when ownership is clear, without duplicating simulation state in TypeScript.
 
@@ -70,6 +71,7 @@ Frequently used snapshot strides (all floats except where specified):
 | `rotations`, `buildingFlags` |                 1 | Orientation and construction-site flags (flags are bytes)                      |
 | `combat`                     |                 4 | Friendly unit health and combat state                                          |
 | `enemies`, `enemyInfo`       |              8, 3 | Enemy transform/combat and type metadata                                       |
+| `rival`                      |   7 + 4 per enemy | Rival town totals followed by each enemy’s task, cargo and progress            |
 | `health`                     |                 2 | Building current/max HP                                                        |
 | `workplaces`                 |                 7 | Output type, then three worker ID and progress pairs. An empty slot has ID −1. |
 | `training`, `trainingIds`    |              7, 5 | Queue/progress data and stable uint32 recruit IDs                              |
@@ -83,6 +85,8 @@ The `unlocks` bit mask uses one bit per building kind. `game/roster.ts` maps rec
 Cargo types 0 through 3 identify individual resources. Type 4 represents a full mixed mine load. Both gathering and workplace jobs use `deposit_cargo` to credit it at the storehouse, including after reassignment. Keep the amounts in `workplaces.rs` and `game/buildings.ts` in sync.
 
 Friendly bridge routes keep right when a clear approach exists. Navigation clips opened river cells to the actual deck, and uses short walkable corner connectors when a displaced unit cannot reach a cell center directly. Traffic recovery replans stalled routes while retaining authored waypoints, jobs, cargo and facing; lateral avoidance always leaves a forward movement budget.
+
+When automatic raids are enabled, `settlement.rs` places the rival outpost on the eastern plain. Workers, foundations, recruits and deployed raiders use the same enemy ID space. Only released raiders and local guards engage in combat. The cooldown sets the earliest departure time, and only developer commands create instant waves. Enemy workers use the hostile navigation grid and withdraw from `s.resources`. Their deliveries and expenses stay in `Battle.town`. The rendering layer reads the copied `rival` buffer through `src/game/rival.ts`. Its header holds status, wood, stone, worker count, ready count, trainee kind and wave. Each enemy row holds activity, load, cargo kind and progress. Rival sites share the terrain foundation logic and stay separate from the player's building IDs and road network.
 
 Raider navigation uses the same grid search with a different stopping condition. A route can finish anywhere it finds a reachable attack position, including just inside a cell edge. Planning and combat share the same range and clearance checks. If the preferred target is cut off, one more search considers all alternatives. Raiders periodically retry so a rebuilt bridge reopens the route.
 
@@ -106,7 +110,7 @@ Keep renderer tests in both WebGPU and WebGL. Use the normal-clock performance s
 
 Resource sites pass through `world/resource-placement.ts` before resource IDs, navigation and artwork are derived. Unsafe shoreline sites are moved to nearby dry ground on the same bank, leaving room for the full model and workers. Resource kinds, counts and capacities are preserved.
 
-Building silhouettes live in the age-specific art modules: `stone-buildings.ts` (home/granary), `stone-civic.ts` (practice ring/council lodge), `bronze-buildings.ts`, `iron-buildings.ts`, `medieval-buildings.ts` and `stable.ts`. `building-parts.ts` contains shared columns, tapered adobe walls, shade cloth and wheels. Each static building remains one merged mesh using the shared clay material. The sawmill sails use one additional rotating mesh. Keep and tower garrison positions come from `towers.rs`, with deck heights in `economy-view.ts`. Friendly kind 8 is a knight. Enemy kind 8 is a raider outpost.
+Building silhouettes live in the age-specific art modules: `stone-buildings.ts` (home/granary), `stone-civic.ts` (practice ring/council lodge), `bronze-buildings.ts`, `iron-buildings.ts`, `medieval-buildings.ts` and `stable.ts`. `building-parts.ts` contains shared columns, tapered adobe walls, shade cloth and wheels. Each static building remains one merged mesh using the shared clay material. The sawmill sails use one additional rotating mesh. Keep and tower garrison positions come from `towers.rs`, with deck heights in `economy-view.ts`. Friendly kind 8 is a knight. Enemy kind 8 is a raider outpost. Enemy kinds 10 and 11 are the lodge and training yard in `rival-buildings.ts`.
 
 `art/clay-buildings.ts` exposes the local chimney opening on models that have one. On completion, `EconomyView` attaches a plume from `render/chimney-smoke.ts`. All plumes share one sprite batch and the paused art clock. Moving a building moves its emitter, and disposing the building removes its smoke.
 

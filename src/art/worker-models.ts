@@ -121,9 +121,12 @@ export function createWorkerTemplate(
   scene: Scene,
   age: number,
   variant: number,
+  enemy = false,
 ) {
   const p = WORKER_APPEARANCES[variant],
-    cloth = p.cloth[age],
+    cloth = enemy
+      ? ["#aa3526", "#c1492d", "#923524"][variant % 3]
+      : p.cloth[age],
     s = new Sculpt(scene);
   s.ball(cloth, 0, 1.04, 0, 0.92, 1.06, 0.65, 10);
   if (age === 0)

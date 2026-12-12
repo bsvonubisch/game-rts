@@ -1,3 +1,5 @@
+import { RivalReport } from "./ui/rival-report";
+import { enemyHint } from "./game/rival";
 import {
   GRID_SIZE,
   MAP_SIZE,
@@ -42,7 +44,7 @@ import {
   IRON_BUILDINGS,
   MEDIEVAL_BUILDINGS,
 } from "./game/ages";
-import { CombatView, healthBarHeight } from "./render/combat-view";
+import { CombatView } from "./render/combat-view";
 import { TowerPanel } from "./ui/tower-panel";
 import { BuildingDamage } from "./ui/building-damage";
 import { SelectionHealth } from "./ui/selection-health";
@@ -89,6 +91,12 @@ const canvas = $<HTMLCanvasElement>("battlefield");
 const mini = $<HTMLCanvasElement>("minimap");
 const overlayLayout = new OverlayLayout();
 const activityLog = new ActivityLog();
+const rivalReport = new RivalReport((x, z) => {
+  // Frame the workers and yard without pointing past the eastern map edge.
+  camera.target.set(x - 2, 0, z - 1);
+  camera.radius = 27;
+});
+let rival = new Float32Array(0);
 const countFormat = new Intl.NumberFormat("en-US", {
   maximumFractionDigits: 0,
 });
@@ -341,6 +349,7 @@ const debug = {
   inspectCombat: () => ({
     enemies: Array.from(enemies),
     enemyInfo: Array.from(enemyInfo),
+    rival: Array.from(rival),
     units: Array.from(combatState),
     buildings: Array.from(buildingHealth),
     battle: Array.from(battle),
@@ -621,6 +630,9 @@ async function setup() {
       towerState = m.towers;
       garrison = m.garrison;
       enemyInfo = m.enemyInfo;
+      if (rival[0] === 1 && m.rival[0] === -1)
+        toast("Rival settlement defeated. No more raids will leave this camp.");
+      rival = m.rival;
       enemies = m.enemies;
       buildingHealth = m.health;
       battle = m.battle;
@@ -710,7 +722,13 @@ async function setup() {
         buildingName,
       );
       if (m.tick === 0) clayWorld.roads.reset();
-      clayWorld.updateBuildings(buildingState, buildingRotations, blocked);
+      clayWorld.updateBuildings(
+        buildingState,
+        buildingRotations,
+        blocked,
+        enemies,
+        enemyInfo,
+      );
       if (m.routes) moveOverlay.updateRoutes(m.routes, unitSurface, selected);
       clayWorld.updateTraffic(current);
       economy.update(
@@ -2077,7 +2095,7 @@ function showResourceHint(x: number, y: number) {
   } else if (data.enemyId !== undefined) {
     canvas.classList.add("attack-cursor");
     const id = data.enemyId;
-    hint.textContent = `${enemyInfo[id * 3] === 8 ? "Raider outpost · Destroy to delay raids" : enemyInfo[id * 3] === 7 ? "Raider ram" : enemyInfo[id * 3] === 2 ? "Mounted raider" : enemyInfo[id * 3] === 3 ? "Enemy archer" : "Enemy raider"} · ${Math.ceil(enemies[id * 8 + 3])}/${enemies[id * 8 + 4]} HP`;
+    hint.textContent = `${enemyHint(id, enemyInfo, rival)} · ${Math.ceil(enemies[id * 8 + 3])}/${enemies[id * 8 + 4]} HP`;
   } else if (data.resourceId !== undefined) {
     const id = data.resourceId,
       r = resources[id];
@@ -3029,6 +3047,7 @@ function render() {
   combatView.update(
     enemies,
     enemyInfo,
+    rival,
     buildingState,
     combatState,
     clayRigs,
@@ -3124,13 +3143,14 @@ function render() {
     AGES[settlementAge].cost.every((v, i) => stock[i] + 0.001 >= v);
   worldBadges.update(
     clayRigs.map((r, id) => ({
-      position: {
-        x: r.root.position.x,
-        y:
-          r.root.position.y +
-          (healing[id] > 0 ? healthBarHeight(r.kind) : 2.25),
-        z: r.root.position.z,
-      },
+      position:
+        !paused && healing[id] > 0
+          ? combatView.healthAnchor(id)
+          : {
+              x: r.root.position.x,
+              y: r.root.position.y + 2.25,
+              z: r.root.position.z,
+            },
       task: details[id * 5 + 1],
       healing: !paused && healing[id] > 0,
       worker: r.kind === 1,
@@ -3300,7 +3320,9 @@ function render() {
   }
   miniTime += dt;
   if (miniTime > 0.12 && ready) {
+    rivalReport.update(enemyInfo, enemies, rival, camera.target);
     drawMinimap(mini, {
+      enemyInfo,
       growth,
       remaining,
       enemies,
