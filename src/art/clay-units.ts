@@ -126,8 +126,14 @@ export class ClayUnits {
       unitOutfit(s, age, kind, cloth);
       this.bodies.push(
         s.finish(
-          ["Stone ", "Bronze ", "Iron ", "Medieval ", "Gunpowder "][age] +
-            (kind === 3 ? "clay ranged body" : "clay warrior body"),
+          [
+            "Stone ",
+            "Bronze ",
+            "Iron ",
+            "Medieval ",
+            "Gunpowder ",
+            "Industrial ",
+          ][age] + (kind === 3 ? "clay ranged body" : "clay warrior body"),
         ),
       );
       if (kind === 3) continue;

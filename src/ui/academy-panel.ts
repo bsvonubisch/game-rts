@@ -24,7 +24,7 @@ export class AcademyPanel {
     button.id = "research-age-" + age;
     button.innerHTML = label + "<small></small>";
     button.onclick = () => {
-      this.page = age;
+      this.page = Math.min(age, Math.max(...projects.map((p) => p[4])));
       this.showPage();
     };
     document.getElementById("research-ages")!.append(button);
@@ -95,7 +95,10 @@ export class AcademyPanel {
   }
   private showPage() {
     for (const { age, button } of this.tabs) {
-      button.classList.toggle("hidden", age > this.age);
+      button.classList.toggle(
+        "hidden",
+        age > this.age || !this.tabs[age - 1].ids.length,
+      );
       button.setAttribute("aria-pressed", String(age === this.page));
     }
     this.choices.forEach(({ button }, i) =>
@@ -111,7 +114,7 @@ export class AcademyPanel {
   ) {
     if (site >= 0 && (this.age !== age || site !== this.site)) {
       this.age = age;
-      this.page = age;
+      this.page = Math.min(age, Math.max(...projects.map((p) => p[4])));
       this.showPage();
     }
     this.site = site;

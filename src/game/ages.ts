@@ -31,16 +31,24 @@ export const AGES = [
     name: "Gunpowder Age",
     symbol: "V",
     subtitle: "TRADE & DISCOVERY",
+    cost: [1500, 1200, 400, 600, 0, 0, 200],
+    seconds: 120,
+  },
+  {
+    name: "Industrial Age",
+    symbol: "VI",
+    subtitle: "STEAM & STEEL",
     cost: [0, 0, 0, 0],
     seconds: 0,
   },
 ] as const;
-// The sixth age is planned. Keep its stock goal separate from playable ages.
 export const INDUSTRIAL_METAL = 200;
 export const ageCostLabel = (age: number) =>
   AGES[age].cost
     .map((amount, i) =>
-      amount ? `${amount} ${["wood", "stone", "bronze", "iron"][i]}` : "",
+      amount
+        ? `${amount} ${["wood", "stone", "bronze", "iron", "gunpowder", "sulfur", "refined metal"][i]}`
+        : "",
     )
     .filter(Boolean)
     .join(" · ");
@@ -67,6 +75,30 @@ export const GUNPOWDER_BUILDINGS = [
   "Banner",
   "Bronze statue",
   "Flower bed",
+];
+export const INDUSTRIAL_BUILDINGS = [
+  "Brick terrace",
+  "Goods storehouse",
+  "Parade barracks",
+  "Iron bridge",
+  "City hall",
+  "Watch post",
+  "Transport works",
+  "Forestry station",
+  "Industrial mine",
+  "City clinic",
+  "Rampart",
+  "Iron gate",
+  "Ordnance works",
+  "Fort",
+  "Steam sawmill",
+  "Institute of technology",
+  "Commercial exchange",
+  "Powder works",
+  "Steelworks",
+  "Street lamp",
+  "Memorial fountain",
+  "Park bench",
 ];
 export const MEDIEVAL_BUILDINGS = [
   "Timber cottage",

@@ -1,3 +1,4 @@
+import { industrialBuilding, industrialFlue } from "./industrial-buildings";
 import { ornament } from "./decorations";
 import { decoration } from "../game/buildings";
 import { createAcademy } from "./academy";
@@ -29,6 +30,8 @@ export function buildingShell(
   age: number,
   connections = 0,
 ) {
+  if (age === 5 && kind !== 10 && kind !== 11)
+    return industrialBuilding(scene, kind);
   if (decoration(kind)) return ornament(scene, kind);
   if (age >= 4 && kind !== 10 && kind !== 11)
     return gunpowderBuilding(scene, kind);
@@ -95,16 +98,18 @@ export function createClayBuilding(
   if (decoration(kind)) fm.scaling.y = kind === 21 ? 0.27 : 0.65;
   shadows.addShadowCaster(fm);
   const chimney =
-    age >= 4
-      ? gunpowderFlue(kind)
-      : age < 2
-        ? undefined
-        : kind === 0
-          ? age >= 3
-            ? cottageFlue
-            : ironHouseChimney
-          : kind === 6
-            ? workshopChimney
-            : undefined;
+    age === 5
+      ? industrialFlue(kind)
+      : age >= 4
+        ? gunpowderFlue(kind)
+        : age < 2
+          ? undefined
+          : kind === 0
+            ? age >= 3
+              ? cottageFlue
+              : ironHouseChimney
+            : kind === 6
+              ? workshopChimney
+              : undefined;
   return { root, shell, scaffold, chimney, workplace };
 }

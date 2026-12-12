@@ -148,9 +148,14 @@ export const unitLabel = (kind: number, age: number) =>
   [
     "Warrior",
     "Worker",
-    ["Horse rider", "Armored horse rider", "Chariot", "Chariot", "Chariot"][
-      age
-    ],
+    [
+      "Horse rider",
+      "Armored horse rider",
+      "Chariot",
+      "Chariot",
+      "Chariot",
+      "Chariot",
+    ][age],
     age >= 4 ? "Musketeer" : age ? "Crossbow unit" : "Archer",
     age >= 3 ? "Pikeman" : "Spearman",
     "Healer",

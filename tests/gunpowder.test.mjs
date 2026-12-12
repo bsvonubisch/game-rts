@@ -50,6 +50,8 @@ test("Gunpowder research gates sites and stock, refunds on demolition and preser
   run(s, 0.2);
   assert.equal(s.age(), 4);
   assert.equal(s.unlocks(), ((1 << 22) - 1) ^ (1 << 16));
+  assert.equal(s.advance_age(hall), -4);
+  s.dev_advance();
   assert.equal(s.advance_age(hall), -5);
   assert.equal(s.dev_advance(), 0);
   assert.equal(s.cancel_training(yard), 1);
@@ -262,6 +264,22 @@ test("Three trades can run at one post and be stopped independently", () => {
   run(s, 12);
   assert.deepEqual([s.stock(1), s.stock(4), s.stock(6)], [30, 5, 8]);
   assert.equal(s.stock(2), 10);
+});
+test("Industrial advancement requires refined metal and takes two minutes", () => {
+  const s = game(),
+    hall = building(s, 4, 0, 0);
+  [1500, 1200, 400, 600, 25, 30, 199].forEach((v, i) => s.dev_grant(i, v));
+  assert.equal(s.advance_age(hall), -4);
+  s.dev_grant(6, 1);
+  assert.equal(s.advance_age(hall), 1);
+  assert.equal(s.stock(6), 0);
+  assert.equal(s.stock(4), 25);
+  assert.equal(s.stock(5), 30);
+  run(s, 119);
+  assert.equal(s.age(), 4);
+  run(s, 1.1);
+  assert.equal(s.age(), 5);
+  assert.equal(s.dev_advance(), 0);
 });
 test("Decoration prices and ages are enforced at placement, including the bronze casting", () => {
   const s = game(0);

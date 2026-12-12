@@ -217,6 +217,9 @@ test("developer advancement preserves units, orders and cargo, is capped, and re
   assert.equal(s.dev_advance(), 1);
   assert.equal(s.age(), 4);
   assert.deepEqual(details(s, miner), before);
+  assert.equal(s.dev_advance(), 1);
+  assert.equal(s.age(), 5);
+  assert.deepEqual(details(s, miner), before);
   assert.equal(s.dev_advance(), 0);
   const ore = s.add_resource(2, 0, 25, 1, 40),
     newWorker = s.spawn_worker(2, 20);

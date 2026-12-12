@@ -28,7 +28,7 @@ The **speaker** on the top bar opens the master volume, mute and four sliders fo
 
 ## Across the river
 
-Three rival workers build a storehouse on the eastern bank, then a home and training grounds. Look for red pennants on buildings like yours. The rival uses the same five ages, building unlocks and advancement times. It gathers wood, stone, bronze and iron on the map. Its smaller workforce has a lower resource bill. Scout a building to see its age and activity.
+Three rival workers build a storehouse on the eastern bank, then a home and training grounds. Look for red pennants on buildings like yours. The rival uses the first five ages, building unlocks and advancement times. It gathers wood, stone, bronze and iron on the map. Its smaller workforce has a lower resource bill. Scout a building to see its age and activity.
 
 Your troops automatically fight active raiders and guards. **Right-click a rival building to order an attack.** Defenders leave the town and its workers alone unless you give that order. Destroying the rival storehouse stops future raids. Soldiers already on the march keep fighting.
 
@@ -36,17 +36,18 @@ Stone Age raids give you 75–95 seconds to recover after each fight. The enemy 
 
 ## Five ages to explore
 
-| Age               | What changes                                                                                                                                                            |
-| ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Stone Age**     | Start with huts, storehouses, training grounds, earthen causeways and a government hall. Complete the hall to unlock a forester’s lodge for renewable timber.           |
-| **Bronze Age**    | Start research at the Academy. Gather bronze, recruit spearmen, armored riders and healers, and build towers. Archers upgrade to crossbows.                             |
-| **Iron Age**      | Mine underground, haul loads by freight cart and build walls with friendly gates. Riders upgrade to chariots. Train rams at siege workshops to destroy raider outposts. |
-| **Medieval Age**  | Garrison a keep and train knights there. Spearmen become pikemen, siege workshops train trebuchets and staffed sawmills speed up nearby forester’s lodges.              |
-| **Gunpowder Age** | Refine sulfur and research trade, engineering and industrial improvements. Crossbow units become musketeers.                                                            |
+| Age                | What changes                                                                                                                                                            |
+| ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Stone Age**      | Start with huts, storehouses, training grounds, earthen causeways and a government hall. Complete the hall to unlock a forester’s lodge for renewable timber.           |
+| **Bronze Age**     | Start research at the Academy. Gather bronze, recruit spearmen, armored riders and healers, and build towers. Archers upgrade to crossbows.                             |
+| **Iron Age**       | Mine underground, haul loads by freight cart and build walls with friendly gates. Riders upgrade to chariots. Train rams at siege workshops to destroy raider outposts. |
+| **Medieval Age**   | Garrison a keep and train knights there. Spearmen become pikemen, siege workshops train trebuchets and staffed sawmills speed up nearby forester’s lodges.              |
+| **Gunpowder Age**  | Refine sulfur and research trade, engineering and industrial improvements. Crossbow units become musketeers.                                                            |
+| **Industrial Age** | Refine metal and modernize the whole settlement. Try **Advance age** three times from **Iron town**.                                                                    |
 
 Select the **government hall** to preview the next age’s buildings, units and training locations. Research upgrades your whole settlement while keeping orders and paid queues.
 
-[Compare the actual building models across all five ages](docs/building-progression.png).
+[Compare the actual building models through Gunpowder](docs/building-progression.png).
 
 Your workers trade hides for linen and reed hats, then leather aprons and iron tools. In Medieval towns they wear golden tunics, shoulder capes and tool belts. In the Gunpowder Age, look for workers in ochre waistcoats and musketeers in plumed hats. [Compare the unit models](docs/unit-progression.png).
 
@@ -75,7 +76,7 @@ Gather **sulfur** at yellow deposits or upgrade a deep mine to level 4. Assign w
 
 ### Smelting and trade
 
-Build a **Smelter** in the Gunpowder Age. Each worker refines **10 iron into 5 metal**. Select the government building to track the planned **200 metal** requirement for Industrial. Gunpowder is the last playable age today.
+Build a **Smelter** in the Gunpowder Age. Each worker refines **10 iron into 5 metal**. Advance at the government hall with **1,500 wood, 1,200 stone, 400 bronze, 600 iron and 200 metal**. Two minutes later your town gains paved streets, iron bridges and brick buildings.
 
 Research **Trade charter** at the Academy. Build a trading post and choose an export and an import. Each post can run **three routes**. Assign a worker for each simultaneous trade. You can import or export every resource, including metal.
 

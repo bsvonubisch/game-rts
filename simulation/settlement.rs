@@ -12,10 +12,11 @@ pub(super) const COLLEGE: u32 = 15;
 // The rival has at most seven gatherers. Use the same materials, unlock
 // order and research times with a budget scaled for that smaller workforce.
 fn advancement(age: u32) -> [f32; 4] {
-    if age >= LAST_AGE {
+    if age >= 4 {
         return [0.; 4];
     }
-    age_cost(age).map(|amount| (amount / 8.).ceil())
+    let cost = age_cost(age);
+    std::array::from_fn(|i| (cost[i] / 8.).ceil())
 }
 const WORKER_COST: [f32; 2] = [16., 4.];
 const HOUSE_COST: [f32; 2] = [16., 6.];
@@ -193,7 +194,7 @@ fn develop(s: &mut Simulation, home: usize) {
             return;
         }
     }
-    if age >= LAST_AGE {
+    if age >= 4 {
         return;
     }
     let cost = advancement(age);

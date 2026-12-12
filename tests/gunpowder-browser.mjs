@@ -50,7 +50,7 @@ try {
       await p.waitForFunction(() => window.__rts.age === 4, null, {
         timeout: 35000,
       });
-      assert.ok(await p.isDisabled("#dev-advance"));
+      assert.ok(await p.isEnabled("#dev-advance"));
       await p.click("#info-gunpowder");
       await shot("info");
       for (const width of [1280, 1440, 1600]) {

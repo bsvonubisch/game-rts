@@ -1,19 +1,26 @@
 use super::*;
-pub const LAST_AGE: u32 = 4;
-pub fn age_cost(age: u32) -> [f32; 4] {
-    match age {
+pub const LAST_AGE: u32 = 5;
+pub fn age_cost(age: u32) -> [f32; STOCK_COUNT] {
+    let mut cost = [0.; STOCK_COUNT];
+    cost[..4].copy_from_slice(&match age {
         0 => [300.0, 200.0, 0.0, 0.0],
         1 => [500.0, 400.0, 200.0, 0.0],
         2 => [750., 600., 200., 300.],
         3 => [1000., 800., 250., 400.],
+        4 => [1500., 1200., 400., 600.],
         _ => [0.0; 4],
+    });
+    if age == 4 {
+        cost[METAL] = 200.;
     }
+    cost
 }
 pub fn age_seconds(age: u32) -> f32 {
     match age {
         0 => 25.,
         1 => 40.,
         2 => 60.,
+        4 => 120.,
         _ => 75.,
     }
 }

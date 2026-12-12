@@ -47,10 +47,10 @@ export class TerrainSurface {
     this.texture.anisotropicFilteringLevel = 8;
     this.texture.wrapU = this.texture.wrapV = Texture.CLAMP_ADDRESSMODE;
     this.paintMeadow();
-    for (let age = 0; age < 5; age++) this.patterns.push(this.roadPattern(age));
+    for (let age = 0; age < 6; age++) this.patterns.push(this.roadPattern(age));
   }
   setAge(age: number) {
-    this.age = Math.min(4, age);
+    this.age = Math.min(5, age);
   }
   setSites(sites: readonly BuildingSite[]) {
     this.sites = sites;
@@ -195,9 +195,24 @@ export class TerrainSurface {
     const tile = canvas(256),
       c = tile.getContext("2d")!,
       rand = random(471 + age);
-    c.fillStyle = ["#b49a70", "#b6a080", "#817c68", "#756b5e", "#827762"][age];
+    c.fillStyle = [
+      "#b49a70",
+      "#b6a080",
+      "#817c68",
+      "#756b5e",
+      "#827762",
+      "#52565b",
+    ][age];
     c.fillRect(0, 0, 256, 256);
-    if (age === 4) {
+    if (age === 5) {
+      for (let y = 0; y < tile.height; y += 4)
+        for (let x = y % 8 ? -4 : 0; x < tile.width; x += 8) {
+          c.fillStyle = ["#919698", "#848a89", "#9d9e99", "#8b908e"][
+            Math.floor(rand() * 4)
+          ];
+          c.fillRect(x, y, 7.3, 3.55);
+        }
+    } else if (age === 4) {
       const palette = ["#c5b69d", "#d5c6a9", "#cebd9f", "#c7bca9"];
       const w = 256 / 28,
         h = 256 / 48;
@@ -351,8 +366,8 @@ export class TerrainSurface {
         }
         const width =
           (linked
-            ? [1.85, 2, 2.2, 2.25, 2.3][this.age]
-            : [1.05, 1.2, 1.35, 1.36, 1.4][this.age]) * SCALE;
+            ? [1.85, 2, 2.2, 2.25, 2.3, 2.35][this.age]
+            : [1.05, 1.2, 1.35, 1.36, 1.4, 1.46][this.age]) * SCALE;
         shapes.push({ path, width, strength, p, neighbors, id });
         if (linked || strength > 0.2) {
           mask.lineWidth = width + 0.8 * SCALE;
@@ -383,8 +398,8 @@ export class TerrainSurface {
         const path = new Path2D();
         for (const shape of shapes) path.addPath(shape.path);
         c.globalAlpha = 0.6;
-        c.strokeStyle = "#80734b";
-        c.lineWidth = shapes[0].width + 0.12 * SCALE;
+        c.strokeStyle = this.age === 5 ? "#eee0be" : "#80734b";
+        c.lineWidth = shapes[0].width + (this.age === 5 ? 0.58 : 0.12) * SCALE;
         c.stroke(path);
         c.globalAlpha = 1;
         c.strokeStyle = pattern;
@@ -485,6 +500,7 @@ export class TerrainSurface {
         "Irregular stone paving",
         "Cobbled stone",
         "Dressed stone",
+        "Granite setts and sidewalks",
       ][this.age],
       detailedRoadNodes: this.roadNodes,
       texturePaintMs: Math.round(this.lastPaintMs * 100) / 100,

@@ -57,6 +57,7 @@ import {
   ageCostLabel,
   IRON_BUILDINGS,
   MEDIEVAL_BUILDINGS,
+  INDUSTRIAL_BUILDINGS,
   GUNPOWDER_BUILDINGS,
 } from "./game/ages";
 import { CombatView } from "./render/combat-view";
@@ -222,23 +223,27 @@ let settlementAge = 0,
 const ageName = () => AGES[settlementAge].name;
 const unitTemplates = new Map<number, ClayUnits>();
 const buildingName = (kind: number) =>
-  settlementAge >= 4
-    ? GUNPOWDER_BUILDINGS[kind]
-    : kind >= 7
-      ? BUILDINGS[kind].name
-      : settlementAge === 3
-        ? MEDIEVAL_BUILDINGS[kind]
-        : kind === 3
-          ? ["Earthen causeway", "Timber bridge", "Stone bridge"][settlementAge]
-          : settlementAge >= 2
-            ? kind === 6
-              ? "Chariot workshop"
-              : IRON_BUILDINGS[kind]
-            : settlementAge && kind === 0
-              ? "Adobe house"
-              : kind === 6 && settlementAge === 1
-                ? "Cavalry stable"
-                : BUILDINGS[kind].name;
+  settlementAge === 5
+    ? INDUSTRIAL_BUILDINGS[kind]
+    : settlementAge >= 4
+      ? GUNPOWDER_BUILDINGS[kind]
+      : kind >= 7
+        ? BUILDINGS[kind].name
+        : settlementAge === 3
+          ? MEDIEVAL_BUILDINGS[kind]
+          : kind === 3
+            ? ["Earthen causeway", "Timber bridge", "Stone bridge"][
+                settlementAge
+              ]
+            : settlementAge >= 2
+              ? kind === 6
+                ? "Chariot workshop"
+                : IRON_BUILDINGS[kind]
+              : settlementAge && kind === 0
+                ? "Adobe house"
+                : kind === 6 && settlementAge === 1
+                  ? "Cavalry stable"
+                  : BUILDINGS[kind].name;
 let placementKind: number | null = null;
 let rallyPlacement: number | null = null;
 let rallies = new Float32Array(0);
@@ -754,11 +759,13 @@ async function setup() {
         clayRigs = [];
         if (settlementAge)
           toast(
-            settlementAge === 4
-              ? "Gunpowder Age reached · Refine sulfur at a powder mill"
-              : settlementAge === 3
-                ? "Medieval Age reached · Spearmen upgraded to pikemen"
-                : `${ageName()} reached. Workers can now mine ${settlementAge === 2 ? "iron" : "bronze"}.`,
+            settlementAge === 5
+              ? "Industrial Age reached · Steam & steel"
+              : settlementAge === 4
+                ? "Gunpowder Age reached · Refine sulfur at a powder mill"
+                : settlementAge === 3
+                  ? "Medieval Age reached · Spearmen upgraded to pikemen"
+                  : `${ageName()} reached. Workers can now mine ${settlementAge === 2 ? "iron" : "bronze"}.`,
           );
       }
       buildingState = m.buildings;
@@ -826,7 +833,7 @@ async function setup() {
                 "-2": "Complete the government hall first.",
                 "-3": "Age research is already underway.",
                 "-4": `Advancement needs ${ageCostLabel(settlementAge)}.`,
-                "-5": "Gunpowder Age is the latest playable age.",
+                "-5": "Industrial Age is the latest playable age.",
                 "-6": "Resume before researching.",
               } as Record<string, string>
             )[String(m.result)] || "Already in the latest playable age.",
@@ -1211,7 +1218,7 @@ function updateBuildingStats() {
                 : b.kind === 4
                   ? settlementAge < AGES.length - 1
                     ? `Advance your whole settlement to the ${AGES[settlementAge + 1].name}.`
-                    : "Gunpowder Age reached. Build a trading post for supplies and an academy for engineers."
+                    : "Industrial Age reached. The city hall oversees your settlement."
                   : b.kind === 3
                     ? complete
                       ? settlementAge >= 2
@@ -1488,7 +1495,7 @@ function updateEconomyInfo() {
       ["Iron available", formatCount(stock[3] || 0)],
       ["Industrial goal", formatCount(INDUSTRIAL_METAL)],
     ];
-    note = `Staff a smelter to turn 10 iron into 5 metal every ${refiningSeconds(research[0])}s per worker. You can also trade metal. Industrial is a future age.`;
+    note = `Staff a smelter to turn 10 iron into 5 metal every ${refiningSeconds(research[0])}s per worker. You can also trade metal. Advancing to Industrial requires 200 refined metal.`;
   } else if (economyInfo === "gunpowder" || economyInfo === "sulfur") {
     let posts = 0,
       traders = 0;
@@ -1671,19 +1678,19 @@ function updateAgeUI() {
     paused ||
     age.cost.some((cost, i) => stock[i] + 0.001 < cost);
   button.dataset.blocked = latest
-    ? "Industrial is planned. Gunpowder is the last playable age."
+    ? "Industrial is the latest playable age."
     : ageHall >= 0
       ? "Advancement is already underway."
       : b && b.progress < 1
         ? "Finish building the government hall."
         : missingStock(age.cost, stock);
   button.textContent = latest
-    ? "Gunpowder Age reached"
+    ? "Industrial Age reached"
     : ageHall >= 0
       ? "Advancing…"
       : "Advance to " + AGES[settlementAge + 1].name;
   $("age-status").textContent = latest
-    ? `Industrial Age · Coming later. Metal stored ${formatCount(stock[6] || 0)} / ${INDUSTRIAL_METAL}. Refine iron at a smelter or import metal.`
+    ? "Your settlement has reached the Industrial Age."
     : ageHall >= 0
       ? (paused ? "Paused · " : "") +
         Math.floor(ageProgress * 100) +
@@ -1698,7 +1705,7 @@ function updateAgeUI() {
           " seconds. Upgrades all buildings and units.";
   $("age-progress-fill").style.width = (latest ? 100 : ageProgress * 100) + "%";
   $<HTMLButtonElement>("dev-advance").disabled = latest;
-  $("dev-advance").textContent = latest ? "Gunpowder ✓" : "Advance age";
+  $("dev-advance").textContent = latest ? "Industrial ✓" : "Advance age";
   $<HTMLButtonElement>("task-bronze").disabled = settlementAge === 0;
   $("task-bronze").title = settlementAge
     ? "Mine the nearest reachable bronze deposit"

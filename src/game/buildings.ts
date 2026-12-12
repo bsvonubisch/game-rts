@@ -184,7 +184,7 @@ export const BUILDINGS = [
     stone: 140,
     half: 4,
     description:
-      "Assign up to three workers to refine iron into metal for the future Industrial Age.",
+      "Assign up to three workers to refine iron into metal for the Industrial Age.",
   },
   {
     name: "Banner",

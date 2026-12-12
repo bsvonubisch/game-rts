@@ -9,7 +9,7 @@ const WORK_SHIRT = "#708b8b";
 
 export function unitCloth(age: number, kind: number, enemy: boolean) {
   return kind === 1
-    ? [C.amber, LINEN, WORK_SHIRT, "#dd9637", LINEN][age]
+    ? [C.amber, LINEN, WORK_SHIRT, "#dd9637", LINEN, "#44708a"][age]
     : enemy
       ? "#b74f40"
       : C.cloth;
@@ -52,6 +52,22 @@ export function workerOutfit(
   p: WorkerAppearance = WORKER_APPEARANCES[0],
   engineer = false,
 ) {
+  if (age === 5) {
+    const denim = engineer ? "#295b55" : p.alternate ? "#3b5f80" : "#374958";
+    disc(s, denim, 0.85, 0.98, 0.53, 0.88).scaling.z = 0.75;
+    s.box(denim, 0, 1.08, 0.32, 0.6, 0.41, 0.09);
+    for (const side of [-1, 1]) {
+      s.log(denim, [side * 0.27, 1.44, 0.15], [side * 0.22, 1.12, 0.36], 0.067);
+      s.ball("#d9a250", side * 0.22, 1.19, 0.41, 0.08, 0.08, 0.05);
+    }
+    s.box(p.leather, 0, 0.81, 0.38, 0.63, 0.36, 0.065);
+    s.box(denim, 0.03, 0.87, 0.42, 0.26, 0.15, 0.035);
+    const cap = engineer ? C.amber : p.headwear === "hat" ? p.leather : denim;
+    s.ball(cap, 0, 2.1, 0, 1.03, 0.44, 0.98, 10);
+    s.ball(cap, 0, 2.01, 0.36, 0.94, 0.13, 0.65, 9);
+    disc(s, p.trim, 2.01, 0.94, 0.073);
+    return;
+  }
   if (age >= 4) {
     const vest = engineer ? C.cloth : p.cloth[3];
     disc(s, vest, 0.91, 1, 0.65, 0.85).scaling.z = 0.77;

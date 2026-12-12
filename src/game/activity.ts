@@ -31,9 +31,11 @@ export class ActivityHistory {
           ? "Bronze Age reached · Stables, towers and healers unlocked"
           : age === 2
             ? "Iron Age reached · Mines, walls and siege unlocked"
-            : age === 4
-              ? "Gunpowder Age reached · Refine sulfur at a powder mill"
-              : "Medieval Age reached · Keeps, sawmills, knights and trebuchets unlocked",
+            : age === 5
+              ? "Industrial Age reached · Steam & steel"
+              : age === 4
+                ? "Gunpowder Age reached · Refine sulfur at a powder mill"
+                : "Medieval Age reached · Keeps, sawmills, knights and trebuchets unlocked",
       );
     this.age = age;
     for (let id = 0; id < combat.length / 4; id++) {

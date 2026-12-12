@@ -84,6 +84,19 @@ export function createClayBridge(scene: Scene, age = 0) {
         y = bridgeDeck(x);
       s.box(i % 2 ? "#aaa699" : "#b8b2a1", x, y - 0.08, 0, 0.78, 0.32, 5);
       for (const z of [-2.4, 2.4]) {
+        if (age === 5) {
+          const iron = "#384f55";
+          s.box(iron, x, y - 0.08, z, 0.8, 0.44, 0.36);
+          s.box(iron, x, y + 1.25, z, 0.8, 0.15, 0.17);
+          s.log(
+            iron,
+            [x - 0.4, y + (i % 2 ? 0.1 : 1.26), z],
+            [x + 0.4, y + (i % 2 ? 1.26 : 0.1), z],
+            0.095,
+          );
+          s.ball("#b99861", x + 0.37, y + 1.25, z, 0.22, 0.21, 0.23, 6);
+          continue;
+        }
         s.rock("#aaa699", x, y + 0.33, z, 0.78, 0.85, 0.45, i);
         s.log(
           "#c5bca8",

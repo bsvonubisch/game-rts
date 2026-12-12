@@ -1,6 +1,6 @@
 {
   "name": "first-dawn-rts",
-  "version": "0.32.0",
+  "version": "0.33.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -22,6 +22,7 @@
     "test:age-browser": "node tests/age-browser.mjs",
     "test:medieval-browser": "node tests/medieval-browser.mjs",
     "test:gunpowder-browser": "node tests/gunpowder-browser.mjs",
+    "test:industrial": "node tests/industrial-browser.mjs",
     "test:town": "node tests/town-browser.mjs",
     "test:academy": "node tests/academy-browser.mjs",
     "test:rival": "node tests/rival-browser.mjs",

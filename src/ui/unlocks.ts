@@ -68,6 +68,11 @@ export function updateUnlocks(
     if (menu.selectedOptions[0]?.disabled) menu.selectedIndex = 0;
   }
   const next = document.getElementById("age-unlocks")!;
+  if (age === 4) {
+    next.innerHTML =
+      "<strong>Steam &amp; steel</strong><p>Refine iron at a smelter or import metal. Your entire town upgrades, including paved streets and iron bridges.</p>";
+    return;
+  }
   const buildings = [
     [6, 5, 9, 15],
     [8, 10, 11, 12],

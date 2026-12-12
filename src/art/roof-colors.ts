@@ -10,6 +10,7 @@ export const roofs = {
 export function roofColors(kind: number) {
   switch (kind) {
     case 0:
+    case 25:
       return roofs.home;
     case 1:
     case 7:
@@ -17,8 +18,15 @@ export function roofColors(kind: number) {
     case 14:
     case 16:
     case 17:
+    case 18:
+    case 22:
+    case 23:
+    case 26:
+    case 27:
+    case 28:
       return roofs.production;
     case 4:
+    case 24:
       return roofs.government;
     case 9:
     case 15:
