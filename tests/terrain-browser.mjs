@@ -1,3 +1,4 @@
+import { useTool } from "./support/toolbar.mjs";
 import { minimapPoint } from "./support/map.mjs";
 import { reportPath } from "./support/output.mjs";
 import { browserExecutable } from "./support/browser.mjs";
@@ -92,7 +93,7 @@ try {
       });
       ages.push(roads);
     }
-    await p.locator("#benchmark").click();
+    await useTool(p, "#benchmark");
     await p.waitForFunction(() => window.__rts.units.length === 200);
     await p.locator("#dev-advance").click();
     await p.waitForFunction(() => window.__rts.age === 1);

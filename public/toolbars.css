@@ -1,0 +1,162 @@
+#freight-status {white-space:pre-line;font-size:12px;line-height:1.55;color:#c9d5c6;}
+/* One row of live settlement totals. Keep individual jobs in the menu. */
+.topbar, .industrial .topbar {
+  gap: 14px;
+  padding-inline: clamp(10px,1.3vw,26px);
+}
+.topbar .top-actions {
+  gap: 5px;
+  min-width: 0;
+}
+.topbar .stat-button,
+.topbar #worker-summary > button {
+  min-width: 54px;
+  height: 54px;
+  padding-inline: 8px;
+  grid-template-rows: 23px 13px;
+  gap: 3px 5px;
+  border-color: transparent;
+  background: transparent;
+}
+.topbar .stat-button:is(:hover,[aria-expanded=true]),
+.topbar #worker-summary > button:is(:hover,[aria-expanded=true]) {
+  background: #e4ba7012;
+  border-color: #e4ba7066;
+}
+.topbar #worker-summary > button > span {
+  display:block;
+  font-size:11px;
+}
+.topbar #worker-summary #cycle-idle {
+  min-width:54px;
+  padding-inline: 7px;
+  margin-right:6px;
+}
+.topbar #worker-summary #cycle-idle:enabled > span {color:#ffd16e}
+.topbar #worker-summary #workers-toggle {
+  grid-template-columns: 19px auto 9px;
+  min-width: 72px;
+}
+.topbar #info-population {
+  border-left:1px solid var(--line);
+  padding-left:12px;
+}
+button[popovertarget]::after {
+  content:"";
+  width:6px;
+  height:6px;
+  border:solid currentColor;
+  border-width:0 1.5px 1.5px 0;
+  transform:rotate(45deg);
+  opacity:.75;
+  margin-top:-3px;
+  grid-column:3;
+  grid-row:1;
+}
+.dev-bar button[popovertarget]::after {transform:rotate(225deg);margin:3px 2px 0 4px}
+.bottom-strip.dev-bar {
+  padding:0 clamp(10px,1.3vw,26px);
+  gap:7px;
+  background:#13231ff7;
+}
+.dev-bar > button, .dev-bar > select {
+  font-size:12px;
+  line-height:1;
+  height:29px;
+  padding:4px 11px;
+}
+.dev-bar > button[popovertarget] {color:#e6eadf}
+.dev-bar > button[aria-expanded=true] {border-color:var(--gold);color:var(--gold)}
+.dev-bar #dev-advance {color:var(--gold)}
+.dev-bar #dev-unit {width:160px;margin-left:4px}
+.dev-bar > label {padding-left:12px;border-left:1px solid var(--line)}
+.dev-bar #enemy-toggle {margin-left:12px}
+.dev-bar .prototype {display:inline;margin-left:auto}
+.dev-bar .dev-fps {margin-right:8px;font-size:12px}
+.toolbar-menu {
+  position:fixed;
+  inset:auto;
+  margin:0;
+  pointer-events:auto;
+  color:var(--text);
+  background:#192c25;
+  border:1px solid #87977b66;
+  box-shadow:0 8px 26px #0e171755;
+  border-radius:8px;
+  width:224px;
+  padding:9px;
+  max-height:calc(100vh - 156px);
+  overflow:auto;
+  text-align:left;
+}
+.toolbar-menu:popover-open {display:grid;gap:3px}
+.toolbar-menu h3 {
+  font:inherit;
+  font-size:11px;
+  font-weight:600;
+  color:#d5d9c8;
+  letter-spacing:1.35px;
+  text-transform:uppercase;
+  padding:5px 6px 11px;
+  margin:0 0 4px;
+  border-bottom:1px solid var(--line);
+}
+.dev-bar .toolbar-menu button, .dev-bar .toolbar-menu select,
+.topbar #worker-summary .toolbar-menu button {
+  display:flex;
+  align-items:center;
+  justify-content:flex-start;
+  font-size:13px;
+  flex-direction:row;
+  width:100%;
+  height:34px;
+  gap:9px;
+  padding:5px 8px;
+  background:#ffffff04;
+  border:1px solid transparent;
+  color:#e4e6d9;
+  border-radius:4px;
+}
+.dev-bar .toolbar-menu select {background:#294239;border-color:var(--line)}
+.dev-bar .toolbar-menu button:enabled:hover,
+.topbar #worker-summary .toolbar-menu button:enabled:hover {
+  border-color:#ebce8159;
+  background:#e9c67315;
+}
+.dev-bar #stock-menu button[id^="dev-"] span,
+.topbar #worker-summary .toolbar-menu span {
+  display:inline;
+  font-size:13px;
+  color:inherit;
+}
+.topbar #worker-summary :is(.toolbar-menu button:disabled) {opacity:.62}
+.topbar #worker-summary .toolbar-menu strong {order:1;margin-left:auto;font-size:14px;color:var(--gold)}
+.topbar #worker-summary .toolbar-menu .hud-icon {width:19px;height:19px}
+#workers-menu {width:246px}
+#workers-menu p {margin:5px 6px 3px;color:var(--muted);font-size:11px;line-height:1.45;white-space:normal}
+#stock-menu button span {order:-1;text-transform:capitalize;margin-right:auto}
+#stock-menu button .hud-icon {order:-2}
+#layout-menu #benchmark {color:#efb28d;border-top-color:var(--line)}
+@media(max-width:1400px) {
+  .topbar .top-actions {gap:3px}
+  .topbar .stat-button {padding-inline:4px}
+  .dev-bar .prototype {font-size:9px}
+}
+@media(max-width:1150px) {
+  .topbar .top-actions {gap:2px}
+  .topbar #worker-summary {padding-left:4px;margin-left:2px}
+  .topbar #worker-summary #workers-toggle {min-width:60px;padding:3px;gap:2px}
+  .topbar #worker-summary #cycle-idle {min-width:42px;padding:3px;margin-right:2px}
+  .topbar .stat-button > .hud-icon {width:16px;height:16px}
+  .industrial .topbar .stat-button {grid-template-columns: auto; grid-template-rows:18px 17px 11px; row-gap:1px}
+  .industrial .topbar .stat-button > .hud-icon {justify-self:center}
+  .topbar .stat-button small {font-size:9px}
+  .dev-bar .prototype {display:none}
+}
+@media(max-width:920px) {
+  .topbar .top-actions {min-width:max-content}
+  .dev-bar > button,.dev-bar > select {font-size:11px;padding:3px 6px}
+  .dev-bar #dev-unit {width:118px}
+  .bottom-strip.dev-bar {gap:4px;padding-inline:5px}
+  .dev-bar #enemy-toggle {margin-left:0}
+}

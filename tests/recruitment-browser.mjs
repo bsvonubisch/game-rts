@@ -1,3 +1,4 @@
+import { useTool } from "./support/toolbar.mjs";
 import { minimapPoint } from "./support/map.mjs";
 import { browserExecutable } from "./support/browser.mjs";
 import { reportPath } from "./support/output.mjs";
@@ -104,7 +105,7 @@ try {
   await page.waitForFunction(() => window.__rts.units.every((u) => !u.moving));
   await page.locator("#dev-advance").click();
   await page.waitForFunction(() => window.__rts.age === 1);
-  await page.locator("#dev-bronze").click();
+  await useTool(page, "#dev-bronze");
   await page.locator("#build-stable").click();
   const pos = await page.evaluate(() => window.__rts.project(-12, 26));
   await page.mouse.click(pos.x, pos.y);

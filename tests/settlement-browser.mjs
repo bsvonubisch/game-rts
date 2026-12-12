@@ -1,3 +1,4 @@
+import { useTool } from "./support/toolbar.mjs";
 import { browserExecutable } from "./support/browser.mjs";
 import { reportPath } from "./support/output.mjs";
 import { testHouse } from "./browser-helpers.mjs";
@@ -119,8 +120,8 @@ try {
   assert.ok(
     !/WASD|Rotate|Zoom/.test(await page.locator(".dev-bar").innerText()),
   );
-  await page.locator("#dev-wood").click();
-  await page.locator("#dev-stone").click();
+  await useTool(page, "#dev-wood");
+  await useTool(page, "#dev-stone");
   await page.waitForFunction(
     () => window.__rts.stock[0] === 500 && window.__rts.stock[1] === 500,
   );
@@ -205,8 +206,8 @@ try {
     await page.locator("#demolish-building").getAttribute("title"),
     /delivering/,
   );
-  await page.locator("#dev-wood").click();
-  await page.locator("#dev-stone").click();
+  await useTool(page, "#dev-wood");
+  await useTool(page, "#dev-stone");
   await page.waitForFunction(() => window.__rts.stock[0] === 500);
   // Place directly over a worker through the real preview and input flow.
   await page.keyboard.press("F1");
@@ -339,8 +340,8 @@ try {
       window.__rts.buildings.length === 3 &&
       window.__rts.buildings.every((b) => b.starting),
   );
-  await page.locator("#dev-wood").click();
-  await page.locator("#dev-stone").click();
+  await useTool(page, "#dev-wood");
+  await useTool(page, "#dev-stone");
   await page.waitForFunction(() => window.__rts.stock[0] === 500);
   for (const [button, x, z, id] of [
     ["build-storehouse", -4, 26, 2],

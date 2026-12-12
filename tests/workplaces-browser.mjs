@@ -1,3 +1,4 @@
+import { useTool } from "./support/toolbar.mjs";
 import { minimapPoint } from "./support/map.mjs";
 import { chromium } from "playwright";
 import { browserExecutable } from "./support/browser.mjs";
@@ -93,8 +94,8 @@ try {
         () => window.__rts?.ready && window.__rts.units.length === 8,
       );
       await pan(-4, 10);
-      await p.click("#dev-wood");
-      await p.click("#dev-stone");
+      await useTool(p, "#dev-wood");
+      await useTool(p, "#dev-stone");
       await p.keyboard.press("F1");
       assert.ok(await p.isDisabled("#build-mine"));
       await shot("workplace-menu");
@@ -124,8 +125,8 @@ try {
       assert.deepEqual(await p.locator("#mine-yield span").allTextContents(), [
         "10 Stone",
       ]);
-      await p.click("#dev-wood");
-      await p.click("#dev-stone");
+      await useTool(p, "#dev-wood");
+      await useTool(p, "#dev-stone");
       for (const slots of [2, 3]) {
         await p.click("#mine-upgrade");
         await p.waitForFunction(
@@ -220,7 +221,7 @@ try {
       await p.mouse.down({ button: "middle" });
       await p.mouse.move(924, 400, { steps: 10 });
       await p.mouse.up({ button: "middle" });
-      await p.click("#dev-save-layout");
+      await useTool(p, "#dev-save-layout");
       // Recreate a 0.22 layout selecting bronze. Loading it should still
       // produce a full mixed cargo, and any newly saved layout drops the field.
       const hasChoice = await p.evaluate(() => {
@@ -233,7 +234,7 @@ try {
         return present;
       });
       assert.equal(hasChoice, false);
-      await p.click("#dev-load-layout");
+      await useTool(p, "#dev-load-layout");
       await p.click("#layout-accept");
       await p.waitForFunction(
         () =>

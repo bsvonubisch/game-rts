@@ -75,6 +75,7 @@ await Promise.all(
     "styles.css",
     "dock.css",
     "recruitment.css",
+    "toolbars.css",
     "simulation.wasm",
   ].map((file) => copyFile(`public/${file}`, `dist/${file}`)),
 );

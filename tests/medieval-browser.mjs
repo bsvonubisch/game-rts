@@ -1,3 +1,4 @@
+import { useTool } from "./support/toolbar.mjs";
 import { ageTown } from "./support/age-town.mjs";
 import { chromium } from "playwright";
 import { browserExecutable } from "./support/browser.mjs";
@@ -26,7 +27,7 @@ try {
     try {
       await p.goto("http://127.0.0.1:4173/?raids=off");
       await p.waitForFunction(() => window.__rts?.ready);
-      await p.click("#dev-load-layout");
+      await useTool(p, "#dev-load-layout");
       await p.click("#layout-accept");
       await p.waitForFunction(
         () => window.__rts.buildings.length === 8 && window.__rts.age === 2,
@@ -42,7 +43,7 @@ try {
         "iron",
         "iron",
       ])
-        await p.click("#dev-" + r);
+        await useTool(p, "#dev-" + r);
       await pan(-4, 12);
       await workers();
       assert.ok(await p.isHidden("#build-keep"));
@@ -109,9 +110,9 @@ try {
       await pan(-21, 12);
       const trebuchet = await train(6, "trebuchet", 9);
       await attackOutpost(trebuchet);
-      await p.click("#dev-save-layout");
+      await useTool(p, "#dev-save-layout");
       await p.click("#layout-accept");
-      await p.click("#dev-load-layout");
+      await useTool(p, "#dev-load-layout");
       await p.click("#layout-accept");
       await p.waitForFunction(
         () =>

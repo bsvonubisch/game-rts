@@ -1,3 +1,4 @@
+import { useTool } from "./support/toolbar.mjs";
 import { ageTown } from "./support/age-town.mjs";
 import { chromium } from "playwright";
 import { browserExecutable } from "./support/browser.mjs";
@@ -17,7 +18,7 @@ try {
     try {
       await p.goto("http://127.0.0.1:4173/?raids=off");
       await p.waitForFunction(() => window.__rts?.ready);
-      await p.click("#dev-load-layout");
+      await useTool(p, "#dev-load-layout");
       await p.click("#layout-accept");
       await p.waitForFunction(
         () => window.__rts.buildings.length === 8 && window.__rts.age === 3,
@@ -37,7 +38,7 @@ try {
         "iron",
         "iron",
       ])
-        await p.click("#dev-" + r);
+        await useTool(p, "#dev-" + r);
 
       await pan(-4, 12);
       await workers();
@@ -114,9 +115,9 @@ try {
       await pan(-7, 12);
       await shot("town");
       await attackOutpost(cannon);
-      await p.click("#dev-save-layout");
+      await useTool(p, "#dev-save-layout");
       await p.click("#layout-accept");
-      await p.click("#dev-load-layout");
+      await useTool(p, "#dev-load-layout");
       await p.click("#layout-accept");
       await p.waitForFunction(
         () =>
@@ -130,8 +131,8 @@ try {
         ),
         [15, 16],
       );
-      await p.click("#dev-wood");
-      await p.click("#dev-stone");
+      await useTool(p, "#dev-wood");
+      await useTool(p, "#dev-stone");
       await pan(2, 23);
       const refinery = await build("refinery", 4, 24);
       await select(refinery);
@@ -140,7 +141,7 @@ try {
           document.querySelector("#workplace-count").textContent === "3 / 3",
       );
       assert.equal(await p.textContent("#gunpowder-count"), "0");
-      await p.click("#dev-sulfur");
+      await useTool(p, "#dev-sulfur");
       await p.waitForFunction(() => window.__rts.stock[4] > 0);
       await shot("refining");
       assert.ok(
@@ -156,7 +157,7 @@ try {
         localStorage.setItem(key, JSON.stringify(layout));
       });
       const loadMine = async (tier) => {
-        await p.click("#dev-load-layout");
+        await useTool(p, "#dev-load-layout");
         await p.click("#layout-accept");
         await p.waitForFunction(
           (t) => window.__rts.inspectWorkplaces()[79] === t,
@@ -166,9 +167,9 @@ try {
         await select(7);
       };
       await loadMine(1);
-      await p.click("#dev-wood");
-      await p.click("#dev-stone");
-      await p.click("#dev-iron");
+      await useTool(p, "#dev-wood");
+      await useTool(p, "#dev-stone");
+      await useTool(p, "#dev-iron");
       for (const tier of [2, 3, 4]) {
         await p.click("#mine-upgrade");
         await p.waitForFunction(
@@ -182,7 +183,7 @@ try {
       assert.equal(await p.textContent("#sulfur-worker-count"), "1");
       assert.equal(await p.textContent("#gunpowder-count"), "0");
       await shot("sulfur-mine");
-      await p.click("#dev-save-layout");
+      await useTool(p, "#dev-save-layout");
       await p.click("#layout-accept");
       await loadMine(4);
       await p.waitForFunction(

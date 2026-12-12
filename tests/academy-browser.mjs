@@ -1,3 +1,4 @@
+import { useTool } from "./support/toolbar.mjs";
 import { ageTown } from "./support/age-town.mjs";
 import { chromium } from "playwright";
 import { browserExecutable } from "./support/browser.mjs";
@@ -78,7 +79,7 @@ try {
       );
     };
     const load = async (age) => {
-      await p.click("#dev-load-layout");
+      await useTool(p, "#dev-load-layout");
       await p.click("#layout-accept");
       await p.waitForFunction(
         (a) =>
@@ -98,7 +99,7 @@ try {
       await p.waitForFunction(() => window.__rts?.ready);
       await load(1);
       for (const r of ["wood", "stone", "bronze", "iron"])
-        await p.click("#dev-" + r);
+        await useTool(p, "#dev-" + r);
       const site = await build("academy", -6, 24);
       await train(site, "researcher", 12);
       await select(site);
@@ -107,12 +108,13 @@ try {
       assert.equal(await p.isVisible("#train-engineer"), false);
       await study(4);
       await review("bronze", 1);
-      await p.click("#dev-save-layout");
+      await useTool(p, "#dev-save-layout");
       await p.click("#layout-accept");
       await load(1);
       await select(site);
       await p.locator("#research-4.complete").waitFor();
-      for (const r of ["wood", "stone", "bronze"]) await p.click("#dev-" + r);
+      for (const r of ["wood", "stone", "bronze"])
+        await useTool(p, "#dev-" + r);
       await train(site, "researcher", 12);
       await select(site);
       await p.click("#research-5");

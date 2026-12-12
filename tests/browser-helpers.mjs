@@ -1,9 +1,10 @@
+import { useTool } from "./support/toolbar.mjs";
 import { minimapPoint } from "./support/map.mjs";
 import assert from "node:assert/strict";
 export async function testHouse(page, x = 5, z = 27) {
   const camera = await page.evaluate(() => window.__rts.camera);
-  await page.locator("#dev-wood").click();
-  await page.locator("#dev-stone").click();
+  await useTool(page, "#dev-wood");
+  await useTool(page, "#dev-stone");
   const pan = async (x, z) => {
     const b = await page.locator("#minimap").boundingBox();
     await page.mouse.click(...minimapPoint(b, x, z));

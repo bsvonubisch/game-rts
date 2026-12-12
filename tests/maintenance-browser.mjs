@@ -1,3 +1,4 @@
+import { useTool } from "./support/toolbar.mjs";
 import { minimapPoint } from "./support/map.mjs";
 import { reportPath } from "./support/output.mjs";
 import { browserExecutable } from "./support/browser.mjs";
@@ -163,7 +164,7 @@ try {
     null,
     { timeout: 30000 },
   );
-  await page.locator("#dev-enemy").click();
+  await useTool(page, "#dev-enemy");
   await page.waitForFunction(
     () =>
       window.__rts

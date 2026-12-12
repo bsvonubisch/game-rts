@@ -1,3 +1,4 @@
+import { useTool } from "./support/toolbar.mjs";
 import { reportPath } from "./support/output.mjs";
 import { browserExecutable } from "./support/browser.mjs";
 import { chromium } from "playwright";
@@ -19,7 +20,7 @@ try {
       );
     await p.goto(process.env.BASE_URL || "http://127.0.0.1:4173/?raids=off");
     await p.waitForFunction(() => window.__rts?.ready);
-    await p.locator("#benchmark").click();
+    await useTool(p, "#benchmark");
     await p.waitForFunction(() => window.__rts.units.length === 200);
     for (let age = 1; age <= 2; age++) {
       await p.locator("#dev-advance").click();

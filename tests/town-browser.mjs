@@ -1,3 +1,4 @@
+import { useTool } from "./support/toolbar.mjs";
 import { ageTown } from "./support/age-town.mjs";
 import { chromium } from "playwright";
 import { browserExecutable } from "./support/browser.mjs";
@@ -33,7 +34,7 @@ try {
       );
     };
     const load = async () => {
-      await p.click("#dev-load-layout");
+      await useTool(p, "#dev-load-layout");
       await p.click("#layout-accept");
       await p.waitForFunction(
         () => window.__rts.age === 4 && window.__rts.stock[0] === 0,
@@ -67,7 +68,7 @@ try {
       await workers();
       await checkBlocked("build-statue", "30 more bronze");
       for (const r of ["wood", "stone", "iron", "bronze"])
-        await p.click("#dev-" + r);
+        await useTool(p, "#dev-" + r);
       await build("flag", -14, 20);
       await build("statue", -10, 20);
       await build("garden", -6, 20);
@@ -78,12 +79,12 @@ try {
       await p.waitForFunction(() => window.__rts.stock[6] > 0);
       await checkBlocked("assign-idle", "Fully staffed");
       await shot("smelter");
-      await p.click("#dev-save-layout");
+      await useTool(p, "#dev-save-layout");
       await p.click("#layout-accept");
       await load();
       await pan(4, 8);
       for (const r of ["wood", "stone", "iron", "bronze"])
-        await p.click("#dev-" + r);
+        await useTool(p, "#dev-" + r);
       const post = await build("trade", 0, 12);
       await select(post);
       for (const [index, from, to] of [
@@ -108,7 +109,7 @@ try {
         window.__rts.stock.slice(4).every((n) => n > 0),
       );
       await shot("routes");
-      await p.click("#dev-save-layout");
+      await useTool(p, "#dev-save-layout");
       await p.click("#layout-accept");
       await load();
       await pan(4, 8);

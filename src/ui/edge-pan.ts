@@ -38,7 +38,9 @@ export function trackEdgePan(canvas: HTMLCanvasElement) {
         !(
           target instanceof Element &&
           target.closest(".topbar, .dev-bar") &&
-          !target.closest("button, select, input, label, a, [role=button]")
+          !target.closest(
+            "button, select, input, label, a, [role=button], .toolbar-menu",
+          )
         )
       )
         return;

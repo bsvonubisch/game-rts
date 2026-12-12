@@ -1,3 +1,4 @@
+import { useTool } from "./support/toolbar.mjs";
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
 import { browserExecutable } from "./support/browser.mjs";
@@ -29,10 +30,10 @@ try {
     const sites = () => p.evaluate(() => window.__rts.buildings);
     await ready();
     assert.ok(await p.isDisabled("#dev-load-layout"));
-    await p.click("#dev-town");
+    await useTool(p, "#dev-town");
     await p.keyboard.press("Escape");
     await ready();
-    await p.click("#dev-town");
+    await useTool(p, "#dev-town");
     await p.click("#layout-accept");
     await town();
     const initial = await sites();
@@ -47,15 +48,15 @@ try {
       path:
         "test-results/screenshots/layout-" + (fallback ? "gl" : "gpu") + ".png",
     });
-    await p.click("#dev-save-layout");
+    await useTool(p, "#dev-save-layout");
     await p.waitForFunction(
       () => !document.querySelector("#dev-load-layout").disabled,
     );
     await p.reload();
     await ready();
-    await p.click("#dev-save-layout");
+    await useTool(p, "#dev-save-layout");
     await p.click('#layout-confirm button[value="no"]');
-    await p.click("#dev-load-layout");
+    await useTool(p, "#dev-load-layout");
     await p.click("#layout-accept");
     await town();
     assert.deepEqual(await sites(), initial);

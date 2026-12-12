@@ -1,3 +1,4 @@
+import { useTool } from "./support/toolbar.mjs";
 import { reportPath } from "./support/output.mjs";
 import { browserExecutable } from "./support/browser.mjs";
 import { chromium } from "playwright";
@@ -17,8 +18,8 @@ try {
   });
   await page.waitForFunction(() => window.__rts.units.length === 8);
   assert.equal(await page.locator(".construction-label").count(), 0);
-  await page.locator("#dev-wood").click();
-  await page.locator("#dev-stone").click();
+  await useTool(page, "#dev-wood");
+  await useTool(page, "#dev-stone");
   await page.keyboard.press("F1");
   await page.locator("#build-hut").click();
   const p = await page.evaluate(() => window.__rts.project(5, 27));
@@ -76,8 +77,8 @@ try {
   assert.equal(await page.locator(".construction-label").count(), 0);
   await page.locator("#reset").click();
   await page.waitForFunction(() => window.__rts.buildings.length === 3);
-  await page.locator("#dev-wood").click();
-  await page.locator("#dev-stone").click();
+  await useTool(page, "#dev-wood");
+  await useTool(page, "#dev-stone");
   await page.keyboard.press("F1");
   await page.locator("#build-hut").click();
   const q = await page.evaluate(() => window.__rts.project(5, 27));

@@ -43,7 +43,21 @@ try {
     await page.screenshot({
       path: `test-results/screenshots/hud-empty-${viewport.width}.png`,
     });
-    await page.locator("#cycle-idle").click();
+    assert.equal(await page.innerText("#worker-total"), "3");
+    assert.equal(await page.isVisible("#workers-menu"), false);
+    await page.click("#workers-toggle");
+    assert.equal(await page.isVisible("#cycle-wood"), true);
+    await page.keyboard.press("Escape");
+    assert.equal(await page.isVisible("#workers-menu"), false);
+    await page.click("#stock-toggle");
+    await page.click("#dev-wood");
+    await page.click("#dev-wood");
+    await page.waitForFunction(() => window.__rts.stock[0] === 1000);
+    await page.click("#layout-toggle");
+    assert.equal(await page.isVisible("#dev-town"), true);
+    assert.equal(await page.isVisible("#stock-menu"), false);
+    await page.click("#cycle-idle");
+    assert.equal(await page.isVisible("#layout-menu"), false);
     assert.equal(await page.locator("#selection-panel").isVisible(), true);
     assert.equal(await page.locator("#worker-panel").isVisible(), true);
     assert.equal(await page.locator("#orders-panel").isVisible(), false);
@@ -74,6 +88,29 @@ try {
     await page.locator("#help-toggle").click();
     assert.equal(await page.locator("#guide").isVisible(), true);
     await page.locator("#close-guide").click();
+    await page.keyboard.press("Escape");
+    for (let i = 1; i <= 5; i++) {
+      await page.click("#dev-advance");
+      await page.waitForFunction((age) => window.__rts.age === age, i);
+    }
+    await page.click("#workers-toggle");
+    await page.waitForTimeout(350);
+    await page.screenshot({
+      path: `test-results/screenshots/hud-industrial-${viewport.width}.png`,
+    });
+    for (const selector of [".topbar", ".dev-bar"])
+      assert.ok(
+        await page
+          .locator(selector)
+          .evaluate((el) => el.scrollWidth <= el.clientWidth),
+      );
+    assert.ok(await page.isVisible("#cycle-coal"));
+    await page.click("#stock-toggle");
+    await page.waitForTimeout(150);
+    await page.screenshot({
+      path: `test-results/screenshots/hud-resources-${viewport.width}.png`,
+    });
+    assert.ok(await page.isVisible("#dev-coal"));
     assert.deepEqual(errors, []);
     results.push({
       viewport,

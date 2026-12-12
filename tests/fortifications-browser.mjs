@@ -1,3 +1,4 @@
+import { useTool } from "./support/toolbar.mjs";
 import { minimapPoint } from "./support/map.mjs";
 import { chromium } from "playwright";
 import { browserExecutable } from "./support/browser.mjs";
@@ -90,11 +91,11 @@ try {
     try {
       await p.goto("http://127.0.0.1:4173/?raids=off");
       await p.waitForFunction(() => window.__rts?.ready);
-      await p.click("#dev-load-layout");
+      await useTool(p, "#dev-load-layout");
       await p.click("#layout-accept");
       await waitForCount(5);
       for (const name of ["wood", "stone", "wood", "stone"])
-        await p.click("#dev-" + name);
+        await useTool(p, "#dev-" + name);
       await pan(-18, 10);
       await tool("hut");
       assert.equal((await aim(-19, 19)).valid, false);

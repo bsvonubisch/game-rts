@@ -1,3 +1,4 @@
+import { useTool } from "./support/toolbar.mjs";
 import { minimapPoint } from "./support/map.mjs";
 import { chromium } from "playwright";
 import { browserExecutable } from "./support/browser.mjs";
@@ -131,7 +132,7 @@ try {
     try {
       await p.goto("http://127.0.0.1:4173/?raids=off");
       await p.waitForFunction(() => window.__rts?.ready);
-      await p.click("#dev-load-layout");
+      await useTool(p, "#dev-load-layout");
       await p.click("#layout-accept");
       await p.waitForFunction(() => window.__rts.buildings.length === 5);
       for (const resource of [
@@ -142,7 +143,7 @@ try {
         "bronze",
         "iron",
       ])
-        await p.click("#dev-" + resource);
+        await useTool(p, "#dev-" + resource);
       await pan(-2, 10);
       await workers();
       assert.equal(
@@ -216,8 +217,8 @@ try {
       await p.waitForFunction((id) => window.__rts.selected.includes(id), ram, {
         timeout: 3500,
       });
-      await p.selectOption("#dev-enemy-kind", "8");
-      await p.click("#dev-enemy");
+      await useTool(p, "#dev-enemy-kind", "8");
+      await useTool(p, "#dev-enemy");
       await p.waitForFunction(() =>
         window.__rts
           .inspectCombat()

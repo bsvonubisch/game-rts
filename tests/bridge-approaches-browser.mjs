@@ -1,3 +1,4 @@
+import { useTool } from "./support/toolbar.mjs";
 import { minimapPoint } from "./support/map.mjs";
 import { reportPath } from "./support/output.mjs";
 import { browserExecutable } from "./support/browser.mjs";
@@ -94,7 +95,7 @@ try {
     }
     // Raiders spawn close to these troops: warning appears on engagement, not on
     // a delayed general toast. A completed skirmish removes the dedicated notice.
-    await p.locator("#dev-enemy").click();
+    await useTool(p, "#dev-enemy");
     await p
       .locator("#attack-notice")
       .waitFor({ state: "visible", timeout: 8000 });

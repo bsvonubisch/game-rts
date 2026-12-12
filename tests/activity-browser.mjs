@@ -1,3 +1,4 @@
+import { useTool } from "./support/toolbar.mjs";
 import { minimapPoint } from "./support/map.mjs";
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
@@ -25,8 +26,8 @@ try {
   assert.equal(await p.locator("#activity-log").isVisible(), false);
   assert.equal(await p.locator("#activity-unread").isVisible(), false);
   for (const resource of ["wood", "stone", "bronze", "iron"]) {
-    await p.locator("#dev-" + resource).click();
-    await p.locator("#dev-" + resource).click();
+    await useTool(p, "#dev-" + resource);
+    await useTool(p, "#dev-" + resource);
     await p.waitForFunction(
       (id) => document.getElementById(id + "-count").textContent === "1,000",
       resource,
@@ -62,7 +63,7 @@ try {
   );
   await p.screenshot({ path: "test-results/screenshots/activity-log.png" });
   await p.locator("#activity-close").click();
-  await p.locator("#dev-enemy").click();
+  await useTool(p, "#dev-enemy");
   const b = await p.locator("#minimap").boundingBox();
   await p.mouse.click(...minimapPoint(b, 43, 13));
   await p.waitForTimeout(800);

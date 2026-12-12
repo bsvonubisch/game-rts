@@ -1,3 +1,4 @@
+import { useTool } from "./support/toolbar.mjs";
 import { minimapPoint } from "./support/map.mjs";
 import { reportPath } from "./support/output.mjs";
 import { browserExecutable } from "./support/browser.mjs";
@@ -111,8 +112,8 @@ try {
       throw Error("No placement for " + kind);
     }
     for (let i = 0; i < 6; i++) {
-      await page.locator("#dev-wood").click();
-      await page.locator("#dev-stone").click();
+      await useTool(page, "#dev-wood");
+      await useTool(page, "#dev-stone");
     }
     const hall = await build(4, [
       [-4, 26],
@@ -284,7 +285,7 @@ try {
       await page.locator("#train-rider").isDisabled(),
       "Bronze riders need bronze",
     );
-    await page.locator("#dev-bronze").click();
+    await useTool(page, "#dev-bronze");
     for (const kind of [0, 1, 2, 3]) await checkRecruit(kind, 1);
     await select(hall);
     await page.locator("#advance-age").click();
@@ -297,7 +298,7 @@ try {
       await page.locator("#train-rider").isDisabled(),
       "Chariots need iron even when bronze is available",
     );
-    await page.locator("#dev-iron").click();
+    await useTool(page, "#dev-iron");
     for (const kind of [0, 1, 2, 3]) await checkRecruit(kind, 2);
     await select(stable);
     await page.locator("#train-rider").click();

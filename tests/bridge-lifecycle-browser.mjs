@@ -1,3 +1,4 @@
+import { useTool } from "./support/toolbar.mjs";
 import { minimapPoint } from "./support/map.mjs";
 import { reportPath } from "./support/output.mjs";
 import { browserExecutable } from "./support/browser.mjs";
@@ -92,8 +93,8 @@ try {
       null,
       { timeout: 15000 },
     );
-    await p.locator("#dev-enemy-kind").selectOption("3");
-    await p.locator("#dev-enemy").click();
+    await useTool(p, "#dev-enemy-kind", "3");
+    await useTool(p, "#dev-enemy");
     await p.waitForFunction(
       () => {
         const e = window.__rts.inspectCombat().enemies;

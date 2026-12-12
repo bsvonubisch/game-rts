@@ -1,3 +1,4 @@
+import { useTool } from "./support/toolbar.mjs";
 import { browserExecutable } from "./support/browser.mjs";
 import { reportPath } from "./support/output.mjs";
 import { chromium } from "playwright";
@@ -181,7 +182,7 @@ await fs.mkdir("test-results/screenshots", { recursive: true });
       window.__rts.units.every((u) => !u.moving),
     );
     results.push("stop command");
-    await page.locator("#benchmark").click();
+    await useTool(page, "#benchmark");
     await page.waitForFunction(() => window.__rts.units.length === 200);
     await page.keyboard.press("F2");
     await page.locator("#formation").selectOption("grid");

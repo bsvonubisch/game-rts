@@ -73,6 +73,8 @@ import { MoveOverlay } from "./render/move-overlay";
 import { RallyView } from "./render/rally-view";
 import { ConstructionView } from "./ui/construction-view";
 import { bridgeSurface } from "./art/clay-bridge";
+import { depotCoverage } from "./ui/rail-coverage";
+import { setupToolbars } from "./ui/toolbars";
 import { decorateHUD } from "./ui/hud-icons";
 import { Engine } from "@babylonjs/core/Engines/engine";
 import { WebGPUEngine } from "@babylonjs/core/Engines/webgpuEngine";
@@ -127,6 +129,7 @@ const formatCount = (value: number) =>
   countFormat.format(Math.floor(value + 0.001));
 
 decorateHUD();
+setupToolbars(closeEconomyInfo);
 let engine: Engine | WebGPUEngine;
 let clayWorld: ReturnType<typeof createClayWorld>;
 let scene: Scene;
@@ -319,6 +322,14 @@ function workersByActivity(activity: string) {
     if (details[i] !== 1 || !alive(i / 5)) continue;
     const phase = details[i + 1],
       target = details[i + 4];
+    if (
+      activity === "all" ||
+      (activity === "build" && (phase === 5 || phase === 6)) ||
+      (activity === "repair" && (phase === 8 || phase === 9))
+    ) {
+      ids.push(i / 5);
+      continue;
+    }
     if (activity === "idle") {
       if (phase === 0) ids.push(i / 5);
       continue;
@@ -1324,7 +1335,9 @@ function updateBuildingStats() {
     );
     $("freight-status").textContent =
       settlementAge < 2 || !freightSite(b.kind)
-        ? ""
+        ? b.kind === 28
+          ? depotCoverage(buildingState, b.x, b.z)
+          : ""
         : railService
           ? "Train collects freight · " + freight[b.id] + " / 6 loads waiting"
           : cart
@@ -1678,17 +1691,15 @@ function updateEconomyHUD() {
       activity as "idle" | "wood" | "stone" | "bronze" | "iron"
     ] = count;
   }
+  const total = workersByActivity("all").length;
+  $("worker-total").textContent = $("all-worker-count").textContent =
+    formatCount(total);
+  $<HTMLButtonElement>("cycle-all").disabled = !total;
   $("wood-count").textContent = formatCount(stock[0]);
-  for (const [task, phases] of [
-    ["build", [5, 6]],
-    ["repair", [8, 9]],
-  ] as const) {
-    const count = Array.from(details).filter(
-      (value, i) =>
-        i % 5 === 1 &&
-        alive((i - 1) / 5) &&
-        (phases as readonly number[]).includes(value),
-    ).length;
+  for (const task of ["build", "repair"] as const) {
+    const count = workersByActivity(task).length;
+    $(task + "-worker-count").textContent = formatCount(count);
+    $<HTMLButtonElement>("cycle-" + task).disabled = !count;
     $(`task-${task}-count`).textContent = String(count);
     $(`task-${task}-count`).setAttribute(
       "aria-label",
@@ -3241,13 +3252,12 @@ function setupControls() {
   $("focus").onclick = focusSelection;
   $("worker-stop").onclick = stopSelection;
   $("worker-focus").onclick = $("building-focus").onclick = focusSelection;
-  $("cycle-idle").onclick = () => cycleWorker("idle");
-  $("cycle-wood").onclick = () => cycleWorker("wood");
-  $("cycle-stone").onclick = () => cycleWorker("stone");
-  $("cycle-bronze").onclick = () => cycleWorker("bronze");
-  $("cycle-iron").onclick = () => cycleWorker("iron");
-  $("cycle-coal").onclick = () => cycleWorker("coal");
-  $("cycle-sulfur").onclick = () => cycleWorker("sulfur");
+  for (const button of Array.from(
+    document.querySelectorAll<HTMLButtonElement>(
+      "#worker-summary button[id^=cycle-]",
+    ),
+  ))
+    button.onclick = () => cycleWorker(button.id.slice(6));
   $("move-mode").onclick = () => {
     setMoveMode(!moveMode);
     if (moveMode) toast("Click a destination on the battlefield");
@@ -3455,7 +3465,10 @@ function render() {
       economy.showExit(exitBuilding.x, exitBuilding.z, exitBuilding.rotation);
     else economy.hideExit();
   }
-  const rangeId = hoveredBuilding ?? exitBuilding?.id;
+  const rangeId =
+    exitBuilding?.kind === 28
+      ? exitBuilding.id
+      : (hoveredBuilding ?? exitBuilding?.id);
   const rangeKind =
     placementKind ?? (rangeId != null ? buildingState[rangeId * 4] : null);
   const rangeSite =
@@ -3468,10 +3481,12 @@ function render() {
           }
         : null;
   defenseRange.show(
-    garrisonSite(rangeKind) || rangeKind === 14 ? rangeSite : null,
+    garrisonSite(rangeKind) || rangeKind === 14 || rangeKind === 28
+      ? rangeSite
+      : null,
     settlementAge,
     unitSurface,
-    rangeKind === 14,
+    rangeKind === 28 ? 18 : rangeKind === 14 ? 20 : 0,
   );
   const shownExit =
     canTrain(placementKind) && placementPoint

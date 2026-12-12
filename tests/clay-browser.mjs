@@ -1,3 +1,4 @@
+import { useTool } from "./support/toolbar.mjs";
 import { reportPath } from "./support/output.mjs";
 import { browserExecutable } from "./support/browser.mjs";
 import { testHouse } from "./browser-helpers.mjs";
@@ -117,7 +118,7 @@ try {
         (fallback ? "webgl" : "webgpu") +
         ".png",
     });
-    await page.locator("#benchmark").click();
+    await useTool(page, "#benchmark");
     await page.waitForFunction(() => window.__rts.units.length === 200);
     await page.mouse.move(700, 400);
     await page.mouse.wheel(0, 850);

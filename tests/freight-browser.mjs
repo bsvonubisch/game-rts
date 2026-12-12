@@ -1,3 +1,4 @@
+import { useTool } from "./support/toolbar.mjs";
 import { ageTown } from "./support/age-town.mjs";
 import { chromium } from "playwright";
 import { browserExecutable } from "./support/browser.mjs";
@@ -48,10 +49,10 @@ try {
           }),
         );
       });
-      await p.click("#dev-load-layout");
+      await useTool(p, "#dev-load-layout");
       await p.click("#layout-accept");
       await p.waitForFunction(() => window.__rts.age === 5);
-      await p.click("#dev-coal");
+      await useTool(p, "#dev-coal");
       await pan(-6, 13);
       for (const id of [3, 4, 5]) {
         await p.keyboard.press("Escape");

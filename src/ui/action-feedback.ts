@@ -17,6 +17,9 @@ export function missingStock(
 export const housingHint =
   "Housing full. Finish a house or cancel a queued unit.";
 const hints: Record<string, string> = {
+  "cycle-build": "No workers are building.",
+  "cycle-repair": "No workers are repairing.",
+  "cycle-all": "Train workers at a storehouse.",
   "dev-spawn": housingHint,
   "dev-advance": "Industrial is the last playable age.",
   "dev-load-layout": "Save a layout first.",

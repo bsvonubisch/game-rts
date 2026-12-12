@@ -1,3 +1,4 @@
+import { useTool } from "./support/toolbar.mjs";
 import { minimapPoint } from "./support/map.mjs";
 import "./support/output.mjs";
 import { browserExecutable } from "./support/browser.mjs";
@@ -25,8 +26,8 @@ try {
     waitUntil: "networkidle",
   });
   await page.waitForFunction(() => window.__rts.ready);
-  await page.locator("#dev-wood").click();
-  await page.locator("#dev-stone").click();
+  await useTool(page, "#dev-wood");
+  await useTool(page, "#dev-stone");
   const map = await page.locator("#minimap").boundingBox();
   await page.mouse.click(...minimapPoint(map, 26, 4));
   await page.locator("#battlefield").focus();

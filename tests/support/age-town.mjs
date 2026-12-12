@@ -1,3 +1,4 @@
+import { useTool } from "./toolbar.mjs";
 import { minimapPoint } from "./map.mjs";
 import assert from "node:assert/strict";
 export async function ageTown(p, mode, age, labelPrefix, speed = 6) {
@@ -123,8 +124,8 @@ export async function ageTown(p, mode, age, labelPrefix, speed = 6) {
     await p.waitForFunction((id) => window.__rts.selected.includes(id), unit, {
       timeout: 3500,
     });
-    await p.selectOption("#dev-enemy-kind", "8");
-    await p.click("#dev-enemy");
+    await useTool(p, "#dev-enemy-kind", "8");
+    await useTool(p, "#dev-enemy");
     await p.waitForFunction(
       () => window.__rts.inspectCombat().enemyInfo[0] === 8,
     );

@@ -1,3 +1,4 @@
+import { useTool } from "./support/toolbar.mjs";
 import { minimapPoint, MAP_SIZE, HALF_MAP } from "./support/map.mjs";
 import { reportPath } from "./support/output.mjs";
 import { browserExecutable } from "./support/browser.mjs";
@@ -100,8 +101,8 @@ try {
         path: `test-results/screenshots/foundation-age-${age}-${fallback ? "webgl" : "webgpu"}.png`,
       });
     }
-    await p.locator("#dev-wood").click();
-    await p.locator("#dev-stone").click();
+    await useTool(p, "#dev-wood");
+    await useTool(p, "#dev-stone");
     await pan(5, 27);
     await p.locator("#battlefield").focus();
     await p.keyboard.press("F1");

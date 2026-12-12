@@ -1,3 +1,4 @@
+import { useTool } from "./support/toolbar.mjs";
 import { minimapPoint } from "./support/map.mjs";
 import { reportPath } from "./support/output.mjs";
 import { browserExecutable } from "./support/browser.mjs";
@@ -82,8 +83,8 @@ try {
     null,
     { timeout: 25000 },
   );
-  await page.locator("#dev-wood").click();
-  await page.locator("#dev-stone").click();
+  await useTool(page, "#dev-wood");
+  await useTool(page, "#dev-stone");
   await page.locator("#dev-advance").click();
   await page.waitForFunction(() => window.__rts.age === 1);
   await pan(0, 15);
@@ -171,15 +172,15 @@ try {
     { timeout: 25000 },
   );
   await towerClick(3);
-  await page.locator("#dev-enemy").click();
+  await useTool(page, "#dev-enemy");
   await page.waitForFunction(
     () => window.__rts.inspectCombat().battle[4] > 0,
     null,
     { timeout: 30000 },
   );
   assert.ok((await state()).units.filter((u) => u.inTower).length === 4);
-  await page.locator("#dev-enemy-kind").selectOption("3");
-  for (let i = 0; i < 3; i++) await page.locator("#dev-enemy").click();
+  await useTool(page, "#dev-enemy-kind", "3");
+  for (let i = 0; i < 3; i++) await useTool(page, "#dev-enemy");
   await page.waitForFunction(
     () => window.__rts.units.some((u) => u.inTower && u.hp < 70),
     null,

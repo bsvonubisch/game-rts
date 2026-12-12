@@ -34,7 +34,7 @@ function trainStatus(report: Float32Array, site: number) {
       case 5:
         return "Build and staff a second depot.";
       case 6:
-        return "Place a storehouse or warehouse within 18 of the receiving depot.";
+        return "No delivery point. Put a storehouse or warehouse inside one depot’s green circle, opposite the mines or lodges.";
       case 7:
         return "Join the tracks. Finish every segment and run track within 10 of each depot.";
       case 8:

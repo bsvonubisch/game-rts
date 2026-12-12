@@ -1,3 +1,4 @@
+import { useTool } from "./support/toolbar.mjs";
 import { ageTown } from "./support/age-town.mjs";
 import { chromium } from "playwright";
 import { browserExecutable } from "./support/browser.mjs";
@@ -29,7 +30,7 @@ try {
         town.technologies = 2 ** 37 - 1;
         localStorage.setItem(key, JSON.stringify(town));
       });
-      await p.click("#dev-load-layout");
+      await useTool(p, "#dev-load-layout");
       await p.click("#layout-accept");
       await p.waitForFunction(() => window.__rts.age === 5);
       await pan(-10, 6);
@@ -50,7 +51,7 @@ try {
         "stone",
         "metal",
       ])
-        await p.click("#dev-" + r);
+        await useTool(p, "#dev-" + r);
       await pan(-6, 21);
       await build("factory", 0, 28);
       await build("colliery", 0, 12);
@@ -167,7 +168,7 @@ try {
         );
         localStorage.setItem(key, JSON.stringify(t));
       });
-      await p.click("#dev-load-layout");
+      await useTool(p, "#dev-load-layout");
       await p.click("#layout-accept");
       await p.waitForFunction(() => window.__rts.buildings[0]?.kind === 5);
       await pan(-16, 5);

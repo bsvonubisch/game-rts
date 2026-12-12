@@ -1,3 +1,4 @@
+import { useTool } from "./support/toolbar.mjs";
 import { minimapPoint } from "./support/map.mjs";
 import { reportPath } from "./support/output.mjs";
 import { browserExecutable } from "./support/browser.mjs";
@@ -69,7 +70,7 @@ try {
   });
   await page.waitForFunction(() => window.__rts.units.length === 8);
   assert.ok(await page.locator("#dev-spawn").isDisabled());
-  await page.locator("#dev-wood").click();
+  await useTool(page, "#dev-wood");
   await select(1);
   assert.ok(await page.locator("#train-worker").isDisabled());
   await testHouse(page);
@@ -155,7 +156,7 @@ try {
     () => !window.__rts.buildings.some((b) => b.id === 4),
   );
   assert.equal((await ground()).sites, 4);
-  await page.locator("#benchmark").click();
+  await useTool(page, "#benchmark");
   await page.waitForFunction(() => window.__rts.units.length === 200);
   assert.ok((await state()).housing.capacity >= 200);
   await page.locator("#dev-advance").click();

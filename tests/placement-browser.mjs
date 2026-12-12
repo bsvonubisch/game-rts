@@ -1,3 +1,4 @@
+import { useTool } from "./support/toolbar.mjs";
 import { browserExecutable } from "./support/browser.mjs";
 import { reportPath } from "./support/output.mjs";
 import { chromium } from "playwright";
@@ -99,7 +100,7 @@ try {
   await page.waitForFunction(() => window.__rts.units.every((u) => !u.moving));
   await page.locator("#dev-advance").click();
   await page.waitForFunction(() => window.__rts.age === 1);
-  await page.locator("#dev-bronze").click();
+  await useTool(page, "#dev-bronze");
   await page.waitForFunction(() => window.__rts.stock[2] > 0);
   const stocks = (await state()).stock;
   for (const [button, kind] of [

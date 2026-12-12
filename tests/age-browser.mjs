@@ -1,3 +1,4 @@
+import { useTool } from "./support/toolbar.mjs";
 import { minimapPoint } from "./support/map.mjs";
 import { reportPath } from "./support/output.mjs";
 import { browserExecutable } from "./support/browser.mjs";
@@ -62,8 +63,8 @@ try {
     );
     assert.equal((await state()).stock[2], 0);
     await pan(-2, 4);
-    await page.locator("#dev-wood").click();
-    await page.locator("#dev-stone").click();
+    await useTool(page, "#dev-wood");
+    await useTool(page, "#dev-stone");
     await page.locator("#battlefield").focus();
     await page.keyboard.press("F1");
     await page.locator("#build-government").click();

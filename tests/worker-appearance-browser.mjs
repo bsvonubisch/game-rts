@@ -1,3 +1,4 @@
+import { useTool } from "./support/toolbar.mjs";
 import { build } from "esbuild";
 import { chromium } from "playwright";
 import { readFile, writeFile } from "node:fs/promises";
@@ -111,7 +112,7 @@ try {
       woodBefore,
       { timeout: 30000 },
     );
-    await page.locator("#benchmark").click();
+    await useTool(page, "#benchmark");
     await page.waitForFunction(
       () => window.__rts.units.length === 200 && window.__rts.age === 0,
     );

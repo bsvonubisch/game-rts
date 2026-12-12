@@ -1,3 +1,4 @@
+import { useTool } from "./support/toolbar.mjs";
 import { minimapPoint } from "./support/map.mjs";
 import { reportPath } from "./support/output.mjs";
 import { browserExecutable } from "./support/browser.mjs";
@@ -99,10 +100,10 @@ try {
     await page.waitForTimeout(300);
     assert.equal(await page.locator(".world-badge.idle").count(), 3);
     for (let i = 0; i < 4; i++) {
-      await page.locator("#dev-wood").click();
-      await page.locator("#dev-stone").click();
+      await useTool(page, "#dev-wood");
+      await useTool(page, "#dev-stone");
     }
-    await page.locator("#dev-bronze").click();
+    await useTool(page, "#dev-bronze");
     const hall = await build(4, [
       [-4, 26],
       [-4, 36],
@@ -197,7 +198,7 @@ try {
     await selectBuilding(stable);
     assert.match(await page.locator("#building-name").innerText(), /Chariot/);
     assert.match(await page.locator("#train-rider").innerText(), /chariot/i);
-    await page.locator("#dev-iron").click();
+    await useTool(page, "#dev-iron");
     const before = (await state()).units.length;
     await page.locator("#train-rider").click();
     await page.waitForFunction((n) => window.__rts.units.length > n, before, {
@@ -246,7 +247,7 @@ try {
         .evaluate((el) => el.scrollWidth <= el.clientWidth),
       "top bar fits",
     );
-    await page.locator("#dev-raid").click();
+    await useTool(page, "#dev-raid");
     await page.waitForFunction(
       () => window.__rts.inspectCombat().rival[6] >= 1,
     );
@@ -260,7 +261,7 @@ try {
         (fallback ? "webgl" : "webgpu") +
         ".png",
     });
-    await page.locator("#benchmark").click();
+    await useTool(page, "#benchmark");
     await page.waitForFunction(
       () => window.__rts.units.length === 200 && window.__rts.age === 0,
     );
