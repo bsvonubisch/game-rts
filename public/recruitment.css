@@ -43,6 +43,15 @@
   background: #91b79d;
   transition: width 0.2s linear;
 }
+#tractor-guide {
+  margin: 0 0 14px;
+}
+#tractor-guide p {
+  margin: 0 0 8px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.45;
+}
 .hud #training-panel {
   width: auto;
   margin: 0;

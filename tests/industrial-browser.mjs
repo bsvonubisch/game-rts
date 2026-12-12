@@ -59,6 +59,21 @@ try {
       await select(10);
       await shot("research");
       assert.ok(await p.isVisible("#research-age-5"));
+      await select(9);
+      assert.match(await p.innerText("#tractor-instructions"), /Factory/);
+      await p.click("#tractor-open");
+      assert.ok(await p.isVisible("#train-tractor"));
+      assert.ok(
+        await p.evaluate(
+          () =>
+            document.querySelector("#train-tractor").getBoundingClientRect()
+              .top <
+            document
+              .querySelector("#workplace-controls")
+              .getBoundingClientRect().top,
+        ),
+      );
+      await pan(-6, 21);
       await select(8);
       await p.waitForFunction(
         () =>
@@ -167,6 +182,10 @@ try {
       await select(2);
       assert.ok(await p.isVisible("#train-scout"));
       assert.ok(!(await p.isVisible("#train-cart")));
+      assert.match(
+        await p.innerText("#tractor-instructions"),
+        /Steam tractors/,
+      );
       await p.keyboard.press("Escape");
       await pan(6, 0);
       await select(3);

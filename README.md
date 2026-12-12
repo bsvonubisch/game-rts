@@ -94,7 +94,9 @@ Gather **sulfur** at yellow deposits or upgrade a deep mine to level 4. Assign w
 
 Build a **Smelter** in the Gunpowder Age. Each worker refines **10 iron into 5 metal**. Advance at the government hall with **1,500 wood, 1,200 stone, 400 bronze, 600 iron and 200 metal**. Two minutes later the landscape changes. Once Industrial, research **Urban planning** for 24-place apartments, **Modern medicine** to upgrade your clinic and **Civil machinery** for construction vehicles. Park one within 12 units of a building site to double build speed. Steelworks refine iron into metal. Factory machinists assemble vehicles from wood, metal and coal. An empty queue uses no fuel.
 
-**Railway engineering** unlocks drag-built track and depots. A depot includes a freight train. Assign one or two crew at both ends, with track within 10 units of each. Place a mine or lodge within 16 of one depot and a storehouse or warehouse within 18 of the other. The train moves up to eight loads per coal. Direct cart assignments have priority.
+**Steam tractors** replace freight carts in Industrial. Research **Steam power**, build a **Factory**, assign a machinist and click **Steam tractor**. The former cart workshop, mines and foresters offer a shortcut. Select a tractor and right-click a workplace to assign it. Each tractor serves one site and carries six loads, or eight with upgraded wagons.
+
+**Railway engineering** unlocks drag-built track and depots. A depot includes a freight train. Assign one or two crew at both ends, with track within 10 units of each. Place a mine or lodge within 16 of one depot and a storehouse or warehouse within 18 of the other. The train moves up to eight loads per coal. A train can collect from several nearby workplaces on one run and bypass road traffic. It leaves even with a partial load. For a single short trip, a tractor usually saves coal and crew. Direct tractor assignments have priority.
 
 In the Industrial Age, the city hall replaces the palace and your town gains paved streets, iron bridges and brick buildings.
 

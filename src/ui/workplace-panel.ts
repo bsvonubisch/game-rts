@@ -106,7 +106,7 @@ export class WorkplacePanel {
       28: [
         "Train crew",
         data[site * WORKPLACE_SIZE + 9] === 2
-          ? "Freight service active. One coal per loaded trip."
+          ? "Collecting from nearby mines and lodges. Up to 8 loads per coal. Assigned tractors take priority."
           : data[site * WORKPLACE_SIZE + 9] === 1
             ? "Receiving deliveries."
             : stock[7] < 1
@@ -334,7 +334,7 @@ export class WorkplacePanel {
     document.getElementById("workplace-info")!.textContent =
       service[kind]?.[1] ??
       (factory
-        ? "Queue a vehicle below. Each machinist adds 25% assembly speed. Idle machines use no fuel."
+        ? "Each machinist adds 25% assembly speed. Idle machines use no fuel."
         : colliery
           ? "Extract 10 coal per load for vehicles and freight trains. Assign a steam tractor for delivery."
           : refinery

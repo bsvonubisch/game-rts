@@ -294,6 +294,10 @@
           >
             <i id="building-health-fill"></i>
           </div>
+          <div id="tractor-guide" hidden>
+            <p id="tractor-instructions"></p>
+            <button type="button" class="production-action" id="tractor-open"></button>
+          </div>
           <div id="workplace-controls" class="hidden">
             <div class="dock-heading">
               <span id="workplace-title">Workers</span>
@@ -443,7 +447,7 @@
       <section id="training-panel" class="glass worker-panel hidden">
         <div id="academy" class="hidden"><div class="dock-heading">Research</div><div id="research-ages" role="group" aria-label="Technologies by age"></div><p id="research-status"></p><section id="research-order" class="hidden" aria-label="Research queue"><div class="queue-caption"><strong>Research queue</strong><small id="research-count"></small></div><ol id="research-list"></ol></section></div>
         <div class="panel-title">
-          <span>TRAIN UNITS</span
+          <span id="training-title">TRAIN UNITS</span
           ><span id="training-building">TRAINING GROUNDS</span>
         </div>
         <div class="training-buttons">
@@ -699,7 +703,7 @@
       ><button id="dev-raid">Spawn raid</button>
       <button id="benchmark" title="Reset the battlefield with 200 warriors">
         Test 200 units</button
-      ><span class="prototype">PROTOTYPE 0.41</span>
+      ><span class="prototype">PROTOTYPE 0.42</span>
     </div>
     <dialog id="layout-confirm" aria-labelledby="layout-heading">
       <form method="dialog">

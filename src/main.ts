@@ -1050,6 +1050,16 @@ function updateSelection() {
   if ($("building-details").dataset.selected !== selectedBuilding) {
     $<HTMLDetailsElement>("building-secondary").open = false;
     $("building-details").dataset.selected = selectedBuilding || "";
+    if (building) {
+      const vehicles = building.kind === 22 || building.kind === 26;
+      $(vehicles ? "workplace-controls" : "building-secondary").before(
+        $("training-panel"),
+      );
+      $("training-title").textContent = vehicles
+        ? "BUILD VEHICLES"
+        : "TRAIN UNITS";
+      $("building-details").closest(".hud")!.scrollTop = 0;
+    }
   }
   $("unit-summary").classList.toggle("hidden", !!building);
   $("building-details").classList.toggle("hidden", !building);
@@ -1275,6 +1285,28 @@ function updateBuildingStats() {
           (recruits[training[b.id * 7 + 2]]?.seconds || 1)
       : -1,
   );
+  const freightGuide =
+    settlementAge === 5 && (b.kind === 6 || freightSite(b.kind));
+  $("tractor-guide").hidden = !freightGuide;
+  if (freightGuide) {
+    const steam = knows(research[0], 21);
+    const target = steam ? 22 : 15;
+    const site = buildingState.findIndex(
+      (kind, i) => i % 4 === 0 && kind === target && buildingState[i + 3] >= 1,
+    );
+    $("tractor-instructions").textContent = steam
+      ? "Steam tractors replace freight carts. " +
+        (site >= 0
+          ? "Build them at the Factory with at least one machinist."
+          : "Build a Factory and assign a machinist to produce tractors.")
+      : "For steam tractors, research Steam power at the Academy, then build and staff a Factory.";
+    const open = $<HTMLButtonElement>("tractor-open");
+    open.hidden = site < 0;
+    open.dataset.site = String(site / 4);
+    open.textContent = steam
+      ? "Build tractors at the Factory →"
+      : "Open Academy →";
+  }
   if (workplace(b.kind, research[0])) {
     const cart = details.some(
       (v, i) =>
@@ -3091,6 +3123,10 @@ function setupControls() {
     worker.postMessage({ type: "devGrant", kind: 6 });
   $("dev-gunpowder").onclick = () =>
     worker.postMessage({ type: "devGrant", kind: 4 });
+  $("tractor-open").onclick = () => {
+    selectBuilding("built:" + $("tractor-open").dataset.site);
+    focusSelection();
+  };
   $("dev-raid").onclick = () => worker.postMessage({ type: "spawnRaid" });
   $("dev-advance").onclick = () => worker.postMessage({ type: "devAdvance" });
   $("advance-age").onclick = () => {
