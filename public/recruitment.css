@@ -474,3 +474,65 @@
   margin: 8px 0;
   font-size: 11px;
 }
+#placement-banner.defense-plan {
+  max-width: min(510px, calc(100vw - 460px));
+  white-space: normal;
+  padding: 9px 16px;
+  pointer-events: none;
+}
+#placement-banner.defense-plan strong {
+  color: #b4ebc8;
+}
+#placement-banner.defense-plan span {
+  margin-left: 10px;
+  color: #edc783;
+}
+#placement-banner.defense-plan small {
+  display: block;
+  color: #c5d0c8;
+  font-size: 12px;
+}
+#placement-banner.blocked-plan strong,
+#placement-banner.blocked-plan small {
+  color: #ffb093;
+}
+.world-badge.healing,
+.building-damage-label.repairing {
+  color: #b6f3ce;
+  border-color: #85d6ad;
+  background: #193e32ed;
+}
+.world-badge.healing {
+  width: 18px;
+  height: 18px;
+  font: bold 16px/1 system-ui;
+}
+.building-damage-label.repairing {
+  width: auto;
+  gap: 4px;
+  padding: 3px 8px;
+  border-radius: 12px;
+  font-size: 11px;
+  font-weight: 600;
+}
+.building-damage-label.repairing .badge-description {
+  position: static;
+  width: auto;
+  height: auto;
+  clip-path: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .world-badge.healing,
+  .building-damage-label.repairing.active-repair {
+    animation: recovery-pulse 1.65s ease-out infinite;
+  }
+}
+@keyframes recovery-pulse {
+  0% {
+    box-shadow: 0 0 0 0 #91f8be99;
+  }
+  80%,
+  100% {
+    box-shadow: 0 0 0 6px #91f8be00;
+  }
+}

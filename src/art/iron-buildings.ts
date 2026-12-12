@@ -141,7 +141,11 @@ function barrel(s: Sculpt, x: number, z: number) {
   s.ball(C.woodLight, x, 0.5, z, 0.8, 1, 0.8);
   for (const y of [0.2, 0.75]) s.ring("#626c6b", x, y, z, 0.75, 0.065);
 }
-export function createIronBuilding(scene: Scene, kind: number) {
+export function createIronBuilding(
+  scene: Scene,
+  kind: number,
+  connections = 0,
+) {
   const s = new Sculpt(scene);
   if (kind === 0) {
     room(s, 0, -0.3, 4.3, 3.8, 2.75, { x: 0.6, width: 1.2 });
@@ -292,7 +296,45 @@ export function createIronBuilding(scene: Scene, kind: number) {
         0.28,
       );
     }
-    door(s, 0, 1.68, 0.95, 1.8);
+    // Short masonry shoulders fill the joint between a round shaft and flat walls.
+    for (let i = 0; i < 4; i++) {
+      if (!(connections & (1 << i))) continue;
+      const x = Math.cos((i * Math.PI) / 2) * 1.71,
+        z = Math.sin((i * Math.PI) / 2) * 1.71;
+      for (let j = 0; j < 5; j++)
+        s.box(
+          j % 2 ? stone : "#b7ac95",
+          x,
+          0.24 + 0.48 * j,
+          z,
+          i % 2 ? 1.46 : 0.82,
+          0.47,
+          i % 2 ? 0.82 : 1.46,
+        );
+      s.box(
+        "#a59c8b",
+        x,
+        2.4,
+        z,
+        i % 2 ? 1.62 : 0.84,
+        0.2,
+        i % 2 ? 0.84 : 1.62,
+      );
+    }
+    const entrance = [1, 3, 0, 2].find((i) => !(connections & (1 << i)));
+    if (entrance === 1) door(s, 0, 1.68, 0.95, 1.8);
+    else if (entrance !== undefined) {
+      const a = (entrance * Math.PI) / 2;
+      s.box(
+        C.dark,
+        Math.cos(a) * 1.77,
+        0.86,
+        Math.sin(a) * 1.77,
+        entrance % 2 ? 0.95 : 0.14,
+        1.72,
+        entrance % 2 ? 0.14 : 0.95,
+      );
+    }
     for (const side of [-1, 1]) {
       s.box(C.dark, side * 1.68, 2.85, 0, 0.07, 0.8, 0.18);
       s.box(C.cloth, side * 1.4, 2.25, 1.07, 0.42, 0.9, 0.08).rotation.y =

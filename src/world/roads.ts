@@ -1,3 +1,4 @@
+import { HALF_MAP, EDGE } from "./map-size";
 import { BUILDINGS } from "../game/buildings";
 import {
   SIZE,
@@ -10,8 +11,8 @@ import {
   type RoadGraph,
 } from "./road-network";
 const cell = (x: number, z: number) =>
-  Math.max(0, Math.min(55, Math.floor((z + 56) / 2))) * SIZE +
-  Math.max(0, Math.min(55, Math.floor((x + 56) / 2)));
+  Math.max(0, Math.min(SIZE - 1, Math.floor((z + HALF_MAP) / 2))) * SIZE +
+  Math.max(0, Math.min(SIZE - 1, Math.floor((x + HALF_MAP) / 2)));
 
 export class Roads {
   navigation = new Uint8Array(COUNT);
@@ -136,8 +137,8 @@ export class Roads {
     return d;
   }
   strength(x: number, z: number) {
-    const gx = (x + 55) / 2,
-      gz = (z + 55) / 2,
+    const gx = (x + EDGE) / 2,
+      gz = (z + EDGE) / 2,
       ix = Math.floor(gx),
       iz = Math.floor(gz);
     let value = 0;

@@ -1,4 +1,5 @@
-import { riverX, obstacles, resources } from "../world/world";
+import { EDGE, HALF_MAP, MAP_SIZE } from "../world/map-size";
+import { riverX, resources } from "../world/world";
 import { BUILDINGS } from "../game/buildings";
 type MinimapState = {
   growth: Float32Array;
@@ -33,35 +34,28 @@ export function drawMinimap(mini: HTMLCanvasElement, state: MinimapState) {
   const ctx = miniCtx,
     w = mini.width,
     h = mini.height;
-  const px = (x: number) => ((x + 56) / 112) * w,
-    pz = (z: number) => ((56 - z) / 112) * h;
+  const px = (x: number) => ((x + HALF_MAP) / MAP_SIZE) * w,
+    pz = (z: number) => ((HALF_MAP - z) / MAP_SIZE) * h;
   ctx.fillStyle = "#4c6243";
   ctx.fillRect(0, 0, w, h);
   ctx.fillStyle = "#728a6c";
   for (let i = 0; i < 30; i++) {
-    const x = Math.sin(i * 17) * 55,
-      z = Math.cos(i * 23) * 55;
+    const x = Math.sin(i * 17) * EDGE,
+      z = Math.cos(i * 23) * EDGE;
     ctx.beginPath();
     ctx.ellipse(px(x), pz(z), 18, 10, i, 0, Math.PI * 2);
     ctx.fill();
   }
   ctx.strokeStyle = "#86b3ac";
-  ctx.lineWidth = 11;
+  ctx.lineWidth = (6.4 * w) / MAP_SIZE;
   ctx.beginPath();
-  for (let z = -56; z <= 56; z += 2) {
-    if (z === -56) ctx.moveTo(px(riverX(z)), pz(z));
+  for (let z = -HALF_MAP; z <= HALF_MAP; z += 2) {
+    if (z === -HALF_MAP) ctx.moveTo(px(riverX(z)), pz(z));
     else ctx.lineTo(px(riverX(z)), pz(z));
   }
   ctx.stroke();
-  for (const o of obstacles) {
-    const resourceId = resources.findIndex(
-      (r) => r.obstacleIndex === obstacles.indexOf(o),
-    );
-    if (
-      resourceId >= 0 &&
-      (growth[resourceId] < 0 || remaining[resourceId] <= 0.001)
-    )
-      continue;
+  for (const [resourceId, o] of resources.entries()) {
+    if (growth[resourceId] < 0 || remaining[resourceId] <= 0.001) continue;
     ctx.fillStyle =
       o.kind === "tree"
         ? "#294837"
@@ -71,13 +65,7 @@ export function drawMinimap(mini: HTMLCanvasElement, state: MinimapState) {
             ? "#c5d3d0"
             : "#9a9c83";
     ctx.beginPath();
-    ctx.arc(
-      px(o.x),
-      pz(o.z),
-      o.kind === "hut" ? 4 : o.kind === "tree" ? 3 : 3.5,
-      0,
-      Math.PI * 2,
-    );
+    ctx.arc(px(o.x), pz(o.z), o.kind === "tree" ? 2.2 : 3, 0, Math.PI * 2);
     ctx.fill();
   }
   for (let i = 0; i < enemies.length; i += 8) {
@@ -107,8 +95,8 @@ export function drawMinimap(mini: HTMLCanvasElement, state: MinimapState) {
   for (let i = 0; i < buildingState.length; i += 4) {
     if (buildingState[i + 3] < 0) continue;
     ctx.fillStyle = buildingState[i + 3] >= 1 ? "#dfc894" : "#b69159";
-    const size = ((BUILDINGS[buildingState[i]].half * 2) / 112) * w;
-    const depth = buildingState[i] === 3 ? (5 / 112) * h : size;
+    const size = ((BUILDINGS[buildingState[i]].half * 2) / MAP_SIZE) * w;
+    const depth = buildingState[i] === 3 ? (5 / MAP_SIZE) * h : size;
     ctx.save();
     ctx.translate(px(buildingState[i + 1]), pz(buildingState[i + 2]));
     ctx.rotate(buildingRotations[i / 4] ?? 0);

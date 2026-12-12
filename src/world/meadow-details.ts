@@ -1,3 +1,4 @@
+import { BUILD_LIMIT } from "./map-size";
 import { Scene } from "@babylonjs/core/scene";
 import { Mesh } from "@babylonjs/core/Meshes/mesh";
 import { Sculpt } from "../art/clay";
@@ -70,9 +71,9 @@ export function createMeadowDetails(scene: Scene) {
     seed = (Math.imul(seed, 1664525) + 1013904223) | 0;
     return (seed >>> 0) / 4294967296;
   };
-  for (let i = 0; i < 2600; i++) {
-    const x = rand() * 108 - 54,
-      z = rand() * 108 - 54;
+  for (let i = 0; i < 4500; i++) {
+    const x = (2 * rand() - 1) * BUILD_LIMIT,
+      z = (2 * rand() - 1) * BUILD_LIMIT;
     if (isBlocked(x, z)) continue;
     const kind = i % 13 < 7 ? 0 : i % 13 < 10 ? 1 : i % 13 < 12 ? 2 : 3;
     const m = templates[kind].createInstance("meadow detail");

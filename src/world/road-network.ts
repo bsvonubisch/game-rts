@@ -1,10 +1,11 @@
+import { GRID_SIZE, EDGE } from "./map-size";
 // The navigation grid uses two world units per cell. Keep explicit edges:
 // adjacent streets don't necessarily have a junction between them.
-export const SIZE = 56,
+export const SIZE = GRID_SIZE,
   COUNT = SIZE * SIZE;
 export const point = (id: number) => ({
-  x: (id % SIZE) * 2 - 55,
-  z: Math.floor(id / SIZE) * 2 - 55,
+  x: (id % SIZE) * 2 - EDGE,
+  z: Math.floor(id / SIZE) * 2 - EDGE,
 });
 export type RoadGraph = Map<number, number[]>;
 export type Entrance = { id: number; x: number; z: number };

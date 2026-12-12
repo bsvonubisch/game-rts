@@ -1,3 +1,4 @@
+import { minimapPoint } from "./support/map.mjs";
 import "./support/output.mjs";
 import { browserExecutable } from "./support/browser.mjs";
 import { chromium } from "playwright";
@@ -27,10 +28,7 @@ try {
   await page.locator("#dev-wood").click();
   await page.locator("#dev-stone").click();
   const map = await page.locator("#minimap").boundingBox();
-  await page.mouse.click(
-    map.x + (map.width * (26 + 56)) / 112,
-    map.y + (map.height * (-4 + 56)) / 112,
-  );
+  await page.mouse.click(...minimapPoint(map, 26, 4));
   await page.locator("#battlefield").focus();
   await page.keyboard.press("F1");
   await page.locator("#build-bridge").click();

@@ -147,13 +147,37 @@ function masonry(s: Sculpt, x: number, w: number, d: number, rows: number) {
   const y = rows * 0.48;
   s.box(lintel, x, y, 0, w + 0.08, 0.22, d + 0.22);
   for (let j = 0; j < (w < 2 ? 1 : 4); j++) {
-    const px = w < 2 ? x : x + (j - 1.5) * 1.1;
+    const px = w < 2 ? x : x + ((j - 1.5) * (w - 0.7)) / 3;
     s.box(limestone, px, y + 0.34, 0, 0.68, 0.59, d);
   }
 }
-function fort(s: Sculpt, gate: boolean) {
+function fort(s: Sculpt, gate: boolean, connections: number) {
   if (!gate) {
-    masonry(s, 0, 4, 1.48, 5);
+    const branch = connections & 10;
+    const left = branch && !(connections & 4) ? -0.8 : -2,
+      right = branch && !(connections & 1) ? 0.8 : 2;
+    masonry(s, (left + right) / 2, right - left, 1.48, 5);
+    for (const side of [-1, 1]) {
+      if (!(connections & (side > 0 ? 2 : 8))) continue;
+      for (let j = 0; j < 5; j++)
+        s.box(
+          j % 2 ? limestone : "#a59c8b",
+          0,
+          0.24 + j * 0.48,
+          side * 1.41,
+          1.48,
+          0.47,
+          1.37,
+        );
+      s.box(lintel, 0, 2.4, side * 1.45, 1.7, 0.22, 1.32);
+      s.box(limestone, 0, 2.74, side * 1.61, 1.48, 0.59, 0.65);
+    }
+    if (branch) {
+      s.box("#a59c8b", 0, 1.32, 0, 1.6, 2.64, 1.6);
+      s.box(lintel, 0, 2.68, 0, 1.82, 0.21, 1.82);
+      s.box(limestone, 0, 2.99, 0, 1.21, 0.48, 1.21);
+    }
+
     return;
   }
   for (const side of [-1, 1]) {
@@ -242,12 +266,17 @@ function workshop(s: Sculpt, medieval: boolean) {
     );
   }
 }
-export function ageBuilding(scene: Scene, kind: number, age: number) {
+export function ageBuilding(
+  scene: Scene,
+  kind: number,
+  age: number,
+  connections = 0,
+) {
   const s = new Sculpt(scene);
   if (kind === 9) clinic(s, age);
   else if (kind === 12) workshop(s, age >= 3);
   else {
-    fort(s, kind === 11);
+    fort(s, kind === 11, connections);
     if (age >= 3 && kind === 11)
       pitchedRoof(s, 0, 4.35, 0, 3.84, 3.17, 0.98, [
         "#23645f",

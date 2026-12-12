@@ -1,3 +1,4 @@
+import { GRID_SIZE } from "./support/map.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
@@ -12,7 +13,8 @@ const pos = (s, id) =>
   Array.from(
     new Float32Array(s.memory.buffer, s.state_ptr(), s.unit_count() * 4),
   ).slice(id * 4, id * 4 + 2);
-const cell = (x, z) => Math.floor((z + 56) / 2) * 56 + Math.floor((x + 56) / 2);
+const cell = (x, z) =>
+  Math.floor((z + GRID_SIZE) / 2) * GRID_SIZE + Math.floor((x + GRID_SIZE) / 2);
 test("bridge railings force end-only entry at arbitrary rotations, including terrain bridges", async () => {
   for (const terrain of [false, true])
     for (const angle of [0, 0.37, Math.PI / 4, Math.PI / 2]) {
@@ -71,7 +73,7 @@ test("roads win small detours but never pull units onto a distant road", async (
       prefs = new Uint8Array(
         s.memory.buffer,
         s.road_preferences_ptr(),
-        56 * 56,
+        GRID_SIZE * GRID_SIZE,
       );
     for (let x = -21; x <= 21; x += 2) prefs[cell(x, roadZ)] = 255;
     const id = s.spawn(-21, -1);

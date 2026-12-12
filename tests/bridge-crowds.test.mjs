@@ -1,3 +1,4 @@
+import { GRID_SIZE, EDGE } from "./support/map.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
@@ -19,11 +20,13 @@ async function simulation(realWorld = false, angle = 0) {
   );
   const s = instance.exports;
   s.init();
-  for (let z = 0; z < 56; z++)
-    for (let x = 0; x < 56; x++) {
+  for (let z = 0; z < GRID_SIZE; z++)
+    for (let x = 0; x < GRID_SIZE; x++) {
       const lx =
-        (x * 2 - 55) * Math.cos(angle) - (z * 2 - 55) * Math.sin(angle);
-      if (realWorld ? world.terrainBlocked[z * 56 + x] : Math.abs(lx) < 3.6)
+        (x * 2 - EDGE) * Math.cos(angle) - (z * 2 - EDGE) * Math.sin(angle);
+      if (
+        realWorld ? world.terrainBlocked[z * GRID_SIZE + x] : Math.abs(lx) < 3.6
+      )
         s.set_blocked(x, z, 1);
     }
   if (realWorld) {
@@ -72,8 +75,9 @@ for (const opposing of [false, true])
         const x = p[i * 4],
           z = p[i * 4 + 1],
           cell =
-            Math.floor(Math.fround(Math.fround(z + 56) / 2)) * 56 +
-            Math.floor(Math.fround(Math.fround(x + 56) / 2));
+            Math.floor(Math.fround(Math.fround(z + GRID_SIZE) / 2)) *
+              GRID_SIZE +
+            Math.floor(Math.fround(Math.fround(x + GRID_SIZE) / 2));
         if (world.terrainBlocked[cell])
           assert.ok(
             Math.abs(x - bridge) < 6.21 && Math.abs(z - 13) < 2.2,
@@ -120,10 +124,12 @@ test("crowds finish crossing rotated bridges and retain queued destinations and 
         const x = p[i * 4] * Math.cos(angle) - p[i * 4 + 1] * Math.sin(angle),
           z = p[i * 4] * Math.sin(angle) + p[i * 4 + 1] * Math.cos(angle);
         const cx =
-            Math.floor(Math.fround(Math.fround(p[i * 4] + 56) / 2)) * 2 - 55,
+            Math.floor(Math.fround(Math.fround(p[i * 4] + GRID_SIZE) / 2)) * 2 -
+            EDGE,
           cz =
-            Math.floor(Math.fround(Math.fround(p[i * 4 + 1] + 56) / 2)) * 2 -
-            55;
+            Math.floor(Math.fround(Math.fround(p[i * 4 + 1] + GRID_SIZE) / 2)) *
+              2 -
+            EDGE;
         if (Math.abs(cx * Math.cos(angle) - cz * Math.sin(angle)) < 3.6)
           assert.ok(
             Math.abs(x) < 6.21 && Math.abs(z) < 2.2,

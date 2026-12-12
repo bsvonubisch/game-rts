@@ -1,3 +1,4 @@
+import { HALF_MAP } from "./map-size";
 import type { BuildingSite } from "./building-ground";
 
 export const FOUNDATION_STYLES = [
@@ -89,7 +90,7 @@ export class FoundationSurface {
         h = site.half;
       c.save();
       c.globalAlpha = 1;
-      c.translate((site.x + 56) * scale, (site.z + 56) * scale);
+      c.translate((site.x + HALF_MAP) * scale, (site.z + HALF_MAP) * scale);
       c.rotate(-site.rotation);
       c.scale(scale, scale);
       c.beginPath();

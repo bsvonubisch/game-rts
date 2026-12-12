@@ -1,3 +1,4 @@
+import { MAP_SIZE, HALF_MAP } from "./map-size";
 import { smoothRoadNodes } from "./road-curves";
 import { Scene } from "@babylonjs/core/scene";
 import { DynamicTexture } from "@babylonjs/core/Materials/Textures/dynamicTexture";
@@ -8,8 +9,8 @@ import { FoundationSurface, FOUNDATION_STYLES } from "./foundation-surface";
 import type { BuildingSite } from "./building-ground";
 
 const SIZE = 2048,
-  SCALE = SIZE / 112;
-const pixel = (v: number) => (v + 56) * SCALE;
+  SCALE = SIZE / MAP_SIZE;
+const pixel = (v: number) => (v + HALF_MAP) * SCALE;
 const canvas = (size: number) => {
   const c = document.createElement("canvas");
   c.width = c.height = size;
@@ -93,8 +94,8 @@ export class TerrainSurface {
     ] as const) {
       c.beginPath();
       for (const side of [-1, 1])
-        for (let i = 0; i <= 280; i++) {
-          const z = side === -1 ? -56 + i * 0.4 : 56 - i * 0.4;
+        for (let i = 0; i <= MAP_SIZE / 0.4; i++) {
+          const z = side === -1 ? -HALF_MAP + i * 0.4 : HALF_MAP - i * 0.4;
           const edge =
             width + 0.13 * Math.sin(z * 1.6) + 0.11 * Math.sin(z * 3.1 + side);
           const x = pixel(riverX(z) + side * edge),
@@ -107,7 +108,7 @@ export class TerrainSurface {
       c.fill();
     }
     for (let i = 0; i < 6500; i++) {
-      const z = rand() * 112 - 56,
+      const z = rand() * MAP_SIZE - HALF_MAP,
         side = rand() < 0.5 ? -1 : 1,
         x = riverX(z) + side * (3.52 + rand() * 0.95);
       c.fillStyle = ["#ded1aa60", "#6d725240", "#bbaa7f60"][i % 3];
@@ -163,8 +164,8 @@ export class TerrainSurface {
     for (let i = 0; i < 100000; i++) {
       const x = rand() * SIZE,
         y = rand() * SIZE,
-        wx = x / SCALE - 56,
-        wz = y / SCALE - 56;
+        wx = x / SCALE - HALF_MAP,
+        wz = y / SCALE - HALF_MAP;
       if (Math.abs(wx - riverX(wz)) < 4) continue;
       c.strokeStyle = ["#637d3b55", "#b3bb7955", "#d0c28a44", "#71864144"][
         i % 4

@@ -1,3 +1,4 @@
+import { GRID_SIZE } from "./world/map-size";
 import { unitLabel } from "./game/roster";
 import type { API } from "./simulation/api";
 import { validLayout, type Layout } from "./game/layout";
@@ -20,9 +21,9 @@ function snapshot(forceRoutes = false) {
 }
 function reset(count: number, layout?: Layout) {
   api.init();
-  for (let z = 0; z < 56; z++)
-    for (let x = 0; x < 56; x++)
-      if (terrainBlocked[z * 56 + x]) api.set_blocked(x, z, 1);
+  for (let z = 0; z < GRID_SIZE; z++)
+    for (let x = 0; x < GRID_SIZE; x++)
+      if (terrainBlocked[z * GRID_SIZE + x]) api.set_blocked(x, z, 1);
   for (const r of resources)
     api.add_resource(
       resourceKind(r.kind),
@@ -191,11 +192,13 @@ onmessage = (e: MessageEvent) => {
   if (
     m.type === "roadPreferences" &&
     m.preferences instanceof Uint8Array &&
-    m.preferences.length === 56 * 56
+    m.preferences.length === GRID_SIZE * GRID_SIZE
   )
-    new Uint8Array(api.memory.buffer, api.road_preferences_ptr(), 56 * 56).set(
-      m.preferences,
-    );
+    new Uint8Array(
+      api.memory.buffer,
+      api.road_preferences_ptr(),
+      GRID_SIZE * GRID_SIZE,
+    ).set(m.preferences);
   if (m.type === "advanceAge" || m.type === "devAdvance") {
     const result =
       m.type === "devAdvance"
@@ -324,39 +327,24 @@ onmessage = (e: MessageEvent) => {
       postMessage({ type: "built", id: -7 });
       return;
     }
-    const id = api.build_rotated(
-      m.ids[0] ?? -1,
-      m.kind,
-      m.x,
-      m.z,
-      m.rotation ?? 0,
-    );
-    let sections = 0;
-    if (id >= 0) {
-      sections = 1;
-      if (m.kind === 10 && Array.isArray(m.line)) {
-        for (const p of m.line.slice(1)) {
-          const result = api.build_rotated(
-            m.ids[sections % m.ids.length],
-            10,
-            p.x,
-            p.z,
-            m.rotation,
-          );
-          if (result < 0) break;
-          sections++;
-        }
-        api.assign_build(m.ids[0], id);
-      }
-      for (const unit of m.ids.slice(sections)) api.assign_build(unit, id);
-    }
+    const line = Array.isArray(m.line) ? m.line : null;
+    let id: number;
+    if (line) {
+      api.start_line();
+      for (const p of line)
+        api.line_piece(p.kind, p.x, p.z, p.rotation, p.replace);
+      id = api.build_line(m.ids[0] ?? -1);
+    } else
+      id = api.build_rotated(m.ids[0] ?? -1, m.kind, m.x, m.z, m.rotation ?? 0);
+    const sections = id < 0 ? 0 : (line?.length ?? 1);
+    if (id >= 0) for (const unit of m.ids.slice(1)) api.assign_build(unit, id);
     api.step(0);
     snapshot();
     postMessage({
       type: "built",
       id,
       sections,
-      requested: m.line?.length ?? 1,
+      repeat: m.repeat,
     });
   }
   if (m.type === "assignBuild") {

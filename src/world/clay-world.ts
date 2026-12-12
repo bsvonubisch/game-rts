@@ -1,3 +1,4 @@
+import { MAP_SIZE } from "./map-size";
 import { createClayRiver } from "./clay-river";
 import { createResourceModels } from "./resource-models";
 import { TerrainSurface } from "./terrain-surface";
@@ -22,7 +23,12 @@ import { roadStyle } from "./road-style";
 export function createClayWorld(scene: Scene, shadows: ShadowGenerator) {
   const ground = MeshBuilder.CreateGround(
     "terrain",
-    { width: 112, height: 112, subdivisions: 160, updatable: true },
+    {
+      width: MAP_SIZE,
+      height: MAP_SIZE,
+      subdivisions: Math.ceil(MAP_SIZE / 0.7),
+      updatable: true,
+    },
     scene,
   );
   const p = ground.getVerticesData(VertexBuffer.PositionKind)!,

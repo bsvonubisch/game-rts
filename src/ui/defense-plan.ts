@@ -1,0 +1,26 @@
+import type { planLine } from "../game/walls";
+export function describeLine(tool: number, plan: ReturnType<typeof planLine>) {
+  const summary = [];
+  for (const [kind, label] of [
+    [10, "wall"],
+    [11, "gate"],
+    [5, "tower"],
+  ] as const) {
+    const count = plan.pieces.filter((p) => p.kind === kind).length;
+    if (count) summary.push(count + " " + label + (count === 1 ? "" : "s"));
+  }
+  const upgrade = plan.pieces.some((p) => p.replace >= 0);
+  const caption = summary.length
+    ? (upgrade ? "Upgrade · " : "") + summary.join(" + ")
+    : "Connected";
+  const tip =
+    plan.problem ||
+    (plan.bent
+      ? "Tab to switch corner"
+      : tool === 5
+        ? "Drag a tower pair · Click a wall to upgrade"
+        : tool === 11
+          ? "Drag a gated wall · Click a wall to upgrade"
+          : "Drag from open ground or an existing wall, gate or tower");
+  return `<strong>${caption}</strong> <span>${plan.wood} wood · ${plan.stone} stone</span><small>${tip} · Shift to repeat · Esc to cancel</small>`;
+}

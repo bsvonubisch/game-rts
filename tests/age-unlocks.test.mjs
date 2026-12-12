@@ -1,3 +1,4 @@
+import { GRID_SIZE, centerCell } from "./support/map.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
@@ -106,6 +107,10 @@ test("healers tend one ally each, never stack, and can follow a ground unit", ()
     assert.equal(floats(s, "enemies_ptr", 8)[3], 0);
     const damaged = hp(s, 0);
     run(s, 8.5);
+    assert.equal(
+      new Uint8Array(s.memory.buffer, s.healing_ptr(), 1)[0],
+      n ? 6 : 1,
+    );
     return hp(s, 0) - damaged;
   };
   const normal = recover(0),
@@ -167,9 +172,13 @@ test("a contiguous wall with an open friendly gate still blocks raiders", () => 
   s.assign_build(0, 1);
   run(s, 42);
   assert.equal(floats(s, "buildings_ptr", 12)[7], 1);
-  const nav = new Uint8Array(s.memory.buffer, s.navigation_ptr(), 56 * 56);
-  assert.equal(nav[28 * 56 + 28], 0);
-  assert.equal(nav[28 * 56 + 30], 1);
+  const nav = new Uint8Array(
+    s.memory.buffer,
+    s.navigation_ptr(),
+    GRID_SIZE * GRID_SIZE,
+  );
+  assert.equal(nav[centerCell * GRID_SIZE + centerCell], 0);
+  assert.equal(nav[centerCell * GRID_SIZE + centerCell + 2], 1);
   s.spawn(0, 7);
   s.move_unit(1, 0, -8, 0);
   run(s, 5);

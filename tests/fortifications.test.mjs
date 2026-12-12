@@ -1,0 +1,205 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { build } from "esbuild";
+import { GRID_SIZE, cellIndex } from "./support/map.mjs";
+
+const wasm = await WebAssembly.compile(
+  await readFile(new URL("../public/simulation.wasm", import.meta.url)),
+);
+const bundle = await build({
+  entryPoints: ["src/game/walls.ts"],
+  bundle: true,
+  format: "esm",
+  write: false,
+  platform: "node",
+});
+const { planLine, neighbors } = await import(
+  "data:text/javascript;base64," +
+    Buffer.from(bundle.outputFiles[0].text).toString("base64")
+);
+const setup = (stock = 1000) => {
+  const s = new WebAssembly.Instance(wasm).exports;
+  s.init();
+  s.dev_advance();
+  s.dev_advance();
+  s.dev_grant(0, stock);
+  s.dev_grant(1, stock);
+  s.spawn_worker(0, 10);
+  return s;
+};
+const run = (s, t = 0) => {
+  s.step(0);
+  for (let i = 0; i < 30 * t; i++) s.step(1 / 30);
+};
+const floats = (s, fn, n) =>
+  Array.from(new Float32Array(s.memory.buffer, s[fn](), n));
+const buildings = (s) => floats(s, "buildings_ptr", 4 * s.building_count());
+function place(s, ...pieces) {
+  s.start_line();
+  for (const p of pieces)
+    s.line_piece(p.kind, p.x, p.z, p.rotation ?? 0, p.replace ?? -1);
+  return s.build_line(0);
+}
+const wall = (x, z = 0) => ({ kind: 10, x, z, rotation: 0 });
+const plan = (tool, a, b, sites = [], flip = false, road = () => 0) =>
+  planLine(tool, a, b, true, 0, flip, sites, road);
+test("Wall gestures snap from either bank of a gap, switch corners, and favor a road for the gate", () => {
+  const ends = [
+    { ...wall(1, 1), id: 4, kind: 5 },
+    { ...wall(17, 1), id: 7, kind: 5 },
+  ];
+  const p = plan(
+    11,
+    { x: 1.6, z: 1.1 },
+    { x: 17.2, z: 1.3 },
+    ends,
+    false,
+    (x) => (x === 5 ? 1 : 0),
+  );
+  assert.deepEqual(
+    p.pieces.map((q) => [q.x, q.kind]),
+    [
+      [5, 11],
+      [9, 10],
+      [13, 10],
+    ],
+  );
+  assert.equal(p.reused, 2);
+  assert.deepEqual([p.wood, p.stone], [50, 120]);
+  const a = plan(10, wall(0), wall(12, 8)),
+    b = plan(10, wall(0), wall(12, 8), [], true);
+  assert.equal(a.pieces.length, 6);
+  assert.equal(a.pieces[1].x, 4);
+  assert.equal(b.pieces[1].z, 4);
+  assert.equal(neighbors(a.pieces[3], a.pieces), 6);
+  assert.match(
+    plan(
+      11,
+      null,
+      wall(12),
+      a.pieces.map((p, id) => ({ ...p, id })),
+    ).problem,
+    /straight/,
+  );
+  const reverse = plan(10, wall(-14, 1), wall(1, 1), ends);
+  assert.deepEqual(
+    reverse.pieces.map((p) => p.x),
+    [-15, -11, -7, -3],
+  );
+});
+test("A mixed line reserves only the new sections. Odd-grid seams stay closed, then a completed gate opens", () => {
+  const s = setup();
+  const p = plan(5, wall(-7, 1), wall(9, 1));
+  assert.deepEqual(
+    p.pieces.map((q) => q.kind),
+    [5, 10, 10, 10, 5],
+  );
+  assert.equal(place(s, ...p.pieces), 0);
+  run(s, 100);
+  assert.ok(
+    buildings(s)
+      .filter((_, i) => i % 4 === 3)
+      .every((v) => v === 1),
+  );
+  const blocked = (x, z) =>
+    new Uint8Array(s.memory.buffer, s.navigation_ptr(), GRID_SIZE ** 2)[
+      cellIndex(x, z)
+    ];
+  for (let x = -7; x <= 9; x += 2)
+    assert.equal(blocked(x, 1), 1, "solid at " + x);
+  const gate = plan(
+    11,
+    null,
+    wall(1, 1),
+    p.pieces.map((piece, id) => ({ ...piece, id })),
+  );
+  assert.deepEqual([gate.wood, gate.stone], [35, 30]);
+  const stock = s.stock(1);
+  assert.equal(place(s, ...gate.pieces), 2);
+  assert.equal(s.stock(1), stock - 30);
+  assert.equal(s.building_count(), 5);
+  assert.equal(blocked(1, 1), 1);
+  run(s, 30);
+  assert.equal(buildings(s)[8], 11);
+  assert.equal(blocked(1, 1), 0);
+  assert.equal(blocked(5, 1), 1);
+});
+test("A blocked or unaffordable line restores any earlier wall upgrade, trees, paths and stock", () => {
+  const s = setup(75);
+  s.add_resource(0, 4, 0, 1.25, 300);
+  s.add_resource(3, 8, 0, 1.8, 400);
+  assert.equal(place(s, wall(0)), 0);
+  run(s, 9);
+  const before = buildings(s),
+    stone = s.stock(1),
+    wood = s.stock(0);
+  const upgrade = { ...wall(0), kind: 11, replace: 0 };
+  assert.equal(place(s, upgrade, wall(4)), -3);
+  s.dev_grant(1, 100);
+  assert.equal(place(s, upgrade, wall(4), wall(8)), -4);
+  run(s);
+  assert.deepEqual(buildings(s), before);
+  assert.deepEqual([s.stock(0), s.stock(1)], [wood, stone + 100]);
+  assert.deepEqual(floats(s, "resources_ptr", 2), [300, 400]);
+  assert.equal(s.can_place(10, 0, 0), 0);
+});
+test("Construction and relocation clear only trees in the footprint, with no free timber", () => {
+  const s = setup();
+  s.add_resource(0, 0, 0, 1.25, 300);
+  s.add_resource(0, 12, 0, 1.25, 300);
+  s.add_resource(0, 14, 2, 1.25, 300);
+  s.add_resource(0, 24, 0, 1.25, 300);
+  s.add_resource(2, 26, 0, 1.8, 500);
+  assert.equal(s.can_place(0, 0, 0), 1);
+  run(s);
+  assert.equal(floats(s, "resources_ptr", 5)[0], 300);
+  assert.equal(s.build(0, 0, 0, 0), 0);
+  run(s, 25);
+  assert.equal(s.stock(0), 960);
+  assert.deepEqual(floats(s, "resources_ptr", 5), [0, 300, 300, 300, 500]);
+  assert.ok(s.relocate_building(0, 24, 0, 0) < 0);
+  assert.ok(s.relocate_building(0, 12, 0, 0.4) >= 0);
+  run(s);
+  assert.deepEqual(floats(s, "resources_ptr", 5), [0, 0, 0, 300, 500]);
+  assert.deepEqual(floats(s, "growth_ptr", 5), [-1, -1, -1, 1, 1]);
+});
+test("Each mineral must be exhausted before its footprint can be built over, including under a tree", () => {
+  for (const kind of [1, 2, 3]) {
+    const s = setup();
+    s.add_starting_building(1, -12, 0, 0);
+    s.add_resource(kind, 0, 0, 1.8, 4);
+    assert.equal(s.build(0, 0, 0, 0), -4);
+    assert.equal(s.gather(0, 0), 1);
+    run(s, 18);
+    assert.equal(floats(s, "resources_ptr", 1)[0], 0);
+    assert.equal(s.can_place(0, 0, 0), 1);
+    s.add_resource(0, 0, 0, 1.25, 300);
+    s.add_resource(kind, 1, 1, 1.8, 100);
+    assert.equal(s.can_place(0, 0, 0), 0);
+  }
+});
+test("New territory supports outposts, movement and construction well beyond the old map edge", () => {
+  const s = setup();
+  assert.equal(s.spawn_enemy_kind(8, 62, 12), 0);
+  assert.equal(s.can_place(0, 62, 12), 0);
+  assert.equal(s.build(0, 0, -68, 65), 0);
+  run(s, 65);
+  assert.equal(buildings(s)[3], 1);
+  assert.equal(s.can_place(0, GRID_SIZE - 2, 12), 0);
+});
+test("Lumberjacks en route to a cleared plot continue at the next grove", () => {
+  const s = setup();
+  s.add_starting_building(1, -12, 0, 0);
+  s.add_resource(0, 0, 0, 1.25, 300);
+  s.add_resource(0, 10, 0, 1.25, 300);
+  s.spawn_worker(-18, 10);
+  assert.equal(s.gather(1, 0), 1);
+  run(s, 0.3);
+  assert.equal(s.build(0, 0, 0, 0), 1);
+  run(s, 30);
+  const [first, second] = floats(s, "resources_ptr", 2);
+  assert.equal(first, 0);
+  assert.ok(second < 300);
+  assert.ok(s.stock(0) > 960);
+});

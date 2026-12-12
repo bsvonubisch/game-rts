@@ -43,7 +43,7 @@ export const BUILDINGS = [
     stone: 100,
     half: 3,
     description:
-      "Houses up to four of your archers; their elevated position adds range.",
+      "Houses four archers. From the Iron Age, drag to connect towers or upgrade a wall.",
   },
   {
     name: "Stable",
@@ -81,14 +81,15 @@ export const BUILDINGS = [
     wood: 5,
     stone: 30,
     half: 2,
-    description: "Drag a line of wall sections. Leave space for a gatehouse.",
+    description:
+      "Drag to connect towers or extend walls. Tab switches corners.",
   },
   {
     name: "Gatehouse",
     wood: 40,
     stone: 60,
     half: 2,
-    description: "Opens to friendly traffic and blocks raiders once complete.",
+    description: "Click a wall or drag a gated line. Friendly units can pass.",
   },
   {
     name: "Siege workshop",

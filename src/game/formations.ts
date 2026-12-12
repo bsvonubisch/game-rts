@@ -1,3 +1,4 @@
+import { HALF_MAP, GRID_SIZE, EDGE } from "../world/map-size";
 import { isBlocked } from "../world/world";
 export function formationSlots(
   n: number,
@@ -25,8 +26,14 @@ export function formationSlots(
       sz = (Math.floor(i / cols) - (rows - 1) / 2) * 1.85;
     }
     return {
-      x: Math.max(-52, Math.min(52, x + sx * cos + sz * sin)),
-      z: Math.max(-52, Math.min(52, z - sx * sin + sz * cos)),
+      x: Math.max(
+        -(HALF_MAP - 4),
+        Math.min(HALF_MAP - 4, x + sx * cos + sz * sin),
+      ),
+      z: Math.max(
+        -(HALF_MAP - 4),
+        Math.min(HALF_MAP - 4, z - sx * sin + sz * cos),
+      ),
     };
   });
   // Assign nearby warriors to nearby slots to reduce crossing within a formation.
@@ -38,10 +45,10 @@ export function formationSlots(
     if (!available(p.x, p.z)) {
       let best: { x: number; z: number } | null = null,
         dist = Infinity;
-      for (let gz = 0; gz < 56; gz++)
-        for (let gx = 0; gx < 56; gx++) {
-          const x = gx * 2 - 55,
-            z = gz * 2 - 55;
+      for (let gz = 0; gz < GRID_SIZE; gz++)
+        for (let gx = 0; gx < GRID_SIZE; gx++) {
+          const x = gx * 2 - EDGE,
+            z = gz * 2 - EDGE;
           const d = (x - p.x) ** 2 + (z - p.z) ** 2;
           if (d < dist && available(x, z)) {
             dist = d;

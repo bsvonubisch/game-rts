@@ -1,3 +1,4 @@
+import { GRID_SIZE, centerCell } from "./support/map.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
@@ -19,8 +20,9 @@ test("timber bridges require both banks, open only on completion, carry units an
   );
   const s = instance.exports;
   s.init();
-  for (let z = 0; z < 56; z++)
-    for (let x = 26; x <= 29; x++) s.set_blocked(x, z, 1);
+  for (let z = 0; z < GRID_SIZE; z++)
+    for (let x = centerCell - 2; x <= centerCell + 1; x++)
+      s.set_blocked(x, z, 1);
   s.dev_grant(0, 500);
   s.dev_grant(1, 500);
   const worker = s.spawn_worker(-10, 0),
@@ -245,11 +247,15 @@ function unitPosition(s, id) {
   const v = new Float32Array(s.memory.buffer, s.state_ptr() + id * 16, 4);
   return [v[0], v[1]];
 }
-function placeOverUnit(s, id, builder) {
+function placeOverUnit(s, id, builder, keepTree = false) {
   const [x, z] = unitPosition(s, id);
   for (let dx = -4; dx <= 4; dx++)
     for (let dz = -4; dz <= 4; dz++)
-      if (s.can_place(0, x + dx, z + dz)) {
+      if (
+        (!keepTree ||
+          Math.max(Math.abs(x + dx), Math.abs(z + dz - 10)) > 5.05) &&
+        s.can_place(0, x + dx, z + dz)
+      ) {
         const building = s.build(builder, 0, x + dx, z + dz);
         if (building >= 0) return building;
       }
@@ -277,7 +283,8 @@ test("displaced wood and stone workers resume travel, harvesting and cargo deliv
         remaining = new Float32Array(s.memory.buffer, s.resources_ptr(), 2)[
           resource
         ];
-      placeOverUnit(s, 0, 1);
+      // Displace the worker without cutting down the tree it should resume harvesting.
+      placeOverUnit(s, 0, 1, true);
       const stock = s.stock(resource);
       assert.equal(s.stock(resource), stock);
       let lastStock = stock;
@@ -449,13 +456,17 @@ test("occupied building sites clear at normal movement speed before construction
       0,
       "even a stopped occupant moves clear",
     );
-    const nav = new Uint8Array(s.memory.buffer, s.navigation_ptr(), 3136),
+    const nav = new Uint8Array(
+        s.memory.buffer,
+        s.navigation_ptr(),
+        GRID_SIZE * GRID_SIZE,
+      ),
       p = positions();
     for (let id = 0; id < 3; id++)
       assert.equal(
         nav[
-          Math.floor((p[id * 4 + 1] + 56) / 2) * 56 +
-            Math.floor((p[id * 4] + 56) / 2)
+          Math.floor((p[id * 4 + 1] + GRID_SIZE) / 2) * GRID_SIZE +
+            Math.floor((p[id * 4] + GRID_SIZE) / 2)
         ],
         0,
         "no unit is stranded in the foundation",
@@ -468,10 +479,11 @@ test("occupied building sites clear at normal movement speed before construction
 test("occupied sites with no escape route fail atomically without spending stock or trapping units", async () => {
   const s = await setup();
   s.init();
-  for (let z = 0; z < 56; z++)
-    for (let x = 0; x < 56; x++) s.set_blocked(x, z, 1);
-  for (let z = 26; z <= 29; z++)
-    for (let x = 36; x <= 39; x++) s.set_blocked(x, z, 0);
+  for (let z = 0; z < GRID_SIZE; z++)
+    for (let x = 0; x < GRID_SIZE; x++) s.set_blocked(x, z, 1);
+  for (let z = centerCell - 2; z <= centerCell + 1; z++)
+    for (let x = centerCell + 8; x <= centerCell + 11; x++)
+      s.set_blocked(x, z, 0);
   s.spawn_worker(20, 0);
   s.dev_grant(0, 100);
   s.dev_grant(1, 100);
@@ -543,7 +555,7 @@ test("building requires resources and a worker, with atomic placement validation
   const rich = await funded();
   const wood = rich.stock(0),
     stone = rich.stock(1);
-  rich.set_blocked(38, 28, 1);
+  rich.set_blocked(centerCell + 10, centerCell, 1);
   assert.equal(rich.build(0, 0, 20, 0), -4);
   assert.equal(rich.stock(0), wood);
   assert.equal(rich.stock(1), stone);
@@ -629,8 +641,9 @@ test("cut trees and exhausted stone stay cleared and navigation opens", async ()
   const growth = () =>
     Array.from(new Float32Array(s.memory.buffer, s.growth_ptr(), 2));
   const blocked = (x, z) =>
-    new Uint8Array(s.memory.buffer, s.navigation_ptr(), 3136)[
-      Math.floor((z + 56) / 2) * 56 + Math.floor((x + 56) / 2)
+    new Uint8Array(s.memory.buffer, s.navigation_ptr(), GRID_SIZE * GRID_SIZE)[
+      Math.floor((z + GRID_SIZE) / 2) * GRID_SIZE +
+        Math.floor((x + GRID_SIZE) / 2)
     ];
   assert.deepEqual(amounts(), [0, 0]);
   assert.deepEqual(growth(), [-1, 0]);
@@ -750,8 +763,9 @@ test("rotation changes the blocked footprint, rejects invalid angles and survive
     ) < 0.00001,
   );
   const blocked = (x, z) =>
-    new Uint8Array(s.memory.buffer, s.navigation_ptr(), 3136)[
-      Math.floor((z + 56) / 2) * 56 + Math.floor((x + 56) / 2)
+    new Uint8Array(s.memory.buffer, s.navigation_ptr(), GRID_SIZE * GRID_SIZE)[
+      Math.floor((z + GRID_SIZE) / 2) * GRID_SIZE +
+        Math.floor((x + GRID_SIZE) / 2)
     ];
   assert.equal(
     blocked(25, 1),
@@ -770,7 +784,7 @@ test("rotation changes the blocked footprint, rejects invalid angles and survive
     "resource depletion retains rotated building navigation",
   );
   s.init();
-  s.set_blocked(40, 28, 1);
+  s.set_blocked(centerCell + 12, centerCell, 1);
   assert.equal(s.can_place_rotated(1, 20, 0, 0), 1);
   assert.equal(
     s.can_place_rotated(1, 20, 0, angle),
@@ -796,14 +810,14 @@ test("recruits use the rotated marked exit and wait if it becomes blocked", asyn
   run(s, 15);
   s.add_starting_building(0, -45, -45, 0);
   assert.equal(s.train(1, 2), 1);
-  s.set_blocked(41, 28, 1);
+  s.set_blocked(centerCell + 13, centerCell, 1);
   run(s, 16);
   assert.equal(
     s.unit_count(),
     6,
     "blocked exit must not spawn on the opposite side",
   );
-  s.set_blocked(41, 28, 0);
+  s.set_blocked(centerCell + 13, centerCell, 0);
   run(s, 0.1);
   assert.equal(s.unit_count(), 7);
   const state = new Float32Array(s.memory.buffer, s.state_ptr(), 28);

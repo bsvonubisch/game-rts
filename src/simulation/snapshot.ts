@@ -1,3 +1,4 @@
+import { GRID_SIZE } from "../world/map-size";
 import type { API } from "./api";
 // Copy WASM memory before transferring buffers; never detach the WASM heap.
 export function sendSnapshot(
@@ -96,10 +97,15 @@ export function sendSnapshot(
     api.growth_ptr(),
     api.resource_count(),
   ).slice();
+  const treeCells = new Uint8Array(
+    api.memory.buffer,
+    api.tree_cells_ptr(),
+    GRID_SIZE * GRID_SIZE,
+  ).slice();
   const navigation = new Uint8Array(
     api.memory.buffer,
     api.navigation_ptr(),
-    56 * 56,
+    GRID_SIZE * GRID_SIZE,
   ).slice();
   // Cargo type (0 timber, 4 mixed ore), then three pairs of worker ID and progress.
   const workplaces = new Float32Array(
@@ -135,6 +141,7 @@ export function sendSnapshot(
       remaining,
       growth,
       navigation,
+      treeCells,
       training,
       workplaces,
       trainingIds,
@@ -175,6 +182,7 @@ export function sendSnapshot(
       buildingFlags.buffer,
       growth.buffer,
       navigation.buffer,
+      treeCells.buffer,
       training.buffer,
       workplaces.buffer,
       trainingIds.buffer,

@@ -1,3 +1,4 @@
+import { minimapPoint } from "./support/map.mjs";
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
 import { browserExecutable } from "./support/browser.mjs";
@@ -63,10 +64,7 @@ try {
   await p.locator("#activity-close").click();
   await p.locator("#dev-enemy").click();
   const b = await p.locator("#minimap").boundingBox();
-  await p.mouse.click(
-    b.x + ((43 + 56) / 112) * b.width,
-    b.y + ((56 - 13) / 112) * b.height,
-  );
+  await p.mouse.click(...minimapPoint(b, 43, 13));
   await p.waitForTimeout(800);
   const enemy = await p.evaluate(() => {
     const e = window.__rts.inspectCombat().enemies;

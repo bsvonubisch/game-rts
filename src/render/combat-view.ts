@@ -5,6 +5,15 @@ import { Vector3 } from "@babylonjs/core/Maths/math.vector";
 import { ClayUnits, type ClayRig } from "../art/clay-units";
 import { Sculpt, C } from "../art/clay";
 import { HealthBars, inspectHealthBar, type HealthBar } from "./health-bars";
+export function healthBarHeight(kind: number) {
+  return kind === 9
+    ? 5.5
+    : kind === 8
+      ? 4.25
+      : [2, 4, 6].includes(kind)
+        ? 3.5
+        : 2.6;
+}
 export class CombatView {
   private template: ClayUnits;
   private enemies: ClayRig[] = [];
@@ -137,14 +146,7 @@ export class CombatView {
       );
       if (alive) {
         bar.position.copyFrom(units[i].root.position);
-        bar.position.y +=
-          units[i].kind === 9
-            ? 5.5
-            : units[i].kind === 8
-              ? 4.25
-              : [2, 4, 6].includes(units[i].kind)
-                ? 3.5
-                : 2.6;
+        bar.position.y += healthBarHeight(units[i].kind);
         bar.setFraction(combat[at] / combat[at + 1]);
         bar.setEmphasis(selected.has(i));
       }

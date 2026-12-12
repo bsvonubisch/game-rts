@@ -101,7 +101,8 @@ export function decorateHUD() {
   for (const [group, kinds] of [
     ["Settlement", [0, 1, 3, 4]],
     ["Economy", [7, 8, 14]],
-    ["Army & defense", [2, 6, 9, 5, 10, 11, 12, 13]],
+    ["Army", [2, 6, 9, 12, 13]],
+    ["Fortifications", [10, 11, 5]],
   ] as const) {
     const heading = document.createElement("span");
     heading.className = "build-group";

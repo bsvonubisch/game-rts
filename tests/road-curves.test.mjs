@@ -1,3 +1,4 @@
+import { GRID_SIZE, EDGE } from "./support/map.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { build } from "esbuild";
@@ -12,10 +13,10 @@ const { smoothRoadNodes } = await import(
   "data:text/javascript;base64," +
     Buffer.from(b.outputFiles[0].text).toString("base64")
 );
-const id = (x, z) => z * 56 + x;
+const id = (x, z) => z * GRID_SIZE + x;
 test("road centerlines smooth stair-step paths without moving their endpoints", () => {
-  const values = new Float32Array(3136),
-    blocked = new Uint8Array(3136),
+  const values = new Float32Array(GRID_SIZE * GRID_SIZE),
+    blocked = new Uint8Array(GRID_SIZE * GRID_SIZE),
     ids = [];
   for (let x = 10; x < 24; x++) {
     const z = 10 + Math.floor((x - 10) / 2);
@@ -25,8 +26,8 @@ test("road centerlines smooth stair-step paths without moving their endpoints", 
   for (const i of ids) values[i] = 0.75;
   const nodes = smoothRoadNodes(values, blocked, 0.1);
   const original = ids.map((i) => ({
-    x: (i % 56) * 2 - 55,
-    z: Math.floor(i / 56) * 2 - 55,
+    x: (i % GRID_SIZE) * 2 - EDGE,
+    z: Math.floor(i / GRID_SIZE) * 2 - EDGE,
   }));
   const roughness = (p) =>
     p
@@ -46,8 +47,8 @@ test("road centerlines smooth stair-step paths without moving their endpoints", 
   assert.equal(smooth.at(-1).z, original.at(-1).z);
 });
 test("smoothed road bends stay on the walkable side of obstacles", () => {
-  const values = new Float32Array(3136),
-    blocked = new Uint8Array(3136);
+  const values = new Float32Array(GRID_SIZE * GRID_SIZE),
+    blocked = new Uint8Array(GRID_SIZE * GRID_SIZE);
   for (let z = 18; z < 22; z++)
     for (let x = 18; x < 22; x++) blocked[id(x, z)] = 1;
   const points = [];
@@ -62,7 +63,9 @@ test("smoothed road bends stay on the walkable side of obstacles", () => {
         const x = n.x + ((b.x - n.x) * i) / 20,
           z = n.z + ((b.z - n.z) * i) / 20;
         assert.equal(
-          blocked[id(Math.floor((x + 56) / 2), Math.floor((z + 56) / 2))],
+          blocked[
+            id(Math.floor((x + GRID_SIZE) / 2), Math.floor((z + GRID_SIZE) / 2))
+          ],
           0,
         );
       }

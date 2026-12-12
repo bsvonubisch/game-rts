@@ -23,6 +23,7 @@ export function createClayBuilding(
   shadows: ShadowGenerator,
   kind: number,
   age = 0,
+  connections = 0,
 ) {
   const root = new TransformNode("clay building " + kind, scene),
     shell = new TransformNode("building shell", scene),
@@ -55,7 +56,7 @@ export function createClayBuilding(
     mesh.parent = shell;
     shadows.addShadowCaster(mesh);
   } else if (kind >= 9) {
-    const mesh = ageBuilding(scene, kind, age);
+    const mesh = ageBuilding(scene, kind, age, connections);
     mesh.parent = shell;
     shadows.addShadowCaster(mesh);
   } else if (kind === 6) {
@@ -63,7 +64,7 @@ export function createClayBuilding(
     stable.parent = shell;
     shadows.addShadowCaster(stable);
   } else if (age >= 2) {
-    const mesh = createIronBuilding(scene, kind);
+    const mesh = createIronBuilding(scene, kind, connections);
     mesh.parent = shell;
     shadows.addShadowCaster(mesh);
   } else if (kind === 5) {

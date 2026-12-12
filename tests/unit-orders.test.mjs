@@ -1,3 +1,4 @@
+import { GRID_SIZE, centerCell } from "./support/map.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
@@ -34,8 +35,9 @@ const angleNear = (a, b) =>
 test("directed movement follows a real detour and faces the chosen direction on arrival", async () => {
   const s = await setup();
   s.spawn(-10, 0);
-  for (let z = 0; z < 56; z++)
-    if (z !== 34 && z !== 35) s.set_blocked(28, z, 1);
+  for (let z = 0; z < GRID_SIZE; z++)
+    if (z !== centerCell + 6 && z !== centerCell + 7)
+      s.set_blocked(centerCell, z, 1);
   assert.equal(s.move_unit_facing(0, 12, 0, 0, -Math.PI / 2), 1);
   s.step(0);
   let r = routes(s);

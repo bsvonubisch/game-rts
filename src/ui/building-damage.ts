@@ -40,6 +40,7 @@ export class BuildingDamage {
           hudIcon("repair") + `<span class="badge-description">${title}</span>`;
       }
       label.classList.toggle("repairing", repairing);
+      label.classList.toggle("active-repair", repairing && !paused);
     }
     for (const [id, label] of this.labels)
       if (!needed.has(id)) {
@@ -62,7 +63,8 @@ export class BuildingDamage {
         label.hidden = true;
         continue;
       }
-      const p = project(a.x, a.y + 0.35, a.z);
+      const p = project(a.x, a.y, a.z);
+      p.y -= 5;
       layout.world(label, p);
     }
   }

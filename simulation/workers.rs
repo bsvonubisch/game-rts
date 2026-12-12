@@ -3,7 +3,7 @@ use super::*;
 // Match the gatherer's local search radius; explicit commands can still reach farther.
 pub(crate) const FOLLOW_UP_RADIUS: f32 = 20.0;
 pub(crate) fn continue_construction(s: &mut Simulation, id: usize, finished: usize) -> bool {
-    let wall = s.buildings[finished].kind == WALL;
+    let wall = defensive_line(s.buildings[finished].kind);
     // A borrowed builder keeps their reservation. Other builders can take
     // a free station here before looking for another nearby construction site.
     if s.units[id].after_construction.is_none() && workplaces::assign(s, id as u32, finished) >= 0 {
@@ -21,7 +21,7 @@ pub(crate) fn continue_construction(s: &mut Simulation, id: usize, finished: usi
         .enumerate()
         .filter(|(i, b)| {
             *i != finished
-                && (!wall || b.kind == WALL)
+                && (!wall || defensive_line(b.kind))
                 && b.active
                 && b.progress < 1.0
                 && (b.x - x).hypot(b.z - z) <= FOLLOW_UP_RADIUS

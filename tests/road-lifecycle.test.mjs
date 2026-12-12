@@ -1,3 +1,4 @@
+import { GRID_SIZE, EDGE } from "./support/map.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { build } from "esbuild";
@@ -30,9 +31,13 @@ test("unused traffic paths fade after a grace period; fresh traffic renews them 
   r.advance(75);
   assert.ok(Math.max(...r.wear) <= 0.51 && Math.max(...r.wear) >= 0.49);
   r.track(new Float32Array([0, 0, 0, 1]));
-  const refreshed = r.wear[Math.floor(56 / 2) * 56 + Math.floor(56 / 2)];
+  const refreshed =
+    r.wear[Math.floor(GRID_SIZE / 2) * GRID_SIZE + Math.floor(GRID_SIZE / 2)];
   r.advance(90);
-  assert.equal(r.wear[Math.floor(56 / 2) * 56 + Math.floor(56 / 2)], refreshed);
+  assert.equal(
+    r.wear[Math.floor(GRID_SIZE / 2) * GRID_SIZE + Math.floor(GRID_SIZE / 2)],
+    refreshed,
+  );
   r.links[0] = 0.75;
   r.advance(200);
   assert.equal(Math.max(...r.wear), 0);
@@ -43,7 +48,7 @@ test("unused traffic paths fade after a grace period; fresh traffic renews them 
 });
 test("route preference follows the drawn trail and clears with it", () => {
   const roads = new Roads();
-  const index = (x, z) => ((z + 55) / 2) * 56 + (x + 55) / 2;
+  const index = (x, z) => ((z + EDGE) / 2) * GRID_SIZE + (x + EDGE) / 2;
   for (let x = 1; x <= 21; x += 2)
     for (let z = 1; z <= 5; z += 2) roads.wear[index(x, z)] = 1;
   roads.refreshTrails();

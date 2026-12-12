@@ -86,11 +86,7 @@ pub extern "C" fn relocate_building(id: u32, x: f32, z: f32, a: f32) -> i32 {
         b.clearing = !exits.is_empty();
         // A ground destination stays where the player chose it; a default exit
         // automatically follows the new doorway. Queues and paid costs are untouched.
-        for r in &mut s.resources {
-            if r.remaining <= 0.001 && inside(r.x, r.z, x, z, a, h + r.radius) {
-                r.cleared = true;
-            }
-        }
+        clear_site(s, id);
         for (unit, path) in exits {
             let u = &mut s.units[unit];
             remember_order(u, id);

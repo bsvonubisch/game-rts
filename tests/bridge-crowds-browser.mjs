@@ -1,3 +1,4 @@
+import { minimapPoint } from "./support/map.mjs";
 import { build } from "esbuild";
 import fs from "node:fs/promises";
 import path from "node:path";
@@ -55,10 +56,7 @@ try {
     );
     const river = 27 + Math.sin(13 * 0.065) * 5,
       b = await p.locator("#minimap").boundingBox();
-    await p.mouse.click(
-      b.x + ((river + 56) / 112) * b.width,
-      b.y + ((56 - 13) / 112) * b.height,
-    );
+    await p.mouse.click(...minimapPoint(b, river, 13));
     await p.mouse.move(700, 500);
     await p.mouse.wheel(0, -350);
     await p.waitForTimeout(1000);

@@ -1,3 +1,4 @@
+import { HALF_MAP, EDGE } from "../world/map-size";
 import { AGES } from "./ages";
 import { BUILDINGS } from "./buildings";
 import { isFort } from "./roster";
@@ -79,8 +80,8 @@ export function validLayout(value: unknown): value is Layout {
         ((b.kind !== 8 && b.kind < 10) || layout.age >= 2) &&
         (b.kind !== 9 || layout.age >= 1) &&
         (b.kind < 13 || layout.age >= 3) &&
-        within(b.x, isFort(b.kind) ? 52 : 51) &&
-        within(b.z, isFort(b.kind) ? 52 : 51) &&
+        within(b.x, HALF_MAP - (isFort(b.kind) ? 4 : 5)) &&
+        within(b.z, HALF_MAP - (isFort(b.kind) ? 4 : 5)) &&
         within(b.rotation, Math.PI * 2 + 0.001) &&
         within(b.progress, 1) &&
         b.progress >= 0 &&
@@ -89,7 +90,7 @@ export function validLayout(value: unknown): value is Layout {
         (b.rally === undefined ||
           (Array.isArray(b.rally) &&
             b.rally.length === 2 &&
-            b.rally.every((n) => within(n, 55)))),
+            b.rally.every((n) => within(n, EDGE)))),
     ) &&
     sites.filter((b) => b.kind === 4).length <= 1 &&
     sites.some((b) => b.kind === 1 && b.progress === 1)

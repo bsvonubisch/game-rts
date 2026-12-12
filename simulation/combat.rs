@@ -122,6 +122,9 @@ fn outpost_site(s: &Simulation, x: f32, z: f32) -> Option<(f32, f32)> {
                 }
                 let (x, z) = (origin.0 + 2. * dx as f32, origin.1 + 2. * dz as f32);
                 if placement_geometry(s, WALL, x, z, 0.)
+                    && !s.resources.iter().any(|r| {
+                        r.kind == 0 && r.remaining > 0.001 && inside(r.x, r.z, x, z, 0., 3.45)
+                    })
                     && !s.units.iter().any(|u| site_contains(u, x, z, 0., 2.))
                     && !s
                         .battle
@@ -234,7 +237,7 @@ fn spawn_wave(s: &mut Simulation, requested: usize, limit: usize) -> u32 {
             count += 1;
         }
     }
-    if outpost && spawn_raider(s, OUTPOST, 43., 13.) >= 0 {
+    if outpost && spawn_raider(s, OUTPOST, HALF_MAP - 18., 13.) >= 0 {
         count += 1;
     }
     if count > 0 {
@@ -765,14 +768,14 @@ pub fn advance_combat(s: &mut Simulation, dt: f32) {
 pub fn snapshot_combat(s: &mut Simulation) {
     s.battle.units_out.clear();
     s.healing_output.clear();
-    for u in &s.units {
-        s.healing_output.push(
-            (u.hp > 0.0
-                && u.hp < max_health(u.kind)
-                && u.recover_in <= 0.0
-                && u.grace <= 0.0
-                && !u.fighting) as u8,
-        );
+    for (id, u) in s.units.iter().enumerate() {
+        // Keep one byte per unit. A healer also works during a fresh move order.
+        let rate = if u.hp > 0. && u.hp < max_health(u.kind) && u.recover_in <= 0. && !u.fighting {
+            (u.grace <= 0.) as u8 + (s.tended[id] as u8) * specialists::HEALING_PER_SECOND
+        } else {
+            0
+        };
+        s.healing_output.push(rate);
         s.battle.units_out.extend_from_slice(&[
             u.hp,
             max_health(u.kind),

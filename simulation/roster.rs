@@ -19,6 +19,10 @@ pub const WORKSHOP: u32 = 12;
 pub const KEEP: u32 = 13;
 pub const SAWMILL: u32 = 14;
 
+pub const TOWER: u32 = 5;
+pub fn defensive_line(kind: u32) -> bool {
+    kind == TOWER || fortification(kind)
+}
 pub fn fortification(kind: u32) -> bool {
     matches!(kind, WALL | GATE)
 }

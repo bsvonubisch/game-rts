@@ -8,6 +8,7 @@ export class WorldBadges {
     units: {
       position: Point;
       task: number;
+      healing: boolean;
       worker: boolean;
       alive: boolean;
       tower: boolean;
@@ -36,7 +37,9 @@ export class WorldBadges {
         el.innerHTML =
           type === "advance"
             ? '<span aria-hidden="true">⇧</span>'
-            : hudIcon(type === "repairing" ? "repair" : "idle");
+            : type === "healing"
+              ? '<span aria-hidden="true">+</span>'
+              : hudIcon(type === "repairing" ? "repair" : "idle");
         el.title = title;
         el.setAttribute("aria-label", title);
         document.body.append(el);
@@ -48,7 +51,9 @@ export class WorldBadges {
     };
     units.forEach((u, id) => {
       if (!u.alive || u.tower) return;
-      if (u.worker && u.task === 0)
+      if (u.healing)
+        show("healing:" + id, u.position, "healing", "Regaining health");
+      else if (u.worker && u.task === 0)
         show("idle:" + id, u.position, "idle", "Idle · awaiting orders");
       else if (u.task === 9)
         show("repair:" + id, u.position, "repairing", "Repairing building");
@@ -102,6 +107,7 @@ export class WorldBadges {
   ) {
     for (const { el, point } of this.badges.values()) {
       const p = project(point.x, point.y, point.z);
+      if (el.classList.contains("healing")) p.y -= 5;
       layout.world(el, p);
     }
   }

@@ -1,3 +1,4 @@
+import { HALF_MAP } from "./map-size";
 import { Scene } from "@babylonjs/core/scene";
 import { MeshBuilder } from "@babylonjs/core/Meshes/meshBuilder";
 import { Mesh } from "@babylonjs/core/Meshes/mesh";
@@ -237,8 +238,8 @@ export function createResourceModels(scene: Scene, shadows: ShadowGenerator) {
   resources.forEach((r, id) => {
     // Groves have a local character with a few mixed trees, not a random color per leaf.
     const species =
-      (Math.floor((r.x + 56) / 20) +
-        Math.floor((r.z + 56) / 22) +
+      (Math.floor((r.x + HALF_MAP) / 20) +
+        Math.floor((r.z + HALF_MAP) / 22) +
         (id % 7 === 0 ? 1 : 0)) %
       3;
     if (r.kind === "tree") counts[species]++;

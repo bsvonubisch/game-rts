@@ -145,8 +145,9 @@ pub fn building_exit(x: f32, z: f32, rotation: f32) -> (f32, f32) {
     (x + rotation.sin() * 7.0, z + rotation.cos() * 7.0)
 }
 pub(crate) fn clearance(kind: u32) -> f32 {
-    if fortification(kind) {
-        half(kind)
+    // A tower reserves a 6x6 yard but the shaft itself fits one wall section.
+    if defensive_line(kind) {
+        2.0
     } else {
         half(kind) + 0.6
     }
@@ -164,7 +165,7 @@ pub(crate) fn half(kind: u32) -> f32 {
         4.0
     }
 }
-fn cost(kind: u32) -> [f32; 2] {
+pub(crate) fn cost(kind: u32) -> [f32; 2] {
     match kind {
         CLINIC => return [100., 60.],
         WALL => return [5., 30.],
@@ -200,15 +201,59 @@ fn cost(kind: u32) -> [f32; 2] {
         [60.0, 30.0]
     }
 }
+// Placement may clear trees, never water, ore or other structures. Leave the
+// order of resource IDs intact so gatherers can finish carrying their loads.
+pub(crate) fn clear_site(s: &mut Simulation, id: usize) -> bool {
+    let b = &s.buildings[id];
+    let mut changed = false;
+    for r in &mut s.resources {
+        if r.kind != 0 || r.cleared {
+            continue;
+        }
+        let covered = if b.kind == 3 {
+            bridge_inside(r.x, r.z, b.x, b.z, b.rotation, 1.85)
+        } else {
+            inside(r.x, r.z, b.x, b.z, b.rotation, clearance(b.kind) + 1.45)
+        };
+        if covered {
+            r.remaining = 0.;
+            r.cleared = true;
+            changed = true;
+        }
+    }
+    changed
+}
+fn deposit_overlaps(r: &Resource, kind: u32, x: f32, z: f32, a: f32) -> bool {
+    if r.kind == 0 || r.remaining <= 0.001 {
+        return false;
+    }
+    let (sn, cs) = a.sin_cos();
+    let (dx, dz) = (r.x - x, r.z - z);
+    let (w, h) = if kind == 3 {
+        (6., 2.4)
+    } else {
+        (half(kind), half(kind))
+    };
+    let u = ((dx * cs - dz * sn).abs() - w).max(0.);
+    let v = ((dx * sn + dz * cs).abs() - h).max(0.);
+    u * u + v * v < r.radius * r.radius
+}
+
 fn block_resource(grid: &mut Navigation, r: &Resource) {
     if r.remaining <= 0.001 {
         return;
     }
     let radius = if r.kind == 0 { 1.45 } else { r.radius + 0.55 };
-    for i in 0..CELLS {
-        let p = center(i);
-        if (p.0 - r.x).powi(2) + (p.1 - r.z).powi(2) < radius * radius {
-            grid[i] = true;
+    let start = cell(r.x - radius, r.z - radius);
+    let end = cell(r.x + radius, r.z + radius);
+    for gz in start / GRID..=end / GRID {
+        for gx in start % GRID..=end % GRID {
+            let i = gz * GRID + gx;
+            let p = center(i);
+            if (p.0 - r.x).powi(2) + (p.1 - r.z).powi(2) < radius * radius {
+                grid.tree_only[i] = r.kind == 0 && (!grid[i] || grid.tree_only[i]);
+                grid[i] = true;
+            }
         }
     }
 }
@@ -237,13 +282,7 @@ pub(crate) fn rebuild_navigation(s: &mut Simulation) {
         if !b.active || b.clearing || b.kind == 3 || (b.kind == GATE && b.progress >= 1.0) {
             continue;
         }
-        let h = clearance(b.kind);
-        for i in 0..CELLS {
-            let p = center(i);
-            if inside(p.0, p.1, b.x, b.z, b.rotation, h) {
-                s.blocked[i] = true;
-            }
-        }
+        block_site(&mut s.blocked, b.x, b.z, b.rotation, clearance(b.kind));
     }
 }
 pub(crate) fn reroute_units(s: &mut Simulation) {
@@ -392,7 +431,7 @@ pub fn advance_economy(s: &mut Simulation, dt: f32) {
         if !b.active || !b.clearing {
             continue;
         }
-        let (x, z, rotation, h) = (b.x, b.z, b.rotation, half(b.kind) + 0.6);
+        let (x, z, rotation, h) = (b.x, b.z, b.rotation, clearance(b.kind));
         let occupants: Vec<_> = s
             .units
             .iter()
@@ -482,7 +521,8 @@ pub fn advance_economy(s: &mut Simulation, dt: f32) {
                     let r = &s.resources[node];
                     let reach = if r.kind == 0 { 2.75 } else { r.radius + 2.2 };
                     if (s.units[id].x - r.x).hypot(s.units[id].z - r.z) > reach {
-                        travel_to_resource(s, id, node);
+                        // A foundation may have cleared the target while the worker was on the way.
+                        next_resource(s, id, node);
                         continue;
                     }
                     let r = &mut s.resources[node];
@@ -711,16 +751,21 @@ pub(crate) fn placement_geometry(s: &Simulation, kind: u32, x: f32, z: f32, rota
             }
         }
     }
+    if s.resources
+        .iter()
+        .any(|r| deposit_overlaps(r, kind, x, z, rotation))
+    {
+        return false;
+    }
     if kind == 3 {
         return bridge_placement(s, x, z, rotation);
     }
     let h = clearance(kind);
     for b in &s.buildings {
-        let padding = if fortification(kind) && fortification(b.kind) {
-            -0.005
-        } else {
-            0.1
-        };
+        let joined = defensive_line(kind)
+            && defensive_line(b.kind)
+            && (fortification(kind) || fortification(b.kind));
+        let padding = if joined { -0.005 } else { 0.1 };
         if fortification(kind)
             && b.active
             && b.kind == 3
@@ -733,23 +778,31 @@ pub(crate) fn placement_geometry(s: &Simulation, kind: u32, x: f32, z: f32, rota
                 x,
                 z,
                 rotation,
-                half(kind) + padding,
+                if joined {
+                    2. + padding
+                } else {
+                    half(kind) + padding
+                },
                 b.x,
                 b.z,
                 b.rotation,
-                half(b.kind) + padding,
+                if joined {
+                    2. + padding
+                } else {
+                    half(b.kind) + padding
+                },
             )
         {
             return false;
         }
     }
-    let extent = h * (rotation.sin().abs() + rotation.cos().abs());
-    if x.abs() + extent >= 54.0 || z.abs() + extent >= 54.0 {
+    let extent = h.max(half(kind)) * (rotation.sin().abs() + rotation.cos().abs());
+    if x.abs() + extent >= BUILD_LIMIT || z.abs() + extent >= BUILD_LIMIT {
         return false;
     }
     for i in 0..CELLS {
         let p = center(i);
-        if inside(p.0, p.1, x, z, rotation, h) && s.blocked[i] {
+        if s.blocked[i] && !s.blocked.tree_only[i] && covers_cell(p, x, z, rotation, h) {
             return false;
         }
     }
@@ -777,10 +830,33 @@ fn footprints_overlap(x: f32, z: f32, a: f32, ha: f32, bx: f32, bz: f32, b: f32,
     }
     true
 }
+// Use a consistent side of grid boundaries. Otherwise two adjoining sections
+// on an odd grid coordinate both exclude the cell on their shared edge.
+fn covers_cell(p: (f32, f32), x: f32, z: f32, rotation: f32, h: f32) -> bool {
+    if h != 2. {
+        return inside(p.0, p.1, x, z, rotation, h);
+    }
+    let (sn, cs) = rotation.sin_cos();
+    let tie = |v: f32, d: f32| {
+        if (v.abs() - 2.).abs() < 0.0001 {
+            v * d < 0.
+        } else {
+            v.abs() < 2.
+        }
+    };
+    tie(
+        (p.0 - x) * cs - (p.1 - z) * sn,
+        if cs.abs() > 0.5 { cs } else { -sn },
+    ) && tie(
+        (p.0 - x) * sn + (p.1 - z) * cs,
+        if sn.abs() > 0.5 { sn } else { cs },
+    )
+}
 pub(crate) fn block_site(grid: &mut Navigation, x: f32, z: f32, rotation: f32, h: f32) {
     for i in 0..CELLS {
         let p = center(i);
-        if inside(p.0, p.1, x, z, rotation, h) {
+        if covers_cell(p, x, z, rotation, h) {
+            grid.tree_only[i] = false;
             grid[i] = true;
         }
     }
@@ -790,7 +866,7 @@ pub(crate) fn site_contains(u: &Unit, x: f32, z: f32, rotation: f32, h: f32) -> 
         return false;
     }
     let p = center(cell(u.x, u.z));
-    inside(u.x, u.z, x, z, rotation, h + 0.5) || inside(p.0, p.1, x, z, rotation, h)
+    inside(u.x, u.z, x, z, rotation, h + 0.5) || covers_cell(p, x, z, rotation, h)
 }
 pub(crate) fn clearing_path(
     s: &Simulation,
@@ -937,10 +1013,8 @@ pub extern "C" fn build_rotated(id: u32, kind: u32, x: f32, z: f32, rotation: f3
         } else {
             s.buildings[index] = building;
         }
-        for r in &mut s.resources {
-            if r.remaining <= 0.001 && inside(r.x, r.z, x, z, rotation, h + r.radius) {
-                r.cleared = true;
-            }
+        if clear_site(s, index) {
+            rebuild_navigation(s);
         }
         // Move occupants out at normal speed. Their cargo is retained.
         for (unit, path) in exits {
@@ -999,7 +1073,7 @@ pub extern "C" fn assign_build(id: u32, building: u32) -> u32 {
         if !b.active || b.progress >= 1.0 {
             return 0;
         }
-        if b.clearing && site_contains(&s.units[id], b.x, b.z, b.rotation, half(b.kind) + 0.6) {
+        if b.clearing && site_contains(&s.units[id], b.x, b.z, b.rotation, clearance(b.kind)) {
             let u = &mut s.units[id];
             if matches!(u.job, Job::Gather(_) | Job::Produce(_, _)) {
                 u.after_construction = Some(u.job);
@@ -1108,11 +1182,11 @@ fn insert_site(
     restored: bool,
 ) -> i32 {
     let limit = if !restored {
-        48.0
+        HALF_MAP - 8.
     } else if fortification(kind) {
-        52.0
+        HALF_MAP - 4.
     } else {
-        51.0
+        HALF_MAP - 5.
     };
     if kind > SAWMILL
         || ![x, z, rotation].iter().all(|v| v.is_finite())
@@ -1284,6 +1358,14 @@ pub extern "C" fn growth_ptr() -> *const f32 {
     })
 }
 #[no_mangle]
+pub extern "C" fn tree_cells_ptr() -> *const u8 {
+    SIM.with(|s| {
+        s.borrow().as_ref().map_or(std::ptr::null(), |s| {
+            s.blocked.tree_only.as_ptr() as *const u8
+        })
+    })
+}
+#[no_mangle]
 pub extern "C" fn navigation_ptr() -> *const u8 {
     SIM.with(|s| {
         s.borrow()
@@ -1374,7 +1456,7 @@ fn bridge_placement(s: &Simulation, x: f32, z: f32, a: f32) -> bool {
         return false;
     }
     let (sn, cs) = a.sin_cos();
-    if x.abs() + 7.0 >= 54.0 || z.abs() + 7.0 >= 54.0 || !s.terrain[cell(x, z)] {
+    if x.abs() + 7.0 >= BUILD_LIMIT || z.abs() + 7.0 >= BUILD_LIMIT || !s.terrain[cell(x, z)] {
         return false;
     }
     // Both full-width abutments must be on reachable, unobstructed land.
@@ -1382,14 +1464,20 @@ fn bridge_placement(s: &Simulation, x: f32, z: f32, a: f32) -> bool {
         for lateral in [-2.0, 0.0, 2.0] {
             let px = x + side * 6.0 * cs + lateral * sn;
             let pz = z - side * 6.0 * sn + lateral * cs;
-            if !free(&s.blocked, px, pz) || s.terrain[cell(px, pz)] {
+            if (!free(&s.blocked, px, pz) && !s.blocked.tree_only[cell(px, pz)])
+                || s.terrain[cell(px, pz)]
+            {
                 return false;
             }
         }
     }
     for i in 0..CELLS {
         let p = center(i);
-        if bridge_inside(p.0, p.1, x, z, a, 0.35) && s.blocked[i] && !s.terrain[i] {
+        if bridge_inside(p.0, p.1, x, z, a, 0.35)
+            && s.blocked[i]
+            && !s.blocked.tree_only[i]
+            && !s.terrain[i]
+        {
             return false;
         }
     }
@@ -1428,6 +1516,9 @@ fn build_bridge(s: &mut Simulation, id: usize, x: f32, z: f32, a: f32) -> i32 {
         s.buildings.push(b);
     } else {
         s.buildings[index] = b;
+    }
+    if clear_site(s, index) {
+        rebuild_navigation(s);
     }
     s.stock[0] -= 80.0;
     s.stock[1] -= 30.0;

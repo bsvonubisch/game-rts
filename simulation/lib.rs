@@ -1,4 +1,5 @@
 use std::cell::RefCell;
+mod fortifications;
 mod navigation;
 use navigation::*;
 mod ages;
@@ -21,7 +22,10 @@ mod work_sites;
 mod workers;
 mod workplaces;
 use combat::*;
-const GRID: usize = 56;
+const GRID: usize = 80;
+const HALF_MAP: f32 = GRID as f32;
+const EDGE: f32 = HALF_MAP - 1.;
+const BUILD_LIMIT: f32 = HALF_MAP - 2.;
 const CELLS: usize = GRID * GRID;
 const MAX_UNITS: usize = 512;
 struct Unit {
@@ -81,6 +85,7 @@ struct Simulation {
     training_ids: Vec<u32>,
     next_recruit_id: u32,
     rally_output: Vec<f32>,
+    tended: [bool; MAX_UNITS],
     healing_output: Vec<u8>,
     route_output: Vec<f32>,
     tower_output: Vec<f32>,
@@ -116,6 +121,7 @@ pub extern "C" fn init() {
             training_ids: Vec::new(),
             next_recruit_id: 1,
             rally_output: Vec::new(),
+            tended: [false; MAX_UNITS],
             healing_output: Vec::new(),
             route_output: Vec::new(),
             tower_output: Vec::new(),
@@ -129,6 +135,7 @@ pub extern "C" fn set_blocked(x: u32, z: u32, value: u32) {
     if x < GRID as u32 && z < GRID as u32 {
         SIM.with(|store| {
             if let Some(s) = store.borrow_mut().as_mut() {
+                s.blocked.tree_only[z as usize * GRID + x as usize] = false;
                 s.blocked[z as usize * GRID + x as usize] = value != 0;
                 s.terrain[z as usize * GRID + x as usize] = value != 0;
             }

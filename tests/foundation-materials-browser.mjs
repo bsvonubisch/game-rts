@@ -1,3 +1,4 @@
+import { minimapPoint, MAP_SIZE, HALF_MAP } from "./support/map.mjs";
 import { reportPath } from "./support/output.mjs";
 import { browserExecutable } from "./support/browser.mjs";
 import { chromium } from "playwright";
@@ -16,9 +17,9 @@ import { Roads } from './src/world/roads';
 import { buildingSites } from './src/world/building-ground';
 window.checkFoundationLayers=()=>{
  const engine=new NullEngine();engine.getCaps().maxTextureSize=4096;
- const scene=new Scene(engine),surface=new TerrainSurface(scene),roads=new Roads(),scale=2048/112;
+ const scene=new Scene(engine),surface=new TerrainSurface(scene),roads=new Roads(),scale=2048/${MAP_SIZE};
  if(surface.texture.getSize().width!==2048)throw Error('Test atlas resolution mismatch');
- const c=surface.texture.getContext(),pixel=(x,z)=>Array.from(c.getImageData(Math.round((x+56)*scale),Math.round((z+56)*scale),1,1).data).join(',');
+ const c=surface.texture.getContext(),pixel=(x,z)=>Array.from(c.getImageData(Math.round((x+${HALF_MAP})*scale),Math.round((z+${HALF_MAP})*scale),1,1).data).join(',');
  const checks=[];
  for(const age of [0,1,2])for(const rotation of [0,.47,1.15]){
    surface.setAge(age);roads.links.fill(.75);surface.setSites([]);surface.paint(roads);
@@ -73,10 +74,7 @@ try {
     );
     const pan = async (x, z) => {
       const b = await p.locator("#minimap").boundingBox();
-      await p.mouse.click(
-        b.x + ((x + 56) / 112) * b.width,
-        b.y + ((56 - z) / 112) * b.height,
-      );
+      await p.mouse.click(...minimapPoint(b, x, z));
       await p.waitForTimeout(500);
     };
     await pan(-13, -1);

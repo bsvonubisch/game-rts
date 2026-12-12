@@ -173,8 +173,9 @@ fn follow(s: &mut Simulation, id: usize) {
     }
 }
 
+pub const HEALING_PER_SECOND: u8 = 5;
 pub fn advance(s: &mut Simulation, dt: f32) {
-    let mut tended = [false; MAX_UNITS];
+    s.tended.fill(false);
     for id in 0..s.units.len() {
         if s.units[id].hp <= 0. {
             continue;
@@ -193,7 +194,7 @@ pub fn advance(s: &mut Simulation, dt: f32) {
                     .enumerate()
                     .filter(|(i, t)| {
                         *i != id
-                            && !tended[*i]
+                            && !s.tended[*i]
                             && t.hp > 0.
                             && t.hp < max_health(t.kind)
                             && t.recover_in <= 0.
@@ -208,9 +209,9 @@ pub fn advance(s: &mut Simulation, dt: f32) {
                     })
                     .map(|(i, _)| i);
                 if let Some(i) = patient {
-                    tended[i] = true;
+                    s.tended[i] = true;
                     let p = &mut s.units[i];
-                    p.hp = (p.hp + dt * 5.).min(max_health(p.kind));
+                    p.hp = (p.hp + dt * HEALING_PER_SECOND as f32).min(max_health(p.kind));
                     let target = (p.x, p.z);
                     let u = &mut s.units[id];
                     u.phase = 12;

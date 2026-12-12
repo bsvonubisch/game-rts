@@ -1,4 +1,13 @@
-import { wallLine } from "./game/walls";
+import {
+  GRID_SIZE,
+  MAP_SIZE,
+  HALF_MAP,
+  EDGE,
+  BUILD_LIMIT,
+  cellIndex,
+} from "./world/map-size";
+import { lineSites, planLine, wallTool } from "./game/walls";
+import { describeLine } from "./ui/defense-plan";
 import {
   buildIds,
   recruits,
@@ -33,7 +42,7 @@ import {
   IRON_BUILDINGS,
   MEDIEVAL_BUILDINGS,
 } from "./game/ages";
-import { CombatView } from "./render/combat-view";
+import { CombatView, healthBarHeight } from "./render/combat-view";
 import { TowerPanel } from "./ui/tower-panel";
 import { BuildingDamage } from "./ui/building-damage";
 import { SelectionHealth } from "./ui/selection-health";
@@ -212,6 +221,8 @@ function requestRally(x: number, z: number) {
   if (b && canTrain(b.kind))
     worker.postMessage({ type: "setRally", building: b.id, x, z });
 }
+let towerPreview: { x: number; z: number } | undefined;
+let flipBend = false;
 let wallStart: { x: number; z: number } | null = null;
 let placementRotation = 0;
 let gridPlacement = true;
@@ -237,7 +248,8 @@ let buildingRotations = new Float32Array(0);
 let buildingFlags = new Uint8Array(0);
 const placementCursor = { x: 0, y: 0, active: false };
 let placementPoint: { x: number; z: number } | null = null;
-const baseBlocked = blocked.slice();
+const baseBlocked = blocked.slice(),
+  treeCells = new Uint8Array(blocked.length);
 const workerIds = () => [...selected].filter((id) => details[id * 5] === 1);
 const HOUSE_CAPACITY = 8;
 
@@ -395,6 +407,10 @@ const debug = {
     vertices: number;
     visible: boolean;
     gridVisible: boolean;
+    line?: import("./game/walls").Planned[];
+    wood?: number;
+    stone?: number;
+    problem?: string;
     exit: { x: number; z: number } | null;
   },
   exitVisible: false,
@@ -491,8 +507,23 @@ function project(x: number, y: number, z: number) {
 }
 function cursorGround(x: number, y: number) {
   const rect = canvas.getBoundingClientRect();
-  const hit = scene.pick(x - rect.left, y - rect.top, (m) => m === ground);
-  return hit?.hit ? hit.pickedPoint : null;
+  const snap = defenseMode();
+  const hit = scene.pick(x - rect.left, y - rect.top, (m) => {
+    if (m === ground) return true;
+    const id = m.metadata?.buildingId;
+    return (
+      snap &&
+      id != null &&
+      wallTool(buildingState[id * 4]) &&
+      buildingState[id * 4 + 3] >= 0
+    );
+  });
+  const point = hit?.pickedPoint;
+  // A click on a battlement belongs to its foundation, even with a low camera.
+  const id = hit?.pickedMesh?.metadata?.buildingId;
+  if (point && snap && id != null)
+    return new Vector3(buildingState[id * 4 + 1], 0, buildingState[id * 4 + 2]);
+  return point ?? null;
 }
 async function setup() {
   if (navigator.gpu) {
@@ -623,6 +654,7 @@ async function setup() {
       debug.training = Array.from(training);
       debug.trainingIds = Array.from(trainingIds);
       blocked.set(m.navigation);
+      treeCells.set(m.treeCells);
       resourceView.update(remaining, growth);
       stock = m.stock;
       debug.stock = [...stock];
@@ -806,13 +838,11 @@ async function setup() {
     }
     if (m.type === "built") {
       if (m.id >= 0) {
-        cancelPlacement();
+        if (!m.repeat) cancelPlacement();
         toast(
-          m.sections < m.requested
-            ? `Placed ${m.sections} of ${m.requested} sections. The next site could not be cleared.`
-            : m.sections > 1
-              ? m.sections + " wall sections placed."
-              : "Foundation placed. Units move clear before construction begins.",
+          m.sections > 1
+            ? m.sections + " sections placed."
+            : "Foundation placed. Units move clear before construction begins.",
         );
       } else
         toast(
@@ -1426,8 +1456,8 @@ function updateEconomyHUD() {
       (kind === 4 && hasGovernment()) ||
       !(unlocks & (1 << kind)) ||
       paused ||
-      stock[0] + 0.001 < BUILDINGS[kind].wood ||
-      stock[1] + 0.001 < BUILDINGS[kind].stone;
+      stock[0] + 0.001 < BUILDINGS[kind].wood - (wallCredit(kind) ? 5 : 0) ||
+      stock[1] + 0.001 < BUILDINGS[kind].stone - (wallCredit(kind) ? 30 : 0);
   }
 }
 function updateAgeUI() {
@@ -1621,6 +1651,7 @@ function workerDescription(ids: number[]) {
           : "Workers ready · Right-click a gatherable resource";
 }
 function cancelPlacement() {
+  towerPreview = undefined;
   wallStart = null;
   movingBuilding = null;
   relocationKey = "";
@@ -1653,11 +1684,16 @@ function beginPlacement(kind: number) {
     return;
   }
   const b = BUILDINGS[kind];
-  if (stock[0] + 0.001 < b.wood || stock[1] + 0.001 < b.stone) {
+  if (
+    stock[0] + 0.001 < b.wood - (wallCredit(kind) ? 5 : 0) ||
+    stock[1] + 0.001 < b.stone - (wallCredit(kind) ? 30 : 0)
+  ) {
     toast(`Requires ${b.wood} wood and ${b.stone} stone.`);
     return;
   }
   setMoveMode(false);
+  wallStart = null;
+  flipBend = false;
   placementKind = kind;
   placementRotation = 0;
   setPlacementPoint(camera.target);
@@ -1679,16 +1715,54 @@ function rotatedInside(
     dz = pz - z,
     c = Math.cos(rotation),
     s = Math.sin(rotation);
+  if (h === 2) {
+    const tie = (v: number, d: number) =>
+      Math.abs(Math.abs(v) - 2) < 0.0001 ? v * d < 0 : Math.abs(v) < 2;
+    return (
+      tie(dx * c - dz * s, Math.abs(c) > 0.5 ? c : -s) &&
+      tie(dx * s + dz * c, Math.abs(s) > 0.5 ? s : c)
+    );
+  }
   return Math.abs(dx * c - dz * s) < h && Math.abs(dx * s + dz * c) < h;
 }
 function exitPoint(x: number, z: number, rotation: number) {
   return { x: x + Math.sin(rotation) * 7, z: z + Math.cos(rotation) * 7 };
+}
+function siteResources(kind: number, x: number, z: number, rotation: number) {
+  const cs = Math.cos(rotation),
+    sn = Math.sin(rotation);
+  const w = BUILDINGS[kind].half,
+    h = kind === 3 ? 2.4 : w;
+  const margin = kind === 3 ? 1.85 : wallTool(kind) ? 1.45 : 2.05;
+  let trees = 0;
+  for (let id = 0; id < resources.length; id++) {
+    if (!(remaining[id] > 0.001)) continue;
+    const r = resources[id];
+    if (Math.abs(x - r.x) > 13 || Math.abs(z - r.z) > 13) continue;
+    const dx = r.x - x,
+      dz = r.z - z,
+      u = Math.abs(dx * cs - dz * sn),
+      v = Math.abs(dx * sn + dz * cs);
+    if (r.kind === "tree") {
+      if (
+        u < (kind === 5 ? 2 : w) + margin &&
+        v < (kind === 5 ? 2 : h) + margin
+      )
+        trees++;
+    } else if (
+      Math.max(0, u - w) ** 2 + Math.max(0, v - h) ** 2 <
+      r.radius ** 2
+    )
+      return { trees, mineral: resourceName(r.kind) };
+  }
+  return { trees, mineral: "" };
 }
 function validPlacement(
   kind: number,
   x: number,
   z: number,
   rotation = placementRotation,
+  replace = -1,
 ) {
   if (movingBuilding !== null) {
     const key = [movingBuilding, x, z, rotation].join(":");
@@ -1712,10 +1786,12 @@ function validPlacement(
   }
   if (kind === 4 && hasGovernment()) return false;
   const b = BUILDINGS[kind],
-    h = b.half + (isFort(kind) ? 0 : 0.6),
-    extent = h * (Math.abs(Math.sin(rotation)) + Math.abs(Math.cos(rotation)));
+    h = wallTool(kind) ? 2 : b.half + 0.6,
+    extent =
+      Math.max(b.half, h) *
+      (Math.abs(Math.sin(rotation)) + Math.abs(Math.cos(rotation)));
   for (let i = 0; i < buildingState.length; i += 4) {
-    if (buildingState[i + 3] < 0) continue;
+    if (buildingState[i + 3] < 0 || i / 4 === replace) continue;
     const actualAngle = buildingRotations[i / 4] ?? 0;
     if (canTrain(buildingState[i])) {
       const exit = exitPoint(
@@ -1726,7 +1802,11 @@ function validPlacement(
       if (rotatedInside(exit.x, exit.z, x, z, rotation, b.half + 1.4))
         return false;
     }
-    const pad = isFort(kind) && isFort(buildingState[i]) ? -0.005 : 0.1;
+    const joined =
+      wallTool(kind) &&
+      wallTool(buildingState[i]) &&
+      (isFort(kind) || isFort(buildingState[i]));
+    const pad = joined ? -0.005 : 0.1;
     if (isFort(kind) && buildingState[i] === 3) {
       const dx = x - buildingState[i + 1],
         dz = z - buildingState[i + 2];
@@ -1735,7 +1815,7 @@ function validPlacement(
       if (Math.abs(dx * cs - dz * sn) < 9 && Math.abs(dx * sn + dz * cs) < 5.5)
         return false;
     }
-    const bh = BUILDINGS[buildingState[i]].half + pad;
+    const bh = (joined ? 2 : BUILDINGS[buildingState[i]].half) + pad;
     let overlaps = true;
     for (const axis of [
       rotation,
@@ -1748,7 +1828,7 @@ function validPlacement(
           (z - buildingState[i + 2]) * Math.sin(axis),
       );
       const ra =
-        (b.half + pad) *
+        ((joined ? 2 : b.half) + pad) *
         (Math.abs(Math.cos(rotation - axis)) +
           Math.abs(Math.sin(rotation - axis)));
       const rb =
@@ -1765,19 +1845,18 @@ function validPlacement(
   if (
     paused ||
     !workerIds().length ||
-    stock[0] + 0.001 < b.wood ||
-    stock[1] + 0.001 < b.stone ||
-    Math.abs(x) + extent >= 54 ||
-    Math.abs(z) + extent >= 54
+    stock[0] + 0.001 < b.wood - (replace >= 0 ? 5 : 0) ||
+    stock[1] + 0.001 < b.stone - (replace >= 0 ? 30 : 0) ||
+    Math.abs(x) + extent >= BUILD_LIMIT ||
+    Math.abs(z) + extent >= BUILD_LIMIT
   )
     return false;
   if (kind === 3) {
-    const cell = (px: number, pz: number) =>
-      Math.floor((pz + 56) / 2) * 56 + Math.floor((px + 56) / 2);
+    const cell = cellIndex;
     if (
       !terrainBlocked[cell(x, z)] ||
-      Math.abs(x) + 7 >= 54 ||
-      Math.abs(z) + 7 >= 54
+      Math.abs(x) + 7 >= BUILD_LIMIT ||
+      Math.abs(z) + 7 >= BUILD_LIMIT
     )
       return false;
     const sn = Math.sin(rotation),
@@ -1786,87 +1865,170 @@ function validPlacement(
       for (const lateral of [-2, 0, 2]) {
         const px = x + side * 6 * cs + lateral * sn,
           pz = z - side * 6 * sn + lateral * cs;
-        if (isBlocked(px, pz) || terrainBlocked[cell(px, pz)]) return false;
+        if (
+          (isBlocked(px, pz) && !treeCells[cell(px, pz)]) ||
+          terrainBlocked[cell(px, pz)]
+        )
+          return false;
       }
-    for (let i = 0; i < 3136; i++) {
-      const dx = (i % 56) * 2 - 55 - x,
-        dz = Math.floor(i / 56) * 2 - 55 - z;
+    for (let i = 0; i < blocked.length; i++) {
+      const dx = (i % GRID_SIZE) * 2 - EDGE - x,
+        dz = Math.floor(i / GRID_SIZE) * 2 - EDGE - z;
       if (
         Math.abs(dx * cs - dz * sn) < 6.35 &&
         Math.abs(dx * sn + dz * cs) < 2.75 &&
         blocked[i] &&
+        !treeCells[i] &&
         !terrainBlocked[i]
       )
         return false;
     }
     return true;
   }
-  for (let gz = 0; gz < 56; gz++)
-    for (let gx = 0; gx < 56; gx++)
+  if (replace >= 0) return true;
+  const minX = Math.max(0, Math.floor((x - extent + HALF_MAP) / 2)),
+    minZ = Math.max(0, Math.floor((z - extent + HALF_MAP) / 2));
+  for (
+    let gz = minZ;
+    gz < GRID_SIZE && gz * 2 - EDGE <= z + extent + 0.001;
+    gz++
+  )
+    for (
+      let gx = minX;
+      gx < GRID_SIZE && gx * 2 - EDGE <= x + extent + 0.001;
+      gx++
+    ) {
+      const i = gz * GRID_SIZE + gx;
       if (
-        blocked[gz * 56 + gx] &&
-        rotatedInside(gx * 2 - 55, gz * 2 - 55, x, z, rotation, h)
+        blocked[i] &&
+        !treeCells[i] &&
+        rotatedInside(gx * 2 - EDGE, gz * 2 - EDGE, x, z, rotation, h)
       )
         return false;
+    }
   if (canTrain(kind)) {
     const p = exitPoint(x, z, rotation);
     if (isBlocked(p.x, p.z)) return false;
   }
   return true;
 }
-function currentWall() {
-  if (!wallStart || !placementPoint || placementKind !== 10) return null;
-  const { points, rotation } = wallLine(
-    wallStart,
-    placementPoint,
-    placementRotation,
+function defenseMode() {
+  return (
+    movingBuilding === null && settlementAge >= 2 && wallTool(placementKind)
   );
-  const cost = BUILDINGS[10];
-  const valid =
-    stock[0] >= points.length * cost.wood &&
-    stock[1] >= points.length * cost.stone &&
-    points.length +
-      buildingState.filter((v, i) => i % 4 === 3 && v >= 0).length <=
-      64 &&
-    points.every((p) => validPlacement(10, p.x, p.z, rotation));
-  return { points, rotation, valid };
+}
+function wallCredit(kind: number) {
+  return (
+    (kind === 5 || kind === 11) &&
+    settlementAge >= 2 &&
+    buildingState.some(
+      (k, i) => i % 4 === 0 && k === 10 && buildingState[i + 3] >= 0,
+    )
+  );
+}
+function currentWall() {
+  if (!defenseMode() || placementKind === null || !rawPlacementPoint)
+    return null;
+  const plan = planLine(
+    placementKind,
+    wallStart,
+    rawPlacementPoint,
+    gridPlacement,
+    placementRotation,
+    flipBend,
+    lineSites(buildingState, buildingRotations),
+    (x, z) => clayWorld.roads.strength(x, z),
+  );
+  const { pieces, wood, stone } = plan;
+  const count = buildingState.filter((v, i) => i % 4 === 3 && v >= 0).length;
+  let problem = plan.problem;
+  if (!problem && pieces.length === 0)
+    problem = "Drag from here to extend the line";
+  if (pieces.some((p) => p.blocked))
+    problem = "Keep the gate passage clear and separate towers";
+  for (const piece of pieces) {
+    const { mineral } = siteResources(
+      piece.kind,
+      piece.x,
+      piece.z,
+      piece.rotation,
+    );
+    if (mineral) {
+      piece.blocked = true;
+      problem = "Mine the " + mineral.toLowerCase() + " deposit first";
+      continue;
+    }
+    if (
+      !validPlacement(
+        piece.kind,
+        piece.x,
+        piece.z,
+        piece.rotation,
+        piece.replace,
+      )
+    )
+      piece.blocked = true;
+  }
+  if (!problem && pieces.some((p) => p.blocked))
+    problem = "Blocked site · Adjust the red sections";
+  if (count + pieces.filter((p) => p.replace < 0).length > 64)
+    problem = "Building limit reached";
+  if (stock[0] + 0.001 < wood || stock[1] + 0.001 < stone)
+    problem = "Not enough resources for the full line";
+  if (paused) problem = "Resume to build";
+  return { ...plan, problem, valid: !problem };
 }
 function refreshPlacement() {
   if (placementKind === null || !placementPoint) return;
   const wall = currentWall(),
-    { x, z } = wall?.points[0] ?? placementPoint,
+    first = wall?.pieces[0],
+    { x, z } = first ?? placementPoint,
     b = BUILDINGS[placementKind],
-    valid = wall?.valid ?? validPlacement(placementKind, x, z);
-  economy.showGhost(
-    placementKind,
-    x,
-    z,
-    valid,
-    wall?.rotation ?? placementRotation,
-    gridPlacement,
+    info = wall ? null : siteResources(placementKind, x, z, placementRotation),
+    valid =
+      wall?.valid ?? (!info?.mineral && validPlacement(placementKind, x, z));
+  towerPreview = wall?.pieces.find((p) => p.kind === 5);
+  const banner = $("placement-banner");
+  banner.classList.toggle("defense-plan", !!wall);
+  banner.classList.toggle(
+    "blocked-plan",
+    !!wall && !valid && !!wall.pieces.length,
   );
-  economy.showWallLine(wall?.points ?? [], wall?.rotation ?? 0);
-  const degrees = Math.round((placementRotation * 180) / Math.PI) % 360;
-  $("placement-banner").textContent =
-    `${movingBuilding === null ? "Place" : "Move"} ${b.name} · ${gridPlacement ? "Grid" : "Free"} (G) · ${degrees}° · Q/E or wheel: rotate · Shift: fine · Click to ${movingBuilding === null ? "build" : "move"} · Units move clear · Esc: cancel${valid ? "" : " · Checking site / blocked"}`;
-  if (placementKind === 10 && movingBuilding === null) {
-    const n = wall?.points.length ?? 1;
-    const crossesRoad = (wall?.points ?? [placementPoint]).some(
-      (p) => clayWorld.roads.strength(p.x, p.z) > 0.12,
+  if (wall) {
+    economy.showDefense(wall.pieces, valid);
+    const summary = describeLine(placementKind, wall);
+    if (banner.innerHTML !== summary) banner.innerHTML = summary;
+  } else {
+    economy.showGhost(
+      placementKind,
+      x,
+      z,
+      valid,
+      placementRotation,
+      gridPlacement,
     );
-    const access = crossesRoad
-      ? "Blocks a road · Use a gatehouse for friendly traffic"
-      : "Leave one section open for a gate";
-    $("placement-banner").textContent =
-      `Drag to build a wall · ${n} section${n > 1 ? "s" : ""} · ${n * b.wood} wood · ${n * b.stone} stone · ${valid ? access : "Site blocked or insufficient resources"}`;
+    const degrees = Math.round((placementRotation * 180) / Math.PI) % 360;
+    const { trees, mineral } = info!;
+    const note = mineral
+      ? "Mine the " + mineral.toLowerCase() + " deposit first"
+      : !valid
+        ? "Checking site / blocked"
+        : trees
+          ? "Clears " + trees + " tree" + (trees === 1 ? "" : "s")
+          : "Units move clear";
+    banner.textContent = `${movingBuilding === null ? "Place" : "Move"} ${b.name} · ${gridPlacement ? "Grid" : "Free"} (G) · ${degrees}° · Q/E or wheel: rotate · Shift: fine · Click to ${movingBuilding === null ? "build" : "move"} · ${note} · Esc to cancel`;
   }
   debug.placement = {
     kind: placementKind,
     mode: gridPlacement ? "grid" : "free",
     x,
     z,
-    rotation: placementRotation,
+    rotation: first?.rotation ?? placementRotation,
     valid,
+    line: wall?.pieces,
+    wood: wall?.wood,
+    stone: wall?.stone,
+    problem: wall?.problem,
     meshes: economy.preview.meshes,
     vertices: economy.preview.vertices,
     visible: economy.preview.visible,
@@ -1995,6 +2157,7 @@ function stopSelection() {
 }
 function pause() {
   paused = !paused;
+  buildingDamage.update(buildingState, buildingHealth, details, paused);
   selectionHealth.update(selected, combatState, healing, paused);
   constructionView.update(
     buildingState,
@@ -2093,14 +2256,11 @@ function setupControls() {
       rotation: placementRotation,
       ground: cursorGround(e.clientX, e.clientY),
     };
-    if (
-      e.button === 0 &&
-      placementKind === 10 &&
-      movingBuilding === null &&
-      down.ground
-    ) {
+    if (e.button === 0 && defenseMode() && down.ground) {
       setPlacementPoint(down.ground);
-      wallStart = placementPoint;
+      wallStart = rawPlacementPoint;
+      flipBend = false;
+      refreshPlacement();
     }
     dragged = false;
     if (e.button === 1) e.preventDefault();
@@ -2200,24 +2360,31 @@ function setupControls() {
       if (p) {
         setPlacementPoint(p);
         const wall = currentWall(),
-          { x, z } = wall?.points[0] ?? placementPoint!;
+          { x, z } = wall?.pieces[0] ?? placementPoint!;
         wallStart = null;
-        if (wall?.valid ?? validPlacement(placementKind, x, z))
+        if (
+          wall?.valid ??
+          (!siteResources(placementKind, x, z, placementRotation).mineral &&
+            validPlacement(placementKind, x, z))
+        )
           worker.postMessage({
             type: movingBuilding === null ? "build" : "relocate",
             building: movingBuilding,
             ids: workerIds(),
             kind: placementKind,
-            line: wall?.points,
-            rotation: wall?.rotation ?? placementRotation,
+            line: wall?.pieces,
+            repeat: !!wall && e.shiftKey,
+            rotation: placementRotation,
             x,
             z,
           });
         else
           toast(
             wall
-              ? "Keep the full wall on clear land and check its total cost."
-              : "Choose clear land and leave room for the marked unit exit.",
+              ? wall.problem
+              : siteResources(placementKind, x, z, placementRotation).mineral
+                ? "Mine the deposit before building here."
+                : "Choose clear land and leave room for the marked unit exit.",
           );
       }
       return;
@@ -2429,6 +2596,7 @@ function setupControls() {
     }
   });
   canvas.addEventListener("pointercancel", () => {
+    if (wallStart) cancelPlacement();
     down = null;
     clearMovePreview();
     box.style.display = "none";
@@ -2498,6 +2666,12 @@ function setupControls() {
       e.preventDefault();
     keys.add(k);
     if (e.repeat) return;
+    if (k === "tab" && defenseMode()) {
+      e.preventDefault();
+      flipBend = !flipBend;
+      refreshPlacement();
+      return;
+    }
     if (k === "g" && workerIds().length) {
       e.preventDefault();
       setGridPlacement(!gridPlacement);
@@ -2516,6 +2690,7 @@ function setupControls() {
         return;
       }
       if (placementKind !== null) {
+        down = null;
         cancelPlacement();
         return;
       }
@@ -2714,8 +2889,10 @@ function setupControls() {
   };
   mini.addEventListener("pointerdown", (e) => {
     const rect = mini.getBoundingClientRect();
-    camera.target.x = ((e.clientX - rect.left) / rect.width) * 112 - 56;
-    camera.target.z = 56 - ((e.clientY - rect.top) / rect.height) * 112;
+    camera.target.x =
+      ((e.clientX - rect.left) / rect.width) * MAP_SIZE - HALF_MAP;
+    camera.target.z =
+      HALF_MAP - ((e.clientY - rect.top) / rect.height) * MAP_SIZE;
   });
 }
 let miniTime = 0;
@@ -2786,12 +2963,12 @@ function render() {
   }
   const length = Math.hypot(dx, dz) || 1;
   camera.target.x = Math.max(
-    -48,
-    Math.min(48, camera.target.x + (dx / length) * speed),
+    -HALF_MAP + 8,
+    Math.min(HALF_MAP - 8, camera.target.x + (dx / length) * speed),
   );
   camera.target.z = Math.max(
-    -48,
-    Math.min(48, camera.target.z + (dz / length) * speed),
+    -HALF_MAP + 8,
+    Math.min(HALF_MAP - 8, camera.target.z + (dz / length) * speed),
   );
   if (placementKind !== null) {
     const change =
@@ -2885,7 +3062,7 @@ function render() {
     placementKind ?? (rangeId != null ? buildingState[rangeId * 4] : null);
   const rangeSite =
     placementKind !== null
-      ? placementPoint
+      ? (towerPreview ?? placementPoint)
       : rangeId != null && buildingState[rangeId * 4 + 3] >= 0
         ? {
             x: buildingState[rangeId * 4 + 1],
@@ -2949,10 +3126,13 @@ function render() {
     clayRigs.map((r, id) => ({
       position: {
         x: r.root.position.x,
-        y: r.root.position.y + ([2, 8, 9].includes(r.kind) ? 3.6 : 2.25),
+        y:
+          r.root.position.y +
+          (healing[id] > 0 ? healthBarHeight(r.kind) : 2.25),
         z: r.root.position.z,
       },
       task: details[id * 5 + 1],
+      healing: !paused && healing[id] > 0,
       worker: r.kind === 1,
       alive: alive(id),
       tower: garrison[id * 2 + 1] === 1,
@@ -3017,7 +3197,7 @@ function render() {
         kind: details[i * 5],
         hp: combatState[i * 4],
         angle: current[i * 4 + 2],
-        healing: !paused && healing[i] === 1,
+        healing: !paused && healing[i] > 0,
         alive: alive(i),
         garrison: garrison[i * 2] ?? -1,
         inTower: garrison[i * 2 + 1] === 1,

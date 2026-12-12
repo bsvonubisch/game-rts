@@ -1,3 +1,4 @@
+import { GRID_SIZE, centerCell } from "./support/map.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
@@ -100,7 +101,7 @@ test("nearby idle workers automatically repair while gathering, moving, stopped 
 test("nearest repair skips inaccessible buildings and Stop prevents automatic resumption", async () => {
   const s = await damaged(),
     w = s.spawn_worker(-8, 0);
-  for (let z = 0; z < 56; z++) s.set_blocked(31, z, 1);
+  for (let z = 0; z < GRID_SIZE; z++) s.set_blocked(centerCell + 3, z, 1);
   assert.equal(s.work_nearest(w, 4), 1);
   s.step(0);
   assert.equal(detail(s, w)[4], 0);
@@ -109,7 +110,7 @@ test("nearest repair skips inaccessible buildings and Stop prevents automatic re
   assert.ok(hp(s, 1) < 240);
   assert.equal(detail(s, w)[1], 0);
   assert.equal(s.work_nearest(w, 4), -2);
-  for (let z = 0; z < 56; z++) s.set_blocked(31, z, 0);
+  for (let z = 0; z < GRID_SIZE; z++) s.set_blocked(centerCell + 3, z, 0);
   assert.equal(s.work_nearest(w, 4), 1);
   s.stop_unit(w);
   run(s, 1);
@@ -223,11 +224,11 @@ test("unreachable rally changes are rejected and a later obstruction does not tr
   s.dev_grant(0, 200);
   s.dev_grant(1, 200);
   s.set_rally(b, 18, 18);
-  for (let z = 0; z < 56; z++) s.set_blocked(31, z, 1);
+  for (let z = 0; z < GRID_SIZE; z++) s.set_blocked(centerCell + 3, z, 1);
   assert.equal(s.set_rally(b, 20, 20), 0);
   s.step(0);
   assert.deepEqual(data(s, "rally_ptr", 6).slice(3), [1, 18, 18]);
-  for (let z = 0; z < 56; z++) s.set_blocked(31, z, 0);
+  for (let z = 0; z < GRID_SIZE; z++) s.set_blocked(centerCell + 3, z, 0);
   s.add_starting_building(0, 18, 18, 0);
   s.train(b, 0);
   run(s, 20);

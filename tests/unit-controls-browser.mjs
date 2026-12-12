@@ -1,3 +1,4 @@
+import { minimapPoint } from "./support/map.mjs";
 import { reportPath } from "./support/output.mjs";
 import { browserExecutable } from "./support/browser.mjs";
 import { chromium } from "playwright";
@@ -16,10 +17,7 @@ const point = (x, z) =>
   page.evaluate(([x, z]) => window.__rts.project(x, z), [x, z]);
 async function pan(x, z) {
   const b = await page.locator("#minimap").boundingBox();
-  await page.mouse.click(
-    b.x + ((x + 56) / 112) * b.width,
-    b.y + ((56 - z) / 112) * b.height,
-  );
+  await page.mouse.click(...minimapPoint(b, x, z));
   await page.waitForTimeout(750);
 }
 async function select(id, double = false) {
@@ -219,9 +217,11 @@ try {
     /Healing.*1 HP/,
   );
   await pan((await state()).units[5].x, (await state()).units[5].z);
+  const badge = page.locator('.world-badge.healing[data-badge="healing:5"]');
+  await badge.waitFor({ state: "visible" });
   await page.screenshot({ path: "test-results/screenshots/unit-healing.png" });
   await page.keyboard.press("p");
-  await page.waitForTimeout(300);
+  await badge.waitFor({ state: "detached" });
   assert.equal(
     await page.locator("#unit-health-status").getAttribute("class"),
     "",

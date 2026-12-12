@@ -27,25 +27,26 @@ If no compiler exists, builds use the committed `public/simulation.wasm` for fro
 
 Start the preview first. Browser tests use local Edge on Windows when available; otherwise install Playwright Chromium with `npx playwright install chromium`. Set `BROWSER_EXECUTABLE` for another Chromium binary and `BASE_URL` for another deployment.
 
-| Command                              | Coverage                                                                                                           |
-| ------------------------------------ | ------------------------------------------------------------------------------------------------------------------ |
-| `npm run test:browser`               | Startup, selection, camera, movement and 200-unit scenario                                                         |
-| `npm run test:economy-browser`       | Gathering, construction, stock and building details                                                                |
-| `npm run test:settlement-browser`    | Grid/free placement, demolition, occupied sites, exits and storehouse protection                                   |
-| `npm run test:placement-browser`     | Rotated previews, exits and housing                                                                                |
-| `npm run test:age-unlocks`           | Age-specific construction, new producers, specialists, walls, freight orders and outpost attacks in both renderers |
-| `npm run test:recruitment-ui`        | All-age prices, portraits, queue cancellation/refunds, government and compact layout                               |
-| `npm run test:bridge-approaches`     | All bridge ages, smooth crossings and timely alerts in both renderers                                              |
-| `npm run test:bridge-browser`        | Player-built bridge preview, construction and crossing                                                             |
-| `npm run test:terrain-browser`       | Road detail, foundations, grass and both renderers                                                                 |
-| `npm run test:foundation-browser`    | Terrain leveling and model clearance                                                                               |
-| `npm run test:unit-controls-browser` | Directed formations, routes, selection and healing                                                                 |
-| `npm run test:combat-browser`        | Raids, ranged fire, worker commands and combat UI                                                                  |
-| `npm run test:tower-browser`         | Garrison, casualties, release and demolition; `WEBGL=1` selects fallback                                           |
-| `npm run test:health-browser`        | Camera-facing bars, footprints, repair markers and worker counts                                                   |
-| `npm run test:maintenance-browser`   | Repair, rally, roads and worker controls                                                                           |
-| `npm run test:iron-browser`          | Advancement, stables, chariots, iron mining and badges                                                             |
-| `npm run test:performance`           | Normal-clock 200-unit Iron Age benchmark in both renderers                                                         |
+| Command                              | Coverage                                                                                                            |
+| ------------------------------------ | ------------------------------------------------------------------------------------------------------------------- |
+| `npm run test:browser`               | Startup, selection, camera, movement and 200-unit scenario                                                          |
+| `npm run test:economy-browser`       | Gathering, construction, stock and building details                                                                 |
+| `npm run test:settlement-browser`    | Grid/free placement, demolition, occupied sites, exits and storehouse protection                                    |
+| `npm run test:placement-browser`     | Rotated previews, exits and housing                                                                                 |
+| `npm run test:fortifications`        | Eastern expansion, tree clearing, mineral protection, linked towers, wall bends and gate upgrades on both renderers |
+| `npm run test:age-unlocks`           | Age-specific construction, new producers, specialists, walls, freight orders and outpost attacks in both renderers  |
+| `npm run test:recruitment-ui`        | All-age prices, portraits, queue cancellation/refunds, government and compact layout                                |
+| `npm run test:bridge-approaches`     | All bridge ages, smooth crossings and timely alerts in both renderers                                               |
+| `npm run test:bridge-browser`        | Player-built bridge preview, construction and crossing                                                              |
+| `npm run test:terrain-browser`       | Road detail, foundations, grass and both renderers                                                                  |
+| `npm run test:foundation-browser`    | Terrain leveling and model clearance                                                                                |
+| `npm run test:unit-controls-browser` | Directed formations, routes, selection and healing                                                                  |
+| `npm run test:combat-browser`        | Raids, ranged fire, worker commands and combat UI                                                                   |
+| `npm run test:tower-browser`         | Garrison, casualties, release and demolition; `WEBGL=1` selects fallback                                            |
+| `npm run test:health-browser`        | Camera-facing bars, footprints, repair markers and worker counts                                                    |
+| `npm run test:maintenance-browser`   | Repair, rally, roads and worker controls                                                                            |
+| `npm run test:iron-browser`          | Advancement, stables, chariots, iron mining and badges                                                              |
+| `npm run test:performance`           | Normal-clock 200-unit Iron Age benchmark in both renderers                                                          |
 
 Additional focused checks are listed in `package.json`. Run the suites affected by the change; repeat only after new edits or a failure. Browser tests may accelerate simulation time, as documented in each test. Performance checks must run alone at normal speed.
 

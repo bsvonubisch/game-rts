@@ -80,6 +80,15 @@ export type API = {
     amount: number,
   ) => number;
   gather: (id: number, node: number) => number;
+  start_line: () => void;
+  line_piece: (
+    kind: number,
+    x: number,
+    z: number,
+    angle: number,
+    replace: number,
+  ) => void;
+  build_line: (id: number) => number;
   build_rotated: (
     id: number,
     kind: number,
@@ -112,6 +121,7 @@ export type API = {
   resource_count: () => number;
   building_count: () => number;
   growth_ptr: () => number;
+  tree_cells_ptr: () => number;
   navigation_ptr: () => number;
   training_ptr: () => number;
   workplaces_ptr: () => number;

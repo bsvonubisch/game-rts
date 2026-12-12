@@ -1,3 +1,4 @@
+import { minimapPoint } from "./support/map.mjs";
 import { build } from "esbuild";
 import fs from "node:fs/promises";
 import path from "node:path";
@@ -43,10 +44,7 @@ try {
       () => window.__rts?.ready && window.__rts.buildings.length >= 6,
     );
     const b = await p.locator("#minimap").boundingBox();
-    await p.mouse.click(
-      b.x + (44 / 112) * b.width,
-      b.y + (48 / 112) * b.height,
-    );
+    await p.mouse.click(...minimapPoint(b, -12, 8));
     await p.mouse.move(650, 500);
     await p.mouse.down({ button: "middle" });
     await p.mouse.move(1220, 500, { steps: 20 });

@@ -1,3 +1,4 @@
+import { GRID_SIZE } from "./support/map.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
@@ -19,9 +20,9 @@ async function setup(age = 0) {
   );
   const s = instance.exports;
   s.init();
-  for (let z = 0; z < 56; z++)
-    for (let x = 0; x < 56; x++)
-      if (world.terrainBlocked[z * 56 + x]) s.set_blocked(x, z, 1);
+  for (let z = 0; z < GRID_SIZE; z++)
+    for (let x = 0; x < GRID_SIZE; x++)
+      if (world.terrainBlocked[z * GRID_SIZE + x]) s.set_blocked(x, z, 1);
   for (const r of world.resources)
     s.add_resource(
       world.resourceKind(r.kind),

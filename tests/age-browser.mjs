@@ -1,3 +1,4 @@
+import { minimapPoint } from "./support/map.mjs";
 import { reportPath } from "./support/output.mjs";
 import { browserExecutable } from "./support/browser.mjs";
 import { chromium } from "playwright";
@@ -34,10 +35,7 @@ try {
     const state = () => page.evaluate(() => window.__rts);
     const pan = async (x, z) => {
       const box = await page.locator("#minimap").boundingBox();
-      await page.mouse.click(
-        box.x + ((x + 56) / 112) * box.width,
-        box.y + ((56 - z) / 112) * box.height,
-      );
+      await page.mouse.click(...minimapPoint(box, x, z));
       await page.waitForTimeout(750);
     };
     await page.goto(

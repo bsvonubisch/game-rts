@@ -92,6 +92,8 @@ Click any building to see its purpose, construction progress, cost, builders, bu
 
 The top bar shows total people / completed housing capacity. Click Housing for housed, unhoused, and vacant-place counts; there is no separate shortage line in the counter. Every recruit uses one place, including carts and rams. The starting hut provides eight places for all eight starting people. Each completed new hut adds eight places; foundations add none. Select a hut to see its assigned residents, capacity, and available places. Residents are assigned to completed huts in order. Housing is required for recruitment and dev spawning. Queued recruits reserve places immediately across all production buildings; cancelling a recruit releases its place. If houses are demolished, existing people remain and training waits for housing before producing more units. Incomplete houses provide no capacity. People do not physically move inside houses.
 
+A 160 × 160 map gives raiders room for outposts east of the river. Placing or moving a building clears trees at its site, with no timber payout. Cancel a preview to leave the trees untouched. Stone, bronze and iron deposits must be mined out first.
+
 Each wild tree holds 300 wood and each stone deposit holds 800 stone. Trees lose foliage while harvested and deposits shrink. When exhausted, all wild trees and surface deposits disappear permanently. Their footprints become open ground.
 
 ### Renewable supplies
@@ -128,7 +130,10 @@ In Stone you can train workers, warriors and archers for wood and stone alone. I
 - **Freight carts** haul timber or mixed ore. Select a cart and right-click a completed lodge or mine. The assigned cart handles all new loads and takes up to four per trip. When six loads are waiting, workers hold the next finished batches at their stations until the cart returns. Only deliveries to the storehouse add to your stock. Moving the cart elsewhere lets workers resume their own deliveries.
 - **Knights** are heavily armored cavalry trained at the keep. Select crossbow units and right-click the keep to defend it while it trains.
 - **Trebuchets** attack raider outposts at long range. Give the order by right-clicking an outpost. Escort them with troops to deal with moving enemies.
-- **Stone walls** block both sides. Drag from the first section to the last and check the total price before releasing. Leave one section out for a **gatehouse**. Your people can cross a completed gate. Raiders can attack it.
+- **Stone wall** connects existing towers, gates and walls from the Iron Age. Drag diagonally for a corner. Press **Tab** while dragging to swap the bend. Release to place the whole line at the displayed cost. Hold **Shift** on release to keep building. **Esc** cancels. Red sections block the entire order.
+- **Gatehouse** adds a passage along a dragged line, favoring a road where possible. Click a straight wall to convert it for 35 wood and 30 stone. Only friendly units pass through a completed gate.
+- **Tower** builds a tower at each end of a drag with walls between them. Click a wall or corner to replace it for 155 wood and 70 stone. Assign archers once construction finishes.
+- A pulsing green plus marks units gaining health. **Repairing** appears above a damaged building while workers are restoring it and changes to **Repair paused** when the game is paused.
 - **Rams** attack raider outposts. Select a ram and right-click an outpost across the river. Escort it with troops to defend against mobile enemies. Destroying the outpost delays the next automatic raid by 35 seconds.
 
 ## Combat, roads and worker commands

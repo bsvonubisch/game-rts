@@ -10,13 +10,15 @@ export class SelectionHealth {
     let hp = 0,
       max = 0,
       recovering = 0,
+      totalRate = 0,
       count = 0;
     for (const id of ids) {
       if (!(combat[id * 4] > 0)) continue;
       count++;
       hp += combat[id * 4];
       max += combat[id * 4 + 1];
-      recovering += healing[id] === 1 ? 1 : 0;
+      recovering += healing[id] > 0 ? 1 : 0;
+      totalRate += healing[id] || 0;
     }
     this.root.hidden = !count;
     if (!count) {
@@ -32,8 +34,8 @@ export class SelectionHealth {
           ? "Recovery paused"
           : recovering
             ? count === 1
-              ? "Healing · +1 HP/s"
-              : `${recovering} healing · +1 HP/s each`
+              ? `Healing · +${totalRate} HP/s`
+              : `${recovering} healing · +${totalRate} HP/s total`
             : "Wounded";
     const key = [value, max, percent, status, count].join(",");
     if (key === this.key) return;

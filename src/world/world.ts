@@ -1,6 +1,6 @@
 import { placeResourcesOnDryLand } from "./resource-placement";
-export const MAP_SIZE = 112;
-export const GRID_SIZE = 56;
+import { GRID_SIZE, EDGE, BUILD_LIMIT, cellIndex } from "./map-size";
+export { MAP_SIZE, GRID_SIZE } from "./map-size";
 export type Obstacle = {
   x: number;
   z: number;
@@ -135,6 +135,51 @@ for (const [x, z] of [
       obstacles.splice(i, 1);
   obstacles.push({ x, z, radius: 1.8, kind: "iron" });
 }
+// Append frontier resources so existing gathering orders and layouts keep
+// their node IDs. The eastern plain (x 50–76, z -22–28) stays open for camps.
+for (const [cx, cz] of [
+  [-66, -56],
+  [-65, -11],
+  [-64, 41],
+  [-41, 66],
+  [2, 62],
+  [-19, -65],
+  [16, -68],
+  [47, -63],
+  [65, -41],
+  [65, 48],
+  [38, 66],
+]) {
+  for (let i = 0; i < 8; i++) {
+    const a = i * 2.4,
+      r = 2 + random() * 7;
+    obstacles.push({
+      x: cx + Math.cos(a) * r,
+      z: cz + Math.sin(a) * r,
+      radius: 1.25,
+      kind: "tree",
+    });
+  }
+}
+for (const [x, z, kind] of [
+  [-66, -33, "iron"],
+  [-62, 21, "rock"],
+  [-58, 24, "rock"],
+  [-65, 64, "bronze"],
+  [-22, 61, "iron"],
+  [14, 58, "rock"],
+  [-42, -68, "rock"],
+  [-3, -61, "bronze"],
+  [48, -44, "iron"],
+  [63, -63, "rock"],
+  [68, -61, "rock"],
+  [58, -30, "bronze"],
+  [60, 35, "rock"],
+  [64, 34, "rock"],
+  [57, 62, "iron"],
+  [50, 59, "bronze"],
+] as const)
+  obstacles.push({ x, z, radius: 1.8, kind });
 placeResourcesOnDryLand(obstacles, riverX, startingBuildings);
 
 export const RESOURCE_CAPACITY = {
@@ -167,8 +212,8 @@ export const blocked = new Uint8Array(GRID_SIZE * GRID_SIZE);
 export const terrainBlocked = new Uint8Array(GRID_SIZE * GRID_SIZE);
 for (let gz = 0; gz < GRID_SIZE; gz++) {
   for (let gx = 0; gx < GRID_SIZE; gx++) {
-    const x = gx * 2 - 55,
-      z = gz * 2 - 55;
+    const x = gx * 2 - EDGE,
+      z = gz * 2 - EDGE;
     const water = Math.abs(x - riverX(z)) < 3.6;
     terrainBlocked[gz * GRID_SIZE + gx] = Number(water);
     blocked[gz * GRID_SIZE + gx] = Number(
@@ -183,8 +228,14 @@ for (let gz = 0; gz < GRID_SIZE; gz++) {
   }
 }
 export function isBlocked(x: number, z: number) {
-  if (x <= -54 || x >= 54 || z <= -54 || z >= 54) return true;
-  return !!blocked[Math.floor((z + 56) / 2) * 56 + Math.floor((x + 56) / 2)];
+  if (
+    x <= -BUILD_LIMIT ||
+    x >= BUILD_LIMIT ||
+    z <= -BUILD_LIMIT ||
+    z >= BUILD_LIMIT
+  )
+    return true;
+  return !!blocked[cellIndex(x, z)];
 }
 export function spawnPositions(count: number) {
   const out: { x: number; z: number }[] = [];

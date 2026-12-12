@@ -1,3 +1,4 @@
+import { minimapPoint } from "./support/map.mjs";
 import { browserExecutable } from "./support/browser.mjs";
 import { reportPath } from "./support/output.mjs";
 import { testHouse } from "./browser-helpers.mjs";
@@ -179,10 +180,7 @@ try {
   await page.waitForTimeout(700);
   await page.screenshot({ path: "test-results/screenshots/horse-rider.png" });
   const map = await page.locator("#minimap").boundingBox();
-  await page.mouse.click(
-    map.x + (61 / 112) * map.width,
-    map.y + (40 / 112) * map.height,
-  );
+  await page.mouse.click(...minimapPoint(map, 5, 16));
   await page.waitForTimeout(750);
   const rider = (await debug()).units[8],
     dest = await page.evaluate(() => window.__rts.project(5, 16));

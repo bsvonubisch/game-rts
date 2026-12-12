@@ -1,3 +1,4 @@
+import { lineSites, neighbors, type Piece, type Planned } from "../game/walls";
 import { producer, garrisonSite } from "../game/roster";
 import { BUILDINGS } from "../game/buildings";
 import { createClayBuilding } from "../art/clay-buildings";
@@ -44,6 +45,7 @@ export class EconomyView {
     workplace?: WorkplaceModel;
     progress: number;
     healthBar: HealthBar;
+    connections: number;
     healthOffset: number;
     kind: number;
   } | null)[] = [];
@@ -61,6 +63,15 @@ export class EconomyView {
       this.mats[name] = m;
       return m;
     };
+    for (const [key, color] of [
+      ["planned", "#6ad596"],
+      ["denied", "#fe5842"],
+      ["upgrade", "#f6c054"],
+    ]) {
+      const m = mat(key, color);
+      m.emissiveColor = m.diffuseColor.scale(0.5);
+      m.alpha = 0.62;
+    }
     this.ghostMat = mat("placement ghost", "#83d2a4");
     this.ghostMat.alpha = 0.28;
     this.ghostMat.emissiveColor = new Color3(0.1, 0.3, 0.15);
@@ -102,8 +113,8 @@ export class EconomyView {
     arrow.isPickable = false;
     this.exitMarker.setEnabled(false);
   }
-  private createBuildingModel(kind: number) {
-    return createClayBuilding(this.scene, this.shadows, kind, this.age);
+  private createBuildingModel(kind: number, mask = 0) {
+    return createClayBuilding(this.scene, this.shadows, kind, this.age, mask);
   }
   private showGrid(show: boolean, x: number, z: number) {
     if (!show) {
@@ -143,27 +154,84 @@ export class EconomyView {
     this.placementGrid.setEnabled(true);
   }
   private wallPreview: TransformNode[] = [];
-  showWallLine(points: { x: number; z: number }[], angle: number) {
-    const original = this.previews.get(10);
-    for (
-      let i = this.wallPreview.length;
-      i < points.length - 1 && original;
-      i++
-    ) {
-      const part = original.clone("wall preview " + i, null)!;
-      this.wallPreview.push(part);
-    }
-    this.wallPreview.forEach((root, i) => {
-      const p = points[i + 1];
-      root.setEnabled(!!p);
-      if (p) {
-        root.position.set(p.x, foundationLevel(10, p.x, p.z, angle), p.z);
-        root.rotation.y = angle;
+  private sites: Piece[] = [];
+  private hiddenWalls: TransformNode[] = [];
+  showDefense(pieces: Planned[], valid: boolean) {
+    this.hideGhost();
+    if (!pieces.length) return;
+    const world = [...this.sites, ...pieces],
+      hasBlock = pieces.some((p) => p.blocked);
+    pieces.forEach((p, i) => {
+      const upgraded = this.buildings[p.replace];
+      if (upgraded?.kind === 10) {
+        upgraded.root.setEnabled(false);
+        this.hiddenWalls.push(upgraded.root);
       }
+      const mask = p.kind === 10 || p.kind === 5 ? neighbors(p, world) : 0;
+      const key = p.kind + mask * 100;
+      let root = this.wallPreview[i];
+      if (root?.metadata?.key !== key) {
+        root?.dispose();
+        root = this.previewFor(p.kind, mask).clone(
+          "fortification preview",
+          null,
+        )!;
+        this.wallPreview[i] = root;
+        const pad = MeshBuilder.CreateBox(
+          "defense plan",
+          { width: 3.93, depth: 3.93, height: 0.12 },
+          this.scene,
+        );
+        pad.parent = root;
+        pad.position.y = 0.12;
+        pad.isPickable = false;
+        if (p.kind === 11) {
+          for (const dir of [-1, 1]) {
+            const arrow = MeshBuilder.CreateLines(
+              "open passage",
+              {
+                points: [
+                  new Vector3(0, 0.29, dir * 1.1),
+                  new Vector3(0, 0.29, dir * 3),
+                  new Vector3(-0.44, 0.29, dir * 2.52),
+                  new Vector3(0, 0.29, dir * 3),
+                  new Vector3(0.44, 0.29, dir * 2.52),
+                ],
+              },
+              this.scene,
+            );
+            arrow.parent = root;
+            arrow.color = Color3.FromHexString("#ffe399");
+            arrow.isPickable = false;
+          }
+        }
+        root.metadata = { key, pad };
+      }
+      root.metadata.pad.material =
+        this.mats[
+          p.blocked || (!valid && !hasBlock)
+            ? "denied"
+            : p.replace >= 0
+              ? "upgrade"
+              : "planned"
+        ];
+      root.position.set(
+        p.x,
+        foundationLevel(p.kind, p.x, p.z, p.rotation),
+        p.z,
+      );
+      root.rotation.y = p.rotation;
+      root.setEnabled(true);
     });
   }
+  private restoreWalls() {
+    for (const root of this.hiddenWalls)
+      if (!root.isDisposed()) root.setEnabled(true);
+    this.hiddenWalls.length = 0;
+  }
   hideGhost() {
-    this.showWallLine([], 0);
+    this.restoreWalls();
+    for (const root of this.wallPreview) root.setEnabled(false);
     this.placementGrid?.setEnabled(false);
     this.ghost.setEnabled(false);
     for (const root of this.previews.values()) root.setEnabled(false);
@@ -182,7 +250,9 @@ export class EconomyView {
   }
   get preview() {
     const root =
-      this.previewKind === null ? null : this.previews.get(this.previewKind);
+      this.previewKind === null
+        ? this.wallPreview[0]
+        : this.previews.get(this.previewKind);
     return {
       visible: !!root?.isEnabled(),
       gridVisible: !!this.placementGrid?.isEnabled(),
@@ -195,6 +265,23 @@ export class EconomyView {
       exitVisible: this.exitMarker.isEnabled(),
     };
   }
+  private previewFor(kind: number, mask = 0) {
+    const key = kind + mask * 100;
+    let preview = this.previews.get(key);
+    if (!preview) {
+      const model = this.createBuildingModel(kind, mask);
+      preview = model.root;
+      model.scaffold.dispose();
+      for (const mesh of preview.getChildMeshes()) {
+        mesh.isPickable = false;
+        mesh.visibility = 0.62;
+        this.shadows.removeShadowCaster(mesh);
+      }
+      this.previews.set(key, preview);
+      preview.setEnabled(false);
+    }
+    return preview;
+  }
   showGhost(
     kind: number,
     x: number,
@@ -203,20 +290,11 @@ export class EconomyView {
     rotation = 0,
     grid = true,
   ) {
+    for (const root of this.wallPreview) root.setEnabled(false);
+    this.restoreWalls();
     this.showGrid(grid, x, z);
     for (const [key, root] of this.previews) root.setEnabled(key === kind);
-    let preview = this.previews.get(kind);
-    if (!preview) {
-      const model = this.createBuildingModel(kind);
-      preview = model.root;
-      model.scaffold.dispose();
-      for (const mesh of preview.getChildMeshes()) {
-        mesh.isPickable = false;
-        mesh.visibility = 0.62;
-        this.shadows.removeShadowCaster(mesh);
-      }
-      this.previews.set(kind, preview);
-    }
+    const preview = this.previewFor(kind);
     this.previewKind = kind;
     preview.setEnabled(true);
     preview.position.set(
@@ -294,6 +372,7 @@ export class EconomyView {
     health: Float32Array,
     workplaces: Float32Array,
   ) {
+    this.sites = lineSites(data, rotations);
     if (data.length / 4 < this.buildings.length) this.clear();
     for (let i = 0; i < data.length / 4; i++) {
       const [kind, x, z, progress] = Array.from(
@@ -307,10 +386,19 @@ export class EconomyView {
         this.buildings[i] = null;
         continue;
       }
+      const connections =
+        kind === 10 || kind === 5
+          ? neighbors({ kind, x, z, rotation: rotations[i] }, this.sites)
+          : 0;
+      if (b && (b.kind !== kind || b.connections !== connections)) {
+        b.root.dispose();
+        b.healthBar.dispose();
+        this.buildings[i] = b = null;
+      }
       if (!b) {
         this.gridKey = "";
         const { root, shell, scaffold, chimney, workplace } =
-          this.createBuildingModel(kind);
+          this.createBuildingModel(kind, connections);
         root.position.set(
           x,
           kind === 3 ? 0 : foundationLevel(kind, x, z, rotations[i] || 0),
@@ -327,6 +415,7 @@ export class EconomyView {
           chimney,
           workplace,
           kind,
+          connections,
           healthBar: this.healthBars.create("building health"),
           healthOffset:
             shell.getHierarchyBoundingVectors(true).max.y -

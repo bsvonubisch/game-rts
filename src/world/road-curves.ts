@@ -1,3 +1,4 @@
+import { HALF_MAP, EDGE } from "./map-size";
 import { SIZE, point, type RoadGraph } from "./road-network";
 export type RoadNode = { x: number; z: number; neighbors: number[] };
 /** Relax road centerlines across several cells, preserving junctions and ends.
@@ -43,14 +44,14 @@ export function smoothRoadNodes(
         neighbors.push(n);
       }
       nodes.set(id, {
-        x: (id % SIZE) * 2 - 55,
-        z: Math.floor(id / SIZE) * 2 - 55,
+        x: (id % SIZE) * 2 - EDGE,
+        z: Math.floor(id / SIZE) * 2 - EDGE,
         neighbors,
       });
     }
   const free = (x: number, z: number) => {
-    const gx = Math.floor((x + 56) / 2),
-      gz = Math.floor((z + 56) / 2);
+    const gx = Math.floor((x + HALF_MAP) / 2),
+      gz = Math.floor((z + HALF_MAP) / 2);
     return (
       gx >= 0 && gx < SIZE && gz >= 0 && gz < SIZE && !blocked[gz * SIZE + gx]
     );
@@ -83,8 +84,8 @@ export function smoothRoadNodes(
         x: (a.x + b.x + p.x * 2) / 4,
         z: (a.z + b.z + p.z * 2) / 4,
       };
-      const ox = (id % SIZE) * 2 - 55,
-        oz = Math.floor(id / SIZE) * 2 - 55,
+      const ox = (id % SIZE) * 2 - EDGE,
+        oz = Math.floor(id / SIZE) * 2 - EDGE,
         d = Math.hypot(q.x - ox, q.z - oz);
       if (d > 1.8) {
         q.x = ox + ((q.x - ox) * 1.8) / d;

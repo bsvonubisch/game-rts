@@ -1,3 +1,4 @@
+import { HALF_MAP, EDGE, MAP_SIZE } from "./map-size";
 import { Scene } from "@babylonjs/core/scene";
 import { MeshBuilder } from "@babylonjs/core/Meshes/meshBuilder";
 import { VertexBuffer } from "@babylonjs/core/Buffers/buffer";
@@ -35,7 +36,7 @@ export function createClayRiver(scene: Scene) {
     c.stroke();
   }
   flow.update(false);
-  flow.uScale = 12;
+  flow.uScale = MAP_SIZE / 9.3;
   flow.vScale = 1;
   material.diffuseTexture = flow;
   const normal = new DynamicTexture("water ripple normals", 256, scene, true),
@@ -59,7 +60,7 @@ export function createClayRiver(scene: Scene) {
   normal.level = 0.32;
   material.bumpTexture = normal;
   const paths = Array.from({ length: 13 }, () => [] as Vector3[]);
-  for (let z = -56; z <= 56; z += 0.5)
+  for (let z = -HALF_MAP; z <= HALF_MAP; z += 0.5)
     for (let j = 0; j < paths.length; j++) {
       const t = j / (paths.length - 1),
         edge = 3.45 + 0.07 * Math.sin(z * 1.7);
@@ -91,8 +92,8 @@ export function createClayRiver(scene: Scene) {
   water.isPickable = false;
   water.receiveShadows = true;
   const ripples = new Sculpt(scene);
-  for (let i = 0; i < 80; i++) {
-    const z = -55 + i * 1.38,
+  for (let i = 0; i < (MAP_SIZE - 2) / 1.38; i++) {
+    const z = -EDGE + i * 1.38,
       x = riverX(z) + Math.sin(i * 17) * 2.1;
     for (let j = 0; j < 3; j++)
       ripples.log(
@@ -149,8 +150,8 @@ export function createClayRiver(scene: Scene) {
   };
   const details: ReturnType<(typeof templates)[number]["createInstance"]>[] =
     [];
-  for (let i = 0; i < 330; i++) {
-    const z = rand() * 110 - 55,
+  for (let i = 0; i < 470; i++) {
+    const z = (rand() * 2 - 1) * EDGE,
       side = rand() < 0.5 ? -1 : 1,
       band = rand();
     if (Math.sin(z * 0.38 + side * 2) < -0.35 && band > 0.3) continue;

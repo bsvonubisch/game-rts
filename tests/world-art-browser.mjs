@@ -1,3 +1,4 @@
+import { minimapPoint } from "./support/map.mjs";
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
 import fs from "node:fs/promises";
@@ -28,10 +29,7 @@ try {
     assert.ok(stats.bankDetails > 150);
     const pan = async (x, z) => {
       const b = await p.locator("#minimap").boundingBox();
-      await p.mouse.click(
-        b.x + ((x + 56) / 112) * b.width,
-        b.y + ((56 - z) / 112) * b.height,
-      );
+      await p.mouse.click(...minimapPoint(b, x, z));
       await p.waitForTimeout(800);
     };
     await p.mouse.move(700, 500);

@@ -1,3 +1,4 @@
+import { GRID_SIZE } from "./support/map.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { build } from "esbuild";
@@ -24,11 +25,13 @@ test("all tree roots and full mineral footprints stay clear of water and steep b
         Math.abs(x - w.riverX(z)) >= 4.39,
         `${r.kind} at ${r.x},${r.z} reaches the river`,
       );
-      assert.ok(Math.abs(x) < 54.01 && Math.abs(z) < 54.01);
+      assert.ok(
+        Math.abs(x) < GRID_SIZE - 1.99 && Math.abs(z) < GRID_SIZE - 1.99,
+      );
     }
   }
-  assert.equal(w.resources.filter((r) => r.kind === "bronze").length, 5);
-  assert.equal(w.resources.filter((r) => r.kind === "iron").length, 5);
+  assert.equal(w.resources.filter((r) => r.kind === "bronze").length, 9);
+  assert.equal(w.resources.filter((r) => r.kind === "iron").length, 9);
 });
 test("workers can reach every relocated shoreline deposit from its bank", async () => {
   const { instance } = await WebAssembly.instantiate(
@@ -36,9 +39,9 @@ test("workers can reach every relocated shoreline deposit from its bank", async 
   );
   const s = instance.exports;
   s.init();
-  for (let z = 0; z < 56; z++)
-    for (let x = 0; x < 56; x++)
-      if (w.terrainBlocked[z * 56 + x]) s.set_blocked(x, z, 1);
+  for (let z = 0; z < GRID_SIZE; z++)
+    for (let x = 0; x < GRID_SIZE; x++)
+      if (w.terrainBlocked[z * GRID_SIZE + x]) s.set_blocked(x, z, 1);
   for (const r of w.resources)
     s.add_resource(
       w.resourceKind(r.kind),

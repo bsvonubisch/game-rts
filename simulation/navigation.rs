@@ -99,6 +99,7 @@ impl BridgePassage {
 #[derive(Clone, Copy)]
 pub struct Navigation {
     cells: [bool; CELLS],
+    pub tree_only: [bool; CELLS],
     bridge_cells: [bool; CELLS],
     pub roads: [u8; CELLS],
     bridges: [BridgePassage; 65],
@@ -108,6 +109,7 @@ impl Navigation {
     pub fn new(cells: [bool; CELLS]) -> Self {
         Self {
             cells,
+            tree_only: [false; CELLS],
             bridge_cells: [false; CELLS],
             roads: [0; CELLS],
             bridges: [BridgePassage::EMPTY; 65],
@@ -220,28 +222,28 @@ pub extern "C" fn add_terrain_bridge(x: f32, z: f32, angle: f32, width: f32) -> 
 }
 
 pub(super) fn cell(x: f32, z: f32) -> usize {
-    let gx = ((x + 56.0) / 2.0).floor().clamp(0.0, 55.0) as usize;
-    let gz = ((z + 56.0) / 2.0).floor().clamp(0.0, 55.0) as usize;
+    let gx = ((x + HALF_MAP) / 2.0).floor().clamp(0.0, EDGE) as usize;
+    let gz = ((z + HALF_MAP) / 2.0).floor().clamp(0.0, EDGE) as usize;
     gz * GRID + gx
 }
 pub(super) fn center(i: usize) -> (f32, f32) {
     (
-        (i % GRID) as f32 * 2.0 - 55.0,
-        (i / GRID) as f32 * 2.0 - 55.0,
+        (i % GRID) as f32 * 2.0 - EDGE,
+        (i / GRID) as f32 * 2.0 - EDGE,
     )
 }
 pub(super) fn free(grid: &Navigation, x: f32, z: f32) -> bool {
-    x > -55.0
-        && x < 55.0
-        && z > -55.0
-        && z < 55.0
+    x > -EDGE
+        && x < EDGE
+        && z > -EDGE
+        && z < EDGE
         && !grid[cell(x, z)]
         && grid.off_rails(x, z)
         && grid.on_ground(x, z)
 }
 pub(super) fn nearest(grid: &Navigation, x: f32, z: f32) -> (f32, f32) {
-    let x = x.clamp(-53.0, 53.0);
-    let z = z.clamp(-53.0, 53.0);
+    let x = x.clamp(-HALF_MAP + 3., HALF_MAP - 3.);
+    let z = z.clamp(-HALF_MAP + 3., HALF_MAP - 3.);
     if free(grid, x, z) {
         return (x, z);
     }

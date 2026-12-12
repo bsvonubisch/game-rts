@@ -1,3 +1,4 @@
+import { GRID_SIZE, centerCell } from "./support/map.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
@@ -174,7 +175,7 @@ test("nearest tasks skip unreachable resources and gate bronze until advancement
   s.add_resource(0, -20, 0, 1, 100);
   s.add_resource(1, -10, 10, 1, 100);
   s.add_resource(2, -10, -10, 1, 100);
-  for (let z = 0; z < 56; z++) s.set_blocked(28, z, 1);
+  for (let z = 0; z < GRID_SIZE; z++) s.set_blocked(centerCell, z, 1);
   assert.equal(s.work_nearest(w, 1), 1);
   s.step(0);
   assert.equal(detail(s, w)[4], 1);
@@ -271,7 +272,7 @@ test("builders skip unreachable nearby sites and continue with a reachable one",
     b = s.build(right, 0, 8, 0),
     c = s.build(left, 0, -8, 14);
   s.stop_unit(right);
-  for (let z = 0; z < 56; z++) s.set_blocked(28, z, 1);
+  for (let z = 0; z < GRID_SIZE; z++) s.set_blocked(centerCell, z, 1);
   s.assign_build(left, a);
   run(s, 48);
   const all = array(s, "buildings_ptr", 12);

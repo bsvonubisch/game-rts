@@ -54,7 +54,11 @@ The crate deliberately uses shared state through the parent module; there is no 
 
 ## Coordinates and snapshots
 
-The map is 112 × 112 world units, centered at zero. The navigation grid is 56 × 56 cells of two units each. Buildings face local +Z; their Babylon Y rotation transforms local `(x,z)` to `(x cos(a) + z sin(a), -x sin(a) + z cos(a))`. Bridges run along local X. Resource, unit, building and age enums are numeric across the WASM boundary.
+Wall gestures are planned in `src/game/walls.ts`. All three tools share anchors, snapped four-unit sections and local neighbor masks. `simulation/fortifications.rs` stages a line in one worker command. The simulation reserves slots and checks costs, geometry and clearance before committing. Upgrades retain the slot and health fraction, credit the wall price and start construction. Rejected orders restore the old sites and navigation.
+
+Navigation includes a tree-only mask. Solid obstacles and deposits take precedence when cells overlap. The mask lets previews ignore clearable trees while units still path around them. Only a successful order consumes covered trees, preserving resource indices. An explicit rotated footprint check protects the edges of mineral deposits between grid centers.
+
+The map is 160 × 160 world units, centered at zero. The navigation grid is 80 × 80 cells of two units each. Keep `src/world/map-size.ts` and `simulation/lib.rs` in sync. The browser test helpers derive minimap and navigation coordinates from those dimensions. Buildings face local +Z; their Babylon Y rotation transforms local `(x,z)` to `(x cos(a) + z sin(a), -x sin(a) + z cos(a))`. Bridges run along local X. Resource, unit, building and age enums are numeric across the WASM boundary.
 
 Frequently used snapshot strides (all floats except where specified):
 
@@ -74,7 +78,7 @@ Frequently used snapshot strides (all floats except where specified):
 
 For exact field order, read each Rust `*_ptr` producer alongside `snapshot.ts` and the consuming view. Preserve IDs when units die or buildings are demolished; array positions are identities. Routes have a variable-length encoding owned by `unit_orders.rs` and `render/move-overlay.ts`.
 
-The `unlocks` bit mask uses one bit per building kind. `game/roster.ts` maps recruit IDs to menu labels, producers, minimum ages and costs. `ui/unlocks.ts` renders the next-age previews. Test both sides when editing prices and producers. Worker snapshot strides stay fixed. For healers and carts the job target field identifies their assigned unit or workplace. Phase 11 is waiting for freight and 12 is healing. The `freight` array holds buffered load counts by building ID. A full six-load yard keeps each next batch at 100% until pickup. `sawyers` lists active mill workers or effective sawyers per lodge. Both arrays are separate from the seven-field workplace snapshot.
+The `unlocks` bit mask uses one bit per building kind. `game/roster.ts` maps recruit IDs to menu labels, producers, minimum ages and costs. `ui/unlocks.ts` renders the next-age previews. Test both sides when editing prices and producers. Worker snapshot strides stay fixed. For healers and carts the job target field identifies their assigned unit or workplace. Phase 11 is waiting for freight and 12 is healing. The one-byte `healing` value is each unit’s current HP gain per second, including healer support. The `freight` array holds buffered load counts by building ID. A full six-load yard keeps each next batch at 100% until pickup. `sawyers` lists active mill workers or effective sawyers per lodge. Both arrays are separate from the seven-field workplace snapshot.
 
 Cargo types 0 through 3 identify individual resources. Type 4 represents a full mixed mine load. Both gathering and workplace jobs use `deposit_cargo` to credit it at the storehouse, including after reassignment. Keep the amounts in `workplaces.rs` and `game/buildings.ts` in sync.
 

@@ -1,3 +1,4 @@
+import { BUILD_LIMIT, MAP_SIZE } from "./map-size";
 /** Keep whole resource models and their working margin on dry ground.
  * Mutate coordinates before IDs, navigation, terrain textures and meshes are derived. */
 export function placeResourcesOnDryLand<
@@ -9,7 +10,11 @@ export function placeResourcesOnDryLand<
 ) {
   const margin = (r: T) => (r.kind === "tree" ? 1.9 : r.radius * 1.35 + 1);
   const dry = (x: number, z: number, radius: number) => {
-    if (Math.abs(x) + radius > 54 || Math.abs(z) + radius > 54) return false;
+    if (
+      Math.abs(x) + radius > BUILD_LIMIT ||
+      Math.abs(z) + radius > BUILD_LIMIT
+    )
+      return false;
     if (Math.abs(x - riverX(z)) < 4.4) return false;
     for (let i = 0; i < 32; i++) {
       const a = (i * Math.PI) / 16,
@@ -25,7 +30,7 @@ export function placeResourcesOnDryLand<
     const side = Math.sign(r.x - riverX(r.z)) || -1,
       origin = { x: r.x, z: r.z };
     let placed = false;
-    for (let distance = 1; distance <= 112 && !placed; distance++)
+    for (let distance = 1; distance <= MAP_SIZE && !placed; distance++)
       for (let i = 0; i < 48; i++) {
         const a = (i * Math.PI) / 24,
           x = origin.x + Math.cos(a) * distance * side,

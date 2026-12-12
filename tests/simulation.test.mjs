@@ -1,3 +1,4 @@
+import { GRID_SIZE, centerCell } from "./support/map.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
@@ -51,9 +52,9 @@ test("workers approaching head-on pass each other without a permanent traffic ja
 
 test("opposing workers can pass in a narrow corridor without crossing walls", async () => {
   const s = await simulation();
-  for (let x = 0; x < 56; x++)
-    for (let z = 0; z < 56; z++) {
-      if (z !== 28 && z !== 29) s.set_blocked(x, z, 1);
+  for (let x = 0; x < GRID_SIZE; x++)
+    for (let z = 0; z < GRID_SIZE; z++) {
+      if (z !== centerCell && z !== centerCell + 1) s.set_blocked(x, z, 1);
     }
   s.spawn_worker(-12, 1);
   s.spawn_worker(12, 1);
@@ -68,16 +69,17 @@ test("opposing workers can pass in a narrow corridor without crossing walls", as
 });
 test("pathfinding takes a gap instead of crossing a blocked wall", async () => {
   const s = await simulation();
-  for (let z = 0; z < 56; z++)
-    if (z !== 34 && z !== 35) s.set_blocked(28, z, 1);
+  for (let z = 0; z < GRID_SIZE; z++)
+    if (z !== centerCell + 6 && z !== centerCell + 7)
+      s.set_blocked(centerCell, z, 1);
   s.spawn(-10, 0);
   s.move_unit(0, 10, 0, 0);
   let usedGap = false;
   run(s, 20, (p) => {
-    const gx = Math.floor((p[0] + 56) / 2),
-      gz = Math.floor((p[1] + 56) / 2);
-    if (gx === 28) {
-      assert.ok(gz === 34 || gz === 35);
+    const gx = Math.floor((p[0] + GRID_SIZE) / 2),
+      gz = Math.floor((p[1] + GRID_SIZE) / 2);
+    if (gx === centerCell) {
+      assert.ok(gz === centerCell + 6 || gz === centerCell + 7);
       usedGap = true;
     }
   });
@@ -87,7 +89,7 @@ test("pathfinding takes a gap instead of crossing a blocked wall", async () => {
 });
 test("unreachable destinations are rejected", async () => {
   const s = await simulation();
-  for (let z = 0; z < 56; z++) s.set_blocked(28, z, 1);
+  for (let z = 0; z < GRID_SIZE; z++) s.set_blocked(centerCell, z, 1);
   s.spawn(-10, 0);
   assert.equal(s.move_unit(0, 10, 0, 0), 0);
   run(s, 3);
@@ -125,7 +127,7 @@ test("out-of-map orders are clamped and invalid input is rejected", async () => 
   s.move_unit(0, 500, 500, 0);
   run(s, 35);
   const p = state(s);
-  assert.ok(p[0] <= 53 && p[1] <= 53);
+  assert.ok(p[0] <= GRID_SIZE - 3 && p[1] <= GRID_SIZE - 3);
   assert.equal(p[3], 0);
 });
 test("200 warriors finish a formation move without overlapping", async () => {

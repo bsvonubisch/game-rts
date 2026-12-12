@@ -1,3 +1,4 @@
+import { GRID_SIZE, centerCell } from "./support/map.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
@@ -154,8 +155,9 @@ test("moving a garrisoned tower moves its real archers and preserves slots and h
 });
 test("occupied bridges cannot move, while an empty bridge can relocate to another crossing", async () => {
   const s = await setup();
-  for (let z = 0; z < 56; z++)
-    for (let x = 26; x <= 29; x++) s.set_blocked(x, z, 1);
+  for (let z = 0; z < GRID_SIZE; z++)
+    for (let x = centerCell - 2; x <= centerCell + 1; x++)
+      s.set_blocked(x, z, 1);
   s.add_starting_building(3, 0, 0, 0);
   s.spawn(0, 0);
   s.step(0);
