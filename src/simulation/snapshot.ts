@@ -155,7 +155,13 @@ export function sendSnapshot(
       buildings,
       rotations,
       buildingFlags,
-      stock: [api.stock(0), api.stock(1), api.stock(2), api.stock(3)],
+      stock: [
+        api.stock(0),
+        api.stock(1),
+        api.stock(2),
+        api.stock(3),
+        ...(api.age() >= 4 ? [api.stock(4)] : []),
+      ],
       age: api.age(),
       unlocks: api.unlocks(),
       sawyers: Array.from({ length: buildings.length / 4 }, (_, i) =>

@@ -60,6 +60,7 @@ Additional focused checks are listed in `package.json`. Run the suites affected 
 - `npm run test:roads` checks a 13-building Iron Age town in both renderers, including overlapping deliveries, trail coverage and grass clearance. It advances the simulation six steps per snapshot.
 - `npm run test:resource-art`: tree harvest stages, permanent clearing and mineral depletion.
 - `npm run test:medieval-browser` advances a saved Iron settlement through paid research, builds a keep and sawmill, checks automatic staffing, trains a knight and takes down a raider outpost with a trebuchet in both renderers.
+- `npm run test:gunpowder-browser` checks paid Age V advancement, staffing, imports, training, toolbar widths and saved layouts in both renderers.
 - `npm run test:minimap` checks the north-up terrain, camera orientation, click targets and draggable panel across rotations, reloads and resizes.
 - `npm run test:audio` checks local audio decoding, output levels, river ambience, work, pause, mute and saved levels on WebGPU and WebGL.
 - `npm run test:workplaces` exercises the lodge and mine in WebGPU and WebGL2, including assignment, mineral delivery, saved layout, relocation and terrain restoration.
@@ -78,7 +79,7 @@ Use `npm run test:bridge-lifecycle` for initial-bridge selection, stats, age upg
 
 New report writers use `reportPath()` from `tests/support/output.mjs`, which creates the output folder. Do not commit generated test reports or place them at the repository root. Existing local reports were preserved in `test-results/` during cleanup; they can be removed and regenerated.
 
-Run `node scripts/render-portraits.mjs` after editing unit models to update the eighteen static portraits for recruits and starting units. Review the images before committing.
+Run `node scripts/render-portraits.mjs` after editing unit models to update the forty static portraits for recruits and starting units. Review the images before committing.
 
 ## Release
 

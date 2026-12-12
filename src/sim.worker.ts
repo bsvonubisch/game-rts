@@ -217,7 +217,8 @@ onmessage = (e: MessageEvent) => {
     postMessage({
       type: "devResult",
       message: result
-        ? "Added 500 " + ["wood", "stone", "bronze", "iron"][m.kind]
+        ? "Added 500 " +
+          ["wood", "stone", "bronze", "iron", "gunpowder"][m.kind]
         : "Resource grant failed",
     });
   }

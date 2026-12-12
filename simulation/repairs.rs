@@ -13,7 +13,7 @@ pub(crate) fn auto_repair(s: &mut Simulation, dt: f32) {
     s.repair_scan = 0.5;
     for id in 0..s.units.len() {
         let u = &s.units[id];
-        if u.kind != 1
+        if !matches!(u.kind, 1 | ENGINEER)
             || u.hp <= 0.0
             || u.suppress_auto_repair
             || u.fighting
@@ -109,7 +109,16 @@ pub(crate) fn advance_repair(s: &mut Simulation, id: usize, building: usize, dt:
     }
     u.phase = 9;
     u.angle = (b.x - u.x).atan2(b.z - u.z);
-    b.hp = (b.hp + dt * REPAIR_PER_SECOND).min(building_health(b.kind));
+    let rate = if u.kind == ENGINEER {
+        if matches!(b.kind, 3 | WALL | GATE | TOWER | KEEP) {
+            36.
+        } else {
+            24.
+        }
+    } else {
+        REPAIR_PER_SECOND
+    };
+    b.hp = (b.hp + dt * rate).min(building_health(b.kind));
 }
 #[no_mangle]
 pub extern "C" fn assign_repair(id: u32, building: u32) -> u32 {
@@ -119,7 +128,11 @@ pub extern "C" fn assign_repair(id: u32, building: u32) -> u32 {
             return 0;
         };
         let id = id as usize;
-        if !s.units.get(id).is_some_and(|u| u.kind == 1 && u.hp > 0.0) {
+        if !s
+            .units
+            .get(id)
+            .is_some_and(|u| matches!(u.kind, 1 | ENGINEER) && u.hp > 0.0)
+        {
             return 0;
         }
         if !travel_to_repair(s, id, building as usize) {

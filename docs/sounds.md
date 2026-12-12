@@ -36,3 +36,5 @@ The game uses sound effects and environmental recordings from Freesound, found t
 | [`metal.mp3`](../public/audio/metal.mp3) | [Metallic Clink 1.wav](https://freesound.org/people/HenKonen/sounds/682152/) | HenKonen | [MP3](https://cdn.freesound.org/previews/682/682152_10938187-hq.mp3) |
 | [`glass.mp3`](../public/audio/glass.mp3) | [Empty Beer Bottles Clinking, Clanking.wav](https://freesound.org/people/Fugeni/sounds/416288/) | Fugeni | [MP3](https://cdn.freesound.org/previews/416/416288_6857156-hq.mp3) |
 | [`splash.mp3`](../public/audio/splash.mp3) | [water splash 2.wav](https://freesound.org/people/VacekH/sounds/189499/) | VacekH | [MP3](https://cdn.freesound.org/previews/189/189499_1970026-hq.mp3) |
+| [`musket.mp3`](../public/audio/musket.mp3) | [Musket Shot.wav](https://freesound.org/people/mlsulli/sounds/234869/) | mlsulli | [MP3](https://cdn.freesound.org/previews/234/234869_3883507-hq.mp3) |
+| [`cannon.mp3`](../public/audio/cannon.mp3) | [Cannon1.wav](https://freesound.org/people/Isaac200000/sounds/184650/) | Isaac200000 | [MP3](https://cdn.freesound.org/previews/184/184650_2906575-hq.mp3) |

@@ -73,16 +73,22 @@ pub fn max_health(kind: u32) -> f32 {
         RAM => 240.,
         KNIGHT => 230.,
         TREBUCHET => 150.,
+        ENGINEER => 90.,
+        CANNON => 165.,
         _ => 100.0,
     }
 }
 pub fn attack_range(kind: u32, age: u32) -> f32 {
-    if kind == TREBUCHET {
+    if kind == CANNON {
+        23.
+    } else if kind == TREBUCHET {
         21.
     } else if kind == SPEAR && age >= 3 {
         2.35
     } else if kind == 3 {
-        if age > 0 {
+        if age >= 4 {
+            16.
+        } else if age > 0 {
             14.0
         } else {
             12.0
@@ -101,6 +107,8 @@ pub fn building_health(kind: u32) -> f32 {
         WORKSHOP => 500.,
         KEEP => 1000.,
         SAWMILL => 420.,
+        ACADEMY => 550.,
+        TRADING_POST => 440.,
         _ => 400.0,
     }
 }
@@ -520,7 +528,7 @@ pub fn advance_combat(s: &mut Simulation, dt: f32) {
             continue;
         }
         let u = &s.units[id];
-        if matches!(u.kind, HEALER | CART) {
+        if matches!(u.kind, HEALER | CART | ENGINEER) {
             if u.recover_in <= 0. {
                 s.units[id].hp = (u.hp + dt).min(max_health(u.kind));
             }
@@ -554,7 +562,7 @@ pub fn advance_combat(s: &mut Simulation, dt: f32) {
                         && ((e.x - u.x).hypot(e.z - u.z)
                             < if u.kind == 1 {
                                 1.8
-                            } else if matches!(u.kind, 3 | TREBUCHET) {
+                            } else if matches!(u.kind, 3 | TREBUCHET | CANNON) {
                                 attack_range(u.kind, s.age) + 2.0
                             } else {
                                 10.0
@@ -630,7 +638,9 @@ pub fn advance_combat(s: &mut Simulation, dt: f32) {
             u.path.clear();
             u.cursor = 0;
             if u.cooldown <= 0.0 {
-                u.cooldown = if u.kind == TREBUCHET {
+                u.cooldown = if u.kind == CANNON {
+                    3.0
+                } else if u.kind == TREBUCHET {
                     3.8
                 } else if u.kind == 3 {
                     if s.age > 0 {
@@ -648,6 +658,8 @@ pub fn advance_combat(s: &mut Simulation, dt: f32) {
                     2 => 18.0,
                     KNIGHT => 27.,
                     TREBUCHET => 110.,
+                    CANNON => 145.,
+                    3 if s.age >= 4 => 30.,
                     SPEAR if s.age >= 3 && e.kind == 2 => 48.,
                     SPEAR if s.age >= 3 => 16.,
                     SPEAR if e.kind == 2 => 34.,
@@ -934,7 +946,7 @@ pub extern "C" fn attack_enemy(id: u32, enemy: u32) -> u32 {
         }
         let Some(u) = s.units.get_mut(id as usize).filter(|u| {
             u.hp > 0.0
-                && !matches!(u.kind, 1 | HEALER | CART)
+                && !matches!(u.kind, 1 | HEALER | CART | ENGINEER)
                 && (!siege(u.kind) || enemy_structure(s.battle.enemies[enemy as usize].kind))
         }) else {
             return 0;

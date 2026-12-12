@@ -1,14 +1,16 @@
 import { recruits } from "../game/roster";
 import { hudIcon } from "./hud-icons";
 
-const resources = ["wood", "stone", "bronze", "iron"];
+const resources = ["wood", "stone", "bronze", "iron", "gunpowder"];
 export const portrait = (age: number, kind: number) =>
   `portraits/age-${age}-unit-${kind}.png`;
 // Matches simulation/training.rs. Browser checks compare the displayed price
 // with the resources actually charged by the simulation.
 export function recruitCost(kind: number, age: number) {
   const { wood, stone, metal } = recruits[kind];
-  return [wood, stone, age === 1 ? metal : 0, age >= 2 ? metal : 0];
+  const cost = [wood, stone, age === 1 ? metal : 0, age >= 2 ? metal : 0];
+  if (age >= 4) cost.push(kind === 3 ? 5 : kind === 11 ? 20 : 0);
+  return cost;
 }
 export function updateRecruitButton(
   button: HTMLButtonElement,
@@ -32,7 +34,10 @@ export function updateRecruitButton(
     .map((v, i) => (stock[i] + 0.001 < v ? resources[i] : ""))
     .filter(Boolean);
   const blocked =
-    reason || (missing.length ? `Not enough ${missing.join(" or ")}` : "");
+    reason ||
+    (missing.length
+      ? `Not enough ${missing.join(" or ")}${missing.includes("gunpowder") ? ". Staff a trading post and supply bronze" : ""}`
+      : "");
   button.disabled = !!blocked;
   button.title = `${blocked ? blocked + ". " : ""}Train ${name.toLowerCase()} · ${costText} · ${recruits[kind].seconds}s · 1 housing`;
   button.setAttribute("aria-label", button.title);

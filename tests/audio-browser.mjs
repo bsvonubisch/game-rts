@@ -51,7 +51,7 @@ try {
       assert.equal((await read()).started, false);
       await page.click("#sound-toggle");
       await page.waitForFunction(
-        () => window.__rts.inspectAudio().loaded === 32,
+        () => window.__rts.inspectAudio().loaded === 34,
         null,
         { timeout: 20000 },
       );
@@ -108,7 +108,7 @@ try {
       assert.deepEqual(errors, []);
       console.log(
         mode,
-        "first input, 32 clips, audible output, river, work, pause, mix and persistent mute passed",
+        "first input, 34 clips, audible output, river, work, pause, mix and persistent mute passed",
       );
     } catch (e) {
       console.log(errors, await read());

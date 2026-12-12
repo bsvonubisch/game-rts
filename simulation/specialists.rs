@@ -200,7 +200,7 @@ pub fn advance(s: &mut Simulation, dt: f32) {
                             && t.recover_in <= 0.
                             && !t.fighting
                             && !t.garrisoned
-                            && !matches!(t.kind, CART | RAM | TREBUCHET)
+                            && !matches!(t.kind, CART | RAM | TREBUCHET | CANNON)
                             && (u.x - t.x).hypot(u.z - t.z) <= 6.
                             && clear_segment(&s.blocked, (u.x, u.z), (t.x, t.z))
                     })

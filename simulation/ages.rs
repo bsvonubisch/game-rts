@@ -1,10 +1,11 @@
 use super::*;
-pub const LAST_AGE: u32 = 3;
+pub const LAST_AGE: u32 = 4;
 pub fn age_cost(age: u32) -> [f32; 4] {
     match age {
         0 => [300.0, 200.0, 0.0, 0.0],
         1 => [500.0, 400.0, 200.0, 0.0],
         2 => [750., 600., 200., 300.],
+        3 => [1000., 800., 250., 400.],
         _ => [0.0; 4],
     }
 }
@@ -12,7 +13,8 @@ pub fn age_seconds(age: u32) -> f32 {
     match age {
         0 => 25.,
         1 => 40.,
-        _ => 60.,
+        2 => 60.,
+        _ => 75.,
     }
 }
 pub fn advance_research(s: &mut Simulation, dt: f32) {

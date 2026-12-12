@@ -1,3 +1,4 @@
+import { bastionDeck } from "../art/gunpowder-buildings";
 import { lineSites, neighbors, type Piece, type Planned } from "../game/walls";
 import { producer, garrisonSite } from "../game/roster";
 import { BUILDINGS } from "../game/buildings";
@@ -468,7 +469,11 @@ export class EconomyView {
   garrisonHeight(id: number) {
     return (
       (this.buildings[id]?.root.position.y ?? 0) +
-      (this.buildings[id]?.kind === 13 ? 4.65 : 4.035)
+      (this.age >= 4
+        ? bastionDeck(this.buildings[id]?.kind === 13)
+        : this.buildings[id]?.kind === 13
+          ? 4.65
+          : 4.035)
     );
   }
   inspectTowers(data: Float32Array) {

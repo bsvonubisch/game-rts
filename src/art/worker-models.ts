@@ -122,11 +122,14 @@ export function createWorkerTemplate(
   age: number,
   variant: number,
   enemy = false,
+  engineer = false,
 ) {
   const p = WORKER_APPEARANCES[variant],
     cloth = enemy
       ? ["#aa3526", "#c1492d", "#923524"][variant % 3]
-      : p.cloth[age],
+      : age >= 4
+        ? ["#f3ddb6", "#ded6b7", "#e8c99e"][variant % 3]
+        : p.cloth[age],
     s = new Sculpt(scene);
   s.ball(cloth, 0, 1.04, 0, 0.92, 1.06, 0.65, 10);
   if (age === 0)
@@ -144,9 +147,15 @@ export function createWorkerTemplate(
       );
     }
   face(s, p, age);
-  workerOutfit(s, age, p);
+  workerOutfit(s, age, p, engineer);
+  if (engineer) {
+    for (const x of [-0.21, 0.06]) {
+      s.log("#f9eacf", [x, 0.77, -0.44], [x + 0.11, 1.66, -0.44], 0.125);
+      s.log(C.cloth, [x + 0.04, 1.1, -0.44], [x + 0.055, 1.21, -0.44], 0.138);
+    }
+  }
   const body = s.finish(
-    ["Stone", "Bronze", "Iron", "Medieval"][age] +
+    ["Stone", "Bronze", "Iron", "Medieval", "Gunpowder"][age] +
       " clay worker body variant " +
       variant,
   );
@@ -159,7 +168,11 @@ export function createWorkerTemplate(
       a.ball(cloth, 0, -0.07, 0, 0.34, 0.3, 0.34, 6);
       a.ball(p.trim, 0, -0.18, 0, 0.35, 0.1, 0.34, 6);
     }
-    if (side === 1) workerTool(a, age);
+    if (side === 1 && engineer) {
+      a.log(C.wood, [0, -0.55, 0.14], [0, 0.13, 0.25], 0.055);
+      a.box("#687676", 0, 0.14, 0.25, 0.5, 0.21, 0.23);
+      a.box(C.straw, 0, 0.14, 0.25, 0.12, 0.23, 0.25);
+    } else if (side === 1) workerTool(a, age);
     return a.finish("worker sculpted arm variant " + variant);
   });
   const foot = createUnitFoot(scene, age, p.skin);

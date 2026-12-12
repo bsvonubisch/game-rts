@@ -6,6 +6,7 @@ export const FOUNDATION_STYLES = [
   "Compacted clay",
   "Gravel and stone",
   "Sand and limestone",
+  "Terracotta gravel",
 ] as const;
 const randomFrom = (seed: number) => () => {
   seed = (Math.imul(seed, 1664525) + 1013904223) | 0;
@@ -21,7 +22,7 @@ export class FoundationSurface {
     tile.width = tile.height = 128;
     const c = tile.getContext("2d")!,
       random = randomFrom(1931 + age);
-    c.fillStyle = ["#987653", "#ad8b68", "#9c9782", "#aa8969"][age];
+    c.fillStyle = ["#987653", "#ad8b68", "#9c9782", "#aa8969", "#b78d70"][age];
     c.fillRect(0, 0, 128, 128);
     // Broad hand-pressed soil variation, with denser aggregate in later ages.
     for (let i = 0; i < 80; i++) {
@@ -47,7 +48,7 @@ export class FoundationSurface {
         0.5 + random(),
       );
     }
-    for (let i = 0; i < [90, 170, 420, 340][age]; i++) {
+    for (let i = 0; i < [90, 170, 420, 340, 465][age]; i++) {
       const x = random() * 128,
         y = random() * 128,
         r = 0.5 + random() * (age === 2 ? 2 : 1.2);

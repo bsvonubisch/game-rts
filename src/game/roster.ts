@@ -14,6 +14,8 @@ export const buildIds = [
   "workshop",
   "keep",
   "sawmill",
+  "academy",
+  "trade",
 ];
 export const recruits = [
   {
@@ -106,6 +108,24 @@ export const recruits = [
     metal: 50,
     seconds: 24,
   },
+  {
+    id: "engineer",
+    producer: 15,
+    age: 4,
+    wood: 45,
+    stone: 20,
+    metal: 20,
+    seconds: 12,
+  },
+  {
+    id: "cannon",
+    producer: 12,
+    age: 4,
+    wood: 140,
+    stone: 70,
+    metal: 65,
+    seconds: 26,
+  },
 ];
 export const producer = (kind: number | null) =>
   recruits.some((r) => r.producer === kind);
@@ -113,14 +133,18 @@ export const unitLabel = (kind: number, age: number) =>
   [
     "Warrior",
     "Worker",
-    ["Horse rider", "Armored horse rider", "Chariot", "Chariot"][age],
-    age ? "Crossbow unit" : "Archer",
+    ["Horse rider", "Armored horse rider", "Chariot", "Chariot", "Chariot"][
+      age
+    ],
+    age >= 4 ? "Musketeer" : age ? "Crossbow unit" : "Archer",
     age >= 3 ? "Pikeman" : "Spearman",
     "Healer",
     "Freight cart",
     "Ram",
     "Knight",
     "Trebuchet",
+    "Field engineer",
+    "Field cannon",
   ][kind];
 export const roles = [
   "warriors",
@@ -133,8 +157,11 @@ export const roles = [
   "rams",
   "knights",
   "trebuchets",
+  "engineers",
+  "field cannons",
 ];
-export const fighter = (kind: number) => kind !== 1 && kind !== 5 && kind !== 6;
+export const fighter = (kind: number) =>
+  kind !== 1 && kind !== 5 && kind !== 6 && kind !== 10;
 export const specialistInfo = (
   kind: number,
   phase: number,
@@ -143,6 +170,14 @@ export const specialistInfo = (
   age: number,
 ) => {
   switch (kind) {
+    case 10:
+      return phase === 9
+        ? "Repairing"
+        : phase === 8
+          ? "Going to repair"
+          : "Right-click a damaged building · Repairs nearby structures automatically";
+    case 11:
+      return "One operator · Targets enemy buildings · Range 23";
     case 4:
       return age >= 3
         ? "Pikeman · Extended reach against mounted raiders"
@@ -173,5 +208,5 @@ export const specialistInfo = (
 };
 export const isFort = (k: number) => k === 10 || k === 11;
 export const freightSite = (k: number) => k === 7 || k === 8;
-export const workplace = (k: number) => freightSite(k) || k === 14;
+export const workplace = (k: number) => freightSite(k) || k === 14 || k === 16;
 export const garrisonSite = (k: number | null) => k === 5 || k === 13;

@@ -80,6 +80,7 @@ export function validLayout(value: unknown): value is Layout {
         ((b.kind !== 8 && b.kind < 10) || layout.age >= 2) &&
         (b.kind !== 9 || layout.age >= 1) &&
         (b.kind < 13 || layout.age >= 3) &&
+        (b.kind < 15 || layout.age >= 4) &&
         within(b.x, HALF_MAP - (isFort(b.kind) ? 4 : 5)) &&
         within(b.z, HALF_MAP - (isFort(b.kind) ? 4 : 5)) &&
         within(b.rotation, Math.PI * 2 + 0.001) &&

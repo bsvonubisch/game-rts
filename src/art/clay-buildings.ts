@@ -3,6 +3,7 @@ import {
   cottageFlue,
   createSawmill,
 } from "./medieval-buildings";
+import { gunpowderBuilding, gunpowderFlue } from "./gunpowder-buildings";
 import { ageBuilding } from "./age-buildings";
 import { BUILDINGS } from "../game/buildings";
 import { createStoneBuilding } from "./stone-buildings";
@@ -40,17 +41,21 @@ export function createClayBuilding(
   // Foundations follow the existing collision footprint, without a concrete slab.
   const workplace =
     kind === 14
-      ? createSawmill(scene)
+      ? createSawmill(scene, age)
       : kind === 7
         ? createLodge(scene, age)
         : kind === 8
-          ? createMine(scene)
+          ? createMine(scene, age)
           : undefined;
   if (workplace) {
     for (const mesh of [workplace.model, ...workplace.parts]) {
       mesh.parent = shell;
       shadows.addShadowCaster(mesh);
     }
+  } else if (age >= 4 && kind !== 10 && kind !== 11) {
+    const mesh = gunpowderBuilding(scene, kind);
+    mesh.parent = shell;
+    shadows.addShadowCaster(mesh);
   } else if (age >= 3 && (kind <= 5 || kind === 13)) {
     const mesh = medievalBuilding(scene, kind);
     mesh.parent = shell;
@@ -94,14 +99,16 @@ export function createClayBuilding(
   fm.parent = scaffold;
   shadows.addShadowCaster(fm);
   const chimney =
-    age < 2
-      ? undefined
-      : kind === 0
-        ? age >= 3
-          ? cottageFlue
-          : ironHouseChimney
-        : kind === 6
-          ? workshopChimney
-          : undefined;
+    age >= 4
+      ? gunpowderFlue(kind)
+      : age < 2
+        ? undefined
+        : kind === 0
+          ? age >= 3
+            ? cottageFlue
+            : ironHouseChimney
+          : kind === 6
+            ? workshopChimney
+            : undefined;
   return { root, shell, scaffold, chimney, workplace };
 }

@@ -100,6 +100,16 @@ export function createClayBridge(scene: Scene, age = 0) {
       for (const x of [-4.94, 4.94])
         for (const z of [-2.4, 2.4]) {
           const h = bridgeDeck(x);
+          if (age >= 4) {
+            s.box("#ddba86", x, h + 0.85, z, 0.73, 1.83, 0.73);
+            s.box("#f1dfb5", x, h + 1.79, z, 0.92, 0.21, 0.92);
+            s.box("#354847", x, h + 2.25, z, 0.58, 0.82, 0.58);
+            for (const a of [0, Math.PI / 2])
+              s.box("#ffd684", x, h + 2.24, z, 0.42, 0.55, 0.62).rotation.y = a;
+            s.ball("#217269", x, h + 2.71, z, 0.91, 0.35, 0.91, 6);
+            s.ball(C.straw, x, h + 2.94, z, 0.22, 0.28, 0.22);
+            continue;
+          }
           s.box("#bda988", x, h + 0.85, z, 0.69, 1.8, 0.69);
           s.box(C.wood, x, h + 1.79, z, 0.81, 0.19, 0.81);
           s.ball("#267d77", x, h + 2.01, z, 0.65, 0.64, 0.65, 6);

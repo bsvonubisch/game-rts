@@ -446,7 +446,7 @@ export function medievalBuilding(scene: Scene, kind: number) {
   );
 }
 
-export function createSawmill(scene: Scene): WorkplaceModel {
+export function createSawmill(scene: Scene, age = 3): WorkplaceModel {
   const s = new Sculpt(scene);
   for (let i = 0; i < 7; i++)
     drum(
@@ -457,10 +457,19 @@ export function createSawmill(scene: Scene): WorkplaceModel {
       4.52 - i * 0.23,
       4.35 - i * 0.23,
       0.77,
-      i < 3 ? stones[i] : plaster,
+      i < 3 ? stones[i] : age >= 4 ? "#edc389" : plaster,
     );
   for (const y of [2.12, 3.98, 5.04])
-    drum(s, 0, y, -0.34, 4.84 - y * 0.32, 4.84 - y * 0.32, 0.16, oak);
+    drum(
+      s,
+      0,
+      y,
+      -0.34,
+      4.84 - y * 0.32,
+      4.84 - y * 0.32,
+      0.16,
+      age >= 4 ? teal : oak,
+    );
   for (let i = 0; i < 12; i++) {
     const a = (i * Math.PI) / 6,
       x = Math.cos(a),
@@ -509,7 +518,7 @@ export function createSawmill(scene: Scene): WorkplaceModel {
     for (let j = 0; j <= 5; j++) {
       const r = 1 + j * 0.54;
       blades.log(
-        j === 5 ? teal : C.woodLight,
+        j === 5 ? (age >= 4 ? "#b85436" : teal) : C.woodLight,
         [dx * r, dy * r, -0.06],
         [dx * r + dy * 0.91, dy * r - dx * 0.91, -0.06],
         j === 5 ? 0.12 : 0.044,

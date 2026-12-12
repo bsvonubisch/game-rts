@@ -277,7 +277,17 @@ export function ageBuilding(
   else if (kind === 12) workshop(s, age >= 3);
   else {
     fort(s, kind === 11, connections);
-    if (age >= 3 && kind === 11)
+    if (age >= 4 && kind === 11)
+      pitchedRoof(s, 0, 4.35, 0, 3.84, 3.17, 0.98, [
+        "#bb5a37",
+        "#cc7044",
+        "#d67d4e",
+      ]);
+    else if (age >= 4) {
+      s.box("#ddbf90", 0, 3.26, 0, 1.47, 0.22, 1.47);
+      s.box("#256965", 0, 3.46, 0, 0.98, 0.17, 0.98);
+      s.ball("#d9a647", 0, 3.67, 0, 0.48, 0.48, 0.48, 6);
+    } else if (age >= 3 && kind === 11)
       pitchedRoof(s, 0, 4.35, 0, 3.84, 3.17, 0.98, [
         "#23645f",
         "#367e76",

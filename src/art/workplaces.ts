@@ -59,7 +59,13 @@ export function createLodge(scene: Scene, age: number): WorkplaceModel {
   s.box("#375d4a", -0.29, 1.54, 0.75, 0.9, 0.98, 0.12);
   s.log(C.woodLight, [-0.29, 1.09, 0.86], [-0.29, 2, 0.86], 0.047);
   s.box(C.woodLight, -0.29, 1.07, 0.84, 1.1, 0.12, 0.37);
-  if (age === 3) pitchedRoof(s, center, 2.69, -1.33, 4.92, 4.72, 1.56);
+  if (age >= 4)
+    pitchedRoof(s, center, 2.69, -1.33, 4.92, 4.72, 1.3, [
+      "#bd5839",
+      "#ce6f46",
+      "#d97b4f",
+    ]);
+  else if (age === 3) pitchedRoof(s, center, 2.69, -1.33, 4.92, 4.72, 1.56);
   else if (age === 2) tiledRoof(s, center, -1.33, 4.92, 4.72, 2.69, 1.46);
   else if (age === 1) {
     s.box("#b27349", center, 2.74, -1.36, 4.65, 0.31, 4.57);
@@ -147,7 +153,7 @@ export function createLodge(scene: Scene, age: number): WorkplaceModel {
   };
 }
 
-export function createMine(scene: Scene): WorkplaceModel {
+export function createMine(scene: Scene, age = 2): WorkplaceModel {
   const s = new Sculpt(scene);
   // A hollow stone-lined shaft. The bottom sits two world units below grade.
   const count = 20;
@@ -209,7 +215,11 @@ export function createMine(scene: Scene): WorkplaceModel {
   // Offset wooden headframe leaves the shaft visible from overhead.
   for (const x of [-2.77, 2.77]) {
     s.box("#8d8171", x, 0.36, -0.87, 0.9, 0.72, 0.93);
-    s.box(C.wood, x, 2.58, -0.87, 0.41, 4.49, 0.43);
+    s.box(age >= 4 ? "#366463" : C.wood, x, 2.58, -0.87, 0.41, 4.49, 0.43);
+    if (age >= 4) {
+      s.box("#edcd94", x, 4.83, -0.87, 0.79, 0.24, 0.8);
+      s.ball("#c6603b", x, 5.08, -0.87, 0.85, 0.66, 0.85, 7);
+    }
     s.log(C.leather, [x, 0.28, 1.3], [x, 3.34, -0.87], 0.16);
     s.log(C.leather, [x, 0.16, -2.72], [x, 3.34, -0.87], 0.16);
     s.log(C.woodLight, [x, 3.32, -0.87], [x * 0.62, 4.45, -0.87], 0.15);

@@ -61,6 +61,7 @@ export class CombatView {
     ground: (x: number, z: number) => number,
     selected: Set<number>,
     garrison: Float32Array,
+    age: number,
   ) {
     while (this.enemies.length < enemies.length / 8) {
       const id = this.enemies.length,
@@ -166,21 +167,25 @@ export class CombatView {
       }
       if (
         i < units.length &&
-        (units[i].kind === 3 || units[i].kind === 9) &&
+        (units[i].kind === 3 || units[i].kind === 9 || units[i].kind === 11) &&
         combat[at + 3] > 0 &&
         combat[at + 3] !== this.shots[i]
       ) {
         const lob = units[i].kind === 9;
-        if (lob) this.swings.set(units[i], 0);
+        const cannon = units[i].kind === 11;
+        if (lob || cannon) this.swings.set(units[i], 0);
         const target = combat[at + 2],
           to = this.enemies[target]?.root.position;
         if (to) {
           const mesh =
             this.arrows.length < 64
-              ? (lob ? this.stone : this.arrow).createInstance("projectile")
+              ? (lob || age >= 4 ? this.stone : this.arrow).createInstance(
+                  "projectile",
+                )
               : null;
           if (mesh) {
             mesh.isPickable = false;
+            if (!lob && age >= 4) mesh.scaling.setAll(cannon ? 0.79 : 0.3);
             this.arrows.push({
               mesh,
               lob,
@@ -198,7 +203,10 @@ export class CombatView {
     if (!paused)
       for (const [rig, elapsed] of this.swings) {
         const t = Math.min(1, elapsed + dt);
-        rig.torso.rotation.x = 1.48 * Math.sin(Math.PI * Math.sqrt(t));
+        if (rig.operator) {
+          rig.operator.reaction = Math.sin(Math.PI * Math.sqrt(t));
+          rig.torso.position.z = -0.31 * rig.operator.reaction;
+        } else rig.torso.rotation.x = 1.48 * Math.sin(Math.PI * Math.sqrt(t));
         if (t >= 1) this.swings.delete(rig);
         else this.swings.set(rig, t);
       }

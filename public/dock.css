@@ -181,7 +181,7 @@
   gap: 6px;
 }
 .worker-tasks button {
-  grid-column: span 2;
+  grid-column: span 3;
   display: flex;
   align-items: center;
   gap: 7px;
@@ -871,4 +871,46 @@ body:has(#attack-notice:not([hidden])) #toast { visibility: hidden; }
   .dev-bar button {
     padding: 5px 7px;
   }
+}
+/* Keep the fifth stock, five worker counts and game controls on screen. */
+@media (max-width: 1780px) {
+  .trade-age .topbar .brand > svg,
+  .trade-age .topbar .brand span { display: none; }
+  .trade-age .topbar .brand h1 { font-size: 17px; letter-spacing: 2px; }
+  .trade-age #worker-summary button { min-width: 52px; padding: 5px 4px; }
+  .trade-age #worker-summary button span { display: none; }
+  .trade-age .dev-bar button[id^="dev-"] span { display: none; }
+}
+@media (max-width: 1600px) {
+  .topbar .brand > svg, .topbar .brand span { display: none; }
+  .topbar { padding: 0 12px; gap: 8px; }
+  .topbar .age { padding-left: 9px; }
+  .topbar .stat-button, #worker-summary button {
+    padding: 4px;
+    min-width: 51px;
+    grid-template-columns: 19px auto;
+    column-gap: 3px;
+  }
+  .topbar .hud-icon { width: 19px; height: 19px; }
+  .topbar .stat-button strong, #worker-summary strong { font-size: 16px; }
+  #worker-summary { padding-left: 5px; margin-left: 3px; }
+  #worker-summary button span { display: none; }
+  #worker-summary button { grid-template-rows: 1fr; }
+  .top-actions { gap: 3px; }
+  .bottom-strip.dev-bar { gap: 5px; }
+  .dev-bar button[id^="dev-"] span { display: none; }
+}
+@media (max-width: 1380px) {
+  .topbar .brand { display: none; }
+  .topbar .age { padding: 0; border: 0; }
+}
+@media (max-width: 1180px) {
+  .topbar .stat-button strong, #worker-summary strong { font-size: 14px; }
+  .topbar .stat-button, #worker-summary button, .trade-age #worker-summary button {
+    min-width: 37px;
+    padding: 3px;
+    column-gap: 1px;
+  }
+  .topbar .stat-button small { font-size: 8px; }
+  .topbar { overflow-x: auto; }
 }

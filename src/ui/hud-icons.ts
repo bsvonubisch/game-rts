@@ -2,6 +2,12 @@ import { BUILDINGS } from "../game/buildings";
 import { buildIds } from "../game/roster";
 // One lightweight SVG vocabulary, shared by stocks, worker roles and dev grants.
 const shapes: Record<string, string> = {
+  gunpowder:
+    '<ellipse cx="12" cy="19" rx="8" ry="3" fill="#60422e"/><path fill="#9d6841" d="M5 5h14l1 7-1 7H5l-1-7z"/><path d="M4 8q8 3 16 0M4 16q8 3 16 0" fill="none" stroke="#dac69d" stroke-width="2"/><ellipse cx="12" cy="5" rx="7" ry="3" fill="#d5aa64"/><ellipse cx="12" cy="5" rx="5.4" ry="2" fill="#383940"/><path fill="#ffdb83" d="m12 9 2.5 4-2.5 3-2.5-3z"/>',
+  academy:
+    '<path fill="#61ad9f" d="M5 10a7 7 0 0 1 14 0z"/><path fill="#f3d9ac" d="M1 10h22v3H1zM3 14h3v6H3zm7 0h4v6h-4zm8 0h3v6h-3zM1 20h22v2H1z"/><circle fill="#f2bc57" cx="12" cy="2" r="2"/>',
+  trade:
+    '<path fill="#ba8b5a" d="M3 9h2v13H3zm16 0h2v13h-2zM3 15h18v6H3z"/><path fill="#e6cda5" d="M4 2h16l3 9H1z"/><path fill="#d97855" d="m4 2-3 9h4l2-9zm6 0-1 9h6l-1-9zm7 0 2 9h4l-3-9z"/>',
   unstaffed:
     '<g fill="currentColor"><circle cx="8" cy="7" r="4.3"/><path d="M1 21v-2a7 6.5 0 0 1 14 0v2zM17 4h4l-.6 10h-2.8z"/><circle cx="19" cy="18.5" r="2.1"/></g>',
   healing: '<path fill="currentColor" d="M9 2h6v7h7v6h-7v7H9v-7H2V9h7z"/>',
@@ -65,6 +71,7 @@ export function decorateHUD() {
     "stone",
     "bronze",
     "iron",
+    "gunpowder",
     "population",
     "housing",
     "idle",
@@ -103,8 +110,8 @@ export function decorateHUD() {
   const buildings = document.querySelector(".building-buttons")!;
   for (const [group, kinds] of [
     ["Settlement", [0, 1, 3, 4]],
-    ["Economy", [7, 8, 14]],
-    ["Army", [2, 6, 9, 12, 13]],
+    ["Economy", [7, 8, 14, 16]],
+    ["Army", [2, 6, 9, 12, 13, 15]],
     ["Fortifications", [10, 11, 5]],
   ] as const) {
     const heading = document.createElement("span");

@@ -131,3 +131,25 @@ test("work, combat, healing, completion, alerts and training use different cues"
     ].sort(),
   );
 });
+test("Age V volleys use the nearest musket and cannon independently, once per shot", () => {
+  const { step, state, heard } = scenario();
+  state.age = 4;
+  for (let i = 0; i < 100; i++) {
+    const k = i % 2 ? 11 : 3;
+    state.state.splice(i * 4, 4, (i < 98 ? 16 : 2) * (i % 2 ? 1 : -1), 0, 0, 0);
+    state.details.splice(i * 5, 5, k, 7, 0, 0, -1);
+    state.combat.splice(i * 4, 4, 100, 100, 0, 0);
+  }
+  step(true);
+  state.tick++;
+  for (let i = 3; i < state.combat.length; i += 4) state.combat[i] = 1;
+  step();
+  state.tick++;
+  step();
+  assert.deepEqual(heard.map((h) => h.clip).sort(), ["cannon", "musket"]);
+  assert.ok(
+    heard.every((h) => h.channel === "combat" && Math.abs(h.pan) < 0.3),
+  );
+  assert.ok(heard.find((h) => h.clip === "musket").pan < 0);
+  assert.ok(heard.find((h) => h.clip === "cannon").pan > 0);
+});

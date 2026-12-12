@@ -19,9 +19,9 @@ pub(crate) fn reserved_population(s: &Simulation) -> usize {
 pub struct Recruit {
     pub id: u32,
     pub kind: u32,
-    pub paid: [f32; 4],
+    pub paid: [f32; STOCK_COUNT],
 }
-pub(crate) fn recruit_cost(kind: u32, age: u32) -> [f32; 4] {
+pub(crate) fn recruit_cost(kind: u32, age: u32) -> [f32; STOCK_COUNT] {
     let (wood, stone, metal) = match kind {
         1 => (30., 0., 5.),
         2 => (40., 20., 20.),
@@ -32,6 +32,8 @@ pub(crate) fn recruit_cost(kind: u32, age: u32) -> [f32; 4] {
         RAM => (100., 40., 35.),
         KNIGHT => (60., 35., 45.),
         TREBUCHET => (150., 80., 50.),
+        ENGINEER => (45., 20., 20.),
+        CANNON => (140., 70., 65.),
         _ => (20., 10., 10.),
     };
     [
@@ -39,6 +41,11 @@ pub(crate) fn recruit_cost(kind: u32, age: u32) -> [f32; 4] {
         stone,
         if age == 1 { metal } else { 0. },
         if age >= 2 { metal } else { 0. },
+        match kind {
+            3 if age >= 4 => 5.,
+            CANNON => 20.,
+            _ => 0.,
+        },
     ]
 }
 pub fn advance_training(s: &mut Simulation, dt: f32) {
@@ -111,7 +118,7 @@ pub extern "C" fn train(building: u32, kind: u32) -> i32 {
         let Some(s) = borrow.as_mut() else {
             return -1;
         };
-        if kind > TREBUCHET {
+        if kind > CANNON {
             return -1;
         }
         let Some(b) = s.buildings.get(building as usize) else {
@@ -127,13 +134,13 @@ pub extern "C" fn train(building: u32, kind: u32) -> i32 {
             return -4;
         }
         let c = recruit_cost(kind, s.age);
-        if (0..4).any(|i| s.stock[i] + 0.001 < c[i]) {
+        if (0..STOCK_COUNT).any(|i| s.stock[i] + 0.001 < c[i]) {
             return -5;
         }
         if reserved_population(s) >= housing_capacity(s) {
             return -7;
         }
-        for i in 0..4 {
+        for i in 0..STOCK_COUNT {
             s.stock[i] = (s.stock[i] - c[i]).max(0.0);
         }
         let id = s.next_recruit_id;
@@ -177,7 +184,7 @@ fn cancel_queued(building: u32, id: Option<u32>) -> u32 {
         if index == 0 {
             b.training = 0.0;
         }
-        for i in 0..4 {
+        for i in 0..STOCK_COUNT {
             s.stock[i] += recruit.paid[i];
         }
         1

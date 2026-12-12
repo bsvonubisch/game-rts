@@ -68,7 +68,7 @@ struct Simulation {
     output: Vec<f32>,
     resources: Vec<Resource>,
     buildings: Vec<Building>,
-    stock: [f32; 4],
+    stock: [f32; STOCK_COUNT],
     battle: Battle,
     age: u32,
     hall_completed: bool,
@@ -104,7 +104,7 @@ pub extern "C" fn init() {
             output: Vec::with_capacity(MAX_UNITS * 4),
             resources: Vec::new(),
             buildings: Vec::new(),
-            stock: [0.0; 4],
+            stock: [0.0; STOCK_COUNT],
             battle: Battle::new(),
             age: 0,
             hall_completed: false,
@@ -193,7 +193,7 @@ pub extern "C" fn spawn(x: f32, z: f32) -> i32 {
 }
 #[no_mangle]
 pub extern "C" fn spawn_kind(kind: u32, x: f32, z: f32) -> i32 {
-    if kind > TREBUCHET || !x.is_finite() || !z.is_finite() {
+    if kind > CANNON || !x.is_finite() || !z.is_finite() {
         return -1;
     }
     SIM.with(|store| {
@@ -230,7 +230,7 @@ pub extern "C" fn move_unit(id: u32, x: f32, z: f32, flags: u32) -> u32 {
             (u.x, u.z)
         };
         if let Some(p) = route(&s.blocked, from, (x, z)) {
-            let withdrawing = !matches!(u.kind, 1 | HEALER | CART)
+            let withdrawing = !matches!(u.kind, 1 | HEALER | CART | ENGINEER)
                 && (u.fighting
                     || u.target >= 0
                     || u.withdrawing()

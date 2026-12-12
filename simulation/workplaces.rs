@@ -89,7 +89,7 @@ fn assignment(u: &Unit) -> Option<(usize, usize)> {
 }
 
 fn available(b: &Building) -> bool {
-    b.active && b.progress >= 1.0 && matches!(b.kind, LODGE | MINE | SAWMILL)
+    b.active && b.progress >= 1.0 && matches!(b.kind, LODGE | MINE | SAWMILL | TRADING_POST)
 }
 
 fn station(b: &Building, slot: usize, d: f32) -> (f32, f32) {
@@ -229,6 +229,22 @@ pub fn advance(s: &mut Simulation, id: usize, site: usize, slot: usize, dt: f32)
     u.angle = (x - u.x).atan2(z - u.z);
     u.phase = 3;
     u.cargo = output(b);
+    if b.kind == TRADING_POST {
+        // Imported lots are settled immediately. These traders never hold
+        // physical cargo. Charge only at completion, rechecking shared stock
+        // for every slot so simultaneous trades cannot overdraw the treasury.
+        if s.stock[POWDER] + 10. > 60. || s.stock[2] < 5. {
+            return;
+        }
+        let progress = &mut b.production.progress[slot];
+        *progress += dt / 12.;
+        if *progress >= 1. {
+            s.stock[2] -= 5.;
+            s.stock[POWDER] += 10.;
+            *progress = 0.;
+        }
+        return;
+    }
     if b.kind == SAWMILL {
         b.production.progress[slot] = (b.production.progress[slot] + dt / 6.) % 1.;
         return;

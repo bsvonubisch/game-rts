@@ -2,11 +2,11 @@
 
 ### [▶ Play First Dawn in your browser](https://bsvonubisch.github.io/game-rts/)
 
-Grow a small Stone Age settlement into a Medieval town in a handcrafted clay diorama world. Gather resources, build homes, train an army and defend your people against raids. No download or account needed.
+Grow a small Stone Age settlement into a Gunpowder Age trading town in a handcrafted clay diorama world. Gather resources, build homes, train an army and defend your people against raids. No download or account needed.
 
 ![First Dawn — a clay diorama settlement](docs/preview.png)
 
-**Free browser prototype · Single player · Mouse and keyboard · Stone, Bronze, Iron and Medieval Ages**
+**Free browser prototype · Single player · Mouse and keyboard · Stone, Bronze, Iron, Medieval and Gunpowder Ages**
 
 ## Your first settlement
 
@@ -34,30 +34,38 @@ Disrupt deliveries to slow recruitment or destroy the yard to cancel training. W
 
 Stone Age raids give you 75–95 seconds to recover after each fight. The enemy can field up to three attackers in Stone, four in Bronze and six from Iron onward. Shortages can delay a wave.
 
-## Four ages to explore
+## Five ages to explore
 
-| Age              | What changes                                                                                                                                                            |
-| ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Stone Age**    | Start with huts, storehouses, training grounds, earthen causeways and a government hall. Complete the hall to unlock a forester’s lodge for renewable timber.           |
-| **Bronze Age**   | Gather bronze, train spearmen and armored riders, build towers and train healers at a healer’s house. Archers upgrade to crossbows.                                     |
-| **Iron Age**     | Mine underground, haul loads by freight cart and build walls with friendly gates. Riders upgrade to chariots. Train rams at siege workshops to destroy raider outposts. |
-| **Medieval Age** | Garrison a keep and train knights there. Spearmen become pikemen, siege workshops train trebuchets and staffed sawmills speed up nearby forester’s lodges.              |
+| Age               | What changes                                                                                                                                                            |
+| ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Stone Age**     | Start with huts, storehouses, training grounds, earthen causeways and a government hall. Complete the hall to unlock a forester’s lodge for renewable timber.           |
+| **Bronze Age**    | Gather bronze, train spearmen and armored riders, build towers and train healers at a healer’s house. Archers upgrade to crossbows.                                     |
+| **Iron Age**      | Mine underground, haul loads by freight cart and build walls with friendly gates. Riders upgrade to chariots. Train rams at siege workshops to destroy raider outposts. |
+| **Medieval Age**  | Garrison a keep and train knights there. Spearmen become pikemen, siege workshops train trebuchets and staffed sawmills speed up nearby forester’s lodges.              |
+| **Gunpowder Age** | Staff a trading post, train field engineers at the academy and field cannons at the foundry. Crossbow units become musketeers.                                          |
 
 Select the **government hall** to preview the next age’s buildings, units and training locations. Research upgrades your whole settlement while keeping orders and paid queues.
 
-[Compare the actual building models across all four ages](docs/building-progression.png).
+[Compare the actual building models across all five ages](docs/building-progression.png).
 
-Your workers trade hides for linen and reed hats, then leather aprons and iron tools. In Medieval towns they wear golden tunics, shoulder capes and tool belts. Look for teal plumes on the knights. [Compare the unit models](docs/unit-progression.png).
+Your workers trade hides for linen and reed hats, then leather aprons and iron tools. In Medieval towns they wear golden tunics, shoulder capes and tool belts. In the Gunpowder Age, look for workers in ochre waistcoats and musketeers in plumed hats. [Compare the unit models](docs/unit-progression.png).
 
 Workers also have six appearances within each age, with varied hair, faces, skin tones, hats and clothing. Each person keeps their identity when the settlement advances. [See the worker variations](docs/worker-variations.png).
 
 The government hall costs **120 wood + 80 stone**. Research each age there.
 
-| To reach | Wood | Stone | Bronze | Iron | Time |
-| -------- | ---: | ----: | -----: | ---: | ---: |
-| Bronze   |  300 |   200 |      — |    — |  25s |
-| Iron     |  500 |   400 |    200 |    — |  40s |
-| Medieval |  750 |   600 |    200 |  300 |  60s |
+| To reach  | Wood | Stone | Bronze | Iron | Time |
+| --------- | ---: | ----: | -----: | ---: | ---: |
+| Bronze    |  300 |   200 |      — |    — |  25s |
+| Iron      |  500 |   400 |    200 |    — |  40s |
+| Medieval  |  750 |   600 |    200 |  300 |  60s |
+| Gunpowder | 1000 |   800 |    250 |  400 |  75s |
+
+### Where gunpowder comes from
+
+In the Gunpowder Age, build a **Trading post** and assign up to three workers. Every 12 seconds each active trader spends **5 bronze for 10 gunpowder**. Traders wait if the next shipment would push your stock above 60. A deep mine keeps bronze coming in after the nearby deposits run out.
+
+A new **musketeer** costs 5 gunpowder at the drill square. A **field cannon** costs 20 at the foundry. Each cannon comes with one operator and uses one housing place. You pay once when you queue the recruit. Your existing ranged units upgrade for free.
 
 ## Controls
 
@@ -107,7 +115,7 @@ Use a desktop browser with hardware acceleration enabled. The game prefers WebGP
 
 **Only manually saved layouts persist.** Refreshing or closing the page ends the current match. Multiplayer, fog of war and later ages are planned. For a quiet building session, [play with automatic raids disabled](https://bsvonubisch.github.io/game-rts/?raids=off).
 
-[Full player guide](docs/gameplay.md) · [Planned ages](docs/age-progression.md) · [Age concept artwork](docs/age-art/README.md)
+[Full player guide](docs/gameplay.md) · [Age progression](docs/age-progression.md) · [Ideas for future buildings and units](docs/settlement-options.md) · [Age concept artwork](docs/age-art/README.md)
 
 ## Follow development
 

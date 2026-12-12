@@ -24,6 +24,13 @@ export const AGES = [
     name: "Medieval Age",
     symbol: "IV",
     subtitle: "KEEP & GUILD",
+    cost: [1000, 800, 250, 400],
+    seconds: 75,
+  },
+  {
+    name: "Gunpowder Age",
+    symbol: "V",
+    subtitle: "TRADE & DISCOVERY",
     cost: [0, 0, 0, 0],
     seconds: 0,
   },
@@ -35,6 +42,25 @@ export const ageCostLabel = (age: number) =>
     )
     .filter(Boolean)
     .join(" · ");
+export const GUNPOWDER_BUILDINGS = [
+  "Townhouse",
+  "Bonded warehouse",
+  "Drill square",
+  "Royal bridge",
+  "Council palace",
+  "Bastion",
+  "Coach house",
+  "Forester’s lodge",
+  "Deep mine",
+  "Infirmary",
+  "Curtain wall",
+  "City gate",
+  "Foundry",
+  "Citadel",
+  "Sawmill",
+  "Academy",
+  "Trading post",
+];
 export const MEDIEVAL_BUILDINGS = [
   "Timber cottage",
   "Guild storehouse",

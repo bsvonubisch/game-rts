@@ -173,6 +173,8 @@ pub(crate) fn cost(kind: u32) -> [f32; 2] {
         WORKSHOP => return [160., 100.],
         KEEP => return [220., 300.],
         SAWMILL => return [160., 80.],
+        ACADEMY => return [220., 180.],
+        TRADING_POST => return [140., 100.],
         _ => {}
     }
     if kind == workplaces::LODGE {
@@ -740,7 +742,7 @@ pub(crate) fn placement_geometry(s: &Simulation, kind: u32, x: f32, z: f32, rota
     if kind == workplaces::MINE && s.age < 2 {
         return false;
     }
-    if kind > SAWMILL || !x.is_finite() || !z.is_finite() || !rotation.is_finite() {
+    if kind > TRADING_POST || !x.is_finite() || !z.is_finite() || !rotation.is_finite() {
         return false;
     }
     for b in &s.buildings {
@@ -1188,7 +1190,7 @@ fn insert_site(
     } else {
         HALF_MAP - 5.
     };
-    if kind > SAWMILL
+    if kind > TRADING_POST
         || ![x, z, rotation].iter().all(|v| v.is_finite())
         || x.abs() > limit
         || z.abs() > limit
@@ -1304,7 +1306,7 @@ pub extern "C" fn demolish(building: u32) -> u32 {
             return 0;
         }
         for recruit in b.queue.drain(..) {
-            for i in 0..4 {
+            for i in 0..STOCK_COUNT {
                 s.stock[i] += recruit.paid[i];
             }
         }
@@ -1377,7 +1379,7 @@ pub extern "C" fn navigation_ptr() -> *const u8 {
 // Explicit prototype developer actions; validate all inputs at the simulation boundary.
 #[no_mangle]
 pub extern "C" fn dev_grant(kind: u32, amount: f32) -> u32 {
-    if kind > 3 || !amount.is_finite() || amount <= 0.0 || amount > 10000.0 {
+    if kind as usize >= STOCK_COUNT || !amount.is_finite() || amount <= 0.0 || amount > 10000.0 {
         return 0;
     }
     SIM.with(|store| {
@@ -1385,13 +1387,16 @@ pub extern "C" fn dev_grant(kind: u32, amount: f32) -> u32 {
         let Some(s) = b.as_mut() else {
             return 0;
         };
+        if kind as usize == POWDER && s.age < 4 {
+            return 0;
+        }
         s.stock[kind as usize] = (s.stock[kind as usize] + amount).min(1000000.0);
         1
     })
 }
 #[no_mangle]
 pub extern "C" fn dev_spawn(kind: u32, x: f32, z: f32) -> i32 {
-    if kind > TREBUCHET || !x.is_finite() || !z.is_finite() {
+    if kind > CANNON || !x.is_finite() || !z.is_finite() {
         return -1;
     }
     if SIM.with(|store| {

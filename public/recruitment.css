@@ -540,3 +540,16 @@
     box-shadow: 0 0 0 6px #91f8be00;
   }
 }
+.trade-age .hud .training-buttons:has(#train-cannon:not(.hidden)) {
+  grid-template-columns: repeat(3,minmax(0,1fr));
+  gap: 5px;
+}
+.trade-age .hud .training-buttons:has(#train-cannon:not(.hidden)) strong {
+  font-size: 11px;
+}
+.trade-age .hud .training-buttons:is(:has(#train-cannon:not(.hidden)), :has(#train-ranged:not(.hidden))) small {
+  display: grid;
+  grid-template-columns: repeat(2, max-content);
+  gap: 3px 6px;
+  font-size: 10px;
+}

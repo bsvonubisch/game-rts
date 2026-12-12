@@ -174,7 +174,7 @@ export class GameSounds {
   }
   private footfall(s: Snapshot, x: number, z: number, kind: number) {
     if (mounted(kind)) this.local("gallop", x, z, "mount", 860, 0.74);
-    else if (kind === 6 || kind === 7 || kind === 9)
+    else if (kind === 6 || kind === 7 || kind === 9 || kind === 11)
       this.local("cart", x, z, "cart", 1050, 0.61);
     else {
       if (performance.now() < (this.next.get("step") ?? 0)) return;
@@ -187,8 +187,12 @@ export class GameSounds {
       this.local(clip, x, z, "step", clip === "boards" ? 570 : 220, 0.57);
     }
   }
-  private strike(kind: number, x: number, z: number) {
-    if (kind === 3) {
+  private strike(kind: number, x: number, z: number, age = 0) {
+    // Each class gets one nearby voice per volley. They can sound together.
+    if (kind === 11) this.local("cannon", x, z, "cannon", 360, 1, "combat");
+    else if (kind === 3 && age >= 4)
+      this.local("musket", x, z, "musket", 110, 0.94, "combat");
+    else if (kind === 3) {
       this.local("bow", x, z, "bow", 155, 0.94, "combat");
       this.local("flight", x, z, "flight", 380, 0.5, "combat");
     } else if (kind === 7 || kind === 9)
@@ -249,7 +253,7 @@ export class GameSounds {
       if (!(prev.combat[i] > 0))
         this.command(mounted(kind) ? "neigh" : "coin", 0.83, 1.23);
       if (s.combat[i + 3] > 0 && prev.combat[i + 3] !== s.combat[i + 3])
-        this.strike(kind, x, z);
+        this.strike(kind, x, z, s.age);
       if (s.healing[id] && !prev.healing[id])
         this.local("glass", x, z, "heal", 1400, 0.65);
       if (phase === 10 && prev.details[d + 1] !== 10)
@@ -257,7 +261,14 @@ export class GameSounds {
       if (prev.details[d + 2] > 0 && !s.details[d + 2])
         this.local("bag", x, z, "drop", 450, 0.84);
       if (s.state[i + 3]) this.footfall(s, x, z, kind);
-      else this.work(x, z, phase, s.details[d + 3]);
+      else if (
+        phase === 3 &&
+        s.details[d + 4] <= -2 &&
+        s.buildings[(-2 - s.details[d + 4]) * 4] === 16
+      ) {
+        if (prev.details[d + 1] !== 3)
+          this.local("coin", x, z, "trade", 900, 0.64);
+      } else this.work(x, z, phase, s.details[d + 3]);
     }
     for (let i = 0; i < s.enemies.length; i += 8) {
       const x = s.enemies[i],

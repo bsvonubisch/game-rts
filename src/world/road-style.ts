@@ -1,4 +1,4 @@
-// Later entries are ready for the planned ages; Stone through Medieval are playable.
+// Stone through Gunpowder are playable. Later entries preview the planned ages.
 export const ROAD_STYLES = [
   {
     name: "Worn earth",

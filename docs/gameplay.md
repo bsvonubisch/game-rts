@@ -42,7 +42,7 @@ A green formation preview shows destination slots and facing while dragging; Esc
 
 The minimap starts at the top left with north up. Drag the title to reposition it or double-click to reset. You can also focus the title with Tab and use arrow keys to move it or Home to reset. The position is saved in this browser. Resource totals and worker activity counts are in the top bar. Click Wood, Stone, Bronze, Iron, People, or Housing for live details directly beneath the top bar, and use Escape or the close button to dismiss them. Worker counters still cycle through the matching workers. Selection details and contextual controls appear on the right only when something is selected: Orders for combat units, construction for workers, and recruitment for training grounds. Starting and newly built buildings show their name above the model only when selected. The introductory help panel stays closed until opened with Help.
 
-The bottom developer bar shows FPS, grants +500 wood, stone, bronze or iron, advances one age at a time through Bronze, Iron and Medieval, and spawns a worker, warrior, or horse rider near the camera center on open ground. These are free prototype testing controls, available while paused too. Spawning respects housing, occupied ground and the 512-unit limit including queued recruits. The 200-unit test creates enough completed houses for its army. Test 200 units resets into a performance scenario; Reset in the top bar restores the small settlement and empty stocks. Camera instructions remain available through Help.
+The bottom developer bar shows FPS, grants +500 of each basic resource or gunpowder in Age V, advances one age at a time through the Gunpowder Age, and spawns a worker, warrior, or horse rider near the camera center on open ground. These are free prototype testing controls, available while paused too. Spawning respects housing, occupied ground and the 512-unit limit including queued recruits. The 200-unit test creates enough completed houses for its army. Test 200 units resets into a performance scenario; Reset in the top bar restores the small settlement and empty stocks. Camera instructions remain available through Help.
 
 ## Gather and build
 
@@ -53,7 +53,7 @@ Start with zero resources. Assign some workers to trees and others to stone depo
 | Hut              | 40 wood + 20 stone   | Housing for eight people once construction is complete                                      |
 | Storehouse       | 60 wood + 30 stone   | Resource drop-off and worker recruitment; workers choose a nearby reachable completed depot |
 | Training grounds | 100 wood + 60 stone  | Trains warriors and ranged infantry after construction completes                               |
-| Government hall  | 120 wood + 80 stone  | Researches Bronze, Iron and Medieval advancement                                                  |
+| Government hall  | 120 wood + 80 stone  | Researches Bronze, Iron, Medieval and Gunpowder advancement                                                  |
 | Bridge    | 80 wood + 30 stone   | Opens a walkable crossing once both banks are connected                                     |
 | Forester’s lodge | 80 wood + 40 stone | After finishing the hall, employ up to three foresters |
 | Stable | 120 wood + 60 stone | Bronze · Armored riders, then chariots and freight carts in Iron |
@@ -65,10 +65,18 @@ Start with zero resources. Assign some workers to trees and others to stone depo
 | Siege workshop | 160 wood + 100 stone | Iron · Train rams and later trebuchets |
 | Keep | 220 wood + 300 stone | Medieval · Train knights and station up to four existing crossbow guards |
 | Sawmill | 160 wood + 80 stone | Medieval · Employ up to three sawyers |
+| Trading post | 140 wood + 100 stone | Gunpowder · Employ up to three traders |
+| Academy | 220 wood + 180 stone | Gunpowder · Train field engineers |
 
 You begin with a single horse rider. Your first chance to replace that rider comes when you unlock the stable in Bronze. The government hall shows the next age’s buildings, new recruits and training locations. Existing riders upgrade automatically to armored riders in Bronze and chariots in Iron. Research preserves active orders and paid queues.
 
 Research Bronze at the government hall for 300 wood and 200 stone in 25 seconds. Iron costs 500 wood, 400 stone and 200 bronze and takes 40 seconds. In Iron, select the civic hall and choose **Advance to Medieval Age**. Pay 750 wood, 600 stone, 200 bronze and 300 iron. After 60 seconds spearmen become pikemen with extra reach, and new recruits at the garrison yard use the upgraded form too.
+
+In Medieval, select the town hall and choose **Advance to Gunpowder Age**. Research costs 1,000 wood, 800 stone, 250 bronze and 400 iron and takes 75 seconds. Existing crossbow units become musketeers, including those in towers. A musketeer has range 16 in the field and 20 in a bastion or citadel.
+
+**Trading posts** import gunpowder. Assign up to three workers. Each trader exchanges 5 bronze for 10 gunpowder every 12 seconds. Imports pause below 5 bronze or above 50 gunpowder so that a full shipment fits in the reserve of 60. You can spend the reserve at the drill square or foundry. A cancelled recruit refunds the full original price even if that puts your stock above 60.
+
+**Field engineers** repair nearby damaged buildings automatically. Select one and right-click a damaged building to choose the next repair. Engineers restore 24 HP per second to ordinary buildings and 36 to towers, citadels, walls, gates and bridges. They take one housing place like workers.
 
 Stone Age huts have round thatched roofs, storehouses are rectangular storage lodges, training grounds are open practice rings, and government halls are tall hide pavilions with standing-stone entrances. Bronze Age homes have L-shaped courtyards, storehouses have paired silos, training grounds have open adobe yards, and government halls have three stepped terraces. Iron Age buildings have separate silhouettes: a chimney cottage, long granary, L-shaped barracks, portico civic hall with a roof lantern, compact stone lookout and open chariot workshop. Medieval cottages have timber frames, flower boxes and golden roofs. Look for the teal-roofed town hall, the keep’s four corner platforms and the turning sails of a staffed sawmill. Bridges progress from packed earth to timber, stone and dressed masonry. Units use their open ends and follow smooth bank approaches; footprints stay unchanged.
 
@@ -112,7 +120,7 @@ Idle builders automatically take open jobs when they complete a lodge, mine or s
 | --- | --- | --- | --- | --- |
 | Worker | Storehouse | 30 / 0 | 5 / 5 | 8s |
 | Warrior | Training grounds | 20 / 10 | 10 / 10 | 8s |
-| Archer → crossbow unit | Training grounds | 30 / 20 | 10 / 10 | 8s |
+| Archer → crossbow unit → musketeer | Training grounds → drill square | 30 / 20 | 10 / 10 | 8s |
 | Armored rider → chariot | Stable | 40 / 20 | 20 / 20 | 14s |
 | Spearman | Training grounds | 25 / 15 | 15 / 15 | 10s |
 | Healer | Healer’s house | 40 / 20 | 15 / 15 | 12s |
@@ -120,8 +128,12 @@ Idle builders automatically take open jobs when they complete a lodge, mine or s
 | Ram | Siege workshop | 100 / 40 | — / 35 | 18s |
 | Knight | Keep | 60 / 35 | — / 45 | 18s |
 | Trebuchet | Siege workshop | 150 / 80 | — / 50 | 24s |
+| Field engineer | Academy | 45 / 20 | — / 20 | 12s |
+| Field cannon | Foundry | 140 / 70 | — / 65 | 26s |
 
-In Stone you can train workers, warriors and archers for wood and stone alone. In Iron, the stable becomes the chariot workshop and the training grounds become the iron barracks. Bronze recruits also cost bronze. Iron and Medieval recruits also cost iron. Each producer accepts five queued recruits. Click any occupied queue portrait to cancel that specific recruit and refund its original payment, including metal paid in an earlier age. Training pauses with the game. A finished recruit moves friendly blockers aside before spawning; displaced workers resume their jobs. Placement protects existing production exits, and new units join the army without interrupting existing selections, control groups, or worker jobs. The shared unit limit is 512, including reserved queue slots. Horse riders have distinct mounted models, four animated horse legs, and wider separation. They follow combat-unit selection and movement controls; they defend automatically when enemies approach.
+In Age V add **5 gunpowder per new musketeer** and **20 per field cannon** to the prices above. Existing orders keep their paid price and upgrades are free. Each field cannon includes one operator. Select either the operator or the carriage to move them together. The whole unit needs one housing place and targets enemy buildings.
+
+In Stone you can train workers, warriors and archers for wood and stone alone. In Iron, the stable becomes the chariot workshop and the training grounds become the iron barracks. Bronze recruits also cost bronze. Recruits from Iron onward also cost iron. Each producer accepts five queued recruits. Click any occupied queue portrait to cancel that specific recruit and refund its original payment, including metal paid in an earlier age. Training pauses with the game. A finished recruit moves friendly blockers aside before spawning; displaced workers resume their jobs. Placement protects existing production exits, and new units join the army without interrupting existing selections, control groups, or worker jobs. The shared unit limit is 512, including reserved queue slots. Horse riders have distinct mounted models, four animated horse legs, and wider separation. They follow combat-unit selection and movement controls; they defend automatically when enemies approach.
 
 ## Specialists and fortifications
 
@@ -181,7 +193,7 @@ Only one government hall may exist, including foundations. Its research progress
 
 All bridges, including the initial river crossing, are selectable buildings. Their panel shows health, age-specific name, footprint and demolition. Demolition is blocked while living people or raiders occupy the deck. Removing a bridge also removes its navigation crossing and minimap marker; the site can be rebuilt.
 
-Foundations appear when construction starts and follow the rotated footprint. Stone Age uses packed dirt, Bronze Age uses compacted clay, and Iron Age uses gravel and irregular stone. Medieval yards use sandy limestone. Foundations take precedence over generated roads. Demolition removes the foundation and reveals the terrain or road still underneath; the irregular edges stay flush so they do not obstruct entrances.
+Foundations appear when construction starts and follow the rotated footprint. Stone Age uses packed dirt, Bronze Age uses compacted clay, and Iron Age uses gravel and irregular stone. Medieval yards use sandy limestone. Gunpowder towns have terracotta gravel yards and dressed stone streets. Foundations take precedence over generated roads. Demolition removes the foundation and reveals the terrain or road still underneath; the irregular edges stay flush so they do not obstruct entrances.
 
 Building connections and moving units generate roads. Traffic trails wait 30 seconds without use, then fade over up to 90 more seconds. Building connection roads persist while the buildings remain. Navigation gives strong roads up to a 15% route-cost reduction, allowing small detours without changing walking speed.
 

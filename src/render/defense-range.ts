@@ -17,7 +17,7 @@ export class DefenseRange {
     this.state.visible = !!site;
     this.line?.setEnabled(!!site);
     if (!site) return;
-    const radius = sawmill ? 20 : age > 0 ? 18 : 16;
+    const radius = sawmill || age >= 4 ? 20 : age > 0 ? 18 : 16;
     this.state = { visible: true, radius, ...site };
     const key = [site.x, site.z, radius].join(",");
     if (key === this.key) return;

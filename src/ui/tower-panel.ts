@@ -18,7 +18,7 @@ export class TowerPanel {
     id: number,
     tower: Float32Array,
     health: Float32Array,
-    bronze: boolean,
+    age: number,
     keep: boolean,
   ) {
     let occupied = 0,
@@ -30,14 +30,14 @@ export class TowerPanel {
       if (unit >= 0) {
         reserved++;
         if (inside) occupied++;
-        label.textContent = `${bronze ? "Crossbow" : "Archer"} ${unit + 1} · ${Math.ceil(health[unit * 4])}/${health[unit * 4 + 1]} HP${inside ? "" : " · Approaching"}`;
+        label.textContent = `${age >= 4 ? "Musketeer" : age ? "Crossbow" : "Archer"} ${unit + 1} · ${Math.ceil(health[unit * 4])}/${health[unit * 4 + 1]} HP${inside ? "" : " · Approaching"}`;
       } else label.textContent = `Slot ${slot + 1} · Empty`;
       button.hidden = unit < 0;
       button.dataset.unit = String(unit);
       button.textContent = inside ? "Release" : "Cancel";
       button.setAttribute(
         "aria-label",
-        `${inside ? "Release" : "Cancel entry for"} archer ${unit + 1}`,
+        `${inside ? "Release" : "Cancel entry for"} ${age >= 4 ? "musketeer" : "archer"} ${unit + 1}`,
       );
     });
     document.getElementById("tower-count")!.textContent =

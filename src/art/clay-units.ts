@@ -1,3 +1,8 @@
+import {
+  animateOperator,
+  attachOperator,
+  operatorModel,
+} from "./cannon-operator";
 import { specialist, equipment } from "./specialists";
 import { unitOutfit, unitCloth, IRON } from "./unit-outfits";
 import { warriorWeapon, warriorShield } from "./unit-equipment";
@@ -25,6 +30,7 @@ export type ClayRig = {
   wheels: TransformNode[];
   kind: number;
   appearance?: number;
+  operator?: ReturnType<typeof attachOperator>;
 };
 export class ClayUnits {
   private bodies: Mesh[] = [];
@@ -45,6 +51,7 @@ export class ClayUnits {
   private wheel?: Mesh;
   private rangedArms: Mesh[] = [];
   private quiver: Mesh;
+  private operator?: ReturnType<typeof operatorModel>;
   constructor(
     private scene: Scene,
     private shadows: ShadowGenerator,
@@ -114,7 +121,7 @@ export class ClayUnits {
       unitOutfit(s, age, kind, cloth);
       this.bodies.push(
         s.finish(
-          ["Stone ", "Bronze ", "Iron ", "Medieval "][age] +
+          ["Stone ", "Bronze ", "Iron ", "Medieval ", "Gunpowder "][age] +
             (kind === 3 ? "clay ranged body" : "clay warrior body"),
         ),
       );
@@ -137,7 +144,14 @@ export class ClayUnits {
       a.ball(C.skin, 0, -0.4, 0.07, 0.27, 0.24, 0.3);
       a.ball(unitCloth(age, 3, enemy), 0, 0.015, 0, 0.32, 0.2, 0.32);
       if (age >= 2) a.ball(C.leather, 0, -0.25, 0.02, 0.32, 0.28, 0.32, 6);
-      if (side === -1) {
+      if (age >= 4) {
+        a.ball("#f1dab0", 0, -0.29, 0.03, 0.35, 0.11, 0.35, 6);
+        if (side === -1) {
+          a.log(C.wood, [0, -0.69, -0.32], [0, -0.14, 0.42], 0.105);
+          a.log("#404953", [0, -0.19, 0.4], [0, 0.59, 1.39], 0.071);
+          a.ball(C.straw, 0, -0.12, 0.46, 0.2, 0.17, 0.18, 6);
+        }
+      } else if (side === -1) {
         if (age) {
           a.log(
             age >= 2 ? C.leather : C.wood,
@@ -362,7 +376,7 @@ export class ClayUnits {
       return m;
     };
     const wheels: TransformNode[] = [];
-    if (kind >= 6 && (kind !== 8 || this.enemy)) {
+    if (kind >= 6 && (this.enemy || (kind !== 8 && kind !== 10))) {
       let vehicle = this.vehicles.get(kind);
       if (!vehicle) {
         vehicle = equipment(this.scene, kind, this.enemy);
@@ -374,7 +388,7 @@ export class ClayUnits {
       if (kind === 9) torso.position.y = 2.82;
       if (vehicle.wheel)
         for (const side of [-1, 1])
-          for (const end of [-1, 1]) {
+          for (const end of kind === 11 ? [0] : [-1, 1]) {
             const wheel = new TransformNode("axle", this.scene);
             wheel.parent = root;
             wheel.position.set(
@@ -389,6 +403,16 @@ export class ClayUnits {
         return {
           root,
           torso,
+          // Enemy IDs 10 and 11 denote structures, never human crew.
+          operator:
+            kind === 11 && !this.enemy
+              ? attachOperator(
+                  root,
+                  (this.operator ??= operatorModel(this.scene)),
+                  this.foot,
+                  instance,
+                )
+              : undefined,
           arms: [],
           legs: [],
           wheels,
@@ -410,7 +434,7 @@ export class ClayUnits {
       custom?.body ?? workerModel?.body ?? this.bodies[kind === 3 ? 1 : 0],
       torso,
     );
-    if (kind === 3) instance(this.quiver, torso);
+    if (kind === 3 && this.age < 4) instance(this.quiver, torso);
     const arms: TransformNode[] = [],
       legs: TransformNode[] = [];
     for (let j = 0; j < 2; j++) {
@@ -541,7 +565,8 @@ export class ClayUnits {
     if (walking)
       for (const wheel of r.wheels)
         wheel.rotation.x = t * (r.kind === 7 ? 4.7 : 10);
-    if (r.kind >= 7 && !r.horse) {
+    if (r.operator) animateOperator(r.operator, walking, cycle, bob);
+    if (r.kind >= 7 && !r.horse && !r.arms.length) {
       if (r.kind === 7)
         r.torso.position.z = phase === 7 ? Math.sin(t * 6.28) * 0.41 : 0;
       return;
@@ -550,7 +575,9 @@ export class ClayUnits {
       (r.horse ? (this.age >= 2 && r.kind !== 8 ? 0.68 : 1.12) : 0) + bob;
     r.torso.rotation.z = walking ? Math.sin(cycle) * 0.035 : 0;
     const working =
-        r.kind === 1 && !walking && (phase === 3 || phase === 6 || phase === 9),
+        (r.kind === 1 || r.kind === 10) &&
+        !walking &&
+        (phase === 3 || phase === 6 || phase === 9),
       loaded = (r.kind === 1 || r.kind === 6) && carry > 0.01 && !working;
     r.torso.rotation.x = working ? 0.07 + Math.sin(t * 7 + id) * 0.09 : 0;
     for (let j = 0; j < r.legs.length; j++)

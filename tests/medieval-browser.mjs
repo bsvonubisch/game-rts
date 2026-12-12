@@ -1,4 +1,4 @@
-import { minimapPoint } from "./support/map.mjs";
+import { ageTown } from "./support/age-town.mjs";
 import { chromium } from "playwright";
 import { browserExecutable } from "./support/browser.mjs";
 import { mkdir } from "node:fs/promises";
@@ -12,112 +12,17 @@ await mkdir("test-results/screenshots", { recursive: true });
 try {
   for (const mode of ["gpu", "gl"]) {
     const p = await browser.newPage({ viewport: { width: 1440, height: 960 } });
-    const errors = [];
-    p.on("pageerror", (e) => {
-      errors.push(e.message);
-      console.error(e.message);
-    });
-    if (mode === "gl")
-      await p.addInitScript(() =>
-        Object.defineProperty(navigator, "gpu", { value: undefined }),
-      );
-    // An isolated browser profile with an Iron Age settlement with a hall, a workshop and a lodge.
-    await p.addInitScript(() => {
-      const buildings = [
-        [0, -19, -1],
-        [1, -10, -2],
-        [0, -27, -1],
-        [2, 8, -2],
-        [3, 27 + Math.sin(13 * 0.065) * 5, 13],
-        [4, -10, 12],
-        [12, -28, 8],
-        [7, -14, 34],
-      ].map(([kind, x, z]) => ({
-        kind,
-        x,
-        z,
-        rotation: 0,
-        progress: 1,
-        health: 1,
-      }));
-      localStorage.setItem(
-        "first-dawn.layout.v1",
-        JSON.stringify({ version: 1, age: 2, buildings }),
-      );
-    });
-    await p.route("**/sim.worker.js*", async (route) => {
-      const response = await route.fetch();
-      await route.fulfill({
-        response,
-        body:
-          "const timer=globalThis.setInterval;globalThis.setInterval=(cb,ms)=>timer(()=>{for(let i=0;i<6;i++)cb()},ms);\n" +
-          (await response.text()),
-      });
-    });
-    const shot = async (label) => {
-      await p.waitForTimeout(260);
-      await p.screenshot({
-        path:
-          "test-results/screenshots/medieval-" + label + "-" + mode + ".png",
-      });
-    };
-    const pan = async (x, z) => {
-      const b = await p.locator("#minimap").boundingBox();
-      await p.mouse.click(...minimapPoint(b, x, z));
-      await p.waitForTimeout(750);
-    };
-    const at = (x, z) =>
-      p.evaluate(([x, z]) => window.__rts.project(x, z), [x, z]);
-    const workers = async () => {
-      await p.keyboard.press("Escape");
-      await p.keyboard.press("F1");
-    };
-    const select = async (id, button = "left") => {
-      const b = await p.evaluate(
-        (id) =>
-          window.__rts.selectableBuildings.find((b) => b.key === "built:" + id),
-        id,
-      );
-      await p.mouse.click(b.screenX, b.screenY, { button });
-      if (button === "left")
-        await p.waitForFunction(
-          (id) => window.__rts.selectedBuilding === "built:" + id,
-          id,
-          { timeout: 3500 },
-        );
-    };
-    const build = async (name, x, z) => {
-      await workers();
-      const id = await p.evaluate(() => window.__rts.buildings.length);
-      await p.click("#build-" + name);
-      const a = await at(x, z);
-      await p.mouse.move(a.x, a.y);
-      await p.waitForTimeout(160);
-      const placement = await p.evaluate(() => window.__rts.placement);
-      assert.ok(placement?.valid, name + " " + JSON.stringify(placement));
-      await p.mouse.click(a.x, a.y);
-      await p.waitForFunction(
-        (id) => window.__rts.buildings[id]?.progress === 1,
-        id,
-        { timeout: 18000 },
-      );
-      return id;
-    };
-    const train = async (id, name, kind) => {
-      await select(id);
-      const btn = p.locator("#train-" + name);
-      await btn.locator("img").waitFor();
-      const index = await p.evaluate(() => window.__rts.units.length);
-      await shot(name);
-      await btn.click();
-      await p.waitForFunction(
-        (kind) => window.__rts.units.at(-1)?.kind === kind,
-        kind,
-        { timeout: 10000 },
-      );
-      await p.keyboard.press("Escape");
-      return index;
-    };
+    const {
+      errors,
+      shot,
+      pan,
+      at,
+      workers,
+      select,
+      build,
+      train,
+      attackOutpost,
+    } = await ageTown(p, mode, 2, "medieval");
     try {
       await p.goto("http://127.0.0.1:4173/?raids=off");
       await p.waitForFunction(() => window.__rts?.ready);
@@ -148,7 +53,8 @@ try {
       await p.waitForFunction(() => window.__rts.age === 3, null, {
         timeout: 25000,
       });
-      assert.ok(await p.isDisabled("#dev-advance"));
+      assert.ok(await p.isEnabled("#dev-advance"));
+      assert.match(await p.textContent("#advance-age"), /Gunpowder/);
       await pan(4, 8);
       await workers();
       assert.equal(
@@ -202,39 +108,7 @@ try {
       await shot("town");
       await pan(-21, 12);
       const trebuchet = await train(6, "trebuchet", 9);
-      await pan(-24, 17);
-      const siege = await p.evaluate((id) => window.__rts.units[id], trebuchet);
-      await p.mouse.click(siege.screenX, siege.screenY);
-      await p.waitForFunction(
-        (id) => window.__rts.selected.includes(id),
-        trebuchet,
-        {
-          timeout: 3500,
-        },
-      );
-      await p.selectOption("#dev-enemy-kind", "8");
-      await p.click("#dev-enemy");
-      await p.waitForFunction(
-        () => window.__rts.inspectCombat().enemyInfo[0] === 8,
-      );
-      await pan(39, 13);
-      const post = await p.evaluate(() => {
-        const [x, z] = window.__rts.inspectCombat().enemies;
-        return window.__rts.projectWorld(x, 1.35, z);
-      });
-      await p.mouse.click(post.x, post.y, { button: "right" });
-      await p.waitForFunction(
-        () => window.__rts.inspectCombat().enemies[3] < 420,
-        null,
-        { timeout: 18000 },
-      );
-      await p.mouse.move(700, 650);
-      await shot("outpost");
-      await p.waitForFunction(
-        () => window.__rts.inspectCombat().enemies[3] === 0,
-        null,
-        { timeout: 7000 },
-      );
+      await attackOutpost(trebuchet);
       await p.click("#dev-save-layout");
       await p.click("#layout-accept");
       await p.click("#dev-load-layout");

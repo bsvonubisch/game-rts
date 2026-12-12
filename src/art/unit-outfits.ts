@@ -9,7 +9,7 @@ const WORK_SHIRT = "#708b8b";
 
 export function unitCloth(age: number, kind: number, enemy: boolean) {
   return kind === 1
-    ? [C.amber, LINEN, WORK_SHIRT, "#dd9637"][age]
+    ? [C.amber, LINEN, WORK_SHIRT, "#dd9637", LINEN][age]
     : enemy
       ? "#b74f40"
       : C.cloth;
@@ -50,7 +50,34 @@ export function workerOutfit(
   s: Sculpt,
   age: number,
   p: WorkerAppearance = WORKER_APPEARANCES[0],
+  engineer = false,
 ) {
+  if (age >= 4) {
+    const vest = engineer ? C.cloth : p.cloth[3];
+    disc(s, vest, 0.91, 1, 0.65, 0.85).scaling.z = 0.77;
+    for (const side of [-1, 1]) {
+      s.ball(vest, side * 0.25, 1.21, 0, 0.46, 0.58, 0.67, 8);
+      s.log(vest, [side * 0.32, 1.44, 0.17], [side * 0.12, 1.13, 0.32], 0.096);
+    }
+    belt(s, p.leather);
+    s.box(p.leather, 0, 0.8, 0.345, 0.57, 0.53, 0.1);
+    s.box(vest, 0.09, 0.83, 0.403, 0.25, 0.19, 0.04);
+    s.ball(C.strawLight, 0.09, 0.88, 0.43, 0.075, 0.075, 0.04, 5);
+    if (engineer || p.headwear !== "bare") {
+      const color = engineer
+        ? "#244a52"
+        : p.headwear === "hat"
+          ? p.leather
+          : vest;
+      disc(s, color, 2, engineer ? 1.06 : 0.83, 0.105);
+      s.ball(color, 0.045, 2.13, -0.055, 0.94, 0.41, 0.81, 9);
+      disc(s, engineer ? C.amber : p.trim, 2.07, 0.89, 0.075).scaling.z = 0.9;
+      if (engineer)
+        s.box(C.strawLight, 0, 2.17, 0.35, 0.18, 0.18, 0.07).rotation.z =
+          Math.PI / 4;
+    }
+    return;
+  }
   if (age >= 3) {
     const tunic = disc(s, p.cloth[3], 0.73, 0.97, 0.45, 0.79);
     tunic.scaling.z = 0.76;
@@ -192,6 +219,30 @@ export function workerOutfit(
 }
 
 function combatOutfit(s: Sculpt, age: number, ranged: boolean, team: string) {
+  if (age >= 4) {
+    const felt = "#333d45";
+    disc(s, team, 0.77, 1.06, 0.53, 0.82).scaling.z = 0.78;
+    belt(s, C.leather);
+    s.ball(LINEN, 0, 1.42, 0, 1, 0.23, 0.83, 8);
+    s.log(LINEN, [-0.35, 1.38, 0.22], [0.28, 0.93, 0.35], 0.067);
+    for (const y of [0.72, 0.88, 1.05, 1.21])
+      s.ball(C.strawLight, -0.09, y, 0.375, 0.078, 0.078, 0.06, 5);
+    disc(s, felt, 1.99, ranged ? 1.28 : 1.04, 0.092).rotation.z = 0.085;
+    disc(s, felt, 2.17, 0.84, 0.37, 0.69);
+    disc(s, team, 2.1, 0.86, 0.095, 0.8);
+    s.ball(C.straw, 0.38, 2.1, 0.11, 0.18, 0.18, 0.15, 6);
+    s.ball(
+      ranged ? LINEN : team,
+      0.49,
+      2.33,
+      -0.18,
+      0.23,
+      0.32,
+      0.85,
+      7,
+    ).rotation.x = 0.64;
+    return;
+  }
   if (age >= 3) {
     belt(s, C.leather);
     s.ball(team, 0, 1.08, -0.29, 1.05, 1.06, 0.35, 7);

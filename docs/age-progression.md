@@ -1,6 +1,6 @@
 # First Dawn · Units and buildings through seven ages
 
-**Playable today.** The first four ages are live. The later three are proposals for playtesting. See the [player guide](gameplay.md) for costs and controls.
+**Playable today.** Five ages are playable. Industrial and Modern are proposals for playtesting. See the [player guide](gameplay.md) for costs and controls.
 
 ## What changes in the first match
 
@@ -15,6 +15,7 @@ Keep the current starting party of **3 workers, 2 warriors, 2 bow archers and 1 
 | II · Bronze | Stable, defense tower, healer’s house | Stable → armored rider. Training grounds → spearman. Healer’s house → healer. Workers can gather surface bronze. |
 | III · Iron | Deep mine, stone wall, gatehouse, siege workshop | Siege workshop → ram. Stable → freight cart alongside the chariot. Workers can gather surface iron and staff mines. |
 | IV · Medieval | Keep and sawmill | Keep → knight. Siege workshop → trebuchet. Spearmen upgrade to pikemen. Workers can become sawyers. |
+| V · Gunpowder | Academy and trading post | Academy → field engineer. Foundry → field cannon. Crossbow units upgrade to musketeers. Traders import gunpowder for bronze. |
 
 ### I · Stone — grow the village
 
@@ -48,17 +49,22 @@ Research Medieval in the civic hall for **750 wood, 600 stone, 200 bronze and 30
 
 Staff a wind-powered sawmill to speed up forester’s lodges within 20 units. Each active sawyer adds 20%, up to 60% per lodge. Idle builders stay to fill open jobs at the lodge, mine or sawmill they finish. A cart takes responsibility for new loads while assigned, including when a full yard makes workers wait.
 
-## Three later ages
+### V · Gunpowder — connect trade to recruitment
+
+Research the Gunpowder Age at the town hall for **1,000 wood, 800 stone, 250 bronze and 400 iron over 75 seconds**. The town hall becomes a council palace, the defense tower becomes a bastion, and the siege workshop becomes a foundry. Existing guards keep their posts as musketeers.
+
+Each active trading post worker exchanges **5 bronze for 10 gunpowder every 12 seconds** until a full shipment would exceed 60. New musketeers cost 5 gunpowder and field cannons cost 20 in addition to wood, stone and iron. A deep mine provides renewable bronze. An academy can train engineers without imports, so you can still maintain distant gates and bridges during a shortage.
+
+## Two later ages
 
 Continue researching at the government hall. Set costs and research times after testing the previous age’s economy. An arrow marks the building that produces a unit. Where a role continues, its existing units and production building upgrade in place.
 
 | Age | New or upgraded buildings and units | What the player decides |
 | --- | --- | --- |
-| V · Gunpowder | **Academy** → field engineer, **bastion** upgrades the defense tower. Training grounds upgrade the ranged line to musketeers. Siege workshop upgrades to **foundry** → field cannon. | Send engineers with the army for faster bridge and gate repairs or keep workers nearby to do those jobs. A bastion still needs a garrison. |
 | VI · Industrial | **Factory** → steam tractor, **rail depot** → freight train. Training grounds upgrade the ranged line to rifle infantry. Healer’s house becomes a **clinic** → field medic. | Use flexible road transport or link two fixed depots for large deliveries. Rail pays off over long distances and needs a continuous route. |
 | VII · Modern | **Power station**, **vehicle plant** → troop carrier and tank, **research campus** → survey drone. Factory upgrades tractors to trucks. | Divide limited power between production and scouting. Carriers move infantry, drones reveal terrain and heavy vehicles consume more production capacity. A power shortage slows advanced production while gathering and basic recruitment continue. |
 
-Keep wood and stone useful for construction. Keep the current bronze cost for Bronze recruits and iron cost for Iron recruits. Test the first four ages with the existing four resources. Introduce fuel only if transport needs a running cost, and model power as local capacity. Revisit farming and food separately once housing and recruitment are balanced.
+Keep wood and stone useful for construction. Keep the current bronze cost for Bronze recruits and iron cost for Iron recruits. Keep gunpowder imports tied to trade in Age V. Introduce fuel only if transport needs a running cost, and model power as local capacity. Revisit farming and food separately once housing and recruitment are balanced.
 
 ## How players discover unlocks
 

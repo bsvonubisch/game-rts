@@ -115,4 +115,20 @@ export const BUILDINGS = [
     description:
       "Up to three sawyers speed up timber production at lodges within 20 units.",
   },
+  {
+    name: "Academy",
+    wood: 220,
+    stone: 180,
+    half: 4,
+    description:
+      "Train field engineers. They repair buildings twice as fast as workers and crossings or defenses three times as fast.",
+  },
+  {
+    name: "Trading post",
+    wood: 140,
+    stone: 100,
+    half: 4,
+    description:
+      "Assign traders to import gunpowder for bronze. Each trader exchanges 5 bronze for 10 gunpowder every 12 seconds.",
+  },
 ];
