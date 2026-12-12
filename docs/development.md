@@ -54,7 +54,8 @@ Additional focused checks are listed in `package.json`. Run the suites affected 
 
 - `npm run test:world-art`: river, groves, minerals and settlement screenshots in WebGPU and WebGL.
 - `npm run test:town-art`: connected town streets and foundations in all three ages, with grass clearance checks.
-- `npm run test:resource-art`: all tree harvest stages, stumps, regrowth, clearing and mineral depletion.
+- `npm run test:resource-art`: tree harvest stages, permanent clearing and mineral depletion.
+- `npm run test:workplaces` exercises the lodge and mine in WebGPU and WebGL2, including assignment, mineral delivery, saved layout, relocation and terrain restoration.
 
 ## Generated files
 

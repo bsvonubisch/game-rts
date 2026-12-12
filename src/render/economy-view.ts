@@ -13,6 +13,7 @@ import { height } from "../world/world";
 import { foundationLevel } from "../world/building-ground";
 import { HealthBars, inspectHealthBar, type HealthBar } from "./health-bars";
 import { ChimneySmoke } from "./chimney-smoke";
+import type { WorkplaceModel } from "../art/workplaces";
 export class EconomyView {
   private age = 0;
   private smoke?: ChimneySmoke;
@@ -37,6 +38,7 @@ export class EconomyView {
     shell: TransformNode;
     scaffold: TransformNode;
     chimney?: Vector3;
+    workplace?: WorkplaceModel;
     progress: number;
     healthBar: HealthBar;
     healthOffset: number;
@@ -262,7 +264,12 @@ export class EconomyView {
     this.buildings = [];
     this.hideGhost();
   }
-  update(data: Float32Array, rotations: Float32Array, health: Float32Array) {
+  update(
+    data: Float32Array,
+    rotations: Float32Array,
+    health: Float32Array,
+    workplaces: Float32Array,
+  ) {
     if (data.length / 4 < this.buildings.length) this.clear();
     for (let i = 0; i < data.length / 4; i++) {
       const [kind, x, z, progress] = Array.from(
@@ -278,7 +285,7 @@ export class EconomyView {
       }
       if (!b) {
         this.gridKey = "";
-        const { root, shell, scaffold, chimney } =
+        const { root, shell, scaffold, chimney, workplace } =
           this.createBuildingModel(kind);
         root.position.set(
           x,
@@ -294,6 +301,7 @@ export class EconomyView {
           shell,
           scaffold,
           chimney,
+          workplace,
           kind,
           healthBar: this.healthBars.create("building health"),
           healthOffset:
@@ -325,6 +333,7 @@ export class EconomyView {
       }
       b.progress = progress;
       b.shell.scaling.y = 0.12 + progress * 0.88;
+      b.workplace?.update(workplaces, i * 7);
       b.scaffold.setEnabled(progress < 1);
       const hp = health[i * 2],
         max = health[i * 2 + 1];

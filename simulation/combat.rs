@@ -558,6 +558,7 @@ pub fn advance_combat(s: &mut Simulation, dt: f32) {
                         b.active = false;
                         b.queue.clear();
                         b.training = 0.0;
+                        workplaces::release(s, target);
                         if s.research_hall == Some(target) {
                             s.research_hall = None;
                             s.research_time = 0.0;

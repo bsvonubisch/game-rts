@@ -5,6 +5,7 @@ export type BuildingSite = {
   half: number;
   rotation: number;
   level: number;
+  shaft?: boolean;
 };
 export function localDistance(x: number, z: number, site: BuildingSite) {
   const dx = x - site.x,
@@ -43,15 +44,29 @@ export function buildingSites(
       half: kind === 0 || kind === 5 ? 3 : 4,
       rotation,
       level: foundationLevel(kind, x, z, rotation),
+      shaft: kind === 8,
     });
   }
   return sites;
 }
-export function settledGround(x: number, z: number, sites: BuildingSite[]) {
+export function settledGround(
+  x: number,
+  z: number,
+  sites: BuildingSite[],
+  excavate = true,
+) {
   const original = height(x, z);
   let weight = 0,
     level = original;
   for (const site of sites) {
+    // Sink a full extra terrain cell under the stone collar so a triangle
+    // never spans the open shaft, even with free placement between vertices.
+    if (
+      excavate &&
+      site.shaft &&
+      (x - site.x) ** 2 + (z - site.z) ** 2 < 2.55 ** 2
+    )
+      return site.level - 2.6;
     const d = localDistance(x, z, site) - site.half - 0.45;
     const t = Math.max(0, Math.min(1, 1 - d / 1.1));
     const w = t * t * (3 - 2 * t);

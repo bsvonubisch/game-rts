@@ -48,7 +48,7 @@ export function createClayWorld(scene: Scene, shadows: ShadowGenerator) {
     { width: 700, height: 700 },
     scene,
   );
-  outside.position.y = -1;
+  outside.position.y = -3.2;
   const distantEarth = earth.clone("distant meadow clay");
   distantEarth.diffuseTexture = null;
   distantEarth.diffuseColor = Color3.FromHexString(C.grass);
@@ -94,7 +94,8 @@ export function createClayWorld(scene: Scene, shadows: ShadowGenerator) {
       paintedVertices,
     }),
     updateTraffic: (units: Float32Array) => roads.track(units),
-    groundAt: (x: number, z: number) => settledGround(x, z, sites),
+    // Overlays and the placement cursor stay at grade above the excavation.
+    groundAt: (x: number, z: number) => settledGround(x, z, sites, false),
     updateBuildings: (
       data: Float32Array,
       rotations: Float32Array,
@@ -141,6 +142,8 @@ export function createClayWorld(scene: Scene, shadows: ShadowGenerator) {
       }
     },
     inspectFoundations: () => ({
+      excavatedVertices: Array.from(p).filter((y, i) => i % 3 === 1 && y < -1)
+        .length,
       sites: sites.length,
       visibleGrassOnRoad: grass.filter(
         (g) =>
@@ -160,7 +163,13 @@ export function createClayWorld(scene: Scene, shadows: ShadowGenerator) {
           let error = 0;
           for (let i = 0; i < p.length; i += 3)
             if (localDistance(p[i], p[i + 2], s) <= s.half)
-              error = Math.max(error, Math.abs(p[i + 1] - s.level));
+              error = Math.max(
+                error,
+                Math.abs(
+                  p[i + 1] -
+                    (s.shaft ? settledGround(p[i], p[i + 2], [s]) : s.level),
+                ),
+              );
           return error;
         }),
       ),

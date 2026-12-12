@@ -125,6 +125,10 @@ pub extern "C" fn relocate_building(id: u32, x: f32, z: f32, a: f32) -> i32 {
             }
             if s.units[unit].phase == 4 {
                 return_load(s, unit);
+            } else if let Job::Produce(site, slot) = s.units[unit].job {
+                if site == id {
+                    workplaces::resume(s, unit, site, slot);
+                }
             } else if matches!(s.units[unit].job,Job::Build(b)|Job::Repair(b) if b==id) {
                 if let Some(path) = access_path(s, unit, x, z, h) {
                     s.units[unit].path = path;

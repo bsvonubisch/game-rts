@@ -5,11 +5,12 @@ pub enum Job {
     Gather(usize),
     Build(usize),
     Repair(usize),
+    Produce(usize, usize),
 }
 pub struct InterruptedOrder {
-    job: Job,
+    pub(super) job: Job,
     phase: u32,
-    goals: Vec<(f32, f32)>,
+    pub(super) goals: Vec<(f32, f32)>,
     sites: Vec<usize>,
 }
 pub(crate) fn remember_order(u: &mut Unit, site: usize) {
@@ -42,6 +43,9 @@ pub(crate) fn resume_order(s: &mut Simulation, id: usize) {
     s.units[id].job = Job::None;
     s.units[id].phase = 0;
     match order.job {
+        Job::Produce(site, slot) => {
+            workplaces::resume(s, id, site, slot);
+        }
         Job::Gather(node) => {
             if node >= s.resources.len() {
                 return;
@@ -113,11 +117,10 @@ pub struct Resource {
     pub z: f32,
     pub radius: f32,
     pub remaining: f32,
-    pub capacity: f32,
-    pub regrowth: f32,
     pub cleared: bool,
 }
 pub struct Building {
+    pub production: workplaces::Production,
     pub rally: Option<(f32, f32)>,
     pub kind: u32,
     pub hp: f32,
@@ -152,6 +155,12 @@ pub(crate) fn half(kind: u32) -> f32 {
     }
 }
 fn cost(kind: u32) -> [f32; 2] {
+    if kind == workplaces::LODGE {
+        return [80.0, 40.0];
+    }
+    if kind == workplaces::MINE {
+        return [160.0, 120.0];
+    }
     if kind == 6 {
         return [120.0, 60.0];
     }
@@ -172,7 +181,6 @@ fn cost(kind: u32) -> [f32; 2] {
         [60.0, 30.0]
     }
 }
-const TREE_REGROW_SECONDS: f32 = 60.0;
 fn block_resource(grid: &mut Navigation, r: &Resource) {
     if r.remaining <= 0.001 {
         return;
@@ -386,23 +394,6 @@ pub fn advance_economy(s: &mut Simulation, dt: f32) {
         reroute_units(s);
         navigation_changed = false;
     }
-    for r in &mut s.resources {
-        if r.kind == 0 && r.remaining <= 0.001 && !r.cleared {
-            r.regrowth = (r.regrowth + dt).min(TREE_REGROW_SECONDS);
-            if r.regrowth >= TREE_REGROW_SECONDS
-                && !s.units.iter().any(|u| {
-                    let p = center(cell(u.x, u.z));
-                    u.hp > 0.0
-                        && !u.garrisoned
-                        && ((u.x - r.x).hypot(u.z - r.z) < 1.5
-                            || (p.0 - r.x).hypot(p.1 - r.z) < 1.45)
-                })
-            {
-                r.remaining = r.capacity;
-                navigation_changed = true;
-            }
-        }
-    }
     for id in 0..s.units.len() {
         if s.units[id].hp <= 0.0 || s.units[id].fighting {
             continue;
@@ -431,6 +422,7 @@ pub fn advance_economy(s: &mut Simulation, dt: f32) {
             Job::None => {
                 s.units[id].phase = 0;
             }
+            Job::Produce(site, slot) => workplaces::advance(s, id, site, slot, dt),
             Job::Gather(node) => {
                 if s.units[id].phase == 4 {
                     if !work_sites::at_entrance(s, id) {
@@ -461,7 +453,7 @@ pub fn advance_economy(s: &mut Simulation, dt: f32) {
                     r.remaining -= amount;
                     if amount > 0.0 && r.remaining <= 0.001 {
                         r.remaining = 0.0;
-                        r.regrowth = 0.0;
+                        r.cleared = r.kind == 0;
                         navigation_changed = true;
                     }
                     s.units[id].carry += amount;
@@ -537,6 +529,7 @@ pub fn snapshot_economy(s: &mut Simulation) {
             u.cargo as f32,
             match u.job {
                 Job::None => -1.0,
+                Job::Produce(site, _) => -2.0 - site as f32,
                 Job::Gather(i) | Job::Build(i) | Job::Repair(i) => i as f32,
             },
         ]);
@@ -550,8 +543,6 @@ pub fn snapshot_economy(s: &mut Simulation) {
             -1.0
         } else if r.remaining > 0.001 {
             1.0
-        } else if r.kind == 0 {
-            r.regrowth / TREE_REGROW_SECONDS
         } else {
             0.0
         }
@@ -604,8 +595,6 @@ pub extern "C" fn add_resource(kind: u32, x: f32, z: f32, radius: f32, amount: f
             z,
             radius,
             remaining: amount,
-            capacity: amount,
-            regrowth: TREE_REGROW_SECONDS,
             cleared: false,
         });
         block_resource(&mut s.blocked, s.resources.last().unwrap());
@@ -656,7 +645,10 @@ pub(crate) fn placement(s: &Simulation, kind: u32, x: f32, z: f32, rotation: f32
     if kind == 4 && s.buildings.iter().any(|b| b.active && b.kind == 4) {
         return false;
     }
-    if kind > 6 || !x.is_finite() || !z.is_finite() || !rotation.is_finite() {
+    if kind == workplaces::MINE && s.age < 2 {
+        return false;
+    }
+    if kind > workplaces::MINE || !x.is_finite() || !z.is_finite() || !rotation.is_finite() {
         return false;
     }
     for b in &s.buildings {
@@ -801,7 +793,7 @@ pub extern "C" fn build_rotated(id: u32, kind: u32, x: f32, z: f32, rotation: f3
             return -1;
         };
         let id = id as usize;
-        if kind > 6 {
+        if kind > workplaces::MINE || (kind == workplaces::MINE && s.age < 2) {
             return -1;
         }
         if id >= s.units.len() || (s.units[id].kind != 1 || s.units[id].hp <= 0.0) {
@@ -824,7 +816,7 @@ pub extern "C" fn build_rotated(id: u32, kind: u32, x: f32, z: f32, rotation: f3
             return build_bridge(s, id, x, z, rotation);
         }
         let previous_gather = match s.units[id].job {
-            Job::Gather(node) => Some(node),
+            job @ (Job::Gather(_) | Job::Produce(_, _)) => Some(job),
             _ => s.units[id].after_construction,
         };
         let old = s.blocked;
@@ -862,6 +854,7 @@ pub extern "C" fn build_rotated(id: u32, kind: u32, x: f32, z: f32, rotation: f3
             .position(|b| !b.active)
             .unwrap_or(s.buildings.len());
         let building = Building {
+            production: Default::default(),
             rally: None,
             kind,
             x,
@@ -908,8 +901,8 @@ pub extern "C" fn build_rotated(id: u32, kind: u32, x: f32, z: f32, rotation: f3
             }
         }
         let u = &mut s.units[id];
-        if let Job::Gather(node) = u.job {
-            u.after_construction = Some(node);
+        if matches!(u.job, Job::Gather(_) | Job::Produce(_, _)) {
+            u.after_construction = Some(u.job);
         }
         u.interrupted = None;
         u.fighting = false;
@@ -944,8 +937,8 @@ pub extern "C" fn assign_build(id: u32, building: u32) -> u32 {
         }
         if b.clearing && site_contains(&s.units[id], b.x, b.z, b.rotation, half(b.kind) + 0.6) {
             let u = &mut s.units[id];
-            if let Job::Gather(node) = u.job {
-                u.after_construction = Some(node);
+            if matches!(u.job, Job::Gather(_) | Job::Produce(_, _)) {
+                u.after_construction = Some(u.job);
             }
             u.interrupted = None;
             u.fighting = false;
@@ -960,8 +953,8 @@ pub extern "C" fn assign_build(id: u32, building: u32) -> u32 {
             return 0;
         };
         let u = &mut s.units[id];
-        if let Job::Gather(node) = u.job {
-            u.after_construction = Some(node);
+        if matches!(u.job, Job::Gather(_) | Job::Produce(_, _)) {
+            u.after_construction = Some(u.job);
         }
         u.interrupted = None;
         u.fighting = false;
@@ -1051,7 +1044,7 @@ fn insert_site(
     restored: bool,
 ) -> i32 {
     let limit = if restored { 51.0 } else { 48.0 };
-    if kind > 6
+    if kind > workplaces::MINE
         || ![x, z, rotation].iter().all(|v| v.is_finite())
         || x.abs() > limit
         || z.abs() > limit
@@ -1066,6 +1059,9 @@ fn insert_site(
         let Some(s) = borrow.as_mut() else {
             return -1;
         };
+        if kind == workplaces::MINE && s.age < 2 {
+            return -1;
+        }
         if kind == 4 && s.buildings.iter().any(|b| b.active && b.kind == 4) {
             return -9;
         }
@@ -1089,6 +1085,7 @@ fn insert_site(
         }
         let id = s.buildings.len();
         s.buildings.push(Building {
+            production: Default::default(),
             rally: None,
             kind,
             x,
@@ -1099,7 +1096,7 @@ fn insert_site(
             queue: Vec::new(),
             training: 0.0,
             active: true,
-            starting: true,
+            starting: progress >= 1.0,
             clearing: false,
         });
         rebuild_navigation(s);
@@ -1166,6 +1163,7 @@ pub extern "C" fn demolish(building: u32) -> u32 {
         }
         b.training = 0.0;
         b.active = false;
+        workplaces::release(s, index);
         for u in &mut s.units {
             if u.interrupted.as_ref().is_some_and(
                 |order| matches!(order.job,Job::Build(id)|Job::Repair(id) if id==index),
@@ -1336,6 +1334,7 @@ fn build_bridge(s: &mut Simulation, id: usize, x: f32, z: f32, a: f32) -> i32 {
         .position(|b| !b.active)
         .unwrap_or(s.buildings.len());
     let b = Building {
+        production: Default::default(),
         rally: None,
         kind: 3,
         x,
@@ -1361,8 +1360,8 @@ fn build_bridge(s: &mut Simulation, id: usize, x: f32, z: f32, a: f32) -> i32 {
     u.path = path;
     u.cursor = 0;
     u.suppress_auto_repair = false;
-    if let Job::Gather(node) = u.job {
-        u.after_construction = Some(node);
+    if matches!(u.job, Job::Gather(_) | Job::Produce(_, _)) {
+        u.after_construction = Some(u.job);
     }
     u.job = Job::Build(index);
     u.phase = 5;
@@ -1370,8 +1369,10 @@ fn build_bridge(s: &mut Simulation, id: usize, x: f32, z: f32, a: f32) -> i32 {
 }
 
 pub(crate) fn resume_gathering(s: &mut Simulation, id: usize) -> bool {
-    let Some(node) = s.units[id].after_construction.take() else {
-        return false;
+    let node = match s.units[id].after_construction.take() {
+        Some(Job::Produce(site, slot)) => return workplaces::resume(s, id, site, slot),
+        Some(Job::Gather(node)) => node,
+        _ => return false,
     };
     if node >= s.resources.len() {
         return false;

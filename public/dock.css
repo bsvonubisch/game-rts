@@ -333,6 +333,77 @@
   width: 100%;
   margin-top: 7px;
 }
+#workplace-controls {
+  margin: 14px 0 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+#workplace-info {
+  font-size: 12px;
+  line-height: 1.45;
+  color: #c1ccbd;
+  margin: 10px 0;
+}
+#mineral-options {
+  display: flex;
+  gap: 5px;
+  margin-top: 12px;
+}
+#mineral-options button {
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 8px 2px;
+  font-size: 12px;
+}
+#mineral-options .hud-icon {
+  width: 16px;
+  height: 16px;
+}
+#mineral-options button[aria-pressed="true"], #assign-idle {
+  border-color: #d3ac62;
+  color: #f1c97e;
+  background: #d3ac6215;
+}
+#workplace-slots > div {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 4px 12px;
+  margin-bottom: 10px;
+  font-size: 12px;
+}
+#workplace-slots button {
+  color: #d7dbc9;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  grid-area: 1 / 2 / 3;
+  padding: 5px 9px;
+  font-size: 11px;
+}
+#workplace-slots i {
+  display: block;
+  height: 4px;
+  border-radius: 2px;
+  background: #ffffff19;
+  overflow: hidden;
+}
+#workplace-slots i b {
+  display: block;
+  background: #92c6ac;
+  height: 100%;
+}
+#assign-idle {
+  border: 1px solid #d3ac62;
+  border-radius: 4px;
+  width: 100%;
+  padding: 9px;
+  font-size: 13px;
+}
 #tower-controls {
   padding: 12px 0;
 }

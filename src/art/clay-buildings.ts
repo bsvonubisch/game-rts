@@ -9,6 +9,7 @@ import { TransformNode } from "@babylonjs/core/Meshes/transformNode";
 import { ShadowGenerator } from "@babylonjs/core/Lights/Shadows/shadowGenerator";
 import { C, Sculpt } from "./clay";
 import { createClayBridge } from "./clay-bridge";
+import { createLodge, createMine } from "./workplaces";
 
 export function createClayBuilding(
   scene: Scene,
@@ -29,7 +30,18 @@ export function createClayBuilding(
   }
   const h = kind === 0 || kind === 5 ? 3 : 4;
   // Foundations follow the existing collision footprint, without a concrete slab.
-  if (kind === 6) {
+  const workplace =
+    kind === 7
+      ? createLodge(scene, age)
+      : kind === 8
+        ? createMine(scene)
+        : undefined;
+  if (workplace) {
+    for (const mesh of [workplace.model, ...workplace.parts]) {
+      mesh.parent = shell;
+      shadows.addShadowCaster(mesh);
+    }
+  } else if (kind === 6) {
     const stable = createStable(scene, age);
     stable.parent = shell;
     shadows.addShadowCaster(stable);
@@ -71,5 +83,5 @@ export function createClayBuilding(
         : kind === 6
           ? workshopChimney
           : undefined;
-  return { root, shell, scaffold, chimney };
+  return { root, shell, scaffold, chimney, workplace };
 }

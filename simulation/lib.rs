@@ -16,6 +16,7 @@ mod traffic;
 mod unit_orders;
 mod work_sites;
 mod workers;
+mod workplaces;
 use combat::*;
 const GRID: usize = 56;
 const CELLS: usize = GRID * GRID;
@@ -45,7 +46,7 @@ struct Unit {
     garrison: Option<(usize, usize)>,
     garrisoned: bool,
     suppress_auto_repair: bool,
-    after_construction: Option<usize>,
+    after_construction: Option<Job>,
     route_cursor: usize,
     route_distance: f32,
     route_wait: f32,
@@ -66,6 +67,7 @@ struct Simulation {
     details: Vec<f32>,
     resource_output: Vec<f32>,
     growth_output: Vec<f32>,
+    workplaces: Vec<f32>,
     building_output: Vec<f32>,
     rotation_output: Vec<f32>,
     building_flags: Vec<u8>,
@@ -99,6 +101,7 @@ pub extern "C" fn init() {
             details: Vec::new(),
             resource_output: Vec::new(),
             growth_output: Vec::new(),
+            workplaces: Vec::new(),
             building_output: Vec::new(),
             rotation_output: Vec::new(),
             building_flags: Vec::new(),
@@ -385,6 +388,7 @@ pub extern "C" fn step(dt: f32) {
             ]);
         }
         snapshot_economy(s);
+        workplaces::snapshot(s);
         snapshot_combat(s);
         towers::snapshot(s);
     });

@@ -59,8 +59,7 @@ export function drawMinimap(mini: HTMLCanvasElement, state: MinimapState) {
     );
     if (
       resourceId >= 0 &&
-      (growth[resourceId] < 0 ||
-        (o.kind !== "tree" && remaining[resourceId] <= 0.001))
+      (growth[resourceId] < 0 || remaining[resourceId] <= 0.001)
     )
       continue;
     ctx.fillStyle =
@@ -75,13 +74,7 @@ export function drawMinimap(mini: HTMLCanvasElement, state: MinimapState) {
     ctx.arc(
       px(o.x),
       pz(o.z),
-      o.kind === "hut"
-        ? 4
-        : o.kind === "tree"
-          ? remaining[resourceId] <= 0.001
-            ? 1 + growth[resourceId] * 2
-            : 3
-          : 3.5,
+      o.kind === "hut" ? 4 : o.kind === "tree" ? 3 : 3.5,
       0,
       Math.PI * 2,
     );

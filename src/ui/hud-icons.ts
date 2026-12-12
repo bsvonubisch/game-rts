@@ -1,5 +1,8 @@
 // One lightweight SVG vocabulary, shared by stocks, worker roles and dev grants.
 const shapes: Record<string, string> = {
+  forester:
+    '<path fill="#b08b58" d="M5 9h3v13H5zm10 3h3v10h-3z"/><path fill="#90b375" d="M6 1 0 10h3l-3 6h13l-3-6h2z"/><path fill="#c2ce78" d="m17 4-6 10h2l-3 4h13l-3-4h3z"/>',
+  mine: '<path fill="#99998e" d="M1 21 5 7l7-5 7 5 4 14z"/><path fill="#242920" d="M6 21V10h12v11z"/><path stroke="#d4ab71" stroke-width="2.4" d="M4 10h16M6 10v12m12-12v12"/>',
   repair:
     '<path fill="#d5c9ab" d="M16 2a6 6 0 0 0-5 8L2 19l3 3 9-9a6 6 0 0 0 8-7l-4 4-4-4 4-4z"/><circle cx="5" cy="19" r="1" fill="#617c6a"/>',
   house:
@@ -87,6 +90,8 @@ export function decorateHUD() {
   for (const [id, icon, wood, stone] of [
     ["hut", "house", 40, 20],
     ["storehouse", "store", 60, 30],
+    ["forester", "forester", 80, 40],
+    ["mine", "mine", 160, 120],
     ["training", "training", 100, 60],
     ["bridge", "bridge", 80, 30],
     ["government", "government", 120, 80],

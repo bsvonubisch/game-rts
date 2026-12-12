@@ -38,6 +38,7 @@ The initial river bridge is an entry in `world.ts`'s `startingBuildings`, alongs
 | `navigation.rs`               | Grid search, road cost weighting, exact bridge rails and walkable segments              |
 | `economy.rs`                  | Resources, building placement/lifecycle, navigation rebuilds and worker job transitions |
 | `work_sites.rs`, `workers.rs` | Close work positions and similar-job continuation                                       |
+| `workplaces.rs`               | Lodge and mine staffing, station access, harvest progress and storehouse deliveries     |
 | `relocation.rs`               | Validated building transforms, preserved activities, worker rerouting and garrisons     |
 | `training.rs`                 | Prices, stable recruit IDs, queues, refunds, housing and safe exits                     |
 | `ages.rs`                     | Government research, unlocks and settlement advancement                                 |
@@ -54,18 +55,19 @@ The map is 112 × 112 world units, centered at zero. The navigation grid is 56 �
 
 Frequently used snapshot strides (all floats except where specified):
 
-| Field                        | Elements per item | Purpose                                                            |
-| ---------------------------- | ----------------: | ------------------------------------------------------------------ |
-| `state`                      |                 4 | Unit position, facing and movement state                           |
-| `details`                    |                 5 | Unit kind, worker phase, cargo and job data                        |
-| `buildings`                  |                 4 | Kind, X, Z, construction progress; negative progress marks removal |
-| `rotations`, `buildingFlags` |                 1 | Orientation and construction-site flags (flags are bytes)          |
-| `combat`                     |                 4 | Friendly unit health and combat state                              |
-| `enemies`, `enemyInfo`       |              8, 3 | Enemy transform/combat and type metadata                           |
-| `health`                     |                 2 | Building current/max HP                                            |
-| `training`, `trainingIds`    |              7, 5 | Queue/progress data and stable uint32 recruit IDs                  |
-| `towers`, `garrison`         |              8, 2 | Four tower slots and each unit's garrison assignment               |
-| `rallies`                    |                 3 | Building rally destination/active flag                             |
+| Field                        | Elements per item | Purpose                                                                        |
+| ---------------------------- | ----------------: | ------------------------------------------------------------------------------ |
+| `state`                      |                 4 | Unit position, facing and movement state                                       |
+| `details`                    |                 5 | Unit kind, worker phase, cargo and job data                                    |
+| `buildings`                  |                 4 | Kind, X, Z, construction progress; negative progress marks removal             |
+| `rotations`, `buildingFlags` |                 1 | Orientation and construction-site flags (flags are bytes)                      |
+| `combat`                     |                 4 | Friendly unit health and combat state                                          |
+| `enemies`, `enemyInfo`       |              8, 3 | Enemy transform/combat and type metadata                                       |
+| `health`                     |                 2 | Building current/max HP                                                        |
+| `workplaces`                 |                 7 | Output kind, then three worker ID and progress pairs. An empty slot has ID −1. |
+| `training`, `trainingIds`    |              7, 5 | Queue/progress data and stable uint32 recruit IDs                              |
+| `towers`, `garrison`         |              8, 2 | Four tower slots and each unit's garrison assignment                           |
+| `rallies`                    |                 3 | Building rally destination/active flag                                         |
 
 For exact field order, read each Rust `*_ptr` producer alongside `snapshot.ts` and the consuming view. Preserve IDs when units die or buildings are demolished; array positions are identities. Routes have a variable-length encoding owned by `unit_orders.rs` and `render/move-overlay.ts`.
 
@@ -77,7 +79,7 @@ Road strengths originate from visible building connections/traffic and are sent 
 
 ## Assets and performance
 
-`world/resource-models.ts` builds oak, alder and pine groves plus layered mineral outcrops. Each tree species has three shared harvest-stage meshes; only one stage per tree is active. `render/resource-view.ts` switches stages and handles stumps, regrowth and depletion. Deposits share one mesh per resource and vary by transform.
+`world/resource-models.ts` builds oak, alder and pine groves plus layered mineral outcrops. Each tree species has three shared harvest-stage meshes; only one stage per tree is active. `render/resource-view.ts` switches stages and removes exhausted trees. Lodge nursery beds are separate meshes driven by workplace progress. A producing worker uses the existing travel, gather and delivery phases with a job target of `-2 - buildingId`. Deposits share one mesh per resource and vary by transform.
 
 `world/clay-river.ts` owns depth-colored water, scrolling flow/normal textures and instanced gravel/reeds. `art/clay-texture.ts` supplies a single atlas for clay, plaster, timber and stone surfaces. Neither changes navigation.
 

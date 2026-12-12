@@ -276,6 +276,16 @@
           >
             <i id="building-health-fill"></i>
           </div>
+          <div id="workplace-controls" class="hidden">
+            <div class="dock-heading">
+              <span id="workplace-title">Workers</span>
+              <span id="workplace-count"></span>
+            </div>
+            <div id="mineral-options" role="group" aria-label="Choose mineral"></div>
+            <p id="workplace-info"></p>
+            <div id="workplace-slots"></div>
+            <button id="assign-idle">Assign idle worker</button>
+          </div>
           <div id="tower-controls" class="hidden">
             <div class="dock-heading">
               Tower garrison <span id="tower-count">0 / 4</span>
@@ -508,6 +518,12 @@
             CONSTRUCTION <span>Workers required</span>
           </div>
           <div class="building-buttons">
+            <button id="build-forester" disabled>
+              <strong>Forester’s lodge</strong><small>80 wood · 40 stone</small>
+            </button>
+            <button id="build-mine" disabled>
+              <strong>Deep mine</strong><small>160 wood · 120 stone</small>
+            </button>
             <button id="build-stable" disabled>
               <strong>Stable</strong><small>120 wood · 60 stone</small>
             </button>
@@ -589,7 +605,7 @@
       ><button id="dev-raid">Spawn raid</button>
       <button id="benchmark" title="Reset the battlefield with 200 warriors">
         Test 200 units</button
-      ><span class="prototype">PROTOTYPE 0.21.1</span>
+      ><span class="prototype">PROTOTYPE 0.22</span>
     </div>
     <dialog id="layout-confirm" aria-labelledby="layout-heading">
       <form method="dialog">

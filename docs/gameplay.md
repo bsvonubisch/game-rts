@@ -81,7 +81,15 @@ Click any building to see its purpose, construction progress, cost, builders, bu
 
 The top bar shows total people / completed housing capacity. Click Housing for housed, unhoused, and vacant-place counts; there is no separate shortage line in the counter. Each worker, warrior, ranged unit, and horse rider counts as one person. The starting hut provides eight places for all eight starting people. Each completed new hut adds eight places; foundations add none. Select a hut to see its assigned residents, capacity, and available places. Residents are assigned to completed huts in order. Housing is required for recruitment and dev spawning. Queued recruits reserve places immediately across all production buildings; cancelling a recruit releases its place. If houses are demolished, existing people remain and training waits for housing before producing more units. Incomplete houses provide no capacity. People do not physically move inside houses.
 
-Each tree holds 300 wood and each stone deposit holds 800 stone. Extra groves and quarry clusters provide more resources across the map. Trees lose foliage while harvested; stone deposits shrink and break into smaller pieces. Exhausted stone and bronze disappear permanently. Depleted trees leave a stump, then grow through sapling and young-tree stages over 60 simulation seconds before restoring their wood. Regrowth waits if a unit occupies the tree's footprint. Building over a stump clears it permanently. Navigation and the minimap update with depletion and regrowth.
+Each wild tree holds 300 wood and each stone deposit holds 800 stone. Trees lose foliage while harvested and deposits shrink. When exhausted, all wild trees and surface deposits disappear permanently. Their footprints become open ground.
+
+### Renewable supplies
+
+Build a **Forester’s lodge** for 80 wood and 40 stone in any age. Each forester plants a sapling in one of the three beds, grows it and cuts it for 10 wood in 12 seconds. The bed stays empty until the forester returns from the storehouse.
+
+In the Iron Age, build a **Deep mine** for 160 wood and 120 stone on open land. Choose one mineral for all miners. Each worker extracts 10 stone in 7 seconds, 10 bronze in 9 seconds or 10 iron in 11 seconds, plus travel time. The underground supply is unlimited and independent of nearby deposits. Changing mineral restarts unfinished loads. Workers deliver any cargo already in transit.
+
+Both buildings start empty. Select up to three workers and right-click a completed building, or click **Assign idle worker** in its panel to call the nearest available worker. **Release** frees one worker. Moving a building preserves its staffing and progress. Saving and loading a layout preserves the mineral choice and starts with fresh workers.
 
 ## Train units
 
@@ -147,7 +155,7 @@ Activity (≡) in the top bar opens the latest 100 settlement events with simula
 Combat units engage nearby enemies during travel, including on the way to a rally point, then resume their queued destination when combat ends.
 
 
-The landscape mixes oak, alder and pine groves, layered stone and ore outcrops, and a flowing river with shallow margins, reeds and gravel. Tree appearance changes as wood is harvested; all three species leave stumps and regrow. Streets bend smoothly around obstacles, with foundations remaining visually distinct in every age.
+The landscape mixes oak, alder and pine groves, layered stone and ore outcrops, and a flowing river with shallow margins, reeds and gravel. Tree appearance changes as wood is harvested. The lodge grows replacement timber in its nursery. Streets bend smoothly around obstacles, with foundations remaining visually distinct in every age.
 
 
 Large groups keep to the right while crossing bridges. Units leave room to move forward in a crowd, and recover their route if pushed against a riverbank or rail corner. Worker jobs and queued movement destinations remain intact.

@@ -31,11 +31,13 @@ function reset(count: number, layout?: Layout) {
       RESOURCE_CAPACITY[r.kind],
     );
   if (layout) {
+    for (let i = 0; i < layout.age; i++) api.dev_advance();
     for (const b of layout.buildings)
       api.restore_building(b.kind, b.x, b.z, b.rotation, b.progress, b.health);
     for (const [id, b] of layout.buildings.entries())
       if (b.rally) api.set_rally(id, ...b.rally);
-    for (let i = 0; i < layout.age; i++) api.dev_advance();
+    for (const [id, b] of layout.buildings.entries())
+      if (b.kind === 8 && b.mineral) api.set_mineral(id, b.mineral);
   } else {
     for (const b of startingBuildings)
       api.add_starting_building(b.kind, b.x, b.z, b.rotation);
@@ -274,6 +276,34 @@ onmessage = (e: MessageEvent) => {
     api.step(0);
     snapshot(true);
     postMessage({ type: "orders", accepted, total: m.orders.length });
+  }
+  if (m.type === "assignWorkplace") {
+    let assigned = 0,
+      full = false;
+    for (const id of m.ids ?? [0xffffffff]) {
+      const result = api.assign_workplace(id, m.building);
+      if (result >= 0) assigned++;
+      if (result === -2) {
+        full = true;
+        break;
+      }
+    }
+    api.step(0);
+    snapshot(true);
+    if (!assigned || full)
+      postMessage({
+        type: "devResult",
+        message: full
+          ? "All three workplaces are filled."
+          : "No available worker can reach this building.",
+      });
+    return;
+  }
+  if (m.type === "mineral") {
+    api.set_mineral(m.building, m.kind);
+    api.step(0);
+    snapshot();
+    return;
   }
   if (m.type === "stop") {
     for (const id of m.ids) api.stop_unit(id);

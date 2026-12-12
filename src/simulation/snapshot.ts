@@ -101,6 +101,12 @@ export function sendSnapshot(
     api.navigation_ptr(),
     56 * 56,
   ).slice();
+  // Output kind followed by three pairs of worker ID and production progress.
+  const workplaces = new Float32Array(
+    api.memory.buffer,
+    api.workplaces_ptr(),
+    api.building_count() * 7,
+  ).slice();
   const training = new Float32Array(
     api.memory.buffer,
     api.training_ptr(),
@@ -130,6 +136,7 @@ export function sendSnapshot(
       growth,
       navigation,
       training,
+      workplaces,
       trainingIds,
       buildings,
       rotations,
@@ -160,6 +167,7 @@ export function sendSnapshot(
       growth.buffer,
       navigation.buffer,
       training.buffer,
+      workplaces.buffer,
       trainingIds.buffer,
     ],
   );

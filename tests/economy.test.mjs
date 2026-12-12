@@ -611,7 +611,7 @@ test("completed storehouses are used as closer drop-off points", async () => {
   );
 });
 
-test("depleted trees regrow through a timed cycle; stone remains depleted and navigation opens", async () => {
+test("cut trees and exhausted stone stay cleared and navigation opens", async () => {
   const s = await setup();
   s.init();
   s.add_resource(0, -20, 0, 1, 3);
@@ -630,20 +630,15 @@ test("depleted trees regrow through a timed cycle; stone remains depleted and na
       Math.floor((z + 56) / 2) * 56 + Math.floor((x + 56) / 2)
     ];
   assert.deepEqual(amounts(), [0, 0]);
-  assert.ok(growth()[0] > 0 && growth()[0] < 0.2);
+  assert.deepEqual(growth(), [-1, 0]);
+  run(s, 75);
+  assert.deepEqual(amounts(), [0, 0]);
+  assert.deepEqual(growth(), [-1, 0]);
   assert.equal(blocked(-20, 0), 0);
   assert.equal(blocked(10, 0), 0);
-  run(s, 25);
-  assert.ok(growth()[0] > 0.4 && growth()[0] < 0.65);
-  assert.deepEqual(amounts(), [0, 0]);
-  run(s, 35);
-  assert.deepEqual(amounts(), [3, 0]);
-  assert.equal(blocked(-20, 0), 1);
-  assert.equal(blocked(10, 0), 0);
-  assert.equal(growth()[0], 1);
 });
 
-test("tree regrowth waits for units to leave and building over a stump clears it", async () => {
+test("cleared forest stays buildable after units move away", async () => {
   const s = await funded();
   s.add_resource(0, 30, 0, 1, 1);
   s.spawn_worker(26, 0);
@@ -655,10 +650,7 @@ test("tree regrowth waits for units to leave and building over a stump clears it
   assert.equal(new Float32Array(s.memory.buffer, s.resources_ptr(), 3)[2], 0);
   s.move_unit(id, 42, 0, 0);
   run(s, 5);
-  assert.equal(new Float32Array(s.memory.buffer, s.resources_ptr(), 3)[2], 1);
-  s.gather(6, 2);
-  run(s, 15);
-  s.stop_unit(6);
+  assert.equal(new Float32Array(s.memory.buffer, s.resources_ptr(), 3)[2], 0);
   s.move_unit(6, 20, -10, 0);
   run(s, 5);
   assert.equal(s.build(0, 0, 30, 0), 1);

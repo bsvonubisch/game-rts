@@ -50,4 +50,19 @@ export const BUILDINGS = [
     description:
       "Train mounted units: riders, armored riders and chariots as your settlement advances.",
   },
+  {
+    name: "Forester’s lodge",
+    wood: 80,
+    stone: 40,
+    half: 4,
+    description: "Each forester plants and harvests one tree per load of wood.",
+  },
+  {
+    name: "Deep mine",
+    wood: 160,
+    stone: 120,
+    half: 4,
+    description:
+      "Miners extract stone, bronze or iron underground. No surface deposit required.",
+  },
 ];

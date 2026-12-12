@@ -10,6 +10,7 @@ type Site = {
   progress: number;
   health: number;
   rally?: [number, number];
+  mineral?: number;
 };
 export type Layout = { version: 1; age: number; buildings: Site[] };
 
@@ -36,6 +37,7 @@ export function captureLayout(
   rotations: Float32Array,
   health: Float32Array,
   rallies: Float32Array,
+  workplaces: Float32Array,
 ): Layout {
   const buildings: Site[] = [];
   for (let id = 0; id < data.length / 4; id++) {
@@ -48,6 +50,7 @@ export function captureLayout(
       rotation: rotations[id],
       progress,
       health: health[id * 2] / health[id * 2 + 1],
+      mineral: kind === 8 ? workplaces[id * 7] : undefined,
       rally: rallies[id * 3]
         ? [rallies[id * 3 + 1], rallies[id * 3 + 2]]
         : undefined,
@@ -75,6 +78,8 @@ export function validLayout(value: unknown): value is Layout {
         b &&
         Number.isInteger(b.kind) &&
         BUILDINGS[b.kind] &&
+        (b.kind !== 8 ||
+          (layout.age >= 2 && [1, 2, 3].includes(b.mineral ?? 1))) &&
         within(b.x, 51) &&
         within(b.z, 51) &&
         within(b.rotation, Math.PI * 2 + 0.001) &&

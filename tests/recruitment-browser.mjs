@@ -122,7 +122,7 @@ try {
   assert.equal((await debug()).selectedBuilding, "built:3");
   assert.equal(await page.locator("#building-name").innerText(), "Stable");
   assert.equal(
-    await page.locator("#building-cost").innerText(),
+    await page.locator("#building-cost").textContent(),
     "120 wood · 60 stone",
   );
   assert.equal(await page.locator("#training-panel").isVisible(), true);
@@ -194,7 +194,7 @@ try {
     () =>
       window.__rts.units.length === 8 && window.__rts.buildings.length === 3,
   );
-  assert.equal((await debug()).training.length, 14);
+  assert.equal((await debug()).training.length, 3 * 7);
   const tree = await resource("tree");
   await page.keyboard.press("F1");
   await page.mouse.click(tree.screenX, tree.screenY, { button: "right" });
@@ -207,27 +207,13 @@ try {
     path: "test-results/screenshots/partly-harvested-tree.png",
   });
   await page.waitForFunction(
-    (id) => window.__rts.resources[id].stage === "stump",
+    (id) => window.__rts.resources[id].stage === "cleared",
     tree.id,
     { timeout: 60000 },
   );
   await page.locator("#pause").click();
-  await page.screenshot({ path: "test-results/screenshots/tree-stump.png" });
-  await page.locator("#pause").click();
-  await page.waitForFunction(
-    (id) => window.__rts.resources[id].stage === "sapling",
-    tree.id,
-  );
-  await page.screenshot({ path: "test-results/screenshots/tree-sapling.png" });
-  await page.waitForFunction(
-    (id) => window.__rts.resources[id].stage === "young tree",
-    tree.id,
-  );
-  await page.waitForFunction(
-    (id) => window.__rts.resources[id].remaining === 300,
-    tree.id,
-  );
-  checks.push("tree harvest stages, stump, sapling and mature regrowth");
+  await page.screenshot({ path: "test-results/screenshots/tree-cleared.png" });
+  checks.push("tree harvest stages and complete removal");
   assert.deepEqual(errors, []);
   assert.deepEqual((await debug()).errors, []);
   await fs.writeFile(
