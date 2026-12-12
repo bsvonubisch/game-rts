@@ -196,6 +196,8 @@ Activity (≡) in the top bar opens the latest 100 settlement events with simula
 
 Combat units engage nearby enemies during travel, including on the way to a rally point, then resume their queued destination when combat ends.
 
+To withdraw, select troops who are fighting and right-click open ground. The whole selected formation breaks contact, including the rear ranks. Troops follow the new route and any additional waypoints without joining nearby fights. They can still take damage. Automatic defense resumes two seconds after each unit arrives. Right-clicking an enemy overrides the withdrawal immediately.
+
 
 The landscape mixes oak, alder and pine groves, layered stone and ore outcrops, and a flowing river with shallow margins, reeds and gravel. Tree appearance changes as wood is harvested. The lodge grows replacement timber in its nursery. Streets bend smoothly around obstacles, with foundations remaining visually distinct in every age.
 

@@ -2150,13 +2150,21 @@ function moveTo(x: number, z: number, append = false, facing?: number) {
     remaining.delete(best);
     return { id: best, ...p };
   });
-  worker.postMessage({ type: "move", orders, append, facing });
+  // Keep the entire formation together when only the front ranks are engaged.
+  const withdraw = ids.some(
+    (id) => fighter(details[id * 5]) && details[id * 5 + 1] === 7,
+  );
+  worker.postMessage({ type: "move", orders, append, facing, withdraw });
   targetMarker.position.set(x, unitSurface(x, z) + 0.14, z);
   targetMarker.setEnabled(true);
   markerTime = elapsed;
   setMoveMode(false);
   toast(
-    append ? "Waypoint queued" : `${n} ${n === 1 ? "unit" : "units"} moving`,
+    withdraw
+      ? "Withdrawing"
+      : append
+        ? "Waypoint queued"
+        : `${n} ${n === 1 ? "unit" : "units"} moving`,
   );
 }
 function focusSelection() {

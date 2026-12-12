@@ -257,18 +257,14 @@ onmessage = (e: MessageEvent) => {
     postMessage({ type: "relocated", result });
   }
   if (m.type === "move") {
+    // Move flags in simulation/unit_orders.rs.
+    const flags = (m.append ? 1 : 0) | (m.withdraw ? 2 : 0);
     let accepted = 0;
     for (const order of m.orders)
       accepted +=
         typeof m.facing === "number"
-          ? api.move_unit_facing(
-              order.id,
-              order.x,
-              order.z,
-              m.append ? 1 : 0,
-              m.facing,
-            )
-          : api.move_unit(order.id, order.x, order.z, m.append ? 1 : 0);
+          ? api.move_unit_facing(order.id, order.x, order.z, flags, m.facing)
+          : api.move_unit(order.id, order.x, order.z, flags);
     api.step(0);
     snapshot(true);
     postMessage({ type: "orders", accepted, total: m.orders.length });

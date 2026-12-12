@@ -206,7 +206,7 @@ pub extern "C" fn spawn_kind(kind: u32, x: f32, z: f32) -> i32 {
     })
 }
 #[no_mangle]
-pub extern "C" fn move_unit(id: u32, x: f32, z: f32, append: u32) -> u32 {
+pub extern "C" fn move_unit(id: u32, x: f32, z: f32, flags: u32) -> u32 {
     SIM.with(|store| {
         let mut borrow = store.borrow_mut();
         let Some(s) = borrow.as_mut() else {
@@ -221,12 +221,20 @@ pub extern "C" fn move_unit(id: u32, x: f32, z: f32, append: u32) -> u32 {
         if u.hp <= 0.0 || u.garrisoned {
             return 0;
         }
-        let from = if append != 0 {
+        // Never queue a withdrawal behind a pursuit path. Once ordered, keep
+        // withdrawing through route changes and additional player waypoints.
+        let append = flags & unit_orders::APPEND != 0 && !u.fighting;
+        let from = if append {
             u.path.last().map(|p| (p.0, p.1)).unwrap_or((u.x, u.z))
         } else {
             (u.x, u.z)
         };
         if let Some(p) = route(&s.blocked, from, (x, z)) {
+            let withdrawing = !matches!(u.kind, 1 | HEALER | CART)
+                && (u.fighting
+                    || u.target >= 0
+                    || u.withdrawing()
+                    || flags & unit_orders::WITHDRAW != 0);
             u.garrison = None;
             u.assignment = None;
             u.suppress_auto_repair = false;
@@ -237,8 +245,11 @@ pub extern "C" fn move_unit(id: u32, x: f32, z: f32, append: u32) -> u32 {
             u.grace = if u.kind == 1 { 3.0 } else { 0.0 };
             u.job = Job::None;
             u.phase = 1;
-            u.move_order = Some(unit_orders::MoveOrder { facing: None });
-            if append != 0 {
+            u.move_order = Some(unit_orders::MoveOrder {
+                facing: None,
+                withdrawing,
+            });
+            if append {
                 u.path.extend(p);
             } else {
                 u.path = p;
@@ -393,6 +404,11 @@ pub extern "C" fn step(dt: f32) {
                 u.move_order = None;
             } else if dt > 0.0 && u.path.is_empty() && !u.fighting && u.interrupted.is_none() {
                 if let Some(order) = u.move_order.take() {
+                    if order.withdrawing {
+                        // Give a short regrouping window before nearby fights can
+                        // pull the unit back. An explicit attack overrides it.
+                        u.grace = 2.0;
+                    }
                     if let Some(angle) = order.facing {
                         u.angle = angle;
                     }

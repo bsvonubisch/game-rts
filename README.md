@@ -81,6 +81,7 @@ Choose **Grid** or **Free** placement while building. Rotate the preview with Q/
 
 - **Workers keep things moving.** They deliver resources, continue similar nearby jobs and return to gathering after temporary construction work. Idle builders take open jobs at the lodge, mine or sawmill they finish. Nearby idle workers help repair damaged buildings.
 - **Build around your plans.** Place and rotate buildings, demolish unwanted structures, and construct bridges. Units clear building sites and then resume their orders. Keep at least one functioning storehouse.
+- **Pull troops out of a fight.** Right-click open ground while fighting to withdraw the whole selection. They follow your route and regroup for two seconds at the destination. Right-click an enemy to attack again immediately.
 - **Manage your army.** Use line, wedge or grid formations. Selected units show their routes and health. A pulsing green plus shows units recovering out of combat. Look for **Repairing** above buildings while workers restore them. Defense towers hold up to four archers that you move into them.
 - **Control recruitment.** Building panels show portraits, costs, health and a five-slot training queue. Click a queued portrait to cancel that specific recruit for a full refund.
 - **Choose a site.** Explore the 160 × 160 valley, including the open eastern plain across the river. Placing or moving buildings clears trees without adding timber to your stock. Mine surface stone, bronze and iron before building over them.

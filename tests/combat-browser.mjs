@@ -141,6 +141,51 @@ try {
         .evaluate((el) => el.scrollWidth <= el.clientWidth),
     );
   }
+  // Give a mixed formation an explicit attack order, then pull it back across
+  // the bridge while the target is still alive and within the archers' range.
+  await page.setViewportSize({ width: 1440, height: 960 });
+  for (const age of [1, 2]) {
+    await page.click("#dev-advance");
+    await page.waitForFunction((age) => window.__rts.age === age, age);
+  }
+  await page.selectOption("#dev-enemy-kind", "8");
+  await page.click("#dev-enemy");
+  await page.waitForFunction(
+    () => window.__rts.inspectCombat().enemyInfo[0] === 8,
+  );
+  await page.keyboard.press("F2");
+  await pan(42, 13);
+  const post = await page.evaluate(() => {
+    const [x, z] = window.__rts.inspectCombat().enemies;
+    return window.__rts.projectWorld(x, 1.35, z);
+  });
+  await page.mouse.click(post.x, post.y, { button: "right" });
+  await pan(24, 13);
+  const destination = await page.evaluate(() => window.__rts.project(6, 13));
+  await page.waitForFunction(
+    () => window.__rts.inspectCombat().enemies[3] < 420,
+    null,
+    { timeout: 20000 },
+  );
+  await page.mouse.click(destination.x, destination.y, { button: "right" });
+  await page.waitForFunction(
+    () => document.querySelector("#toast").textContent === "Withdrawing",
+    null,
+    { timeout: 2500 },
+  );
+  await page.waitForTimeout(200);
+  const remaining = (await combat()).enemies[3];
+  assert.ok(remaining > 0);
+  await page.screenshot({ path: "test-results/screenshots/withdrawal.png" });
+  await page.waitForFunction(
+    () =>
+      window.__rts.units
+        .slice(0, 5)
+        .every((u) => Math.hypot(u.x - 6, u.z - 13) < 5),
+    null,
+    { timeout: 15000 },
+  );
+  assert.equal((await combat()).enemies[3], remaining);
   assert.deepEqual(errors, []);
   assert.deepEqual((await state()).errors, []);
   const result = {
@@ -150,6 +195,7 @@ try {
       "full starting housing",
       "nearest wood/stone/bronze",
       "roads and traffic wear",
+      "right-click withdrawal from a living target across the bridge",
       "cross-river raid",
       "automatic ranged and melee defense",
       "under attack alert",

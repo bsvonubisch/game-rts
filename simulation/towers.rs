@@ -143,7 +143,7 @@ pub extern "C" fn garrison_unit(id: u32, building: u32) -> i32 {
         u.path = path;
         u.cursor = 0;
         u.interrupted = None;
-        u.move_order = Some(unit_orders::MoveOrder { facing: None });
+        u.move_order = Some(unit_orders::MoveOrder::default());
         u.job = Job::None;
         u.fighting = false;
         u.target = -1;

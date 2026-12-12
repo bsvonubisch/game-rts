@@ -535,6 +535,11 @@ pub fn advance_combat(s: &mut Simulation, dt: f32) {
             })
         });
         let target = forced.or_else(|| {
+            // A player-directed retreat outranks proximity, calls for help and
+            // buildings under attack until the full route has been traversed.
+            if u.withdrawing() {
+                return None;
+            }
             s.battle
                 .enemies
                 .iter()
@@ -935,6 +940,9 @@ pub extern "C" fn attack_enemy(id: u32, enemy: u32) -> u32 {
             return 0;
         };
         u.target = enemy as i32;
+        if let Some(order) = &mut u.move_order {
+            order.withdrawing = false;
+        }
         if !u.garrisoned {
             u.garrison = None;
         }

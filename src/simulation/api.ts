@@ -54,7 +54,7 @@ export type API = {
     id: number,
     x: number,
     z: number,
-    append: number,
+    flags: number,
     angle: number,
   ) => number;
   enemies_ptr: () => number;
@@ -67,7 +67,7 @@ export type API = {
   raid_wave: () => number;
   spawn_enemy: (x: number, z: number) => number;
   attack_enemy: (id: number, enemy: number) => number;
-  move_unit: (id: number, x: number, z: number, append: number) => number;
+  move_unit: (id: number, x: number, z: number, flags: number) => number;
   stop_unit: (id: number) => void;
   step: (dt: number) => void;
   state_ptr: () => number;

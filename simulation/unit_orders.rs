@@ -1,22 +1,36 @@
 use super::*;
 
+// Shared by both move commands and the formation dispatcher in sim.worker.ts.
+pub const APPEND: u32 = 1;
+pub const WITHDRAW: u32 = 2;
+
+#[derive(Default)]
 pub struct MoveOrder {
     pub facing: Option<f32>,
+    pub withdrawing: bool,
+}
+
+impl Unit {
+    pub fn withdrawing(&self) -> bool {
+        self.move_order
+            .as_ref()
+            .is_some_and(|order| order.withdrawing)
+    }
 }
 
 #[no_mangle]
-pub extern "C" fn move_unit_facing(id: u32, x: f32, z: f32, append: u32, angle: f32) -> u32 {
+pub extern "C" fn move_unit_facing(id: u32, x: f32, z: f32, flags: u32, angle: f32) -> u32 {
     if !angle.is_finite() {
         return 0;
     }
-    let accepted = move_unit(id, x, z, append);
+    let accepted = move_unit(id, x, z, flags);
     if accepted != 0 {
         SIM.with(|store| {
             let mut borrow = store.borrow_mut();
             let u = &mut borrow.as_mut().unwrap().units[id as usize];
-            u.move_order = Some(MoveOrder {
-                facing: Some(angle.sin().atan2(angle.cos())),
-            });
+            if let Some(order) = &mut u.move_order {
+                order.facing = Some(angle.sin().atan2(angle.cos()));
+            }
         });
     }
     accepted

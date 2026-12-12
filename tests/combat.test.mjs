@@ -450,6 +450,60 @@ test("move orders engage immediately and retain queued destinations", async () =
   const p = unit(s, 0);
   assert.ok(Math.hypot(p[0] + 20, p[1] - 12) < 0.2);
 });
+test("withdrawals finish a long queued route, keep facing and resume defense after regrouping", async () => {
+  const s = await setup();
+  s.dev_advance();
+  s.dev_advance();
+  s.spawn_kind(3, 0, 0);
+  s.spawn_enemy_kind(8, 7, 0);
+  s.step(1 / 30);
+  assert.equal(fight(s)[3], 1);
+  // All points on both segments stay in range of the outpost.
+  assert.equal(s.move_unit(0, 0, -11, 0), 1);
+  assert.equal(s.move_unit_facing(0, 0, 9, 1, 0.6), 1);
+  run(s, 2.2);
+  assert.ok(unit(s, 0)[1] < -10);
+  assert.equal(fight(s)[3], 1);
+  run(s, 4.8);
+  const [x, z, facing] = unit(s, 0);
+  assert.ok(Math.hypot(x, z - 9) < 0.15);
+  assert.ok(Math.abs(facing - 0.6) < 0.01);
+  assert.equal(fight(s)[3], 1);
+  run(s, 1.5);
+  assert.ok(fight(s)[3] > 1, "automatic defense resumes");
+});
+test("a retreat cancels pursuit and ignores nearby allies calling for help", async () => {
+  const s = await setup();
+  s.dev_advance();
+  s.dev_advance();
+  s.spawn(0, 0);
+  s.spawn_kind(3, 0, 4);
+  s.spawn_enemy_kind(8, 8, 0);
+  assert.equal(s.attack_enemy(0, 0), 1);
+  run(s, 0.3);
+  assert.ok(unit(s, 0)[0] > 0.4);
+  assert.equal(s.move_unit(0, -18, 0, 0), 1);
+  s.step(0);
+  run(s, 0.45);
+  assert.ok(unit(s, 0)[0] < 0);
+  assert.equal(s.move_unit(0, -22, 0, 0), 1);
+  run(s, 4.7);
+  assert.ok(unit(s, 0)[0] < -21.8);
+  assert.equal(fight(s)[3], 0);
+  assert.ok(fight(s)[7] > 1, "the unselected ally keeps fighting");
+});
+test("a formation retreat covers unengaged members until a direct attack overrides it", async () => {
+  const s = await setup();
+  s.spawn_kind(3, 0, 0);
+  s.spawn_enemy(9, 0);
+  assert.equal(s.move_unit(0, -32, 0, 2), 1);
+  run(s, 0.5);
+  assert.ok(unit(s, 0)[0] < -2);
+  assert.equal(fight(s)[3], 0);
+  assert.equal(s.attack_enemy(0, 0), 1);
+  run(s, 0.1);
+  assert.equal(fight(s)[3], 1);
+});
 test("new recruits defend on the way to their rally point", async () => {
   const s = await setup();
   s.add_starting_building(0, -20, -20, 0);
