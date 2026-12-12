@@ -26,7 +26,7 @@ Use a desktop browser with hardware acceleration enabled. WebGPU is preferred; W
 | Queue another destination          | Shift + right click                                                                                                |
 | Stop selected units                | X                                                                                                                  |
 | Focus the camera on the selection  | Space                                                                                                              |
-| Pan                                | WASD or arrow keys                                                                                                 |
+| Pan                                | Mouse at any edge or corner, WASD or arrow keys                                                                                                 |
 | Rotate                             | Q / E, or drag with the middle mouse button                                                                        |
 | Tilt                               | Drag vertically with the middle mouse button                                                                       |
 | Zoom                               | Mouse wheel                                                                                                        |

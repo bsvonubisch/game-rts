@@ -100,6 +100,62 @@ await fs.mkdir("test-results/screenshots", { recursive: true });
     await page.waitForTimeout(700);
     assert.ok((await get()).camera.radius < before.radius);
     results.push("pan rotate zoom");
+
+    // Test in screen space after camera rotation. The top and bottom points
+    // are on the overlaid bars, the side points just outside the HUD.
+    let stopped = (await get()).camera;
+    for (const [x, y, horizontal, vertical] of [
+      [1439, 480, 1, 0],
+      [1, 480, -1, 0],
+      [720, 1, 0, 1],
+      [720, 959, 0, -1],
+      [1439, 1, 1, 1],
+    ]) {
+      await page.mouse.move(x, y);
+      await page.waitForFunction(
+        (old) => {
+          const c = window.__rts.camera;
+          return Math.hypot(c.x - old.x, c.z - old.z) > 2;
+        },
+        stopped,
+        { timeout: 3500 },
+      );
+      await page.mouse.move(700, 400);
+      await page.waitForTimeout(740);
+      const c = (await get()).camera;
+      const dx = c.x - stopped.x,
+        dz = c.z - stopped.z;
+      const right = -Math.sin(c.alpha) * dx + Math.cos(c.alpha) * dz;
+      const forward = -Math.cos(c.alpha) * dx - Math.sin(c.alpha) * dz;
+      assert.ok(
+        horizontal ? right * horizontal > 1 : Math.abs(right) < 0.001,
+        "edge pan horizontal " + x + "," + y,
+      );
+      assert.ok(
+        vertical ? forward * vertical > 1 : Math.abs(forward) < 0.001,
+        "edge pan vertical " + x + "," + y,
+      );
+      stopped = c;
+    }
+    await page.mouse.down();
+    await page.mouse.move(1439, 480);
+    await page.waitForTimeout(750);
+    assert.deepEqual(
+      (await get()).camera,
+      stopped,
+      "selection drag cannot move camera",
+    );
+    await page.mouse.up();
+    await page.mouse.move(700, 400);
+    await page.waitForTimeout(750);
+    assert.deepEqual(
+      (await get()).camera,
+      stopped,
+      "camera stops away from edges",
+    );
+    results.push(
+      "all four edges, diagonal panning, rotated camera, selection drag and stop",
+    );
     await page.locator("#reset").click();
     await page.waitForTimeout(800);
     await page.keyboard.press("F2");

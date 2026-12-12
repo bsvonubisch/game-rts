@@ -49,6 +49,7 @@ import {
   isFort,
 } from "./game/roster";
 import { updateUnlocks } from "./ui/unlocks";
+import { trackEdgePan } from "./ui/edge-pan";
 import { drawMinimap, minimapTarget } from "./ui/minimap";
 import { setupLayoutControls } from "./ui/layout-controls";
 import { captureLayout, type Layout } from "./game/layout";
@@ -169,6 +170,7 @@ let targetMarker: Mesh;
 let markerTime = -10;
 let toastTimer: ReturnType<typeof setTimeout>;
 const keys = new Set<string>();
+const edgePan = trackEdgePan(canvas);
 const groups = new Map<string, number[]>();
 let ground: Mesh;
 let ringTemplate: Mesh;
@@ -3298,25 +3300,19 @@ function render() {
     -Math.sin(camera.alpha),
   );
   const right = new Vector3(-Math.sin(camera.alpha), 0, Math.cos(camera.alpha));
-  let dx = 0,
-    dz = 0;
-  if (keys.has("w") || keys.has("arrowup")) {
-    dx += forward.x;
-    dz += forward.z;
-  }
-  if (keys.has("s") || keys.has("arrowdown")) {
-    dx -= forward.x;
-    dz -= forward.z;
-  }
-  if (keys.has("d") || keys.has("arrowright")) {
-    dx += right.x;
-    dz += right.z;
-  }
-  if (keys.has("a") || keys.has("arrowleft")) {
-    dx -= right.x;
-    dz -= right.z;
-  }
-  const length = Math.hypot(dx, dz) || 1;
+  // Keyboard steering takes over while the mouse is parked on an edge.
+  const horizontal =
+    Number(keys.has("d") || keys.has("arrowright")) -
+    Number(keys.has("a") || keys.has("arrowleft"));
+  const vertical =
+    Number(keys.has("w") || keys.has("arrowup")) -
+    Number(keys.has("s") || keys.has("arrowdown"));
+  const keyboard = horizontal !== 0 || vertical !== 0;
+  const across = keyboard ? horizontal : edgePan.right;
+  const ahead = keyboard ? vertical : edgePan.forward;
+  const dx = right.x * across + forward.x * ahead;
+  const dz = right.z * across + forward.z * ahead;
+  const length = Math.max(1, Math.hypot(dx, dz));
   camera.target.x = Math.max(
     -HALF_MAP + 8,
     Math.min(HALF_MAP - 8, camera.target.x + (dx / length) * speed),

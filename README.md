@@ -112,7 +112,7 @@ A new **musketeer** costs 5 gunpowder at the drill square. A **field cannon** co
 | Select workers / army                 | F1 / F2                                                                             |
 | Move, gather, build, repair or attack | Select units, then right-click the destination or target                            |
 | Aim a formation                       | Hold right-click at the destination, drag toward the facing direction, then release |
-| Move the camera                       | WASD or arrow keys; click the minimap to jump                                       |
+| Move the camera                       | Move the mouse to an edge, use WASD or arrow keys, or click the minimap             |
 | Rotate / zoom                         | Q and E / mouse wheel                                                               |
 | Focus your selection                  | Space                                                                               |
 | Pause / cancel                        | P / Escape                                                                          |
