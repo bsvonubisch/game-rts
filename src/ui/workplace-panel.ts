@@ -6,6 +6,7 @@ const minerals = ["Stone", "Bronze", "Iron"];
 export class WorkplacePanel {
   private site = -1;
   private root = document.getElementById("workplace-controls")!;
+  private warning = document.getElementById("workplace-warning")!;
   private yieldRow = document.getElementById("mine-yield")!;
   private add = document.getElementById("assign-idle") as HTMLButtonElement;
   private slots = Array.from({ length: 3 }, () => {
@@ -21,6 +22,7 @@ export class WorkplacePanel {
     };
   });
   constructor(send: (command: object) => void) {
+    this.warning.insertAdjacentHTML("afterbegin", hudIcon("unstaffed"));
     this.add.onclick = () =>
       send({ type: "assignWorkplace", building: this.site });
     for (const slot of this.slots)
@@ -86,6 +88,7 @@ export class WorkplacePanel {
         ? "Miners"
         : "Foresters";
     document.getElementById("workplace-count")!.textContent = count + " / 3";
+    this.warning.hidden = count > 0;
     document.getElementById("workplace-info")!.textContent = mill
       ? `+${20 * sawyers}% timber production at lodges within 20 units. Each active sawyer adds 20%, up to 60%.`
       : mine

@@ -29,7 +29,14 @@ try {
     const pan = async (x, z) => {
       const b = await p.locator("#minimap").boundingBox();
       await p.mouse.click(...minimapPoint(b, x, z));
-      await p.waitForTimeout(500);
+      // The selectable building positions are refreshed with the camera snapshot.
+      await p.waitForFunction(
+        ([x, z]) =>
+          Math.hypot(window.__rts.camera.x - x, window.__rts.camera.z - z) <
+          1.8,
+        [x, z],
+        { timeout: 3500 },
+      );
     };
     const select = async (id, button = "left") => {
       const b = await p.evaluate(
@@ -39,6 +46,9 @@ try {
       );
       await p.mouse.click(b.screenX, b.screenY, { button });
     };
+    const empty = (id) =>
+      p.locator(`.world-badge.unstaffed[data-building="${id}"]`);
+    const warning = p.locator("#workplace-warning");
     const done = (id) =>
       p.waitForFunction(
         (id) => window.__rts.buildings[id]?.progress === 1,
@@ -92,12 +102,15 @@ try {
       await p.mouse.move(656, 400);
       await shot("forestry");
       assert.equal(await p.textContent("#workplace-count"), "3 / 3");
+      assert.equal(await p.locator(".world-badge.unstaffed").count(), 0);
+      assert.ok(await warning.isHidden());
       assert.ok(await p.isDisabled("#build-mine"));
       await p.click("#dev-advance");
       await p.waitForFunction(() => window.__rts.age === 2);
       await p.keyboard.press("F1");
       await p.click("#worker-stop");
       await build("mine", 2, 10, 4);
+      await empty(3).waitFor({ state: "visible" });
       await select(4);
       assert.equal(
         await p.locator("#mineral-options, #mine-yield button").count(),
@@ -142,6 +155,8 @@ try {
       await p.mouse.wheel(0, -1130);
       await p.waitForTimeout(650);
       await shot("mining");
+      assert.ok(await warning.isHidden());
+      assert.equal(await empty(4).count(), 0);
       assert.ok(
         await p.evaluate(
           () => window.__rts.inspectTerrain().excavatedVertices > 28,
@@ -161,6 +176,13 @@ try {
       ]);
       await p.locator("#workplace-slots button:visible").first().click();
       await p.waitForFunction(() => window.__rts.workerCounts.idle === 3);
+      await empty(4).waitFor({ state: "visible" });
+      await warning.waitFor();
+      assert.equal(await warning.textContent(), "No workers assigned");
+      const badge = await empty(4).boundingBox();
+      const name = await p.locator("#selected-building-label").boundingBox();
+      assert.ok(!name || name.y + name.height <= badge.y);
+      await shot("unstaffed-mine");
       await p.mouse.move(491, 420);
       await p.mouse.down({ button: "middle" });
       await p.mouse.move(924, 400, { steps: 10 });
@@ -187,7 +209,11 @@ try {
       );
       await pan(-4, 10);
       await select(4);
+      await warning.waitFor();
+      assert.equal(await p.locator(".world-badge.unstaffed").count(), 2);
       await p.click("#assign-idle");
+      await empty(4).waitFor({ state: "detached" });
+      await warning.waitFor({ state: "hidden" });
       await p.waitForFunction(() => window.__rts.stock[3] > 0);
       assert.deepEqual(await stocks(), [4, 3, 3]);
       await p.click("#move-building");
@@ -201,7 +227,10 @@ try {
           () => window.__rts.inspectTerrain().maxGroundError < 0.01,
         ),
       );
+      await p.locator("#workplace-slots button:visible").first().click();
+      await empty(4).waitFor({ state: "attached" });
       await p.click("#demolish-building");
+      await empty(4).waitFor({ state: "detached" });
       await p.waitForFunction(() => window.__rts.buildings.length === 4);
       assert.ok(
         await p.evaluate(

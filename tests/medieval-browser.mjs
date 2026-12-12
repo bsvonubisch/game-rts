@@ -179,6 +179,24 @@ try {
         20,
       );
       await shot("sawmill");
+      const vacant = p.locator(
+        `.world-badge.unstaffed[data-building="${mill}"]`,
+      );
+      assert.equal(await vacant.count(), 0);
+      for (let i = 0; i < 3; i++) {
+        await p.locator("#workplace-slots button:visible").last().click();
+        await p.waitForFunction(
+          (n) =>
+            document.querySelector("#workplace-count").textContent ===
+            n + " / 3",
+          2 - i,
+          { timeout: 3500 },
+        );
+      }
+      await vacant.waitFor({ state: "visible" });
+      await p.locator("#workplace-warning").waitFor();
+      await p.click("#assign-idle");
+      await vacant.waitFor({ state: "detached" });
       await p.keyboard.press("Escape");
       await pan(-6, 10);
       await shot("town");

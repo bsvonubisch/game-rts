@@ -1,21 +1,45 @@
+import { workplace } from "../game/roster";
 import { hudIcon } from "./hud-icons";
 import type { OverlayLayout } from "./overlay-layout";
-export class BuildingDamage {
+export class BuildingStatus {
   private labels = new Map<number, HTMLDivElement>();
+  private vacancies = new Map<number, HTMLDivElement>();
+  unstaffed(id: number) {
+    return this.vacancies.has(id);
+  }
   update(
     buildings: Float32Array,
     health: Float32Array,
+    workplaces: Float32Array,
     details: Float32Array,
     paused: boolean,
   ) {
     const needed = new Set<number>();
+    const empty = new Set<number>();
     for (let id = 0; id < buildings.length / 4; id++) {
+      if (buildings[id * 4 + 3] < 1 || health[id * 2] <= 0) continue;
+      // Each production slot stores a worker ID and progress. Workers keep
+      // their slot on delivery trips. Freight carts have separate assignments.
+      const at = id * 7;
       if (
-        buildings[id * 4 + 3] < 1 ||
-        health[id * 2] <= 0 ||
-        health[id * 2] >= health[id * 2 + 1]
-      )
-        continue;
+        workplace(buildings[id * 4]) &&
+        workplaces[at + 1] < 0 &&
+        workplaces[at + 3] < 0 &&
+        workplaces[at + 5] < 0
+      ) {
+        empty.add(id);
+        if (!this.vacancies.has(id)) {
+          const el = document.createElement("div");
+          el.className = "world-badge unstaffed";
+          el.dataset.building = String(id);
+          el.setAttribute("role", "img");
+          el.setAttribute("aria-label", "No workers assigned");
+          el.innerHTML = hudIcon("unstaffed");
+          document.body.append(el);
+          this.vacancies.set(id, el);
+        }
+      }
+      if (health[id * 2] >= health[id * 2 + 1]) continue;
       needed.add(id);
       let label = this.labels.get(id);
       if (!label) {
@@ -47,6 +71,11 @@ export class BuildingDamage {
         label.remove();
         this.labels.delete(id);
       }
+    for (const [id, label] of this.vacancies)
+      if (!empty.has(id)) {
+        label.remove();
+        this.vacancies.delete(id);
+      }
   }
   position(
     anchor: (id: number) => { x: number; y: number; z: number } | null,
@@ -56,16 +85,26 @@ export class BuildingDamage {
       z: number,
     ) => { x: number; y: number; z: number },
     layout: OverlayLayout,
+    selected?: number,
   ) {
-    for (const [id, label] of this.labels) {
+    let labelBottom = Infinity;
+    const place = (id: number, label: HTMLDivElement, offset: number) => {
       const a = anchor(id);
       if (!a) {
         label.hidden = true;
-        continue;
+        return;
       }
       const p = project(a.x, a.y, a.z);
+      p.x += offset;
       p.y -= 5;
       layout.world(label, p);
-    }
+      if (id === selected && !label.hidden)
+        labelBottom = p.y - label.offsetHeight - 4;
+    };
+    for (const [id, label] of this.labels)
+      place(id, label, this.vacancies.has(id) ? -14 : 0);
+    for (const [id, label] of this.vacancies)
+      place(id, label, this.labels.has(id) ? 14 : 0);
+    return labelBottom;
   }
 }

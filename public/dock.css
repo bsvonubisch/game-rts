@@ -346,6 +346,15 @@
   padding-top: 12px;
   border-top: 1px solid var(--line);
 }
+#workplace-warning:not([hidden]) {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 10px 0;
+  color: #ffce75;
+  font-size: 13px;
+  font-weight: 600;
+}
 #workplace-info {
   font-size: 12px;
   line-height: 1.45;
@@ -812,6 +821,18 @@ body:has(#attack-notice:not([hidden])) #toast { visibility: hidden; }
   width: 15px;
   height: 15px;
   margin: 0;
+}
+.world-badge.unstaffed {
+  width: 25px;
+  height: 25px;
+  color: #ffdc87;
+  background: #392f1cee;
+  border-color: #efb653;
+}
+.world-badge.unstaffed .hud-icon,
+#workplace-warning .hud-icon {
+  width: 17px;
+  height: 17px;
 }
 .world-badge.advance {
   color: #b7d19a;

@@ -46,7 +46,7 @@ import {
 } from "./game/ages";
 import { CombatView } from "./render/combat-view";
 import { TowerPanel } from "./ui/tower-panel";
-import { BuildingDamage } from "./ui/building-damage";
+import { BuildingStatus } from "./ui/building-status";
 import { SelectionHealth } from "./ui/selection-health";
 import { MoveOverlay } from "./render/move-overlay";
 import { RallyView } from "./render/rally-view";
@@ -163,7 +163,7 @@ let clayUnits: ClayUnits;
 let clayRigs: ClayRig[] = [];
 let combatView: CombatView;
 const constructionView = new ConstructionView();
-const buildingDamage = new BuildingDamage();
+const buildingStatus = new BuildingStatus();
 const selectionHealth = new SelectionHealth();
 let healing = new Uint8Array(0);
 let towerState = new Float32Array(0);
@@ -717,7 +717,13 @@ async function setup() {
         buildingName,
         settlementAge,
       );
-      buildingDamage.update(buildingState, buildingHealth, details, paused);
+      buildingStatus.update(
+        buildingState,
+        buildingHealth,
+        workplaces,
+        details,
+        paused,
+      );
       constructionView.update(
         buildingState,
         details,
@@ -2100,7 +2106,7 @@ function showResourceHint(x: number, y: number) {
       hint.hidden = true;
       return;
     }
-    hint.textContent = `${buildingName(buildingState[id * 4])}${damaged ? ` · ${Math.ceil(buildingHealth[id * 2])}/${buildingHealth[id * 2 + 1]} HP · Needs repair` : ""}`;
+    hint.textContent = `${buildingName(buildingState[id * 4])}${buildingStatus.unstaffed(id) ? " · No workers assigned" : ""}${damaged ? ` · ${Math.ceil(buildingHealth[id * 2])}/${buildingHealth[id * 2 + 1]} HP · Needs repair` : ""}`;
   } else if (data.enemyId !== undefined) {
     canvas.classList.add("attack-cursor");
     const id = data.enemyId;
@@ -2186,7 +2192,13 @@ function stopSelection() {
 function pause() {
   paused = !paused;
   mixer.pause(paused);
-  buildingDamage.update(buildingState, buildingHealth, details, paused);
+  buildingStatus.update(
+    buildingState,
+    buildingHealth,
+    workplaces,
+    details,
+    paused,
+  );
   selectionHealth.update(selected, combatState, healing, paused);
   constructionView.update(
     buildingState,
@@ -3136,31 +3148,31 @@ function render() {
   debug.exitVisible = !!shownExit;
   scene.render();
   overlayLayout.refresh();
-  if (selectedBuilding) {
-    const b = getBuildingInfo(selectedBuilding);
-    if (b) {
-      const p = project(
-        b.x,
-        clayWorld.groundAt(b.x, b.z) +
-          (b.kind === 13 || b.kind === 14
-            ? 8.8
-            : b.kind === 5
-              ? 6.8
-              : b.kind === 8
-                ? 5.7
-                : 5),
-        b.z,
-      );
-      const label = $("selected-building-label");
-      overlayLayout.world(label, p, b.progress >= 1);
-    }
-  }
-  constructionView.position(project, clayWorld.groundAt, overlayLayout);
-  buildingDamage.position(
+  const b = selectedBuilding ? getBuildingInfo(selectedBuilding) : null;
+  const labelBottom = buildingStatus.position(
     (id) => economy.healthAnchor(id),
     project,
     overlayLayout,
+    b?.id,
   );
+  if (b) {
+    const p = project(
+      b.x,
+      clayWorld.groundAt(b.x, b.z) +
+        (b.kind === 13 || b.kind === 14
+          ? 8.8
+          : b.kind === 5
+            ? 6.8
+            : b.kind === 8
+              ? 5.7
+              : 5),
+      b.z,
+    );
+    const label = $("selected-building-label");
+    p.y = Math.min(p.y, labelBottom);
+    overlayLayout.world(label, p, b.progress >= 1);
+  }
+  constructionView.position(project, clayWorld.groundAt, overlayLayout);
   const nextReady =
     settlementAge < AGES.length - 1 &&
     ageHall < 0 &&
