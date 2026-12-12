@@ -1,10 +1,11 @@
 import { hudIcon } from "./hud-icons";
+import { MINE_LOAD } from "../game/buildings";
 
 const minerals = ["Stone", "Bronze", "Iron"];
 export class WorkplacePanel {
   private site = -1;
   private root = document.getElementById("workplace-controls")!;
-  private options = document.getElementById("mineral-options")!;
+  private yieldRow = document.getElementById("mine-yield")!;
   private add = document.getElementById("assign-idle") as HTMLButtonElement;
   private slots = Array.from({ length: 3 }, () => {
     const row = document.createElement("div");
@@ -23,14 +24,12 @@ export class WorkplacePanel {
       send({ type: "assignWorkplace", building: this.site });
     for (const slot of this.slots)
       slot.release.onclick = () => send({ type: "stop", ids: [slot.id] });
-    minerals.forEach((name, i) => {
-      const button = document.createElement("button");
-      button.innerHTML = hudIcon(name.toLowerCase()) + name;
-      button.title = "Changing mineral restarts work on unfinished loads.";
-      button.onclick = () =>
-        send({ type: "mineral", building: this.site, kind: i + 1 });
-      this.options.append(button);
-    });
+    this.yieldRow.innerHTML = minerals
+      .map(
+        (name, i) =>
+          `<span>${hudIcon(name.toLowerCase())}<strong>${MINE_LOAD[i + 1]}</strong> ${name}</span>`,
+      )
+      .join("");
   }
   update(
     site: number,
@@ -47,13 +46,8 @@ export class WorkplacePanel {
     );
     if (site < 0 || (kind !== 7 && kind !== 8)) return;
     const at = site * 7,
-      output = data[at],
       mine = kind === 8;
-    this.options.classList.toggle("hidden", !mine);
-    this.options.querySelectorAll("button").forEach((button, i) => {
-      button.setAttribute("aria-pressed", String(output === i + 1));
-      button.disabled = paused;
-    });
+    this.yieldRow.classList.toggle("hidden", !mine);
     let count = 0;
     this.slots.forEach((slot, i) => {
       slot.id = data[at + 1 + 2 * i];
@@ -84,11 +78,7 @@ export class WorkplacePanel {
       : "Foresters";
     document.getElementById("workplace-count")!.textContent = count + " / 3";
     document.getElementById("workplace-info")!.textContent = mine
-      ? "10 " +
-        minerals[output - 1].toLowerCase() +
-        " per load · " +
-        [0, 7, 9, 11][output] +
-        "s underground, plus travel."
+      ? "Per miner, every trip · 9s mining, plus travel."
       : "One tree planted for every tree cut. Each yields 10 wood in 12s, plus travel.";
     this.add.disabled = paused || count === 3 || !idle;
     this.add.textContent =

@@ -1,3 +1,6 @@
+// Mirrors the worker cargo and per-trip amounts in simulation/workplaces.rs.
+export const MIXED_ORE = 4;
+export const MINE_LOAD = [0, 4, 3, 3] as const;
 export const BUILDINGS = [
   {
     name: "Hut",
@@ -63,6 +66,6 @@ export const BUILDINGS = [
     stone: 120,
     half: 4,
     description:
-      "Miners extract stone, bronze or iron underground. No surface deposit required.",
+      "Each miner brings back stone, bronze and iron together. No surface deposit required.",
   },
 ];

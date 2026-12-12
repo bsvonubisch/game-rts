@@ -101,7 +101,7 @@ export function sendSnapshot(
     api.navigation_ptr(),
     56 * 56,
   ).slice();
-  // Output kind followed by three pairs of worker ID and production progress.
+  // Cargo type (0 timber, 4 mixed ore), then three pairs of worker ID and progress.
   const workplaces = new Float32Array(
     api.memory.buffer,
     api.workplaces_ptr(),

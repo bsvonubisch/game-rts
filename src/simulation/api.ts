@@ -113,7 +113,6 @@ export type API = {
   training_ptr: () => number;
   workplaces_ptr: () => number;
   assign_workplace: (worker: number, building: number) => number;
-  set_mineral: (building: number, kind: number) => number;
   training_ids_ptr: () => number;
   cancel_recruit: (building: number, recruit: number) => number;
   train: (building: number, kind: number) => number;

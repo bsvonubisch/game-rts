@@ -288,6 +288,21 @@ fn travel_to_resource(s: &mut Simulation, id: usize, node: usize) -> bool {
     u.phase = 2;
     true
 }
+pub(crate) fn deposit_cargo(s: &mut Simulation, id: usize) {
+    let u = &mut s.units[id];
+    if u.carry <= 0.0 {
+        return;
+    }
+    if u.cargo == workplaces::MIXED_ORE {
+        for (stock, amount) in s.stock.iter_mut().zip(workplaces::MINE_LOAD) {
+            *stock += amount;
+        }
+    } else {
+        s.stock[u.cargo] += u.carry;
+    }
+    u.carry = 0.0;
+}
+
 pub(crate) fn return_load(s: &mut Simulation, id: usize) -> bool {
     let u = &s.units[id];
     let mut depots: Vec<_> = s
@@ -429,9 +444,7 @@ pub fn advance_economy(s: &mut Simulation, dt: f32) {
                         return_load(s, id);
                         continue;
                     }
-                    let kind = s.units[id].cargo;
-                    s.stock[kind] += s.units[id].carry;
-                    s.units[id].carry = 0.0;
+                    deposit_cargo(s, id);
                     next_resource(s, id, node);
                     continue;
                 }

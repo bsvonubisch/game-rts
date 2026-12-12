@@ -54,7 +54,15 @@ test("The lodge plants and harvests one tree per load and needs staff", async ()
   assert.equal(workplace(s)[4], saved);
   assert.equal(s.stock(0), total);
 });
-test("Iron Age miners deliver each selected mineral from underground, leaving surface nodes alone", async () => {
+const minerals = (s) => [s.stock(1), s.stock(2), s.stock(3)];
+function until(s, condition, seconds = 40) {
+  for (let i = 0; i < seconds * 30; i++) {
+    s.step(1 / 30);
+    if (condition()) return;
+  }
+  assert.fail("Worker did not reach expected state");
+}
+test("One Iron Age miner delivers all three minerals in each load without using surface nodes", async () => {
   const s = await setup();
   s.add_resource(1, 30, 30, 1, 100);
   assert.ok(s.restore_building(8, 4, 0, 0, 1, 1) < 0);
@@ -65,36 +73,58 @@ test("Iron Age miners deliver each selected mineral from underground, leaving su
   const wood = s.stock(0),
     stone = s.stock(1);
   assert.equal(s.build(0, 8, 4, 0), 1);
+  tick(s, 45);
   assert.equal(s.stock(0), wood - 160);
-  assert.equal(s.stock(1), stone - 120);
-  tick(s, 35);
-  assert.equal(s.set_mineral(1, 0), 0);
-  assert.equal(s.set_mineral(1, 4), 0);
+  assert.deepEqual(minerals(s), [stone - 120, 0, 0]);
   assert.equal(s.assign_workplace(0, 1), 0);
-  for (const mineral of [1, 2, 3]) {
-    assert.equal(s.set_mineral(1, mineral), 1);
-    assert.equal(workplace(s)[0], mineral);
-    const start = s.stock(mineral);
-    tick(s, 36);
-    assert.ok(s.stock(mineral) >= start + 10);
+  for (let trip = 1; trip <= 3; trip++) {
+    const before = minerals(s);
+    until(
+      s,
+      () => new Float32Array(s.memory.buffer, s.details_ptr(), 5)[1] === 4,
+    );
+    assert.deepEqual(minerals(s), before, "credit only at the storehouse");
+    assert.deepEqual(
+      Array.from(new Float32Array(s.memory.buffer, s.details_ptr(), 5)).slice(
+        2,
+        4,
+      ),
+      [10, 4],
+    );
+    until(s, () => minerals(s).some((amount, i) => amount !== before[i]));
+    assert.deepEqual(minerals(s), [stone - 120 + 4 * trip, 3 * trip, 3 * trip]);
   }
+  assert.equal(s.stock(0), wood - 160);
   assert.equal(new Float32Array(s.memory.buffer, s.resources_ptr(), 1)[0], 100);
 });
-test("A mineral change preserves loads already on their way to the storehouse", async () => {
+test("Reassignment preserves a mixed load and subsequent surface loads stay separate", async () => {
+  const s = await setup();
+  s.dev_advance();
+  s.dev_advance();
+  s.add_starting_building(8, 4, 0, 0);
+  s.add_resource(1, 3, 14, 1, 6);
+  const stone = s.stock(1);
+  assert.equal(s.assign_workplace(0, 1), 0);
+  until(
+    s,
+    () => new Float32Array(s.memory.buffer, s.details_ptr(), 5)[1] === 4,
+  );
+  s.stop_unit(0);
+  assert.equal(s.gather(0, 0), 1);
+  until(s, () => s.stock(1) > stone);
+  assert.deepEqual(minerals(s), [stone + 4, 3, 3]);
+  tick(s, 40);
+  assert.deepEqual(minerals(s), [stone + 10, 3, 3]);
+});
+test("Filling all three mine slots scales the same mixed output", async () => {
   const s = await setup();
   s.dev_advance();
   s.dev_advance();
   s.add_starting_building(8, 4, 0, 0);
   const stone = s.stock(1);
-  assert.equal(s.assign_workplace(0, 1), 0);
-  const phase = () => new Float32Array(s.memory.buffer, s.details_ptr(), 5)[1];
-  for (let i = 0; i < 450 && phase() !== 4; i++) tick(s, 1 / 30);
-  assert.equal(phase(), 4);
-  assert.equal(s.stock(1), stone);
-  s.set_mineral(1, 3);
-  tick(s, 40);
-  assert.equal(s.stock(1), stone + 10);
-  assert.ok(s.stock(3) >= 10);
+  for (let i = 0; i < 3; i++) assert.equal(s.assign_workplace(i, 1), i);
+  until(s, () => s.stock(1) >= stone + 12);
+  assert.deepEqual(minerals(s), [stone + 12, 9, 9]);
 });
 test("Foresters return to their reserved beds after a temporary construction job", async () => {
   const s = await setup();

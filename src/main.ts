@@ -49,7 +49,7 @@ import { createClayWorld } from "./world/clay-world";
 import { ClayUnits, type ClayRig } from "./art/clay-units";
 import { ResourceView, resourceStage } from "./render/resource-view";
 import { EconomyView } from "./render/economy-view";
-import { BUILDINGS } from "./game/buildings";
+import { BUILDINGS, MINE_LOAD, MIXED_ORE } from "./game/buildings";
 const $ = <T extends HTMLElement = HTMLElement>(id: string) =>
   document.getElementById(id) as T;
 const canvas = $<HTMLCanvasElement>("battlefield");
@@ -246,31 +246,30 @@ const lastCycledWorker: Record<string, number> = {
 };
 function workersByActivity(activity: string) {
   const ids: number[] = [];
+  const kind = ["wood", "stone", "bronze", "iron"].indexOf(activity);
   for (let i = 0; i < details.length; i += 5) {
     if (details[i] !== 1 || !alive(i / 5)) continue;
     const phase = details[i + 1],
-      target = details[i + 4],
-      resource =
-        target <= -2
-          ? ["tree", "rock", "bronze", "iron"][
-              phase === 4 ? details[i + 3] : workplaces[(-2 - target) * 7]
-            ]
-          : resources[target]?.kind;
-    if (
-      activity === "idle"
-        ? phase === 0
-        : phase >= 2 &&
-          phase <= 4 &&
-          resource ===
-            (activity === "wood"
-              ? "tree"
-              : activity === "bronze"
-                ? "bronze"
-                : activity === "iron"
-                  ? "iron"
-                  : "rock")
-    )
-      ids.push(i / 5);
+      target = details[i + 4];
+    if (activity === "idle") {
+      if (phase === 0) ids.push(i / 5);
+      continue;
+    }
+    if (phase < 2 || phase > 4) continue;
+    // A miner contributes to each mineral counter, but occupies one workplace.
+    const cargo =
+      phase === 4
+        ? details[i + 3]
+        : target <= -2
+          ? workplaces[(-2 - target) * 7]
+          : undefined;
+    const matches =
+      cargo === undefined
+        ? resources[target]?.kind === ["tree", "rock", "bronze", "iron"][kind]
+        : cargo === MIXED_ORE
+          ? MINE_LOAD[kind] > 0
+          : cargo === kind;
+    if (matches) ids.push(i / 5);
   }
   return ids;
 }
@@ -331,6 +330,8 @@ const debug = {
       clayRigs[id]?.wood.isEnabled(),
       clayRigs[id]?.stone.isEnabled(),
       clayRigs[id]?.bronze.isEnabled(),
+      clayRigs[id]?.iron.isEnabled(),
+      clayRigs[id]?.mixedOre?.isEnabled() ?? false,
     ],
     buildings: scene.meshes
       .filter((m) => m.metadata?.buildingKey !== undefined)
@@ -1224,9 +1225,11 @@ function updateEconomyInfo() {
   ) {
     const kind = ["wood", "stone", "bronze", "iron"].indexOf(economyInfo);
     let carried = 0;
-    for (let i = 0; i < details.length; i += 5)
-      if (details[i] === 1 && details[i + 3] === kind)
-        carried += details[i + 2];
+    for (let i = 0; i < details.length; i += 5) {
+      if (details[i] !== 1 || !alive(i / 5) || !details[i + 2]) continue;
+      if (details[i + 3] === MIXED_ORE) carried += MINE_LOAD[kind];
+      else if (details[i + 3] === kind) carried += details[i + 2];
+    }
     const inWorld = resources.reduce(
       (n, r, i) =>
         n +
@@ -1543,14 +1546,17 @@ function workerDescription(ids: number[]) {
     const id = ids[0],
       phase = details[id * 5 + 1],
       carry = Math.floor(details[id * 5 + 2] + 0.001),
-      kind = ["wood", "stone", "bronze", "iron"][details[id * 5 + 3]];
+      cargo = details[id * 5 + 3],
+      kind = ["wood", "stone", "bronze", "iron"][cargo];
+    if (cargo === MIXED_ORE && carry)
+      return `${states[phase]} · ${MINE_LOAD[1]} stone, ${MINE_LOAD[2]} bronze, ${MINE_LOAD[3]} iron`;
     if (details[id * 5 + 4] <= -2) {
       if (phase === 2 && !carry)
-        return kind === "wood" ? "Going to the lodge" : "Going to the mine";
+        return cargo === MIXED_ORE ? "Going to the mine" : "Going to the lodge";
       if (phase === 3)
-        return kind === "wood"
-          ? "Tending trees"
-          : "Mining " + kind + " underground";
+        return cargo === MIXED_ORE
+          ? "Mining stone, bronze and iron"
+          : "Tending trees";
     }
     return `${states[phase] ?? "Idle"}${carry ? ` · Carrying ${carry}/10 ${kind}` : ""}`;
   }
@@ -2578,7 +2584,6 @@ function setupControls() {
         buildingRotations,
         buildingHealth,
         rallies,
-        workplaces,
       ),
     (layout) => reset(STARTING_WARRIORS, layout),
     toast,

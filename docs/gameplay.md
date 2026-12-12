@@ -87,9 +87,9 @@ Each wild tree holds 300 wood and each stone deposit holds 800 stone. Trees lose
 
 Build a **Forester’s lodge** for 80 wood and 40 stone in any age. Each forester plants a sapling in one of the three beds, grows it and cuts it for 10 wood in 12 seconds. The bed stays empty until the forester returns from the storehouse.
 
-In the Iron Age, build a **Deep mine** for 160 wood and 120 stone on open land. Choose one mineral for all miners. Each worker extracts 10 stone in 7 seconds, 10 bronze in 9 seconds or 10 iron in 11 seconds, plus travel time. The underground supply is unlimited and independent of nearby deposits. Changing mineral restarts unfinished loads. Workers deliver any cargo already in transit.
+In the Iron Age, build a **Deep mine** for 160 wood and 120 stone on open land. Every miner extracts **4 stone, 3 bronze and 3 iron together** in 9 seconds, plus travel time. All three enter your stock when the worker reaches the storehouse. Each deep miner appears in all three mineral worker counters and uses one housing place. Underground supplies are unlimited and independent of nearby deposits.
 
-Both buildings start empty. Select up to three workers and right-click a completed building, or click **Assign idle worker** in its panel to call the nearest available worker. **Release** frees one worker. Moving a building preserves its staffing and progress. Saving and loading a layout preserves the mineral choice and starts with fresh workers.
+Both buildings start empty. Select up to three workers and right-click a completed building, or click **Assign idle worker** in its panel to call the nearest available worker. **Release** frees one worker. Moving a building preserves its staffing and progress. Loading a saved layout starts with fresh workers, and mines in older layouts automatically produce all three minerals.
 
 ## Train units
 

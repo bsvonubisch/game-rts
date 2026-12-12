@@ -7,6 +7,7 @@ import { Mesh } from "@babylonjs/core/Meshes/mesh";
 import { TransformNode } from "@babylonjs/core/Meshes/transformNode";
 import { ShadowGenerator } from "@babylonjs/core/Lights/Shadows/shadowGenerator";
 import { C, Sculpt } from "./clay";
+import { MIXED_ORE } from "../game/buildings";
 
 export type ClayRig = {
   root: TransformNode;
@@ -19,6 +20,7 @@ export type ClayRig = {
   stone: TransformNode;
   bronze: TransformNode;
   iron: TransformNode;
+  mixedOre?: TransformNode;
   wheels: TransformNode[];
   kind: number;
   appearance?: number;
@@ -35,6 +37,7 @@ export class ClayUnits {
   private stone: Mesh;
   private bronze: Mesh;
   private iron: Mesh;
+  private mixedOre?: Mesh;
   private chariot?: Mesh;
   private wheel?: Mesh;
   private rangedArms: Mesh[] = [];
@@ -257,6 +260,23 @@ export class ClayUnits {
     this.iron = ore.finish("carried iron");
     this.iron.setEnabled(false);
     if (age >= 2) {
+      const load = new Sculpt(scene);
+      load.box(C.wood, -0.01, -0.065, 0.025, 0.79, 0.17, 0.43);
+      load.box(C.woodLight, -0.01, 0.018, 0.235, 0.82, 0.055, 0.05);
+      for (const [j, color] of [C.stone, "#cb8245", IRON].entries()) {
+        load.rock(
+          color,
+          (j - 1) * 0.243,
+          j === 1 ? 0.171 : 0.127,
+          0.055,
+          0.31,
+          0.3,
+          0.3,
+          j,
+        );
+      }
+      this.mixedOre = load.finish("carried stone, bronze and iron");
+      this.mixedOre.setEnabled(false);
       const cart = new Sculpt(scene);
       cart.box(C.woodLight, 0, 0.62, -1.6, 1.45, 0.17, 1.2);
       for (const x of [-0.72, 0.72]) {
@@ -399,6 +419,13 @@ export class ClayUnits {
     iron.position.copyFrom(wood.position);
     iron.setEnabled(false);
     iron.isPickable = false;
+    const mixedOre =
+      worker && this.mixedOre ? instance(this.mixedOre, torso) : undefined;
+    if (mixedOre) {
+      mixedOre.position.copyFrom(wood.position);
+      mixedOre.setEnabled(false);
+      mixedOre.isPickable = false;
+    }
     return {
       root,
       torso,
@@ -410,6 +437,7 @@ export class ClayUnits {
       stone,
       bronze,
       iron,
+      mixedOre,
       wheels,
       kind,
       appearance,
@@ -466,6 +494,7 @@ export class ClayUnits {
     r.stone.setEnabled(loaded && cargoKind === 1);
     r.bronze.setEnabled(loaded && cargoKind === 2);
     r.iron.setEnabled(loaded && cargoKind === 3);
+    r.mixedOre?.setEnabled(loaded && cargoKind === MIXED_ORE);
     if (walking) for (const wheel of r.wheels) wheel.rotation.x = t * 9;
     if (r.horse) r.horse.position.y = bob * 0.65;
     if (r.tail) r.tail.rotation.z = Math.sin(t * 3 + id) * 0.16;

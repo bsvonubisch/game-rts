@@ -36,8 +36,6 @@ function reset(count: number, layout?: Layout) {
       api.restore_building(b.kind, b.x, b.z, b.rotation, b.progress, b.health);
     for (const [id, b] of layout.buildings.entries())
       if (b.rally) api.set_rally(id, ...b.rally);
-    for (const [id, b] of layout.buildings.entries())
-      if (b.kind === 8 && b.mineral) api.set_mineral(id, b.mineral);
   } else {
     for (const b of startingBuildings)
       api.add_starting_building(b.kind, b.x, b.z, b.rotation);
@@ -297,12 +295,6 @@ onmessage = (e: MessageEvent) => {
           ? "All three workplaces are filled."
           : "No available worker can reach this building.",
       });
-    return;
-  }
-  if (m.type === "mineral") {
-    api.set_mineral(m.building, m.kind);
-    api.step(0);
-    snapshot();
     return;
   }
   if (m.type === "stop") {

@@ -101,12 +101,27 @@ try {
       await p.click("#worker-stop");
       await build("mine", 2, 10, 4);
       await select(4);
-      await p
-        .locator("#mineral-options button")
-        .last()
-        .click({ timeout: 4000 });
+      assert.equal(
+        await p.locator("#mineral-options, #mine-yield button").count(),
+        0,
+      );
+      assert.deepEqual(await p.locator("#mine-yield span").allTextContents(), [
+        "4 Stone",
+        "3 Bronze",
+        "3 Iron",
+      ]);
+      const stocks = () => p.evaluate(() => window.__rts.stock.slice(1));
+      const before = await stocks();
       await p.click("#assign-idle");
-      await p.waitForFunction(() => window.__rts.workerCounts.iron === 1);
+      await p.waitForFunction(() => {
+        const workers = window.__rts.workerCounts;
+        return (
+          workers.idle === 2 &&
+          workers.stone === 1 &&
+          workers.bronze === 1 &&
+          workers.iron === 1
+        );
+      });
       await p.keyboard.press("Space");
       await p.waitForTimeout(500);
       await p.mouse.move(924, 400);
@@ -121,9 +136,18 @@ try {
           () => window.__rts.inspectTerrain().excavatedVertices > 28,
         ),
       );
-      await p.waitForFunction(() => window.__rts.stock[3] >= 10, undefined, {
-        timeout: 15000,
-      });
+      await p.waitForFunction(
+        (initial) => window.__rts.stock[3] > initial,
+        before[2],
+        {
+          timeout: 15000,
+        },
+      );
+      assert.deepEqual(await stocks(), [
+        before[0] + 4,
+        before[1] + 3,
+        before[2] + 3,
+      ]);
       await p.locator("#workplace-slots button:visible").first().click();
       await p.waitForFunction(() => window.__rts.workerCounts.idle === 3);
       await p.mouse.move(491, 420);
@@ -131,15 +155,30 @@ try {
       await p.mouse.move(924, 400, { steps: 10 });
       await p.mouse.up({ button: "middle" });
       await p.click("#dev-save-layout");
+      // Recreate a 0.22 layout selecting bronze. Loading it should still
+      // produce a full mixed cargo, and any newly saved layout drops the field.
+      const hasChoice = await p.evaluate(() => {
+        const key = "first-dawn.layout.v1";
+        const layout = JSON.parse(localStorage.getItem(key));
+        const mine = layout.buildings.find((b) => b.kind === 8);
+        const present = "mineral" in mine;
+        mine.mineral = 2;
+        localStorage.setItem(key, JSON.stringify(layout));
+        return present;
+      });
+      assert.equal(hasChoice, false);
       await p.click("#dev-load-layout");
       await p.click("#layout-accept");
       await done(4);
       assert.equal(
         await p.evaluate(() => window.__rts.inspectWorkplaces()[28]),
-        3,
+        4,
       );
       await pan(-4, 10);
       await select(4);
+      await p.click("#assign-idle");
+      await p.waitForFunction(() => window.__rts.stock[3] > 0);
+      assert.deepEqual(await stocks(), [4, 3, 3]);
       await p.click("#move-building");
       const d = await at(-4, 24);
       await p.mouse.move(d.x, d.y);

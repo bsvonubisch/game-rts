@@ -62,12 +62,12 @@ Choose **Grid** or **Free** placement while building. Rotate the preview with Q/
 - **Check recent events.** Open Activity (≡) in the top bar for completed buildings, new units and losses. It stays closed until you open it.
 - **Explore a richer landscape.** Oak, alder and pine groves surround layered stone and ore outcrops. Flowing water, shallow edges, reeds and gravel give the river a natural bank. Streets curve between buildings, with earth, clay and stone surfaces as your settlement advances.
 - **Grow your own timber.** Wild trees disappear permanently when cut. A forester’s lodge plants one tree for each one harvested in its nursery.
-- **Mine underground.** In the Iron Age, build a deep mine and choose stone, bronze or iron. Both the mine and the lodge take up to three workers. Select workers and right-click the building, or use **Assign idle worker** in its panel.
+- **Mine underground.** Each Iron Age miner brings back 4 stone, 3 bronze and 3 iron in one trip. Both the mine and the lodge take up to three workers. Select workers and right-click the building, or use **Assign idle worker** in its panel.
 - **Watch the landscape change.** Surface deposits stay depleted. Roads develop between buildings and along traveled routes, and unused trails fade. Building foundations cover roads within their footprint and upgrade with each age.
 
 The bottom **developer bar** lets you add resources, advance ages, spawn units or raids, and try the 200-unit scenario. **Iron town** starts a ready-built settlement with four houses and two empty towers guarding the bridge.
 
-Use **Save layout** to keep your current town in this browser. **Load layout** starts a fresh match with your saved age, buildings, bridges, rotations, construction progress, health, mine resource choices and reachable rally points. Units, staffing, stock and queues reset. You can reuse the same layout after refreshing the page.
+Use **Save layout** to keep your current town in this browser. **Load layout** starts a fresh match with your saved age, buildings, bridges, rotations, construction progress, health and reachable rally points. Units, staffing, stock and queues reset. You can reuse the same layout after refreshing the page.
 
 The initial river bridge works like bridges you build: click it for stats and demolition. Move everyone off the deck before demolishing it. Removing a bridge closes that crossing until you rebuild it.
 

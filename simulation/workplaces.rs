@@ -3,16 +3,19 @@ use super::*;
 pub const LODGE: u32 = 7;
 pub const MINE: u32 = 8;
 const SLOTS: usize = 3;
+// A mixed load is a cargo type, never a stock index. It stays intact even
+// if the worker receives a different job before reaching the storehouse.
+pub const MIXED_ORE: usize = 4;
+pub const MINE_LOAD: [f32; 4] = [0.0, 4.0, 3.0, 3.0];
 
 #[derive(Default)]
 pub struct Production {
-    mineral: usize,
     progress: [f32; SLOTS],
 }
 
 fn output(b: &Building) -> usize {
     if b.kind == MINE {
-        b.production.mineral.max(1)
+        MIXED_ORE
     } else {
         0
     }
@@ -144,27 +147,6 @@ pub extern "C" fn assign_workplace(worker: u32, building: u32) -> i32 {
     })
 }
 
-#[no_mangle]
-pub extern "C" fn set_mineral(building: u32, kind: u32) -> u32 {
-    SIM.with(|store| {
-        let mut borrow = store.borrow_mut();
-        let Some(s) = borrow.as_mut() else {
-            return 0;
-        };
-        let Some(b) = s.buildings.get_mut(building as usize) else {
-            return 0;
-        };
-        if b.kind != MINE || !b.active || s.age < 2 || !(1..=3).contains(&kind) {
-            return 0;
-        }
-        if output(b) != kind as usize {
-            b.production.mineral = kind as usize;
-            b.production.progress = [0.0; SLOTS];
-        }
-        1
-    })
-}
-
 pub fn advance(s: &mut Simulation, id: usize, site: usize, slot: usize, dt: f32) {
     if !available(&s.buildings[site]) {
         stop(s, id);
@@ -172,9 +154,7 @@ pub fn advance(s: &mut Simulation, id: usize, site: usize, slot: usize, dt: f32)
     }
     if s.units[id].phase == 4 {
         if work_sites::at_entrance(s, id) {
-            let u = &mut s.units[id];
-            s.stock[u.cargo] += u.carry;
-            u.carry = 0.0;
+            deposit_cargo(s, id);
             if !resume(s, id, site, slot) {
                 stop(s, id);
             }
@@ -201,10 +181,14 @@ pub fn advance(s: &mut Simulation, id: usize, site: usize, slot: usize, dt: f32)
     // One planted sapling matures and is cut for exactly one load. Its bed
     // stays empty until a forester returns from the storehouse to plant again.
     let progress = &mut b.production.progress[slot];
-    *progress += dt / [12.0, 7.0, 9.0, 11.0][u.cargo];
+    *progress += dt / if b.kind == MINE { 9.0 } else { 12.0 };
     if *progress >= 1.0 {
         *progress = 0.0;
-        u.carry = 10.0;
+        u.carry = if b.kind == MINE {
+            MINE_LOAD.iter().sum()
+        } else {
+            10.0
+        };
         if !return_load(s, id) {
             stop(s, id);
         }

@@ -64,12 +64,14 @@ Frequently used snapshot strides (all floats except where specified):
 | `combat`                     |                 4 | Friendly unit health and combat state                                          |
 | `enemies`, `enemyInfo`       |              8, 3 | Enemy transform/combat and type metadata                                       |
 | `health`                     |                 2 | Building current/max HP                                                        |
-| `workplaces`                 |                 7 | Output kind, then three worker ID and progress pairs. An empty slot has ID −1. |
+| `workplaces`                 |                 7 | Output type, then three worker ID and progress pairs. An empty slot has ID −1. |
 | `training`, `trainingIds`    |              7, 5 | Queue/progress data and stable uint32 recruit IDs                              |
 | `towers`, `garrison`         |              8, 2 | Four tower slots and each unit's garrison assignment                           |
 | `rallies`                    |                 3 | Building rally destination/active flag                                         |
 
 For exact field order, read each Rust `*_ptr` producer alongside `snapshot.ts` and the consuming view. Preserve IDs when units die or buildings are demolished; array positions are identities. Routes have a variable-length encoding owned by `unit_orders.rs` and `render/move-overlay.ts`.
+
+Cargo types 0 through 3 identify individual resources. Type 4 represents a full mixed mine load. Both gathering and workplace jobs use `deposit_cargo` to credit it at the storehouse, including after reassignment. Keep the amounts in `workplaces.rs` and `game/buildings.ts` in sync.
 
 Friendly bridge routes keep right when a clear approach exists. Navigation clips opened river cells to the actual deck, and uses short walkable corner connectors when a displaced unit cannot reach a cell center directly. Traffic recovery replans stalled routes while retaining authored waypoints, jobs, cargo and facing; lateral avoidance always leaves a forward movement budget.
 
