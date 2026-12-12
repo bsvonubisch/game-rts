@@ -2,31 +2,47 @@ use super::*;
 
 // Research is shared across the settlement. Switching priorities or losing a
 // building pauses the project without deleting any accumulated work.
-pub const CHARTER: u32 = 1;
-pub const ENGINEERING: u32 = 2;
-pub const ARTILLERY: u32 = 4;
-pub const HOISTS: u32 = 8;
-pub const FORESTRY: u32 = 1 << 4;
-pub const MASONRY: u32 = 1 << 5;
-pub const HERBALISM: u32 = 1 << 6;
-pub const PROSPECTING: u32 = 1 << 7;
-pub const WAGONS: u32 = 1 << 8;
-pub const SCAFFOLDING: u32 = 1 << 9;
-pub const FRAMING: u32 = 1 << 10;
-pub const APPRENTICESHIP: u32 = 1 << 11;
-pub const SCHOLARSHIP: u32 = 1 << 12;
+pub const CHARTER: u64 = 1;
+pub const ENGINEERING: u64 = 2;
+pub const ARTILLERY: u64 = 4;
+pub const HOISTS: u64 = 8;
+pub const FORESTRY: u64 = 1 << 4;
+pub const MASONRY: u64 = 1 << 5;
+pub const HERBALISM: u64 = 1 << 6;
+pub const PROSPECTING: u64 = 1 << 7;
+pub const WAGONS: u64 = 1 << 8;
+pub const SCAFFOLDING: u64 = 1 << 9;
+pub const FRAMING: u64 = 1 << 10;
+pub const APPRENTICESHIP: u64 = 1 << 11;
+pub const SCHOLARSHIP: u64 = 1 << 12;
 
 // Index is a permanent project ID used by layouts and game/technologies.ts.
 // Keep the original Gunpowder projects in slots 0..4, including old saves.
-pub const COPPICING: u32 = 1 << 13;
-pub const TRAILS: u32 = 1 << 14;
-pub const AXLES: u32 = 1 << 15;
-pub const FIELD_CARE: u32 = 1 << 16;
-pub const WHEELS: u32 = 1 << 17;
-pub const RELAYS: u32 = 1 << 18;
-pub const GUILDS: u32 = 1 << 19;
-pub const REFINING: u32 = 1 << 20;
-const PROJECTS: [(u32, f32); 21] = [
+pub const COPPICING: u64 = 1 << 13;
+pub const TRAILS: u64 = 1 << 14;
+pub const AXLES: u64 = 1 << 15;
+pub const FIELD_CARE: u64 = 1 << 16;
+pub const WHEELS: u64 = 1 << 17;
+pub const RELAYS: u64 = 1 << 18;
+pub const GUILDS: u64 = 1 << 19;
+pub const REFINING: u64 = 1 << 20;
+pub const STEAM: u64 = 1 << 21;
+pub const MECHANIZED: u64 = 1 << 22;
+pub const METALLURGY: u64 = 1 << 23;
+pub const ASSEMBLY: u64 = 1 << 24;
+pub const MASS: u64 = 1 << 25;
+pub const RAIL: u64 = 1 << 26;
+pub const URBAN: u64 = 1 << 27;
+pub const TELEGRAPH: u64 = 1 << 28;
+pub const HEALTH: u64 = 1 << 29;
+pub const MEDICINE: u64 = 1 << 30;
+pub const CIVIL: u64 = 1 << 31;
+pub const ORGANIZATION: u64 = 1 << 32;
+pub const ARMOR: u64 = 1 << 33;
+pub const FORTS: u64 = 1 << 34;
+pub const LOGISTICS: u64 = 1 << 35;
+pub const HEAVY: u64 = 1 << 36;
+const PROJECTS: [(u32, f32); 37] = [
     (4, 150.), // Trade charter
     (4, 180.), // Civil engineering
     (4, 210.), // Artillery
@@ -48,8 +64,24 @@ const PROJECTS: [(u32, f32); 21] = [
     (3, 150.), // Relay stables
     (4, 180.), // Merchant guilds
     (4, 180.), // Efficient refining
+    (5, 240.), // STEAM
+    (5, 240.), // MECHANIZED
+    (5, 300.), // METALLURGY
+    (5, 300.), // ASSEMBLY
+    (5, 360.), // MASS
+    (5, 300.), // RAIL
+    (5, 240.), // URBAN
+    (5, 240.), // TELEGRAPH
+    (5, 240.), // HEALTH
+    (5, 300.), // MEDICINE
+    (5, 300.), // CIVIL
+    (5, 240.), // ORGANIZATION
+    (5, 300.), // ARMOR
+    (5, 300.), // FORTS
+    (5, 240.), // LOGISTICS
+    (5, 360.), // HEAVY
 ];
-fn available(age: u32) -> u32 {
+fn available(age: u32) -> u64 {
     PROJECTS
         .iter()
         .enumerate()
@@ -62,9 +94,19 @@ fn available(age: u32) -> u32 {
         })
 }
 
-#[derive(Default)]
+impl Default for Academy {
+    fn default() -> Self {
+        Self {
+            completed: 0,
+            queue: Vec::new(),
+            paused: false,
+            work: [0.; PROJECTS.len()],
+            staff: 0,
+        }
+    }
+}
 pub struct Academy {
-    pub completed: u32,
+    pub completed: u64,
     queue: Vec<usize>,
     paused: bool,
     work: [f32; PROJECTS.len()],
@@ -78,7 +120,7 @@ impl Academy {
             self.queue.first().copied()
         }
     }
-    pub fn knows(&self, discovery: u32) -> bool {
+    pub fn knows(&self, discovery: u64) -> bool {
         self.completed & discovery == discovery
     }
     pub fn movement(&self, kind: u32) -> f32 {
@@ -97,6 +139,9 @@ impl Academy {
         }
     }
     pub fn recovery(&self) -> u8 {
+        if self.knows(HEALTH) {
+            return if self.knows(HERBALISM) { 3 } else { 2 };
+        }
         if self.knows(HERBALISM) {
             2
         } else {
@@ -203,7 +248,11 @@ pub extern "C" fn edit_research(site: u32, project: u32, action: u32) -> u32 {
     })
 }
 #[no_mangle]
-pub extern "C" fn restore_technologies(mask: u32) -> u32 {
+pub extern "C" fn restore_technologies(value: f64) -> u32 {
+    let mask = value as u64;
+    if mask as f64 != value {
+        return 0;
+    }
     SIM.with(|store| {
         let mut b = store.borrow_mut();
         let Some(s) = b.as_mut() else {
@@ -217,7 +266,7 @@ pub extern "C" fn restore_technologies(mask: u32) -> u32 {
     })
 }
 #[no_mangle]
-pub extern "C" fn research_info(field: u32) -> f32 {
+pub extern "C" fn research_info(field: u32) -> f64 {
     SIM.with(|store| {
         let b = store.borrow();
         let Some(s) = b.as_ref() else {
@@ -225,19 +274,19 @@ pub extern "C" fn research_info(field: u32) -> f32 {
         };
         let a = &s.academy;
         match field {
-            0 => a.completed as f32,
-            1 => a.active().map_or(-1., |i| i as f32),
-            2 => a.staff as f32,
+            0 => a.completed as f64,
+            1 => a.active().map_or(-1., |i| i as f64),
+            2 => a.staff as f64,
             _ => {
                 let offset = field as usize - 3;
                 if offset < PROJECTS.len() {
-                    a.work[offset]
+                    a.work[offset] as f64
                 } else if offset == PROJECTS.len() {
-                    a.queue.len() as f32
+                    a.queue.len() as f64
                 } else {
                     a.queue
                         .get(offset - PROJECTS.len() - 1)
-                        .map_or(-1., |&id| id as f32)
+                        .map_or(-1., |&id| id as f64)
                 }
             }
         }

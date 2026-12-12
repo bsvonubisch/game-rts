@@ -177,7 +177,7 @@ test("Four mine levels add one worker and ore at a time. Existing loads keep the
   s.dev_advance();
   assert.equal(s.upgrade_mine(mine), 4);
   assert.equal(s.assign_workplace(3, mine), 3);
-  assert.equal(s.upgrade_mine(mine), -2);
+  assert.equal(s.upgrade_mine(mine), -3);
   run(s, 18);
   assert.ok(s.stock(5) >= 12);
   assert.equal(s.stock(4), 0);

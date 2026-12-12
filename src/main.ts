@@ -319,7 +319,9 @@ const lastCycledWorker: Record<string, number> = {
 };
 function workersByActivity(activity: string) {
   const ids: number[] = [];
-  const kind = ["wood", "stone", "bronze", "iron", "sulfur"].indexOf(activity);
+  const kind = ["wood", "stone", "bronze", "iron", "sulfur", "coal"].indexOf(
+    activity,
+  );
   for (let i = 0; i < details.length; i += 5) {
     if (details[i] !== 1 || !alive(i / 5)) continue;
     const phase = details[i + 1],
@@ -332,7 +334,7 @@ function workersByActivity(activity: string) {
     if (
       phase !== 4 &&
       target <= -2 &&
-      [16, 17, 18].includes(buildingState[(-2 - target) * 4])
+      [16, 17, 18, 22].includes(buildingState[(-2 - target) * 4])
     )
       continue;
     // A miner contributes to each mineral counter, but occupies one workplace.
@@ -345,7 +347,7 @@ function workersByActivity(activity: string) {
     const matches =
       cargo === undefined
         ? resources[target]?.kind ===
-          ["tree", "rock", "bronze", "iron", "sulfur"][kind]
+          ["tree", "rock", "bronze", "iron", "sulfur", "coal"][kind]
         : cargo >= MINE_CARGO
           ? MINE_LOADS[cargo - MINE_CARGO][kind] > 0
           : cargo === kind;
@@ -1341,6 +1343,7 @@ function updateBuildingStats() {
       ? `${Math.max(0, placesPerHome() - housed - Math.min(placesPerHome() - housed, Math.max(0, queuedPopulation() - Math.max(0, houseIndex * placesPerHome() - population()))))} places available · ${queuedPopulation()} recruits reserved settlement-wide`
       : `${placesPerHome()} places become available when construction is complete.`;
   }
+  $("building-stored-coal").textContent = formatCount(stock[7] || 0);
   $("building-stored-metal").textContent = formatCount(stock[6] || 0);
   $("building-stored-sulfur").textContent = formatCount(stock[5] || 0);
   $("building-stored-gunpowder").textContent = formatCount(stock[4] || 0);
@@ -1390,6 +1393,7 @@ type EconomyInfo =
   | "iron"
   | "metal"
   | "gunpowder"
+  | "coal"
   | "sulfur"
   | "housing"
   | "population";
@@ -1408,6 +1412,7 @@ function closeEconomyInfo() {
     "info-stone",
     "info-bronze",
     "info-iron",
+    "info-coal",
     "info-sulfur",
     "info-gunpowder",
     "info-metal",
@@ -1442,6 +1447,7 @@ function updateEconomyInfo() {
     iron: "Iron stock",
     gunpowder: "Gunpowder supply",
     metal: "Refined metal",
+    coal: "Coal",
     sulfur: "Raw sulfur",
     housing: "Settlement housing",
     population: "Your people",
@@ -1496,6 +1502,13 @@ function updateEconomyInfo() {
       ["Industrial goal", formatCount(INDUSTRIAL_METAL)],
     ];
     note = `Staff a smelter to turn 10 iron into 5 metal every ${refiningSeconds(research[0])}s per worker. You can also trade metal. Advancing to Industrial requires 200 refined metal.`;
+  } else if (economyInfo === "coal") {
+    rows = [
+      ["Coal in storage", formatCount(stock[7] || 0)],
+      ["Coal miners", String(workersByActivity("coal").length)],
+    ];
+    note =
+      "Mine dark deposits, upgrade a mine to level 5, build a coal mine or import coal. Factories use coal during production.";
   } else if (economyInfo === "gunpowder" || economyInfo === "sulfur") {
     let posts = 0,
       traders = 0;
@@ -1624,6 +1637,13 @@ function updateEconomyHUD() {
     $<HTMLButtonElement>("cycle-sulfur").disabled = n === 0;
   }
   $("iron-count").textContent = formatCount(stock[3]);
+  if (settlementAge === 5) {
+    const n = workersByActivity("coal").length;
+    $("task-coal-count").textContent = String(n);
+    $("coal-worker-count").textContent = formatCount(n);
+    $<HTMLButtonElement>("cycle-coal").disabled = !n;
+    $("coal-count").textContent = formatCount(stock[7] || 0);
+  }
   $("sulfur-count").textContent = formatCount(stock[5] ?? 0);
   $("metal-count").textContent = formatCount(stock[6] ?? 0);
   $("gunpowder-count").textContent = formatCount(stock[4] ?? 0);
@@ -1829,10 +1849,12 @@ function workerDescription(ids: number[]) {
       phase = details[id * 5 + 1],
       carry = Math.floor(details[id * 5 + 2] + 0.001),
       cargo = details[id * 5 + 3],
-      kind = ["wood", "stone", "bronze", "iron", "sulfur"][cargo];
+      kind = ["wood", "stone", "bronze", "iron", "sulfur", "coal"][cargo];
     if (cargo >= MINE_CARGO && carry)
       return `${states[phase]} · ${loadLabel(cargo)}`;
     if (details[id * 5 + 4] <= -2) {
+      if (!carry && buildingState[(-2 - details[id * 5 + 4]) * 4] === 22)
+        return phase === 3 ? "Factory operator" : "Going to the factory";
       if (!carry && buildingState[(-2 - details[id * 5 + 4]) * 4] === 18)
         return phase !== 3
           ? "Going to the smelter"
@@ -2317,7 +2339,7 @@ function showResourceHint(x: number, y: number) {
   } else if (data.resourceId !== undefined) {
     const id = data.resourceId,
       r = resources[id];
-    hint.textContent = `${resourceName(r.kind)}${r.kind === "sulfur" ? (settlementAge < 4 ? " · Requires the Gunpowder Age" : " · Refine at a powder mill") : r.kind === "iron" && settlementAge < 2 ? " · Requires Iron Age workers" : r.kind === "bronze" && !settlementAge ? " · Requires Bronze Age workers" : ""} · ${Math.ceil(remaining[id] ?? 0)} remaining · ${resourceStage(id, remaining[id], growth[id])}${remaining[id] > 0.001 ? " · Right-click with workers" : ""}`;
+    hint.textContent = `${resourceName(r.kind)}${r.kind === "coal" && settlementAge < 5 ? " · Requires the Industrial Age" : r.kind === "sulfur" ? (settlementAge < 4 ? " · Requires the Gunpowder Age" : " · Refine at a powder mill") : r.kind === "iron" && settlementAge < 2 ? " · Requires Iron Age workers" : r.kind === "bronze" && !settlementAge ? " · Requires Bronze Age workers" : ""} · ${Math.ceil(remaining[id] ?? 0)} remaining · ${resourceStage(id, remaining[id], growth[id])}${remaining[id] > 0.001 ? " · Right-click with workers" : ""}`;
   }
   overlayLayout.tooltip(hint, x, y);
 }
@@ -3000,6 +3022,7 @@ function setupControls() {
     "stone",
     "bronze",
     "iron",
+    "coal",
     "sulfur",
     "gunpowder",
     "metal",
@@ -3017,6 +3040,8 @@ function setupControls() {
     worker.postMessage({ type: "devGrant", kind: 2 });
   $("dev-iron").onclick = () =>
     worker.postMessage({ type: "devGrant", kind: 3 });
+  $("dev-coal").onclick = () =>
+    worker.postMessage({ type: "devGrant", kind: 7 });
   $("dev-sulfur").onclick = () =>
     worker.postMessage({ type: "devGrant", kind: 5 });
   $("dev-metal").onclick = () =>
@@ -3072,6 +3097,7 @@ function setupControls() {
     "task-repair",
     "task-iron",
     "task-sulfur",
+    "task-coal",
   ].entries())
     $(id).onclick = () => {
       cancelPlacement();
@@ -3132,6 +3158,7 @@ function setupControls() {
   $("cycle-stone").onclick = () => cycleWorker("stone");
   $("cycle-bronze").onclick = () => cycleWorker("bronze");
   $("cycle-iron").onclick = () => cycleWorker("iron");
+  $("cycle-coal").onclick = () => cycleWorker("coal");
   $("cycle-sulfur").onclick = () => cycleWorker("sulfur");
   $("move-mode").onclick = () => {
     setMoveMode(!moveMode);

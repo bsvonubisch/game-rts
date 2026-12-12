@@ -52,8 +52,7 @@ test("workers can reach every relocated shoreline deposit from its bank", async 
     );
   for (const b of w.startingBuildings)
     s.add_starting_building(b.kind, b.x, b.z, b.rotation);
-  s.dev_advance();
-  s.dev_advance();
+  for (let i = 0; i < 5; i++) s.dev_advance();
   const id = s.spawn_worker(-3, 0);
   for (const [i, r] of w.resources.entries())
     if (r.kind !== "tree" && Math.abs(r.x - w.riverX(r.z)) < 12)

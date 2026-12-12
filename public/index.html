@@ -65,7 +65,8 @@
         <button id="cycle-iron" title="Cycle iron miners, including deep miners">
           <strong id="iron-worker-count">0</strong><span>Iron miners</span>
         </button>
-        <button id="cycle-sulfur" class="hidden" title="Cycle sulfur miners, including deep miners"><strong id="sulfur-worker-count">0</strong><span>Sulfur miners</span></button>
+        <button id="cycle-coal" class="hidden" title="Cycle coal miners"><strong id="coal-worker-count">0</strong><span>Coal miners</span></button>
+<button id="cycle-sulfur" class="hidden" title="Cycle sulfur miners, including deep miners"><strong id="sulfur-worker-count">0</strong><span>Sulfur miners</span></button>
       </div>
       <div class="top-actions">
         <button
@@ -101,7 +102,8 @@
           <strong id="iron-count">0</strong><small>Iron</small>
         </button>
         <button id="info-metal" class="stat-button hidden" aria-expanded="false" title="Metal · Refined iron"><strong id="metal-count">0</strong><small>Metal</small></button>
-        <button id="info-sulfur" class="stat-button hidden" aria-expanded="false" title="Raw sulfur · Powder mill input"><strong id="sulfur-count">0</strong><small>Sulfur</small></button>
+        <button id="info-coal" class="stat-button hidden" aria-expanded="false" title="Coal"><strong id="coal-count">0</strong><small>Coal</small></button>
+<button id="info-sulfur" class="stat-button hidden" aria-expanded="false" title="Raw sulfur · Powder mill input"><strong id="sulfur-count">0</strong><small>Sulfur</small></button>
         <button id="info-gunpowder" class="stat-button hidden" aria-expanded="false" title="Gunpowder · Refining and trade">
           <strong id="gunpowder-count">0</strong><small>Gunpowder</small>
         </button>
@@ -370,7 +372,7 @@
               <strong id="building-stored-bronze">0</strong> bronze
               <strong id="building-stored-iron">0</strong> iron
               <span id="metal-storage" class="hidden"><strong id="building-stored-metal">0</strong> Metal</span>
-              <span id="sulfur-storage" class="hidden"><strong id="building-stored-sulfur">0</strong> sulfur</span>
+              <span id="coal-storage" class="hidden"><strong id="building-stored-coal">0</strong> coal</span><span id="sulfur-storage" class="hidden"><strong id="building-stored-sulfur">0</strong> sulfur</span>
               <span id="powder-storage" class="hidden"><strong id="building-stored-gunpowder">0</strong> gunpowder</span>
             </div>
           </div>
@@ -541,7 +543,7 @@
             <button id="task-iron" title="Requires the Iron Age">
               Iron
             </button>
-            <button id="task-sulfur" class="hidden" title="Gather raw sulfur for the powder mill">Sulfur</button>
+            <button id="task-coal" class="hidden">Coal</button><button id="task-sulfur" class="hidden" title="Gather raw sulfur for the powder mill">Sulfur</button>
           </div>
         </div>
 
@@ -560,7 +562,7 @@
               <strong>Keep</strong><small></small>
             </button>
             <button id="build-academy" disabled><strong>Academy</strong><small></small></button>
-            <button id="build-smelter" disabled><strong>Smelter</strong><small></small></button>
+            <button id="build-factory" class="hidden" disabled><strong>Factory</strong><small></small></button><button id="build-colliery" class="hidden" disabled><strong>Coal mine</strong><small></small></button><button id="build-smelter" disabled><strong>Smelter</strong><small></small></button>
             <button id="build-flag" disabled><strong>Banner</strong><small></small></button>
             <button id="build-statue" disabled><strong>Bronze statue</strong><small></small></button>
             <button id="build-garden" disabled><strong>Flower bed</strong><small></small></button>
@@ -643,7 +645,7 @@
       ><button id="dev-bronze" title="Add 500 bronze">+500<span> bronze</span></button
       ><button id="dev-iron" title="Add 500 iron">+500<span> iron</span></button
       ><button id="dev-metal" class="hidden" title="Add 500 refined metal">+500<span> metal</span></button
-      ><button id="dev-sulfur" class="hidden" title="Add 500 sulfur">+500<span> sulfur</span></button
+      ><button id="dev-coal" class="hidden" title="Add 500 coal">+500<span> coal</span></button><button id="dev-sulfur" class="hidden" title="Add 500 sulfur">+500<span> sulfur</span></button
       ><button id="dev-gunpowder" class="hidden" title="Add 500 gunpowder">+500<span> gunpowder</span></button
       ><button
         id="dev-advance"
@@ -682,7 +684,7 @@
       ><button id="dev-raid">Spawn raid</button>
       <button id="benchmark" title="Reset the battlefield with 200 warriors">
         Test 200 units</button
-      ><span class="prototype">PROTOTYPE 0.33</span>
+      ><span class="prototype">PROTOTYPE 0.34</span>
     </div>
     <dialog id="layout-confirm" aria-labelledby="layout-heading">
       <form method="dialog">

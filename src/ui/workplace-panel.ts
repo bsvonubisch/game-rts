@@ -1,5 +1,6 @@
 import { missingStock } from "./action-feedback";
 import {
+  knows,
   sawyerBonus,
   timberRate,
   tradeSeconds,
@@ -100,6 +101,8 @@ export class WorkplacePanel {
     this.root.classList.toggle("hidden", site < 0 || !workplace(kind));
     if (site < 0 || !workplace(kind)) return;
     const at = site * WORKPLACE_SIZE,
+      factory = kind === 22,
+      colliery = kind === 23,
       mine = kind === 8,
       mill = kind === 14,
       trade = kind === 16,
@@ -107,9 +110,9 @@ export class WorkplacePanel {
       refinery = kind === 17 || smelter,
       input = smelter ? 3 : 5,
       setting = data[at + 9],
-      capacity = mine ? setting : 3;
+      capacity = mine ? Math.min(4, setting) : factory || colliery ? 4 : 3;
     this.yieldRow.classList.toggle("hidden", !mine);
-    this.upgrade.classList.toggle("hidden", !mine || setting === 4);
+    this.upgrade.classList.toggle("hidden", !mine || setting === 5);
     this.trade.classList.toggle("hidden", !trade);
     if (mine) {
       const level = setting - 1;
@@ -125,17 +128,21 @@ export class WorkplacePanel {
       }
       const cost = MINE_UPGRADES[level];
       if (cost) {
-        const locked = level === 2 && age < 4;
+        const locked = level === 3 ? age < 5 : level === 2 && age < 4;
         this.upgrade.disabled =
           paused || locked || cost.some((n, i) => stock[i] < n);
         this.upgrade.dataset.blocked = locked
-          ? "Advance to Gunpowder to unlock sulfur."
+          ? level === 3
+            ? "Advance to Industrial for coal."
+            : "Advance to Gunpowder to unlock sulfur."
           : missingStock(cost, stock);
         this.upgrade.textContent = locked
-          ? "Sulfur · Requires Gunpowder Age"
+          ? level === 3
+            ? "Coal · Requires Industrial Age"
+            : "Sulfur · Requires Gunpowder Age"
           : "Add " +
-            ["bronze", "iron", "sulfur"][level] +
-            " and a slot · " +
+            ["bronze", "iron", "sulfur", "coal"][level] +
+            (level === 3 ? " · " : " and a slot · ") +
             cost
               .map((n, i) => (n ? n + " " + GOODS[i].toLowerCase() : ""))
               .filter(Boolean)
@@ -145,6 +152,8 @@ export class WorkplacePanel {
     const routes = trade ? tradeRoutes(setting) : [],
       orders = routes.filter((r) => r !== null);
     if (trade) {
+      for (const select of [this.from, this.to])
+        select.options[7].hidden = select.options[7].disabled = age < 5;
       if (changed) this.selectedRoute = 0;
       const active = routes[this.selectedRoute];
       let assigned = 0;
@@ -206,48 +215,64 @@ export class WorkplacePanel {
             ? "Approaching"
             : phase !== 3
               ? "Away"
-              : refinery
-                ? stock[input] < 10
-                  ? smelter
+              : factory
+                ? stock[7] < 2
+                  ? "Needs coal"
+                  : stock[3] < 10
                     ? "Needs iron"
-                    : "Needs sulfur"
-                  : "Refining"
-                : trade
-                  ? tradeState(count - 1)
-                  : mill
-                    ? "Sawing"
-                    : progress >= 1
-                      ? "Waiting for cart"
-                      : mine
-                        ? "Mining"
-                        : progress < 0.8
-                          ? "Growing"
-                          : "Cutting";
+                    : "Working"
+                : colliery
+                  ? "Mining"
+                  : refinery
+                    ? stock[input] < 10
+                      ? smelter
+                        ? "Needs iron"
+                        : "Needs sulfur"
+                      : "Refining"
+                    : trade
+                      ? tradeState(count - 1)
+                      : mill
+                        ? "Sawing"
+                        : progress >= 1
+                          ? "Waiting for cart"
+                          : mine
+                            ? "Mining"
+                            : progress < 0.8
+                              ? "Growing"
+                              : "Cutting";
       slot.label.textContent =
-        (refinery
-          ? "Refiner "
-          : trade
-            ? "Trader "
-            : mill
-              ? "Sawyer "
-              : mine
-                ? "Miner "
-                : "Forester ") +
+        (factory
+          ? "Operator "
+          : colliery
+            ? "Miner "
+            : refinery
+              ? "Refiner "
+              : trade
+                ? "Trader "
+                : mill
+                  ? "Sawyer "
+                  : mine
+                    ? "Miner "
+                    : "Forester ") +
         count +
         " · " +
         action;
       slot.bar.style.width = 100 * progress + "%";
       slot.release.disabled = paused;
     });
-    document.getElementById("workplace-title")!.textContent = refinery
-      ? "Refiners"
-      : trade
-        ? "Traders"
-        : mill
-          ? "Sawyers"
-          : mine
-            ? "Mine level " + capacity + " · Miners"
-            : "Foresters";
+    document.getElementById("workplace-title")!.textContent = factory
+      ? "Operators"
+      : colliery
+        ? "Miners"
+        : refinery
+          ? "Refiners"
+          : trade
+            ? "Traders"
+            : mill
+              ? "Sawyers"
+              : mine
+                ? "Mine level " + setting + " · Miners"
+                : "Foresters";
     document.getElementById("workplace-count")!.textContent =
       count + " / " + capacity;
     this.warning.hidden = count > 0;
@@ -263,20 +288,28 @@ export class WorkplacePanel {
     const seconds = Number(
       (12 / timberRate(tech) / (1 + (boost * sawyers) / 100)).toFixed(1),
     );
-    document.getElementById("workplace-info")!.textContent = refinery
-      ? `Each worker refines 10 ${smelter ? "iron" : "sulfur"} into 5 ${smelter ? "metal" : "gunpowder"} every ${refiningSeconds(tech)}s. ${Math.floor(stock[input] || 0)} ${smelter ? "iron" : "sulfur"} in storage.`
-      : trade
-        ? (orders.length > count
-            ? orders.length - count + " routes waiting for staff. "
-            : "") +
-          `Each trader exchanges a lot every ${tradeSeconds(tech)}s. Extra traders repeat routes in order.`
-        : mill
-          ? `+${boost * sawyers}% timber production at lodges within 20 units. Each active sawyer adds ${boost}%, up to ${boost * 3}%.`
-          : mine
-            ? "Per miner · " + (tech & 8 ? 6 : 9) + "s per load, plus delivery."
-            : sawyers
-              ? `10 wood every ${seconds}s per forester · Sawmill +${boost * sawyers}%`
-              : `One tree planted for every tree cut. Each yields 10 wood in ${seconds}s, plus travel.`;
+    document.getElementById("workplace-info")!.textContent = factory
+      ? "Each operator converts 10 iron and 2 coal into 8 metal every 9s while the queue is empty."
+      : colliery
+        ? "10 coal per load, plus delivery."
+        : refinery
+          ? `Each worker refines 10 ${smelter ? "iron" : "sulfur"} into ${smelter && knows(tech, 23) ? 6.5 : 5} ${smelter ? "metal" : "gunpowder"} every ${refiningSeconds(tech)}s. ${Math.floor(stock[input] || 0)} ${smelter ? "iron" : "sulfur"} in storage.`
+          : trade
+            ? (orders.length > count
+                ? orders.length - count + " routes waiting for staff. "
+                : "") +
+              `Each trader exchanges a lot every ${tradeSeconds(tech)}s. Extra traders repeat routes in order.`
+            : mill
+              ? `+${boost * sawyers}% timber production at lodges within 20 units. Each active sawyer adds ${boost}%, up to ${boost * 3}%.`
+              : mine
+                ? "Per miner · " +
+                  ((tech & 8 ? 6 : 9) / (knows(tech, 22) ? 1.35 : 1)).toFixed(
+                    1,
+                  ) +
+                  "s per load, plus delivery."
+                : sawyers
+                  ? `10 wood every ${seconds}s per forester · Sawmill +${boost * sawyers}%`
+                  : `One tree planted for every tree cut. Each yields 10 wood in ${seconds}s, plus travel.`;
     this.add.disabled = paused || count === capacity || !idle;
     this.add.dataset.blocked =
       count === capacity

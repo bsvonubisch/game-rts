@@ -4,21 +4,25 @@ pub const LODGE: u32 = 7;
 pub const MINE: u32 = 8;
 const SLOTS: usize = 4;
 const STRIDE: usize = 10; // output, four (worker, progress) pairs, mine level or trade order
-const LOTS: [f32; STOCK_COUNT] = [20., 15., 10., 8., 5., 12., 4.];
+const LOTS: [f32; STOCK_COUNT] = [20., 15., 10., 8., 5., 12., 4., 12.];
 const YARD_CAPACITY: u8 = 6;
 // A mixed load is a cargo type, never a stock index. It stays intact even
 // if the worker receives a different job before reaching the storehouse.
 pub const MINE_CARGO: usize = 5;
-pub const MINE_LOADS: [[f32; STOCK_COUNT]; 4] = [
-    [0., 10., 0., 0., 0., 0., 0.],
-    [0., 6., 4., 0., 0., 0., 0.],
-    [0., 4., 3., 3., 0., 0., 0.],
-    [0., 3., 2., 2., 0., 3., 0.],
+pub const COAL_LOAD: usize = MINE_CARGO + 5;
+pub const MINE_LOADS: [[f32; STOCK_COUNT]; 6] = [
+    [0., 10., 0., 0., 0., 0., 0., 0.],
+    [0., 6., 4., 0., 0., 0., 0., 0.],
+    [0., 4., 3., 3., 0., 0., 0., 0.],
+    [0., 3., 2., 2., 0., 3., 0., 0.],
+    [0., 2., 1., 1., 0., 2., 0., 4.],
+    [0., 0., 0., 0., 0., 0., 0., 10.],
 ];
-const UPGRADE_COSTS: [[f32; 4]; 3] = [
+const UPGRADE_COSTS: [[f32; 4]; 4] = [
     [60., 40., 0., 0.],
     [120., 80., 0., 0.],
     [160., 120., 0., 60.],
+    [220., 160., 0., 90.],
 ];
 
 #[derive(Default)]
@@ -67,7 +71,7 @@ pub extern "C" fn upgrade_mine(site: u32) -> i32 {
         let Some(cost) = UPGRADE_COSTS.get(level) else {
             return -2;
         };
-        if level == 2 && s.age < 4 {
+        if (level == 2 && s.age < 4) || (level == 3 && s.age < 5) {
             return -3;
         }
         if cost.iter().enumerate().any(|(i, c)| s.stock[i] < *c) {
@@ -88,7 +92,7 @@ pub extern "C" fn restore_mine_level(site: u32, level: u32) -> u32 {
         let Some(s) = borrow.as_mut() else {
             return 0;
         };
-        if !s.units.is_empty() || !(1..=4).contains(&level) || (level == 4 && s.age < 4) {
+        if !s.units.is_empty() || !(1..=5).contains(&level) || (level >= 4 && s.age < level) {
             return 0;
         }
         let Some(b) = s
@@ -129,7 +133,11 @@ pub extern "C" fn set_trade_route(site: u32, index: u32, export: u32, import: u3
         };
         let order = if export == u32::MAX && import == u32::MAX {
             None
-        } else if export < STOCK_COUNT as u32 && import < STOCK_COUNT as u32 && export != import {
+        } else if export < STOCK_COUNT as u32
+            && import < STOCK_COUNT as u32
+            && export != import
+            && (s.age >= 5 || export.max(import) < COAL as u32)
+        {
             Some((export as usize, import as usize))
         } else {
             return 0;
@@ -204,6 +212,9 @@ pub extern "C" fn sawyers(site: u32) -> u32 {
 }
 
 fn output(b: &Building) -> usize {
+    if b.kind == COAL_MINE {
+        return COAL_LOAD;
+    }
     if b.kind == MINE {
         MINE_CARGO + b.production.level
     } else {
@@ -232,13 +243,13 @@ fn available(b: &Building) -> bool {
         && b.progress >= 1.0
         && matches!(
             b.kind,
-            LODGE | MINE | SAWMILL | TRADING_POST | POWDER_MILL | SMELTER
+            LODGE | MINE | SAWMILL | TRADING_POST | POWDER_MILL | SMELTER | FACTORY | COAL_MINE
         )
 }
 
 fn station(b: &Building, slot: usize, d: f32) -> (f32, f32) {
     let (sn, cs) = b.rotation.sin_cos();
-    let x = if b.kind == MINE {
+    let x = if matches!(b.kind, MINE | FACTORY | COAL_MINE) {
         [-0.91, 0.91, -2.73, 2.73][slot]
     } else {
         (slot as f32 - 1.) * 2.25
@@ -320,8 +331,10 @@ pub fn assign(s: &mut Simulation, worker: u32, site: usize) -> i32 {
             candidates.push(((u.x - b.x).hypot(u.z - b.z), id));
         }
     }
-    let slots: &[usize] = if b.kind == MINE {
-        &[0, 1, 2, 3][..=b.production.level]
+    let slots: &[usize] = if matches!(b.kind, FACTORY | COAL_MINE) {
+        &[0, 1, 2, 3]
+    } else if b.kind == MINE {
+        &[0, 1, 2, 3][..=b.production.level.min(3)]
     } else {
         &[1, 0, 2]
     };
@@ -382,6 +395,20 @@ pub fn advance(s: &mut Simulation, id: usize, site: usize, slot: usize, dt: f32)
     u.angle = (x - u.x).atan2(z - u.z);
     u.phase = 3;
     u.cargo = output(b);
+    if b.kind == FACTORY {
+        if !b.queue.is_empty() || s.stock[COAL] < 2. || s.stock[3] < 10. {
+            return;
+        }
+        let progress = &mut b.production.progress[slot];
+        *progress += dt / 9.;
+        if *progress >= 1. {
+            s.stock[COAL] -= 2.;
+            s.stock[3] -= 10.;
+            s.stock[METAL] += 8.;
+            *progress = 0.;
+        }
+        return;
+    }
     if matches!(b.kind, POWDER_MILL | SMELTER) {
         let (input, output) = if b.kind == SMELTER {
             (3, METAL)
@@ -398,7 +425,11 @@ pub fn advance(s: &mut Simulation, id: usize, site: usize, slot: usize, dt: f32)
                 };
             if *progress >= 1. {
                 s.stock[input] -= 10.;
-                s.stock[output] += 5.;
+                s.stock[output] += if output == METAL && s.academy.knows(academy::METALLURGY) {
+                    6.5
+                } else {
+                    5.
+                };
                 *progress = 0.;
             }
         }
@@ -451,8 +482,12 @@ pub fn advance(s: &mut Simulation, id: usize, site: usize, slot: usize, dt: f32)
     let b = &mut s.buildings[site];
     // A mature tree or finished batch waits at its station when the cart yard is full.
     let progress = &mut b.production.progress[slot];
-    *progress += if b.kind == MINE {
-        dt / if s.academy.completed & academy::HOISTS != 0 {
+    *progress += if matches!(b.kind, MINE | COAL_MINE) {
+        dt * (if s.academy.knows(academy::MECHANIZED) {
+            1.35
+        } else {
+            1.
+        }) / if s.academy.completed & academy::HOISTS != 0 {
             6.
         } else {
             9.

@@ -915,6 +915,12 @@ body:has(#attack-notice:not([hidden])) #toast { top: 182px; }
   .topbar { overflow-x: auto; }
 }
 #mine-yield { flex-wrap: wrap; }
+.industrial .topbar { gap:4px; padding-inline:6px; overflow-x:auto; }
+.industrial #worker-summary button { min-width:38px; padding:3px; }
+.industrial #worker-summary button span { display:none; }
+.industrial .dev-bar { overflow-x:auto; }
+.industrial #academy #research-ages button { min-width:0; font-size:11px; padding-inline:2px; }
+@media(max-width:1300px){.industrial .topbar .stat-button {min-width:42px;padding:2px;}.industrial .topbar .age {font-size:12px;}}
 #trade-controls { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin:8px 0 14px; }
 #trade-controls label { font-size:11px; color:var(--muted); min-width:0; }
 #trade-controls select { margin-top:5px; background:#192b23; border:1px solid var(--line); color:var(--text); padding:7px; border-radius:4px; width:100%; }

@@ -18,7 +18,7 @@ export const housingHint =
   "Housing full. Finish a house or cancel a queued unit.";
 const hints: Record<string, string> = {
   "dev-spawn": housingHint,
-  "dev-advance": "Gunpowder is the last playable age.",
+  "dev-advance": "Industrial is the last playable age.",
   "dev-load-layout": "Save a layout first.",
   "tower-release-all": "No units are stationed here.",
   "task-bronze": "Advance to Bronze to gather bronze.",

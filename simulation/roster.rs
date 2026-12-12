@@ -12,7 +12,8 @@ pub const RESEARCHER: u32 = 12;
 pub const POWDER: usize = 4;
 pub const SULFUR: usize = 5;
 pub const METAL: usize = 6;
-pub const STOCK_COUNT: usize = 7;
+pub const COAL: usize = 7;
+pub const STOCK_COUNT: usize = 8;
 // The raider roster has its own IDs, independent of player recruitment.
 pub const OUTPOST: u32 = 8;
 pub fn siege(kind: u32) -> bool {
@@ -32,7 +33,9 @@ pub const SMELTER: u32 = 18;
 pub const FLAG: u32 = 19;
 pub const STATUE: u32 = 20;
 pub const GARDEN: u32 = 21;
-pub const LAST_BUILDING: u32 = GARDEN;
+pub const FACTORY: u32 = 22;
+pub const COAL_MINE: u32 = 23;
+pub const LAST_BUILDING: u32 = COAL_MINE;
 pub const STATUE_BRONZE: f32 = 30.;
 
 pub const TOWER: u32 = 5;
@@ -51,11 +54,13 @@ pub fn building_age(kind: u32) -> u32 {
         workplaces::MINE | WALL | GATE | WORKSHOP => 2,
         KEEP | SAWMILL => 3,
         TRADING_POST | POWDER_MILL | SMELTER => 4,
+        FACTORY..=LAST_BUILDING => 5,
         _ => 0,
     }
 }
 pub fn unlocked(s: &Simulation, kind: u32) -> bool {
     kind <= LAST_BUILDING
+        && (kind != FACTORY || s.academy.knows(academy::STEAM))
         && (kind != TRADING_POST || s.academy.completed & academy::CHARTER != 0)
         && s.age >= building_age(kind)
         && (kind != workplaces::LODGE

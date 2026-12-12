@@ -68,17 +68,17 @@ test("Academies, paid researchers and saved technologies observe their first age
   assert.equal(s.restore_technologies(15), 0);
 });
 test("Every project starts in the advertised age, takes its listed time, and completes once", () => {
-  assert.equal(projects.length, 21);
-  for (let age = 0; age <= 4; age++) {
+  assert.equal(projects.length, 37);
+  for (let age = 0; age <= 5; age++) {
     const mask = availableProjects(age);
     const s = game(age, mask);
     assert.equal(s.research_info(0), mask);
-    assert.equal(s.restore_technologies(mask | (1 << projects.length)), 0);
+    assert.equal(s.restore_technologies(mask + 2 ** projects.length), 0);
     if (age === 4) assert.equal(game(age, 15).research_info(0), 15);
   }
   for (const [i, [name, , seconds, , age]] of projects.entries()) {
     const s = game(age - 1);
-    assert.equal(s.restore_technologies(1 << i), 0, name);
+    assert.equal(s.restore_technologies(2 ** i), 0, name);
     s.dev_advance();
     const site = s.add_starting_building(15, 0, 0, 0);
     s.add_starting_building(0, 14, 0, 0);
@@ -87,7 +87,7 @@ test("Every project starts in the advertised age, takes its listed time, and com
     run(s, seconds - 0.2);
     assert.equal(s.research_info(0), 0, name);
     run(s, 0.4);
-    assert.equal(s.research_info(0), 1 << i, name);
+    assert.equal(s.research_info(0), 2 ** i, name);
     assert.equal(s.select_research(site, i), 0, name);
   }
 });

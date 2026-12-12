@@ -6,11 +6,14 @@ export const MINE_LOADS = [
   [0, 6, 4, 0, 0],
   [0, 4, 3, 3, 0],
   [0, 3, 2, 2, 3],
+  [0, 2, 1, 1, 2, 4],
+  [0, 0, 0, 0, 0, 10],
 ] as const;
 export const MINE_UPGRADES = [
   [60, 40, 0, 0],
   [120, 80, 0, 0],
   [160, 120, 0, 60],
+  [220, 160, 0, 90],
 ] as const;
 export const GOODS = [
   "Wood",
@@ -20,9 +23,10 @@ export const GOODS = [
   "Gunpowder",
   "Sulfur",
   "Metal",
+  "Coal",
 ];
-export const RAW_GOODS = ["Wood", "Stone", "Bronze", "Iron", "Sulfur"];
-export const TRADE_LOTS = [20, 15, 10, 8, 5, 12, 4];
+export const RAW_GOODS = ["Wood", "Stone", "Bronze", "Iron", "Sulfur", "Coal"];
+export const TRADE_LOTS = [20, 15, 10, 8, 5, 12, 4, 12];
 export type TradeRoute = [number, number];
 // Each of the three positions uses six bits in the workplace settings field.
 export function tradeRoutes(setting: number) {
@@ -206,6 +210,21 @@ export const BUILDINGS = [
     stone: 5,
     half: 1,
     description: "Plant a small bed of wildflowers.",
+  },
+  {
+    name: "Factory",
+    wood: 240,
+    stone: 180,
+    half: 4,
+    description:
+      "Employ up to four workers. Each converts 10 iron and 2 coal into 8 metal in 9 seconds.",
+  },
+  {
+    name: "Coal mine",
+    wood: 180,
+    stone: 120,
+    half: 4,
+    description: "Employ up to four miners to supply coal from underground.",
   },
 ];
 export const buildPrice = (kind: number) =>

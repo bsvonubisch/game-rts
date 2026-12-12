@@ -66,10 +66,14 @@ pub extern "C" fn work_nearest(id: u32, task: u32) -> i32 {
             .get(id as usize)
             .filter(|u| u.kind == 1 && u.hp > 0.0)
             .ok_or(-1)?;
-        if task > 6 {
+        if task > 7 {
             return Err(-1);
         }
-        if (task == 3 && s.age == 0) || (task == 5 && s.age < 2) || (task == 6 && s.age < 4) {
+        if (task == 3 && s.age == 0)
+            || (task == 5 && s.age < 2)
+            || (task == 6 && s.age < 4)
+            || (task == 7 && s.age < 5)
+        {
             return Err(-3);
         }
         let mut candidates: Vec<(f32, usize, f32, f32, f32)> = if task == 0 || task == 4 {

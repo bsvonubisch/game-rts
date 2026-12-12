@@ -159,7 +159,7 @@ onmessage = (e: MessageEvent) => {
     postMessage({
       type: "devResult",
       message: accepted
-        ? `${accepted} workers assigned to nearest ${["construction", "wood", "stone", "bronze", "repair", "iron", "sulfur"][m.task]}`
+        ? `${accepted} workers assigned to nearest ${["construction", "wood", "stone", "bronze", "repair", "iron", "sulfur", "coal"][m.task]}`
         : m.task === 6 && api.age() < 4
           ? "Sulfur requires the Gunpowder Age."
           : (m.task === 3 && api.age() === 0) || (m.task === 5 && api.age() < 2)
@@ -241,9 +241,16 @@ onmessage = (e: MessageEvent) => {
       type: "devResult",
       message: result
         ? "Added 500 " +
-          ["wood", "stone", "bronze", "iron", "gunpowder", "sulfur", "metal"][
-            m.kind
-          ]
+          [
+            "wood",
+            "stone",
+            "bronze",
+            "iron",
+            "gunpowder",
+            "sulfur",
+            "metal",
+            "coal",
+          ][m.kind]
         : "Resource grant failed",
     });
   }

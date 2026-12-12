@@ -153,7 +153,7 @@ pub(crate) fn clearance(kind: u32) -> f32 {
     }
 }
 pub(crate) fn half(kind: u32) -> f32 {
-    if kind >= FLAG {
+    if (FLAG..=GARDEN).contains(&kind) {
         return 1.;
     }
     if kind == 3 {
@@ -179,6 +179,8 @@ pub(crate) fn cost(kind: u32) -> [f32; 2] {
         ACADEMY => return [220., 180.],
         TRADING_POST => return [140., 100.],
         POWDER_MILL => return [160., 120.],
+        FACTORY => return [240., 180.],
+        COAL_MINE => return [180., 120.],
         SMELTER => return [180., 140.],
         FLAG => return [10., 0.],
         STATUE => return [0., 20.],
@@ -373,6 +375,7 @@ fn resource_unlocked(kind: usize, age: u32) -> bool {
         2 => age >= 1,
         3 => age >= 2,
         4 => age >= 4,
+        5 => age >= 5,
         _ => false,
     }
 }
@@ -581,7 +584,11 @@ pub fn advance_economy(s: &mut Simulation, dt: f32) {
                         navigation_changed = true;
                     }
                     s.units[id].carry += amount;
-                    s.units[id].cargo = r.kind;
+                    s.units[id].cargo = if r.kind == 5 {
+                        workplaces::COAL_LOAD
+                    } else {
+                        r.kind
+                    };
                     s.units[id].angle = (r.x - s.units[id].x).atan2(r.z - s.units[id].z);
                     if s.units[id].carry >= 9.999 || r.remaining <= 0.001 {
                         if s.units[id].carry > 0.001 {
@@ -718,7 +725,7 @@ pub extern "C" fn spawn_worker(x: f32, z: f32) -> i32 {
 }
 #[no_mangle]
 pub extern "C" fn add_resource(kind: u32, x: f32, z: f32, radius: f32, amount: f32) -> i32 {
-    if kind > 4
+    if kind > 5
         || ![x, z, radius, amount].iter().all(|v| v.is_finite())
         || radius < 0.0
         || amount <= 0.0
@@ -1443,7 +1450,7 @@ pub extern "C" fn dev_grant(kind: u32, amount: f32) -> u32 {
         let Some(s) = b.as_mut() else {
             return 0;
         };
-        if kind as usize >= POWDER && s.age < 4 {
+        if (kind as usize >= POWDER && s.age < 4) || (kind as usize == COAL && s.age < 5) {
             return 0;
         }
         s.stock[kind as usize] = (s.stock[kind as usize] + amount).min(1000000.0);

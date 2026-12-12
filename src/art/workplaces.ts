@@ -152,7 +152,11 @@ export function createLodge(scene: Scene, age: number): WorkplaceModel {
   };
 }
 
-export function createMine(scene: Scene, age = 2): WorkplaceModel {
+export function createMine(
+  scene: Scene,
+  age = 2,
+  coal = false,
+): WorkplaceModel {
   const s = new Sculpt(scene);
   // A hollow stone-lined shaft. The bottom sits two world units below grade.
   const count = 20;
@@ -257,9 +261,9 @@ export function createMine(scene: Scene, age = 2): WorkplaceModel {
       0.065,
     );
   }
-  const bins = [-0.91, 0.91, -2.73, 2.73].map((x, i) => {
+  const bins = [-0.91, 0.91, -2.73, 2.73, 3.05].map((x, i) => {
     const bin = new Sculpt(scene);
-    const z = i === 1 ? 3.23 : 2.86;
+    const z = i === 4 ? 1.27 : i === 1 ? 3.23 : 2.86;
     bin.box(C.leather, x, 0.33, z, 1.51, 0.55, 1.02);
     for (const sign of [-1, 1]) {
       bin.box(C.woodLight, x, 0.61, z + sign * 0.47, 1.57, 0.14, 0.14);
@@ -267,7 +271,9 @@ export function createMine(scene: Scene, age = 2): WorkplaceModel {
     }
     for (let j = 0; j < 5; j++)
       bin.rock(
-        [C.stone, "#bb7744", "#566365", "#f3d03b"][i],
+        coal || i === 4
+          ? "#282633"
+          : [C.stone, "#bb7744", "#566365", "#f3d03b"][i],
         x + 0.4 * Math.sin(j * 2.3),
         0.63 + (j % 3) * 0.074,
         z + 0.2 * Math.cos(j * 2.3),
@@ -276,7 +282,7 @@ export function createMine(scene: Scene, age = 2): WorkplaceModel {
         0.51,
         j,
       );
-    if (i === 3) {
+    if (i === 3 && !coal) {
       for (const dx of [-0.3, 0, 0.32])
         bin.rock(
           "#fff072",
@@ -294,7 +300,7 @@ export function createMine(scene: Scene, age = 2): WorkplaceModel {
         0.785;
     }
     const mesh = bin.finish(
-      ["stone", "bronze", "iron", "sulfur"][i] + " mine bin",
+      ["stone", "bronze", "iron", "sulfur", "coal"][i] + " mine bin",
     );
     mesh.setEnabled(!i);
     return mesh;
@@ -335,7 +341,7 @@ export function createMine(scene: Scene, age = 2): WorkplaceModel {
     parts: [bucket, rope, ...bins],
     update(data, offset) {
       // Track one active miner. A smooth round trip ends at the idle height.
-      const tier = data[offset + 9];
+      const tier = coal ? 4 : data[offset + 9];
       bins.forEach((bin, i) => bin.setEnabled(i < tier));
       const slot = [0, 1, 2, 3].find(
         (i) => data[offset + 1 + 2 * i] >= 0 && data[offset + 2 + 2 * i] > 0,

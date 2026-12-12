@@ -164,13 +164,16 @@ function deposit(scene: Scene, kind: string) {
     stone = kind === "rock",
     copper = kind === "bronze",
     sulfur = kind === "sulfur";
-  const palette = sulfur
-    ? ["#918047", "#746441", "#b5a15e"]
-    : stone
-      ? ["#96968a", "#b8b4a0", "#a6a394"]
-      : copper
-        ? ["#8e7257", "#ac8c68", "#795e47"]
-        : ["#626b68", "#808780", "#535e5c"];
+  const palette =
+    kind === "coal"
+      ? ["#1f252b", "#383945", "#50535b"]
+      : sulfur
+        ? ["#918047", "#746441", "#b5a15e"]
+        : stone
+          ? ["#96968a", "#b8b4a0", "#a6a394"]
+          : copper
+            ? ["#8e7257", "#ac8c68", "#795e47"]
+            : ["#626b68", "#808780", "#535e5c"];
   for (let i = 0; i < 4; i++) {
     const a = i * 2.4,
       x = Math.sin(a) * 0.55,
@@ -204,15 +207,18 @@ function deposit(scene: Scene, kind: string) {
             i + j + 2,
           );
         }
-      const mineral = sulfur
-        ? "#ffe144"
-        : copper
-          ? i % 2
-            ? "#bc9655"
-            : "#67988a"
-          : i % 2
-            ? "#a78059"
-            : "#b0b4a4";
+      const mineral =
+        kind === "coal"
+          ? "#222028"
+          : sulfur
+            ? "#ffe144"
+            : copper
+              ? i % 2
+                ? "#bc9655"
+                : "#67988a"
+              : i % 2
+                ? "#a78059"
+                : "#b0b4a4";
       s.log(
         mineral,
         [x - w * 0.25, h * 0.2, z + 0.43],
@@ -250,7 +256,7 @@ function deposit(scene: Scene, kind: string) {
 export function createResourceModels(scene: Scene, shadows: ShadowGenerator) {
   const trees = [0, 1, 2].map((species) => tree(scene, species));
   const deposits = Object.fromEntries(
-    ["rock", "bronze", "iron", "sulfur"].map((kind) => [
+    ["rock", "bronze", "iron", "sulfur", "coal"].map((kind) => [
       kind,
       deposit(scene, kind),
     ]),

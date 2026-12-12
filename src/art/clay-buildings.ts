@@ -74,8 +74,8 @@ export function createClayBuilding(
       ? createSawmill(scene, age)
       : kind === 7
         ? createLodge(scene, age)
-        : kind === 8
-          ? createMine(scene, age)
+        : kind === 8 || kind === 23
+          ? createMine(scene, age, kind === 23)
           : undefined;
   if (workplace) {
     for (const mesh of [workplace.model, ...workplace.parts]) {

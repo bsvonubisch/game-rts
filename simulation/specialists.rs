@@ -2,7 +2,9 @@ use super::*;
 
 fn workplace(s: &Simulation, site: usize) -> bool {
     s.buildings.get(site).is_some_and(|b| {
-        b.active && b.progress >= 1. && matches!(b.kind, workplaces::LODGE | workplaces::MINE)
+        b.active
+            && b.progress >= 1.
+            && matches!(b.kind, workplaces::LODGE | workplaces::MINE | COAL_MINE)
     })
 }
 pub fn cart_at(s: &Simulation, site: usize) -> bool {

@@ -34,10 +34,58 @@ export const projects = [
     "construction",
     4,
   ],
+  ["Steam power", "Unlock the Factory and steam tractors", 240, "factory", 5],
+  ["Mechanized mining", "Mines produce 35% faster", 240, "mine", 5],
+  ["Improved metallurgy", "Smelters produce 30% more metal", 300, "metal", 5],
+  ["Assembly lines", "Produce machinery 30% faster", 300, "factory", 5],
+  ["Mass production", "Reduce machinery costs by 20%", 360, "factory", 5],
+  ["Railway engineering", "Unlock depots, track and trains", 300, "store", 5],
+  ["Urban planning", "Build apartments for 24 people", 240, "house", 5],
+  [
+    "Telegraphy",
+    "Build an office for early raid warnings",
+    240,
+    "government",
+    5,
+  ],
+  [
+    "Public health",
+    "Increase passive healing by 1 HP per tick",
+    240,
+    "healer",
+    5,
+  ],
+  [
+    "Modern medicine",
+    "Upgrade clinics and healers to hospitals and medics",
+    300,
+    "healer",
+    5,
+  ],
+  [
+    "Civil machinery",
+    "Unlock construction yards and vehicles",
+    300,
+    "construction",
+    5,
+  ],
+  ["Military organization", "Train troops 25% faster", 240, "training", 5],
+  ["Armored transport", "Unlock armored carriages", 300, "stable", 5],
+  [
+    "Advanced fortifications",
+    "Defensive structures resist 25% of damage",
+    300,
+    "tower",
+    5,
+  ],
+  ["Industrial logistics", "Reduce vehicle costs by 10%", 240, "store", 5],
+  ["Heavy artillery", "Unlock heavy artillery", 360, "workshop", 5],
 ] as const;
+export const knows = (mask: number, id: number) =>
+  Math.floor(mask / 2 ** id) % 2 === 1;
 export function availableProjects(age: number) {
   return projects.reduce(
-    (mask, p, id) => (p[4] <= age ? mask | (1 << id) : mask),
+    (mask, p, id) => (p[4] <= age ? mask + 2 ** id : mask),
     0,
   );
 }

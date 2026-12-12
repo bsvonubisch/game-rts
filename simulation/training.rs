@@ -51,7 +51,8 @@ pub(crate) fn recruit_cost(kind: u32, age: u32) -> [f32; STOCK_COUNT] {
             CANNON => 20.,
             _ => 0.,
         },
-        0., // Neither raw sulfur nor refined metal is a recruitment cost.
+        0.,
+        0.,
         0.,
     ]
 }

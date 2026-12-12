@@ -115,24 +115,33 @@ export function validLayout(value: unknown): value is Layout {
         b &&
         Number.isInteger(b.kind) &&
         BUILDINGS[b.kind] &&
-        (b.kind === 15 || b.kind >= 19
-          ? layout.age >= 1
-          : ((b.kind !== 8 && b.kind < 10) || layout.age >= 2) &&
-            (b.kind !== 9 || layout.age >= 1) &&
-            (b.kind < 13 || layout.age >= 3) &&
-            (b.kind < 16 || layout.age >= 4)) &&
+        (b.kind >= 22
+          ? layout.age >= 5
+          : b.kind === 15 || b.kind >= 19
+            ? layout.age >= 1
+            : ((b.kind !== 8 && b.kind < 10) || layout.age >= 2) &&
+              (b.kind !== 9 || layout.age >= 1) &&
+              (b.kind < 13 || layout.age >= 3) &&
+              (b.kind < 16 || layout.age >= 4)) &&
         (b.mineLevel === undefined ||
           (b.kind === 8 &&
             Number.isInteger(b.mineLevel) &&
             b.mineLevel >= 1 &&
-            b.mineLevel <= (layout.age >= 4 ? 4 : 3))) &&
+            b.mineLevel <= (layout.age === 5 ? 5 : layout.age >= 4 ? 4 : 3))) &&
         (b.trade === undefined ||
-          (b.kind === 16 && b.routes === undefined && validRoute(b.trade))) &&
+          (b.kind === 16 &&
+            b.routes === undefined &&
+            validRoute(b.trade) &&
+            (layout.age === 5 || Math.max(...b.trade) < 7))) &&
         (b.routes === undefined ||
           (b.kind === 16 &&
             Array.isArray(b.routes) &&
             b.routes.length === 3 &&
-            b.routes.every((r) => r === null || validRoute(r)) &&
+            b.routes.every(
+              (r) =>
+                r === null ||
+                (validRoute(r) && (layout.age === 5 || Math.max(...r) < 7)),
+            ) &&
             new Set(b.routes.filter(Boolean).map(String)).size ===
               b.routes.filter(Boolean).length)) &&
         within(b.x, HALF_MAP - (isFort(b.kind) ? 4 : 5)) &&

@@ -29,6 +29,15 @@ export function updateUnlocks(
     "metal-storage",
   ])
     document.getElementById(id)!.classList.toggle("hidden", age < 4);
+  for (const id of [
+    "cycle-coal",
+    "info-coal",
+    "coal-storage",
+    "task-coal",
+    "dev-coal",
+  ])
+    document.getElementById(id)!.classList.toggle("hidden", age < 5);
+  document.body.classList.toggle("industrial", age === 5);
   document.body.classList.toggle("trade-age", age >= 4);
   for (const [k, id] of buildIds.entries()) {
     const button = document.getElementById("build-" + id)!;
@@ -70,7 +79,7 @@ export function updateUnlocks(
   const next = document.getElementById("age-unlocks")!;
   if (age === 4) {
     next.innerHTML =
-      "<strong>Steam &amp; steel</strong><p>Refine iron at a smelter or import metal. Your entire town upgrades, including paved streets and iron bridges.</p>";
+      "<strong>Steam &amp; steel</strong><p>Unlock coal mining and 16 Academy projects. Refine iron at a smelter or import metal. Your entire town upgrades, including paved streets and iron bridges.</p>";
     return;
   }
   const buildings = [

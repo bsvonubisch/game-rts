@@ -25,7 +25,12 @@ export class BuildingStatus {
       const at = id * WORKPLACE_SIZE;
       const kind = buildings[id * 4];
       if (workplace(kind)) {
-        const capacity = kind === 8 ? workplaces[at + 9] : 3;
+        const capacity =
+          kind === 8
+            ? Math.min(4, workplaces[at + 9])
+            : kind === 22 || kind === 23
+              ? 4
+              : 3;
         let count = 0;
         for (let slot = 0; slot < capacity; slot++)
           if (workplaces[at + 1 + slot * 2] >= 0) count++;

@@ -1,4 +1,5 @@
 import { hudIcon } from "./hud-icons";
+import { knows } from "../game/technologies";
 import { AGES } from "../game/ages";
 import { projects, researchRate } from "../game/technologies";
 const duration = (seconds: number) => {
@@ -20,7 +21,8 @@ export class AcademyPanel {
   private tabs = AGES.slice(1).map(({ name }, index) => {
     const age = index + 1;
     const button = document.createElement("button");
-    const label = name.replace(" Age", "");
+    const label = age === 4 ? "Powder" : name.replace(" Age", "");
+    button.title = name;
     button.id = "research-age-" + age;
     button.innerHTML = label + "<small></small>";
     button.onclick = () => {
@@ -126,7 +128,7 @@ export class AcademyPanel {
     let complete = true;
     for (const tab of this.tabs) {
       if (tab.age > age) continue;
-      const done = tab.ids.filter((i) => mask & (1 << i)).length;
+      const done = tab.ids.filter((i) => knows(mask, i)).length;
       const running = tab.ids.includes(active);
       tab.count.textContent =
         (running ? "● " : "") + done + " / " + tab.ids.length;
@@ -152,7 +154,7 @@ export class AcademyPanel {
     this.choices.forEach(({ button, label, fill }, i) => {
       const seconds = projects[i][2],
         work = info[3 + i],
-        done = !!(mask & (1 << i)),
+        done = !!knows(mask, i),
         rank = queue.indexOf(i);
       button.disabled = paused || done || projects[i][4] > age;
       button.title = done

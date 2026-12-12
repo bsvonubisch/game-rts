@@ -36,14 +36,14 @@ Stone Age raids give you 75–95 seconds to recover after each fight. The enemy 
 
 ## Five ages to explore
 
-| Age                | What changes                                                                                                                                                            |
-| ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Stone Age**      | Start with huts, storehouses, training grounds, earthen causeways and a government hall. Complete the hall to unlock a forester’s lodge for renewable timber.           |
-| **Bronze Age**     | Start research at the Academy. Gather bronze, recruit spearmen, armored riders and healers, and build towers. Archers upgrade to crossbows.                             |
-| **Iron Age**       | Mine underground, haul loads by freight cart and build walls with friendly gates. Riders upgrade to chariots. Train rams at siege workshops to destroy raider outposts. |
-| **Medieval Age**   | Garrison a keep and train knights there. Spearmen become pikemen, siege workshops train trebuchets and staffed sawmills speed up nearby forester’s lodges.              |
-| **Gunpowder Age**  | Refine sulfur and research trade, engineering and industrial improvements. Crossbow units become musketeers.                                                            |
-| **Industrial Age** | Refine metal and modernize the whole settlement. Try **Advance age** three times from **Iron town**.                                                                    |
+| Age                | What changes                                                                                                                                                                                            |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Stone Age**      | Start with huts, storehouses, training grounds, earthen causeways and a government hall. Complete the hall to unlock a forester’s lodge for renewable timber.                                           |
+| **Bronze Age**     | Start research at the Academy. Gather bronze, recruit spearmen, armored riders and healers, and build towers. Archers upgrade to crossbows.                                                             |
+| **Iron Age**       | Mine underground, haul loads by freight cart and build walls with friendly gates. Riders upgrade to chariots. Train rams at siege workshops to destroy raider outposts.                                 |
+| **Medieval Age**   | Garrison a keep and train knights there. Spearmen become pikemen, siege workshops train trebuchets and staffed sawmills speed up nearby forester’s lodges.                                              |
+| **Gunpowder Age**  | Refine sulfur and research trade, engineering and industrial improvements. Crossbow units become musketeers.                                                                                            |
+| **Industrial Age** | Mine coal or upgrade a mine to level 5. Research Steam power at the Academy for a staffed Factory. Refine metal and modernize the whole settlement. Try **Advance age** three times from **Iron town**. |
 
 Select the **government hall** to preview the next age’s buildings, units and training locations. Research upgrades your whole settlement while keeping orders and paid queues.
 
@@ -68,7 +68,7 @@ Read the roofs from any age. **Ochre** marks homes, **green** marks storage and 
 
 Build an **Academy** for **220 wood and 180 stone**. Train a researcher, leave them within 12 units of a completed Academy and pick a technology. A book marks each active researcher. Look above the Academy for the project and its progress. More researchers finish the work sooner.
 
-Try **Forestry** for a faster wood supply or **Masonry** to build faster. Each age from Bronze onward opens another tab. You can return to earlier projects at any time. Click more technologies to **queue research** across tabs. Use the arrows to change priorities, **Pause** to hold the queue or **×** to remove a project. All Academies share one queue. Work already done stays with the technology for this match. [Compare all 21 technologies](docs/gameplay.md#academy-research).
+Try **Forestry** for a faster wood supply or **Masonry** to build faster. Each age from Bronze onward opens another tab. You can return to earlier projects at any time. Click more technologies to **queue research** across tabs. Use the arrows to change priorities, **Pause** to hold the queue or **×** to remove a project. All Academies share one queue. Work already done stays with the technology for this match. [Compare the original 21 technologies](docs/gameplay.md#academy-research).
 
 ### Where gunpowder comes from
 
@@ -76,7 +76,7 @@ Gather **sulfur** at yellow deposits or upgrade a deep mine to level 4. Assign w
 
 ### Smelting and trade
 
-Build a **Smelter** in the Gunpowder Age. Each worker refines **10 iron into 5 metal**. Advance at the government hall with **1,500 wood, 1,200 stone, 400 bronze, 600 iron and 200 metal**. Two minutes later your town gains paved streets, iron bridges and brick buildings.
+Build a **Smelter** in the Gunpowder Age. Each worker refines **10 iron into 5 metal**. Advance at the government hall with **1,500 wood, 1,200 stone, 400 bronze, 600 iron and 200 metal**. Two minutes later the city hall replaces the palace and your town gains paved streets, iron bridges and brick buildings.
 
 Research **Trade charter** at the Academy. Build a trading post and choose an export and an import. Each post can run **three routes**. Assign a worker for each simultaneous trade. You can import or export every resource, including metal.
 
