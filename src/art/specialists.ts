@@ -84,12 +84,12 @@ export function specialist(scene: Scene, kind: number, age: number) {
     });
     return { body: s.finish("academy researcher"), arms };
   }
-  if (kind === 10) return createWorkerTemplate(scene, 4, 0, false, true);
+  if (kind === 10) return createWorkerTemplate(scene, age, 0, false, true);
   const s = new Sculpt(scene),
     knight = kind === 8,
     pike = kind === 4 && age >= 3,
     healer = kind === 5,
-    driver = kind === 6;
+    driver = kind === 6 || kind === 17;
   const cloth = healer ? ivory : driver ? C.amber : "#1a6c68",
     metal = age === 1 ? BRONZE : age >= 3 ? "#a0b1b1" : IRON;
   s.ball(cloth, 0, 1.04, 0, 0.92, 1.05, 0.7);
@@ -101,7 +101,22 @@ export function specialist(scene: Scene, kind: number, age: number) {
     s.ball(C.hair, side * 0.138, 1.79, 0.325, 0.065, 0.09, 0.055, 5);
     s.ball(C.skin, side * 0.336, 1.73, 0, 0.14, 0.22, 0.15, 5);
   }
-  if (healer) {
+  if (age === 5) {
+    s.box(
+      healer ? ivory : driver ? "#b68b49" : "#294150",
+      0,
+      2.1,
+      0,
+      0.81,
+      0.3,
+      0.76,
+    );
+    s.box("#3b423e", 0, 1.98, 0.31, 0.73, 0.08, 0.54);
+    s.ball(C.straw, 0, 2.11, 0.39, 0.14, 0.15, 0.07);
+    if (healer)
+      for (const r of [0, Math.PI / 2])
+        s.box("#b63227", 0, 1.16, 0.35, 0.34, 0.1, 0.07).rotation.z = r;
+  } else if (healer) {
     s.ball(sage, 0, 1.85, -0.13, 0.91, 0.98, 0.78);
     s.ball(age >= 2 ? ivory : sage, 0, 2.1, 0, 0.92, 0.44, 0.8);
     s.ball(sage, 0, 1.42, 0, 1.07, 0.23, 0.81);
@@ -195,7 +210,9 @@ export function specialist(scene: Scene, kind: number, age: number) {
         ? "knight"
         : pike
           ? "pikeman"
-          : ["spearman", "healer", "carter"][kind - 4],
+          : kind === 17
+            ? "mounted scout"
+            : ["spearman", "healer", "carter"][kind - 4],
     ),
     arms,
   };
@@ -221,6 +238,36 @@ export function equipment(scene: Scene, kind: number, enemy: boolean, age = 0) {
     return { frame: rivalBuilding(scene, kind, age) };
   const s = new Sculpt(scene),
     accent = enemy ? red : C.cloth;
+  if (kind >= 13 && kind <= 16) {
+    const iron = "#39444b",
+      gold = "#dea658",
+      color = kind === 14 ? gold : kind === 15 ? "#53716a" : accent;
+    s.box(iron, 0, 0.67, 0, 1.96, 0.4, 2.99);
+    s.box(color, 0, 1.11, 0, 1.8, 0.66, 2.73);
+    for (const a of [-1, 1]) {
+      s.box(gold, a * 0.91, 1.23, 0, 0.07, 0.07, 2.63);
+      for (const z of [-1, 0, 1])
+        s.ball(iron, a * 0.94, 0.98, z, 0.11, 0.14, 0.14, 6);
+    }
+    if (kind === 16) {
+      s.box("#44555b", 0, 1.59, 0, 1.98, 0.49, 1.61);
+      s.log(iron, [0, 1.8, 0.16], [0, 2.09, 2.3], 0.47);
+      s.box(accent, 0, 1.87, 0.14, 1.31, 0.54, 1.16);
+    } else {
+      s.box(iron, 0, 1.75, kind === 13 ? 0.59 : -0.51, 1.63, 0.93, 1.34);
+      s.box("#85b2b8", 0, 1.85, kind === 13 ? 0.59 : -0.51, 1.67, 0.54, 1.38);
+      s.box(color, 0, 2.27, kind === 13 ? 0.59 : -0.51, 1.91, 0.16, 1.57);
+      if (kind === 14) {
+        s.log(gold, [0, 1.52, 0.52], [0, 3.54, 1.33], 0.28);
+        s.log(iron, [0, 3.54, 1.33], [0, 1.52, 1.7], 0.07);
+        s.box(gold, 0, 1.46, 1.72, 1.31, 0.54, 0.35);
+      } else if (kind === 13) {
+        s.box(C.wood, 0, 1.24, -0.79, 1.89, 0.59, 1.29);
+        s.log(iron, [0.61, 1.31, 1.24], [0.61, 2.59, 1.24], 0.19);
+      } else s.box(iron, 0, 1.55, 1.01, 1.76, 0.36, 0.83);
+    }
+    return { frame: s.finish("Industrial vehicle"), wheel: wheel(scene) };
+  }
   if (kind === 11) {
     const barrel = new Sculpt(scene);
     s.box(C.wood, 0, 0.59, 0, 2.08, 0.22, 0.33);

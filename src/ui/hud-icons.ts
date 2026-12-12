@@ -54,6 +54,13 @@ const shapes: Record<string, string> = {
   wood: '<path fill="#a77849" d="m4 8 12-4 5 4v10l-12 4-5-4z"/><path fill="#d5b17b" d="m4 8 5 4v10l-5-4z"/><path fill="none" stroke="#64472f" d="m9 12 12-4M7 10v9m6-10v9m4-10v9"/>',
   stone:
     '<path fill="#a8aaa4" d="m3 17 3-10 10-3 6 9-5 8H8z"/><path fill="#d7d2be" d="m6 7 10-3-3 10-10 4z"/><path fill="#797d78" d="m13 14 9-1-5 8H8z"/>',
+  telegraph:
+    '<path stroke="#bc9565" stroke-width="3" d="M12 2v20M3 5h18M5 10h14"/>',
+  apartment:
+    '<path fill="#be7854" d="M3 3h18v19H3z"/><path stroke="#ffe0a2" stroke-width="3" d="M6 7h4m4 0h4M6 12h4m4 0h4M6 17h4m4 0h4"/>',
+  yard: '<path stroke="#e0aa46" stroke-width="3" d="M7 22V2M2 5h20M19 5v10"/>',
+  warehouse:
+    '<path fill="#a87350" d="M2 22V8l10-6 10 6v14z"/><path fill="#f3ce94" d="M5 11h6v5H5zm8 0h6v5h-6z"/>',
   coal: '<path fill="#343340" stroke="#a49e94" d="M2 18 5 8l8-5 8 6 1 8-7 4H6z"/><path fill="#696873" d="m5 8 8-5 8 6-10 4z"/>',
   factory:
     '<path fill="#cb8356" d="M2 21V10l7-5v5l7-5v6h2V2h4v19z"/><path fill="#344350" d="M5 14h4v4H5zm7 0h4v4h-4z"/>',
@@ -133,8 +140,8 @@ export function decorateHUD() {
   }
   const buildings = document.querySelector(".building-buttons")!;
   for (const [group, kinds] of [
-    ["Settlement", [0, 1, 3, 4, 9, 15]],
-    ["Economy", [7, 8, 14, 17, 18, 16, 22, 23]],
+    ["Settlement", [0, 1, 3, 4, 9, 15, 24, 25]],
+    ["Economy", [7, 8, 14, 17, 18, 16, 22, 23, 26, 27]],
     ["Army", [2, 6, 12, 13]],
     ["Fortifications", [10, 11, 5]],
     ["Decorations", [19, 20, 21]],

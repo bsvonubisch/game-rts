@@ -9,6 +9,7 @@ import { AcademyPanel } from "./ui/academy-panel";
 import {
   projects,
   homeCapacity,
+  knows,
   trainingRate,
   refiningSeconds,
 } from "./game/technologies";
@@ -25,6 +26,7 @@ import {
 import { lineSites, planLine, wallTool } from "./game/walls";
 import { describeLine } from "./ui/defense-plan";
 import {
+  unitLocked,
   buildIds,
   recruits,
   producer as canTrain,
@@ -207,7 +209,7 @@ const alive = (id: number) => combatState[id * 4] > 0;
 const commandable = (id: number) => alive(id) && garrison[id * 2 + 1] !== 1;
 const population = () =>
   Array.from(combatState).filter((hp, i) => i % 4 === 0 && hp > 0).length;
-const unitName = (kind: number) => unitLabel(kind, settlementAge);
+const unitName = (kind: number) => unitLabel(kind, settlementAge, research[0]);
 let unlocks = 0,
   freight: number[] = [];
 let animateWorld: (time: number) => void = () => {};
@@ -224,7 +226,9 @@ const ageName = () => AGES[settlementAge].name;
 const unitTemplates = new Map<number, ClayUnits>();
 const buildingName = (kind: number) =>
   settlementAge === 5
-    ? INDUSTRIAL_BUILDINGS[kind]
+    ? kind === 9 && knows(research[0], 30)
+      ? "Hospital"
+      : INDUSTRIAL_BUILDINGS[kind]
     : settlementAge >= 4
       ? GUNPOWDER_BUILDINGS[kind]
       : kind >= 7
@@ -290,12 +294,13 @@ const baseBlocked = blocked.slice(),
 const workerIds = () => [...selected].filter((id) => details[id * 5] === 1);
 const placesPerHome = () => homeCapacity(research[0]);
 
+const homePlaces = (kind: number) =>
+  kind === 25 ? 24 : kind === 0 ? placesPerHome() : 0;
 function housingTotals() {
-  let homes = 0;
+  let capacity = 0;
   for (let i = 0; i < buildingState.length; i += 4)
-    if (buildingState[i] === 0 && buildingState[i + 3] >= 1) homes++;
-  const count = population(),
-    capacity = homes * placesPerHome();
+    if (buildingState[i + 3] >= 1) capacity += homePlaces(buildingState[i]);
+  const count = population();
   return {
     population: count,
     capacity,
@@ -789,6 +794,7 @@ async function setup() {
         workplaces,
         details,
         paused,
+        research[0],
       );
       constructionView.update(
         buildingState,
@@ -1080,7 +1086,7 @@ function updateSelection() {
       : counts
           .map((n, k) =>
             n
-              ? `${n} ${k === 4 && settlementAge >= 3 ? "pikemen" : roles[k]}`
+              ? `${n} ${settlementAge === 5 && k === 4 ? "industrial guards" : k === 4 && settlementAge >= 3 ? "pikemen" : roles[k]}`
               : null,
           )
           .filter(Boolean)
@@ -1088,11 +1094,13 @@ function updateSelection() {
   $("unit-description").textContent = selected.size
     ? workers
       ? settlementAge
-        ? settlementAge >= 4
-          ? "Gather resources, including raw sulfur for powder mills."
-          : settlementAge >= 2
-            ? "Gather wood, stone, bronze or iron."
-            : "Gather wood, stone or bronze."
+        ? settlementAge === 5
+          ? "Gather coal or staff industrial sites."
+          : settlementAge >= 4
+            ? "Gather resources, including raw sulfur for powder mills."
+            : settlementAge >= 2
+              ? "Gather wood, stone, bronze or iron."
+              : "Gather wood, stone or bronze."
         : "Gather wood or stone. Bronze mining requires the Bronze Age."
       : riders
         ? "Mounted units · Faster movement"
@@ -1261,10 +1269,13 @@ function updateBuildingStats() {
     settlementAge,
     research[0],
   );
-  if (workplace(b.kind)) {
+  if (workplace(b.kind, research[0])) {
     const cart = details.some(
       (v, i) =>
-        i % 5 === 0 && v === 6 && details[i + 4] === b.id && alive(i / 5),
+        i % 5 === 0 &&
+        (v === 6 || v === 13) &&
+        details[i + 4] === b.id &&
+        alive(i / 5),
     );
     $("freight-status").textContent =
       settlementAge < 2 || !freightSite(b.kind)
@@ -1322,26 +1333,30 @@ function updateBuildingStats() {
       : "Needs repair";
   $("building-size").textContent =
     b.kind === 3 ? "12 × 5" : `${b.half * 2} × ${b.half * 2}`;
-  $("building-storage").classList.toggle("hidden", b.kind !== 1);
-  $("building-housing").classList.toggle("hidden", b.kind !== 0);
-  if (b.kind === 0) {
-    let houseIndex = 0;
+  $("building-storage").classList.toggle(
+    "hidden",
+    b.kind !== 1 && b.kind !== 27,
+  );
+  const places = homePlaces(b.kind);
+  $("building-housing").classList.toggle("hidden", !places);
+  if (places) {
+    let before = 0;
     for (let i = 0; i < b.id; i++)
-      if (buildingState[i * 4] === 0 && buildingState[i * 4 + 3] >= 1)
-        houseIndex++;
+      if (buildingState[i * 4 + 3] >= 1)
+        before += homePlaces(buildingState[i * 4]);
     const housed = complete
+      ? Math.min(places, Math.max(0, population() - before))
+      : 0;
+    $("house-occupancy").textContent = housed + " / " + places + " housed";
+    $("house-availability").textContent = complete
       ? Math.max(
           0,
-          Math.min(
-            placesPerHome(),
-            population() - houseIndex * placesPerHome(),
-          ),
-        )
-      : 0;
-    $("house-occupancy").textContent = `${housed} / ${placesPerHome()} housed`;
-    $("house-availability").textContent = complete
-      ? `${Math.max(0, placesPerHome() - housed - Math.min(placesPerHome() - housed, Math.max(0, queuedPopulation() - Math.max(0, houseIndex * placesPerHome() - population()))))} places available · ${queuedPopulation()} recruits reserved settlement-wide`
-      : `${placesPerHome()} places become available when construction is complete.`;
+          places - Math.max(0, population() + queuedPopulation() - before),
+        ) +
+        " places available · " +
+        queuedPopulation() +
+        " recruits reserved settlement-wide"
+      : places + " places become available when construction is complete.";
   }
   $("building-stored-coal").textContent = formatCount(stock[7] || 0);
   $("building-stored-metal").textContent = formatCount(stock[6] || 0);
@@ -1461,7 +1476,7 @@ function updateEconomyInfo() {
     const kind = ["wood", "stone", "bronze", "iron"].indexOf(economyInfo);
     let carried = 0;
     for (let i = 0; i < details.length; i += 5) {
-      if (![1, 6].includes(details[i]) || !alive(i / 5) || !details[i + 2])
+      if (![1, 6, 13].includes(details[i]) || !alive(i / 5) || !details[i + 2])
         continue;
       if (details[i + 3] >= MINE_CARGO)
         carried +=
@@ -1541,9 +1556,15 @@ function updateEconomyInfo() {
       ["Housing capacity", h.capacity],
       ["Need housing", h.needed],
       ["Vacant places", h.available],
-      ["Completed huts", h.capacity / placesPerHome()],
+      [
+        "Completed homes",
+        buildingState.filter(
+          (v, i) =>
+            i % 4 === 0 && homePlaces(v) > 0 && buildingState[i + 3] >= 1,
+        ).length,
+      ],
     ];
-    note = `Each completed house has ${placesPerHome()} places. Recruitment reserves housing immediately. ${queuedPopulation()} places reserved for queued units; ${housingSpace()} available for new units.`;
+    note = `Each completed house has ${placesPerHome()} places. Apartments add 24 places. Recruitment reserves housing immediately. ${queuedPopulation()} places reserved for queued units; ${housingSpace()} available for new units.`;
   } else {
     const kinds = recruits.map(() => 0);
     for (let i = 0; i < details.length; i += 5)
@@ -1771,13 +1792,20 @@ function updateTraining() {
       ? "Mounted recruitment unlocks in the Bronze Age."
       : b.progress < 1
         ? "Complete construction to recruit."
-        : housingTotals().available === 0 && count
-          ? "Waiting for housing · Complete another house"
-          : count
-            ? `${paused ? "Paused · " : ""}${unitName(kind)} · ${Math.floor((time / duration) * 100)}%${time >= duration ? " · Clear the exit" : ""}`
-            : housingSpace() === 0
-              ? "Housing full · Complete another house"
-              : "Ready to train";
+        : count &&
+            (b.kind === 22 || b.kind === 26) &&
+            ![0, 1, 2, 3].some((slot) => {
+              const id = workplaces[b.id * 10 + 1 + 2 * slot];
+              return id >= 0 && details[id * 5 + 1] === 3;
+            })
+          ? "Waiting for staff · Assign workers to start"
+          : housingTotals().available === 0 && count
+            ? "Waiting for housing · Complete another house"
+            : count
+              ? `${paused ? "Paused · " : ""}${unitName(kind)} · ${Math.floor((time / duration) * 100)}%${time >= duration ? " · Clear the exit" : ""}`
+              : housingSpace() === 0
+                ? "Housing full · Complete another house"
+                : "Ready to train";
   $("training-fill").style.width = (count ? (time / duration) * 100 : 0) + "%";
   $("training-fill").parentElement!.setAttribute(
     "aria-valuenow",
@@ -1815,13 +1843,17 @@ function updateTraining() {
         settlementAge,
         unitName(kind),
         stock,
-        reason ||
-          (kind === 10 && !(research[0] & 2)
-            ? "Research Civil engineering at the academy"
-            : kind === 11 && !(research[0] & 4)
-              ? "Research Artillery at the academy"
-              : ""),
-        trainingRate(research[0]),
+        reason || unitLocked(kind, research[0]),
+        trainingRate(research[0]) *
+          (r.fuel
+            ? knows(research[0], 24)
+              ? 1.3
+              : 1
+            : knows(research[0], 32) &&
+                [0, 2, 3, 4, 7, 8, 9, 11, 17].includes(kind)
+              ? 1.25
+              : 1),
+        research[0],
       );
   }
   $<HTMLButtonElement>("cancel-training").disabled = paused || !count;
@@ -2431,6 +2463,7 @@ function pause() {
     workplaces,
     details,
     paused,
+    research[0],
   );
   selectionHealth.update(selected, combatState, healing, paused);
   constructionView.update(
@@ -2702,11 +2735,13 @@ function setupControls() {
           if (
             data.buildingId !== undefined &&
             freightSite(buildingState[data.buildingId * 4]) &&
-            [...selected].some((id) => details[id * 5] === 6)
+            [...selected].some((id) => [6, 13].includes(details[id * 5]))
           ) {
             worker.postMessage({
               type: "support",
-              ids: [...selected].filter((id) => details[id * 5] === 6),
+              ids: [...selected].filter((id) =>
+                [6, 13].includes(details[id * 5]),
+              ),
               target: data.buildingId,
               cart: true,
             });
@@ -2787,7 +2822,7 @@ function setupControls() {
           }
           if (
             data.buildingId !== undefined &&
-            workplace(buildingState[data.buildingId * 4]) &&
+            workplace(buildingState[data.buildingId * 4], research[0]) &&
             buildingState[data.buildingId * 4 + 3] >= 1 &&
             workerIds().length
           ) {
@@ -3451,7 +3486,10 @@ function render() {
       task: details[id * 5 + 1],
       healing: !paused && healing[id] > 0,
       worker: r.kind === 1,
-      freeCart: r.kind === 6 && details[id * 5 + 4] < 0 && !details[id * 5 + 2],
+      freeCart:
+        (r.kind === 6 || r.kind === 13) &&
+        details[id * 5 + 4] < 0 &&
+        !details[id * 5 + 2],
       academy: r.kind === 12 ? details[id * 5 + 4] : -1,
       alive: alive(id),
       tower: garrison[id * 2 + 1] === 1,

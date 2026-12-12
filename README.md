@@ -76,7 +76,9 @@ Gather **sulfur** at yellow deposits or upgrade a deep mine to level 4. Assign w
 
 ### Smelting and trade
 
-Build a **Smelter** in the Gunpowder Age. Each worker refines **10 iron into 5 metal**. Advance at the government hall with **1,500 wood, 1,200 stone, 400 bronze, 600 iron and 200 metal**. Two minutes later the city hall replaces the palace and your town gains paved streets, iron bridges and brick buildings.
+Build a **Smelter** in the Gunpowder Age. Each worker refines **10 iron into 5 metal**. Advance at the government hall with **1,500 wood, 1,200 stone, 400 bronze, 600 iron and 200 metal**. Two minutes later the landscape changes. Once Industrial, research **Urban planning** for 24-place apartments, **Modern medicine** to upgrade your clinic and **Civil machinery** for construction vehicles. Park one within 12 units of a building site to double build speed. Staff a Factory and queue vehicles to suspend metal refining until the queue clears.
+
+In the Industrial Age, the city hall replaces the palace and your town gains paved streets, iron bridges and brick buildings.
 
 Research **Trade charter** at the Academy. Build a trading post and choose an export and an import. Each post can run **three routes**. Assign a worker for each simultaneous trade. You can import or export every resource, including metal.
 

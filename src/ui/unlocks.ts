@@ -1,5 +1,5 @@
 import { homeCapacity } from "../game/technologies";
-import { buildIds, recruits, unitLabel } from "../game/roster";
+import { buildIds, unitLocked, recruits, unitLabel } from "../game/roster";
 import { portrait } from "./recruitment";
 import { hudIcon } from "./hud-icons";
 import { GUNPOWDER_BUILDINGS } from "../game/ages";
@@ -70,9 +70,8 @@ export function updateUnlocks(
       const k = Number(option.value);
       option.hidden = option.disabled =
         age < (id === "dev-enemy-kind" && k === 8 ? 2 : recruits[k].age) ||
-        (id === "dev-unit" &&
-          ((k === 10 && !(tech & 2)) || (k === 11 && !(tech & 4))));
-      if (id === "dev-unit") option.textContent = unitLabel(k, age);
+        (id === "dev-unit" && !!unitLocked(k, tech));
+      if (id === "dev-unit") option.textContent = unitLabel(k, age, tech);
     }
     if (menu.selectedOptions[0]?.disabled) menu.selectedIndex = 0;
   }

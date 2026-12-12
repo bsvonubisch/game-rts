@@ -10,7 +10,7 @@ fn workplace(s: &Simulation, site: usize) -> bool {
 pub fn cart_at(s: &Simulation, site: usize) -> bool {
     s.units
         .iter()
-        .any(|u| u.hp > 0. && u.kind == CART && u.assignment == Some(site))
+        .any(|u| u.hp > 0. && hauler(u.kind) && u.assignment == Some(site))
 }
 fn pickup_route(s: &Simulation, id: usize, site: usize) -> Option<Vec<(f32, f32, bool)>> {
     let b = &s.buildings[site];
@@ -39,8 +39,9 @@ pub extern "C" fn assign_support(unit: u32, target: u32) -> u32 {
             {
                 vec![]
             }
-            CART if workplace(s, target)
-                && (!cart_at(s, target) || u.assignment == Some(target)) =>
+            CART | TRACTOR
+                if workplace(s, target)
+                    && (!cart_at(s, target) || u.assignment == Some(target)) =>
             {
                 let Some(path) = pickup_route(s, id, target) else {
                     return 0;
@@ -123,7 +124,9 @@ fn freight(s: &mut Simulation, id: usize, dt: f32) {
         }
         return;
     }
-    let capacity = if s.academy.knows(academy::WAGONS) {
+    let capacity = if u.kind == TRACTOR {
+        6
+    } else if s.academy.knows(academy::WAGONS) {
         6
     } else {
         4
@@ -176,12 +179,39 @@ fn follow(s: &mut Simulation, id: usize) {
 
 pub fn advance(s: &mut Simulation, dt: f32) {
     s.tended.fill(false);
+    for b in &s.buildings {
+        if b.active && b.kind == CLINIC && b.production.staff > 0 {
+            for (i, u) in s.units.iter_mut().enumerate() {
+                if u.hp > 0.
+                    && !u.fighting
+                    && u.recover_in <= 0.
+                    && u.hp < max_health(u.kind)
+                    && !machine(u.kind)
+                    && (b.x - u.x).hypot(b.z - u.z) <= 12.
+                    && !s.tended[i]
+                {
+                    u.hp = (u.hp + dt * 3. * b.production.staff as f32).min(max_health(u.kind));
+                    s.tended[i] = true;
+                }
+            }
+        }
+    }
+
     for id in 0..s.units.len() {
         if s.units[id].hp <= 0. {
             continue;
         }
         match s.units[id].kind {
-            CART => freight(s, id, dt),
+            ENGINEER if s.age == 5 => {
+                let (x, z) = (s.units[id].x, s.units[id].z);
+                for v in &mut s.units {
+                    if machine(v.kind) && v.hp > 0. && (x - v.x).hypot(z - v.z) <= 5. && !v.fighting
+                    {
+                        v.hp = (v.hp + dt * 6.).min(max_health(v.kind));
+                    }
+                }
+            }
+            CART | TRACTOR => freight(s, id, dt),
             HEALER => {
                 follow(s, id);
                 let u = &s.units[id];
@@ -200,7 +230,16 @@ pub fn advance(s: &mut Simulation, dt: f32) {
                             && t.recover_in <= 0.
                             && !t.fighting
                             && !t.garrisoned
-                            && !matches!(t.kind, CART | RAM | TREBUCHET | CANNON)
+                            && !matches!(
+                                t.kind,
+                                CART | RAM
+                                    | TREBUCHET
+                                    | CANNON
+                                    | TRACTOR
+                                    | CARRIAGE
+                                    | HEAVY
+                                    | BUILDER
+                            )
                             && (u.x - t.x).hypot(u.z - t.z) <= 6.
                             && clear_segment(&s.blocked, (u.x, u.z), (t.x, t.z))
                     })

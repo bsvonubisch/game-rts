@@ -57,8 +57,8 @@ try {
   await mkdir("public/portraits", { recursive: true });
   let rendered = 0;
   for (let age = Number(process.env.FIRST_AGE ?? 0); age < 6; age++)
-    for (let kind = 0; kind < 13; kind++) {
-      if (kind === 12 ? age === 0 : kind >= [4, 6, 8, 10, 12, 13][age])
+    for (let kind = 0; kind < 18; kind++) {
+      if (kind === 12 ? age === 0 : kind >= [4, 6, 8, 10, 12, 18][age])
         continue;
       if (process.env.ONLY_UNIT && kind !== Number(process.env.ONLY_UNIT))
         continue;

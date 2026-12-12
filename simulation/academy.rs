@@ -132,6 +132,9 @@ impl Academy {
         }
     }
     pub fn care(&self) -> u8 {
+        if self.knows(MEDICINE) {
+            return 12;
+        }
         if self.knows(FIELD_CARE) {
             8
         } else {
@@ -153,6 +156,10 @@ pub fn unit_unlocked(s: &Simulation, kind: u32) -> bool {
     let need = match kind {
         ENGINEER => ENGINEERING,
         CANNON => ARTILLERY,
+        TRACTOR => STEAM,
+        BUILDER => CIVIL,
+        CARRIAGE => STEAM | ARMOR,
+        super::HEAVY => STEAM | HEAVY,
         _ => 0,
     };
     s.age >= unit_age(kind) && s.academy.knows(need)

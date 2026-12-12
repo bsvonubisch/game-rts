@@ -1,4 +1,4 @@
-import { projects, cartCapacity } from "./technologies";
+import { knows, projects, cartCapacity } from "./technologies";
 export const buildIds = [
   "hut",
   "storehouse",
@@ -24,6 +24,10 @@ export const buildIds = [
   "garden",
   "factory",
   "colliery",
+  "telegraph",
+  "apartment",
+  "yard",
+  "warehouse",
 ];
 export const recruits = [
   {
@@ -143,10 +147,75 @@ export const recruits = [
     metal: 10,
     seconds: 10,
   },
+  {
+    id: "tractor",
+    producer: 22,
+    wood: 80,
+    metal: 30,
+    stone: 0,
+    fuel: 10,
+    seconds: 18,
+    project: 21,
+    age: 5,
+  },
+  {
+    id: "builder",
+    producer: 26,
+    wood: 90,
+    metal: 35,
+    stone: 0,
+    fuel: 12,
+    seconds: 18,
+    project: 31,
+    age: 5,
+  },
+  {
+    id: "carriage",
+    producer: 22,
+    wood: 120,
+    metal: 60,
+    stone: 0,
+    fuel: 20,
+    seconds: 26,
+    project: 33,
+    age: 5,
+  },
+  {
+    id: "heavy",
+    producer: 22,
+    wood: 150,
+    metal: 90,
+    stone: 0,
+    fuel: 30,
+    seconds: 36,
+    project: 36,
+    age: 5,
+  },
+  {
+    id: "scout",
+    producer: 6,
+    wood: 55,
+    metal: 20,
+    stone: 20,
+    fuel: 0,
+    seconds: 12,
+    project: 0,
+    age: 5,
+  },
 ];
+export const requiredProject = (k: number) =>
+  recruits[k].project || (k === 10 ? 1 : k === 11 ? 2 : 0);
+export const unitLocked = (k: number, tech: number) => {
+  const need = requiredProject(k);
+  return need && !knows(tech, need)
+    ? "Research " + projects[need][0] + " at the academy"
+    : recruits[k].producer === 22 && !knows(tech, 21)
+      ? "Research Steam power"
+      : "";
+};
 export const producer = (kind: number | null) =>
   recruits.some((r) => r.producer === kind);
-export const unitLabel = (kind: number, age: number) =>
+export const unitLabel = (kind: number, age: number, tech = 0) =>
   [
     "Warrior",
     "Worker",
@@ -158,16 +227,27 @@ export const unitLabel = (kind: number, age: number) =>
       "Chariot",
       "Chariot",
     ][age],
-    age >= 4 ? "Musketeer" : age ? "Crossbow unit" : "Archer",
-    age >= 3 ? "Pikeman" : "Spearman",
-    "Healer",
+    age === 5
+      ? "Rifle infantry"
+      : age >= 4
+        ? "Musketeer"
+        : age
+          ? "Crossbow unit"
+          : "Archer",
+    age === 5 ? "Industrial guard" : age >= 3 ? "Pikeman" : "Spearman",
+    knows(tech, 30) ? "Field medic" : "Healer",
     "Freight cart",
     "Ram",
     "Knight",
     "Trebuchet",
-    "Field engineer",
+    age === 5 ? "Industrial engineer" : "Field engineer",
     "Field cannon",
     "Researcher",
+    "Steam tractor",
+    "Construction vehicle",
+    "Armored carriage",
+    "Heavy artillery",
+    "Mounted scout",
   ][kind];
 export const roles = [
   "warriors",
@@ -183,9 +263,20 @@ export const roles = [
   "engineers",
   "field cannons",
   "researchers",
+  "steam tractors",
+  "construction vehicles",
+  "armored carriages",
+  "heavy artillery",
+  "mounted scouts",
 ];
 export const fighter = (kind: number) =>
-  kind !== 1 && kind !== 5 && kind !== 6 && kind !== 10 && kind !== 12;
+  kind !== 1 &&
+  kind !== 5 &&
+  kind !== 6 &&
+  kind !== 10 &&
+  kind !== 12 &&
+  kind !== 13 &&
+  kind !== 14;
 export const specialistInfo = (
   kind: number,
   phase: number,
@@ -196,6 +287,20 @@ export const specialistInfo = (
   active = -1,
 ) => {
   switch (kind) {
+    case 13:
+      return target < 0
+        ? "Right-click a mine or lodge to transport up to 6 loads"
+        : carry
+          ? "Delivering " + carry / 10 + " loads"
+          : "Collecting freight";
+    case 14:
+      return "Park within 12 units of a construction site to double build speed.";
+    case 15:
+      return "Armored carriage · 275 HP · Range 9";
+    case 16:
+      return "Heavy artillery · One operator · Range 26";
+    case 17:
+      return "Mounted scout · Speed 10";
     case 12:
       return target < 0
         ? "Stand within 12 of an academy to research"
@@ -211,9 +316,11 @@ export const specialistInfo = (
     case 11:
       return "One operator · Targets enemy buildings · Range 23";
     case 4:
-      return age >= 3
-        ? "Pikeman · Extended reach against mounted raiders"
-        : "Spearman · Strong against mounted raiders";
+      return age === 5
+        ? "Industrial guard · Strong against mounted raiders"
+        : age >= 3
+          ? "Pikeman · Extended reach against mounted raiders"
+          : "Spearman · Strong against mounted raiders";
     case 8:
       return (
         "Knight · Heavy cavalry · 230 HP · Speed " +
@@ -223,7 +330,9 @@ export const specialistInfo = (
       return "Trebuchet · Right-click an outpost to attack from range";
     case 5:
       return phase === 12
-        ? "Healing an ally · +" + (tech & (1 << 16) ? 8 : 5) + " HP/s"
+        ? "Healing an ally · +" +
+            (knows(tech, 30) ? 12 : tech & (1 << 16) ? 8 : 5) +
+            " HP/s"
         : target >= 0
           ? "Following an ally · Heals within 6"
           : "Right-click an ally to follow · Heals nearby allies between fights";
@@ -243,6 +352,13 @@ export const specialistInfo = (
 };
 export const isFort = (k: number) => k === 10 || k === 11;
 export const freightSite = (k: number) => k === 7 || k === 8 || k === 23;
-export const workplace = (k: number) =>
-  freightSite(k) || k === 14 || k === 16 || k === 17 || k === 18 || k === 22;
+export const workplace = (k: number, tech = 0) =>
+  (k === 9 && knows(tech, 30)) ||
+  [24, 26, 27].includes(k) ||
+  freightSite(k) ||
+  k === 14 ||
+  k === 16 ||
+  k === 17 ||
+  k === 18 ||
+  k === 22;
 export const garrisonSite = (k: number | null) => k === 5 || k === 13;

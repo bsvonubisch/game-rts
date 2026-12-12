@@ -176,6 +176,33 @@ export function industrialBuilding(scene: Scene, k: number) {
     for (const a of sides)
       s.box("#96603d", a * 2, 0.47, 3.23, 0.99, 0.94, 1.01);
   }
+  if (k === 24) {
+    for (const a of sides) {
+      const x = a * 2.35;
+      s.log(iron, [x, 0, 2], [x, 7.44, 2], 0.14);
+      for (const y of [6.4, 7.15]) {
+        s.box(brass, x, y, 2, 1.85, 0.16, 0.17);
+        s.log(iron, [x, y, 2], [0, y - 0.49, 2], 0.035);
+      }
+    }
+  } else if (k === 26) {
+    s.box(brass, 2.83, 3.41, 2.93, 0.36, 6.81, 0.38);
+    s.box(brass, 1.02, 6.56, 2.93, 6.2, 0.37, 0.45);
+    s.log(iron, [-1.88, 6.45, 2.93], [-1.88, 2, 2.93], 0.063);
+    s.box("#905b3d", -1.88, 1.48, 2.93, 1.24, 1.04, 1.12);
+  } else if (k === 27) {
+    for (const side of sides)
+      for (let i = 0; i < 2; i++)
+        s.box(
+          i ? "#8b5334" : "#b27a47",
+          side * 2.24,
+          0.47 + 0.91 * i,
+          3.25,
+          1.32,
+          0.89,
+          0.97,
+        );
+  }
   const flue = industrialFlue(k);
   if (flue) {
     const { x, y, z } = flue,

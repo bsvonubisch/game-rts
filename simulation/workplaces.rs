@@ -27,6 +27,7 @@ const UPGRADE_COSTS: [[f32; 4]; 4] = [
 
 #[derive(Default)]
 pub struct Production {
+    pub staff: u8,
     progress: [f32; SLOTS],
     pub stored: u8,
     // Preserve the actual cargo type of each load even if the mine upgrades.
@@ -167,6 +168,7 @@ pub fn update_mills(s: &mut Simulation) {
         return;
     }
     for b in &mut s.buildings {
+        b.production.staff = 0;
         b.production.sawyers = 0;
         b.production.traders = 0;
     }
@@ -175,6 +177,9 @@ pub fn update_mills(s: &mut Simulation) {
             continue;
         };
         let b = &mut s.buildings[site];
+        if u.hp > 0. && u.phase == 3 && available(b) && !b.clearing {
+            b.production.staff += 1;
+        }
         if u.hp > 0. && b.kind == TRADING_POST {
             b.production.traders |= 1 << slot;
         }
@@ -243,7 +248,18 @@ fn available(b: &Building) -> bool {
         && b.progress >= 1.0
         && matches!(
             b.kind,
-            LODGE | MINE | SAWMILL | TRADING_POST | POWDER_MILL | SMELTER | FACTORY | COAL_MINE
+            LODGE
+                | MINE
+                | SAWMILL
+                | TRADING_POST
+                | POWDER_MILL
+                | SMELTER
+                | FACTORY
+                | COAL_MINE
+                | TELEGRAPH
+                | YARD
+                | WAREHOUSE
+                | CLINIC
         )
 }
 
@@ -310,6 +326,9 @@ pub fn assign(s: &mut Simulation, worker: u32, site: usize) -> i32 {
     let Some(b) = s.buildings.get(site).filter(|b| available(b)) else {
         return -1;
     };
+    if b.kind == CLINIC && !s.academy.knows(academy::MEDICINE) {
+        return -1;
+    }
     let mut taken = [false; SLOTS];
     let mut candidates = Vec::new();
     for (id, u) in s.units.iter().enumerate() {
@@ -336,7 +355,7 @@ pub fn assign(s: &mut Simulation, worker: u32, site: usize) -> i32 {
     } else if b.kind == MINE {
         &[0, 1, 2, 3][..=b.production.level.min(3)]
     } else {
-        &[1, 0, 2]
+        &[1, 0, 2][..if b.kind == TELEGRAPH { 2 } else { 3 }]
     };
     if slots.iter().all(|i| taken[*i]) {
         return -2;
@@ -395,6 +414,9 @@ pub fn advance(s: &mut Simulation, id: usize, site: usize, slot: usize, dt: f32)
     u.angle = (x - u.x).atan2(z - u.z);
     u.phase = 3;
     u.cargo = output(b);
+    if matches!(b.kind, TELEGRAPH | YARD | WAREHOUSE | CLINIC) {
+        return;
+    }
     if b.kind == FACTORY {
         if !b.queue.is_empty() || s.stock[COAL] < 2. || s.stock[3] < 10. {
             return;
@@ -536,7 +558,7 @@ fn stop(s: &mut Simulation, id: usize) {
 pub fn release(s: &mut Simulation, site: usize) {
     for id in 0..s.units.len() {
         let u = &mut s.units[id];
-        if u.kind == CART && u.assignment == Some(site) {
+        if hauler(u.kind) && u.assignment == Some(site) {
             u.assignment = None;
             if u.carry <= 0. {
                 u.path.clear();

@@ -196,7 +196,7 @@ pub extern "C" fn spawn(x: f32, z: f32) -> i32 {
 }
 #[no_mangle]
 pub extern "C" fn spawn_kind(kind: u32, x: f32, z: f32) -> i32 {
-    if kind > RESEARCHER || !x.is_finite() || !z.is_finite() {
+    if kind > LAST_UNIT || !x.is_finite() || !z.is_finite() {
         return -1;
     }
     SIM.with(|store| {
@@ -233,7 +233,7 @@ pub extern "C" fn move_unit(id: u32, x: f32, z: f32, flags: u32) -> u32 {
             (u.x, u.z)
         };
         if let Some(p) = route(&s.blocked, from, (x, z)) {
-            let withdrawing = !matches!(u.kind, 1 | HEALER | CART | ENGINEER)
+            let withdrawing = !matches!(u.kind, 1 | HEALER | CART | TRACTOR | BUILDER | ENGINEER)
                 && (u.fighting
                     || u.target >= 0
                     || u.withdrawing()
@@ -305,6 +305,14 @@ pub extern "C" fn step(dt: f32) {
         };
         traffic::recover_routes(s, dt);
         let avoidance = traffic::avoidance(s, dt);
+        let hauler_speed = 1.
+            + 0.1
+                * s.buildings
+                    .iter()
+                    .filter(|b| b.active && b.kind == WAREHOUSE)
+                    .map(|b| b.production.staff)
+                    .max()
+                    .unwrap_or(0) as f32;
         for (id, u) in s.units.iter_mut().enumerate() {
             if u.hp <= 0.0 || u.garrisoned {
                 continue;
@@ -314,8 +322,12 @@ pub extern "C" fn step(dt: f32) {
                 u.x += ax;
                 u.z += az;
             }
-            let mut travel =
-                (dt * speed(u.kind) * s.academy.movement(u.kind) - ax.hypot(az)).max(0.0);
+            let mut travel = (dt
+                * speed(u.kind)
+                * s.academy.movement(u.kind)
+                * (if hauler(u.kind) { hauler_speed } else { 1. })
+                - ax.hypot(az))
+            .max(0.0);
             while travel > 0.0 && u.cursor < u.path.len() {
                 let p = u.path[u.cursor];
                 let dx = p.0 - u.x;

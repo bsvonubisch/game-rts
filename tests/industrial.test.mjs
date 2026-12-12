@@ -82,3 +82,42 @@ test("Coal can be imported and exported including the last trade pair", () => {
   run(s, 16);
   assert.equal(s.stock(7), 12);
 });
+test("Machine queues pause without staff and give back the exact discounted price", () => {
+  for (const [kind, site] of [
+    [13, 22],
+    [14, 26],
+    [15, 22],
+    [16, 22],
+  ]) {
+    const s = game();
+    const b = building(s, site);
+    building(s, 25, -13);
+    fund(s);
+    const stock = () => Array.from({ length: 8 }, (_, i) => s.stock(i));
+    const before = stock();
+    assert.equal(s.train(b, kind), 1);
+    if (kind === 13)
+      assert.deepEqual(
+        [s.stock(0), s.stock(6), s.stock(7)],
+        [1944, 1979, 1993],
+      );
+    assert.equal(s.cancel_training(b), 1);
+    assert.deepEqual(stock(), before);
+    assert.equal(s.train(b, kind), 1);
+    run(s, 42);
+    assert.equal(s.unit_count(), 0);
+    const n = site === 22 ? 4 : 3;
+    staff(s, b, n);
+    run(s, 36);
+    assert.equal(s.unit_count(), n + 1);
+  }
+});
+test("An apartment fits 24 people and research gates special recruits", () => {
+  const s = game();
+  building(s, 25);
+  for (let i = 0; i < 24; i++) assert.ok(s.dev_spawn(17, i - 12, 9) >= 0);
+  assert.ok(s.dev_spawn(17, 0, 10) < 0);
+  const locked = game(0);
+  building(locked, 0);
+  for (const k of [13, 14, 15, 16]) assert.ok(locked.dev_spawn(k, 10, 5) < 0);
+});

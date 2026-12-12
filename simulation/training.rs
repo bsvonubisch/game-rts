@@ -3,13 +3,14 @@ use super::*;
 pub(crate) fn housing_capacity(s: &Simulation) -> usize {
     s.buildings
         .iter()
-        .filter(|b| b.active && b.kind == 0 && b.progress >= 1.0)
-        .count()
-        * if s.academy.knows(academy::FRAMING) {
-            10
-        } else {
-            8
-        }
+        .filter(|b| b.active && b.progress >= 1.)
+        .map(|b| match b.kind {
+            APARTMENT => 24,
+            0 if s.academy.knows(academy::FRAMING) => 10,
+            0 => 8,
+            _ => 0,
+        })
+        .sum()
 }
 pub(crate) fn reserved_population(s: &Simulation) -> usize {
     living(s)
@@ -39,6 +40,7 @@ pub(crate) fn recruit_cost(kind: u32, age: u32) -> [f32; STOCK_COUNT] {
         ENGINEER => (45., 20., 20.),
         RESEARCHER => (40., 15., 10.),
         CANNON => (140., 70., 65.),
+        SCOUT => (55., 20., 20.),
         _ => (20., 10., 10.),
     };
     [
@@ -71,11 +73,23 @@ pub fn advance_training(s: &mut Simulation, dt: f32) {
             continue;
         }
         let duration = duration(kind);
-        let rate = if s.academy.knows(academy::APPRENTICESHIP) {
+        let mut rate = if s.academy.knows(academy::APPRENTICESHIP) {
             1.25
         } else {
             1.
         };
+        if machine(kind) {
+            rate *= b.production.staff as f32 / if b.kind == YARD { 3. } else { 4. };
+            if s.academy.knows(academy::ASSEMBLY) {
+                rate *= 1.3;
+            }
+        } else if matches!(
+            kind,
+            0 | 2 | 3 | SPEAR | KNIGHT | SCOUT | RAM | TREBUCHET | CANNON
+        ) && s.academy.knows(academy::ORGANIZATION)
+        {
+            rate *= 1.25;
+        }
         s.buildings[index].training = (b.training + dt * rate).min(duration);
         if s.buildings[index].training < duration || living(s) >= MAX_UNITS {
             continue;
@@ -131,7 +145,7 @@ pub extern "C" fn train(building: u32, kind: u32) -> i32 {
         let Some(s) = borrow.as_mut() else {
             return -1;
         };
-        if kind > RESEARCHER {
+        if kind > LAST_UNIT {
             return -1;
         }
         let Some(b) = s.buildings.get(building as usize) else {
@@ -150,7 +164,29 @@ pub extern "C" fn train(building: u32, kind: u32) -> i32 {
         if living(s) + s.buildings.iter().map(|b| b.queue.len()).sum::<usize>() >= MAX_UNITS {
             return -4;
         }
-        let c = recruit_cost(kind, s.age);
+        let mut c = recruit_cost(kind, s.age);
+        if machine(kind) {
+            let (wood, metal, fuel) = match kind {
+                TRACTOR => (80., 30., 10.),
+                BUILDER => (90., 35., 12.),
+                CARRIAGE => (120., 60., 20.),
+                _ => (150., 90., 30.),
+            };
+            c = [wood, 0., 0., 0., 0., 0., metal, fuel];
+            let percent =
+                100 - (if s.academy.knows(academy::MASS) {
+                    20
+                } else {
+                    0
+                }) - (if s.academy.knows(academy::LOGISTICS) {
+                    10
+                } else {
+                    0
+                });
+            for price in &mut c {
+                *price = (*price * percent as f32 / 100.).ceil();
+            }
+        }
         if (0..STOCK_COUNT).any(|i| s.stock[i] + 0.001 < c[i]) {
             return -5;
         }

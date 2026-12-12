@@ -179,6 +179,10 @@ pub(crate) fn cost(kind: u32) -> [f32; 2] {
         ACADEMY => return [220., 180.],
         TRADING_POST => return [140., 100.],
         POWDER_MILL => return [160., 120.],
+        TELEGRAPH => return [140., 90.],
+        APARTMENT => return [180., 180.],
+        YARD => return [210., 160.],
+        WAREHOUSE => return [200., 140.],
         FACTORY => return [240., 180.],
         COAL_MINE => return [180., 120.],
         SMELTER => return [180., 140.],
@@ -412,7 +416,7 @@ pub(crate) fn return_load(s: &mut Simulation, id: usize) -> bool {
     let mut depots: Vec<_> = s
         .buildings
         .iter()
-        .filter(|b| b.active && b.kind == 1 && b.progress >= 1.0)
+        .filter(|b| b.active && matches!(b.kind, 1 | WAREHOUSE) && b.progress >= 1.0)
         .map(|b| (b.x, b.z, b.rotation))
         .collect();
     depots.sort_by(|a, b| {
@@ -540,7 +544,7 @@ pub fn advance_economy(s: &mut Simulation, dt: f32) {
         }
         match s.units[id].job {
             Job::None => {
-                if s.units[id].kind != CART || s.units[id].phase != 4 {
+                if !hauler(s.units[id].kind) || s.units[id].phase != 4 {
                     s.units[id].phase = 0;
                 }
             }
@@ -632,7 +636,16 @@ pub fn advance_economy(s: &mut Simulation, dt: f32) {
                 s.units[id].phase = 6;
                 s.units[id].angle = (b.x - s.units[id].x).atan2(b.z - s.units[id].z);
                 b.progress = (b.progress
-                    + dt * if s.academy.knows(academy::MASONRY) {
+                    + dt * if s.units.iter().any(|u| {
+                        u.kind == BUILDER
+                            && u.hp > 0.
+                            && u.path.is_empty()
+                            && (u.x - b.x).hypot(u.z - b.z) <= 12.
+                    }) {
+                        2.
+                    } else {
+                        1.
+                    } * if s.academy.knows(academy::MASONRY) {
                         1.25
                     } else {
                         1.
@@ -1459,7 +1472,7 @@ pub extern "C" fn dev_grant(kind: u32, amount: f32) -> u32 {
 }
 #[no_mangle]
 pub extern "C" fn dev_spawn(kind: u32, x: f32, z: f32) -> i32 {
-    if kind > RESEARCHER || !x.is_finite() || !z.is_finite() {
+    if kind > LAST_UNIT || !x.is_finite() || !z.is_finite() {
         return -1;
     }
     if SIM.with(|store| {

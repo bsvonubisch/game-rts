@@ -1,14 +1,31 @@
 import { missingStock } from "./action-feedback";
+import { knows } from "../game/technologies";
 import { recruits } from "../game/roster";
 import { hudIcon } from "./hud-icons";
 
-const resources = ["wood", "stone", "bronze", "iron", "gunpowder"];
+const resources = [
+  "wood",
+  "stone",
+  "bronze",
+  "iron",
+  "gunpowder",
+  "sulfur",
+  "metal",
+  "coal",
+];
 export const portrait = (age: number, kind: number) =>
   `portraits/age-${age}-unit-${kind}.png`;
 // Matches simulation/training.rs. Browser checks compare the displayed price
 // with the resources actually charged by the simulation.
-export function recruitCost(kind: number, age: number) {
+export function recruitCost(kind: number, age: number, tech = 0) {
   const { wood, stone, metal } = recruits[kind];
+  if (recruits[kind].fuel) {
+    const percent =
+      100 - (knows(tech, 25) ? 20 : 0) - (knows(tech, 35) ? 10 : 0);
+    return [wood, 0, 0, 0, 0, 0, metal, recruits[kind].fuel!].map((n) =>
+      Math.ceil((n * percent) / 100),
+    );
+  }
   const cost = [wood, stone, age === 1 ? metal : 0, age >= 2 ? metal : 0];
   if (age >= 4) cost.push(kind === 3 ? 5 : kind === 11 ? 20 : 0);
   return cost;
@@ -21,9 +38,10 @@ export function updateRecruitButton(
   stock: number[],
   reason: string,
   rate = 1,
+  tech = 0,
 ) {
-  const cost = recruitCost(kind, age);
-  const key = `${kind}:${age}:${cost.map((v, i) => stock[i] + 0.001 < v).join()}`;
+  const cost = recruitCost(kind, age, tech);
+  const key = `${kind}:${age}:${tech}:${cost.map((v, i) => stock[i] + 0.001 < v).join()}`;
   if (button.dataset.price !== key) {
     button.dataset.price = key;
     button.innerHTML = `<img class="recruit-portrait" src="${portrait(age, kind)}" alt="" width="256" height="192"><strong>${name}</strong><small>${cost.map((v, i) => (v ? `<span class="${stock[i] + 0.001 < v ? "missing" : ""}" title="${v} ${resources[i]}">${hudIcon(resources[i])}${v}</span>` : "")).join("")}</small>`;

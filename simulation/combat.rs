@@ -76,18 +76,29 @@ pub fn max_health(kind: u32) -> f32 {
         ENGINEER => 90.,
         RESEARCHER => 65.,
         CANNON => 165.,
+        TRACTOR => 155.,
+        BUILDER => 165.,
+        CARRIAGE => 275.,
+        SCOUT => 115.,
+        HEAVY => 195.,
         _ => 100.0,
     }
 }
 pub fn attack_range(kind: u32, age: u32) -> f32 {
-    if kind == CANNON {
+    if kind == HEAVY {
+        26.
+    } else if kind == CARRIAGE {
+        9.
+    } else if kind == CANNON {
         23.
     } else if kind == TREBUCHET {
         21.
     } else if kind == SPEAR && age >= 3 {
         2.35
     } else if kind == 3 {
-        if age >= 4 {
+        if age >= 5 {
+            17.
+        } else if age >= 4 {
             16.
         } else if age > 0 {
             14.0
@@ -546,7 +557,10 @@ pub fn advance_combat(s: &mut Simulation, dt: f32) {
             continue;
         }
         let u = &s.units[id];
-        if matches!(u.kind, HEALER | CART | ENGINEER | RESEARCHER) {
+        if matches!(
+            u.kind,
+            HEALER | CART | TRACTOR | BUILDER | ENGINEER | RESEARCHER
+        ) {
             if u.recover_in <= 0. {
                 s.units[id].hp = (u.hp + dt * s.academy.recovery() as f32).min(max_health(u.kind));
             }
@@ -586,7 +600,7 @@ pub fn advance_combat(s: &mut Simulation, dt: f32) {
                         && ((e.x - u.x).hypot(e.z - u.z)
                             < if u.kind == 1 {
                                 1.8
-                            } else if matches!(u.kind, 3 | TREBUCHET | CANNON) {
+                            } else if matches!(u.kind, 3 | TREBUCHET | CANNON | HEAVY | CARRIAGE) {
                                 attack_range(u.kind, s.age) + 2.0
                             } else {
                                 10.0
@@ -662,7 +676,7 @@ pub fn advance_combat(s: &mut Simulation, dt: f32) {
             u.path.clear();
             u.cursor = 0;
             if u.cooldown <= 0.0 {
-                u.cooldown = if u.kind == CANNON {
+                u.cooldown = if matches!(u.kind, CANNON | HEAVY) {
                     3.0
                 } else if u.kind == TREBUCHET {
                     3.8
@@ -683,6 +697,17 @@ pub fn advance_combat(s: &mut Simulation, dt: f32) {
                     KNIGHT => 27.,
                     TREBUCHET => 110.,
                     CANNON => 145.,
+                    HEAVY => 205.,
+                    SCOUT => 13.,
+                    CARRIAGE => 37.,
+                    3 if s.age == 5 => 36.,
+                    SPEAR if s.age == 5 => {
+                        if e.kind == 2 {
+                            51.
+                        } else {
+                            22.
+                        }
+                    }
                     3 if s.age >= 4 => 30.,
                     SPEAR if s.age >= 3 && e.kind == 2 => 48.,
                     SPEAR if s.age >= 3 => 16.,
@@ -764,7 +789,14 @@ pub fn advance_combat(s: &mut Simulation, dt: f32) {
         };
         let (x, z) = goal.position;
         let target = goal.id;
-        if goal.distance_squared((ex, ez)) <= (goal.range + 4.0).powi(2) {
+        let signal = s
+            .buildings
+            .iter()
+            .filter(|b| b.active && b.kind == TELEGRAPH)
+            .map(|b| b.production.staff)
+            .max()
+            .unwrap_or(0);
+        if goal.distance_squared((ex, ez)) <= (goal.range + 4.0 + 12. * signal as f32).powi(2) {
             alert(s, x, z);
         }
         let e = &mut s.battle.enemies[id];
@@ -789,8 +821,15 @@ pub fn advance_combat(s: &mut Simulation, dt: f32) {
                     };
                     damage_unit(s, target, damage);
                 } else {
-                    s.buildings[target].hp =
-                        (s.buildings[target].hp - if e.kind == RAM { 60. } else { 12. }).max(0.0);
+                    s.buildings[target].hp = (s.buildings[target].hp
+                        - (if s.academy.knows(academy::FORTS)
+                            && matches!(s.buildings[target].kind, TOWER | KEEP | WALL | GATE)
+                        {
+                            0.75
+                        } else {
+                            1.
+                        }) * if e.kind == RAM { 60. } else { 12. })
+                    .max(0.0);
                     alert(s, x, z);
                     if s.buildings[target].hp <= 0.0 {
                         let b = &mut s.buildings[target];
@@ -971,7 +1010,10 @@ pub extern "C" fn attack_enemy(id: u32, enemy: u32) -> u32 {
         }
         let Some(u) = s.units.get_mut(id as usize).filter(|u| {
             u.hp > 0.0
-                && !matches!(u.kind, 1 | HEALER | CART | ENGINEER | RESEARCHER)
+                && !matches!(
+                    u.kind,
+                    1 | HEALER | CART | TRACTOR | BUILDER | ENGINEER | RESEARCHER
+                )
                 && (!siege(u.kind) || enemy_structure(s.battle.enemies[enemy as usize].kind))
         }) else {
             return 0;

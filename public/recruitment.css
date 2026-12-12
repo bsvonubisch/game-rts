@@ -563,6 +563,9 @@
 #academy button.complete { opacity:.78; }
 #academy button.complete b { color:#b3dfad; }
 #academy button.complete i { background:#75ad8e; height:1px; }
+.industrial .hud .training-buttons:has(#train-tractor:not(.hidden)) { grid-template-columns: repeat(3,minmax(0,1fr)); }
+.industrial .hud .training-buttons:has(#train-tractor:not(.hidden)) small {flex-wrap:wrap;font-size:10px;gap:3px;}
+.industrial .training-buttons .recruit-portrait {max-height:76px;object-fit:contain;}
 #research-ages { display:flex; gap:4px; }
 #academy #research-ages button {
   display:block;

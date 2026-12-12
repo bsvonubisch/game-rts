@@ -226,6 +226,37 @@ export const BUILDINGS = [
     half: 4,
     description: "Employ up to four miners to supply coal from underground.",
   },
+  {
+    name: "Telegraph office",
+    wood: 140,
+    stone: 90,
+    half: 4,
+    description:
+      "Warn of approaching raiders earlier. Each operator adds 12 range, up to two.",
+  },
+  {
+    name: "Apartment block",
+    wood: 180,
+    stone: 180,
+    half: 4,
+    description: "Room for 24 people.",
+  },
+  {
+    name: "Construction yard",
+    wood: 210,
+    stone: 160,
+    half: 4,
+    description:
+      "Staff with up to three workers to build construction vehicles.",
+  },
+  {
+    name: "Warehouse",
+    wood: 200,
+    stone: 140,
+    half: 4,
+    description:
+      "A second delivery point. Each worker speeds up haulers by 10%.",
+  },
 ];
 export const buildPrice = (kind: number) =>
   kind === 20

@@ -9,6 +9,19 @@ pub const TREBUCHET: u32 = 9;
 pub const ENGINEER: u32 = 10;
 pub const CANNON: u32 = 11;
 pub const RESEARCHER: u32 = 12;
+pub const TRACTOR: u32 = 13;
+pub const BUILDER: u32 = 14;
+pub const CARRIAGE: u32 = 15;
+pub const HEAVY: u32 = 16;
+pub const SCOUT: u32 = 17;
+pub const LAST_UNIT: u32 = SCOUT;
+pub fn hauler(kind: u32) -> bool {
+    matches!(kind, CART | TRACTOR)
+}
+pub fn machine(kind: u32) -> bool {
+    matches!(kind, TRACTOR | BUILDER | CARRIAGE | HEAVY)
+}
+
 pub const POWDER: usize = 4;
 pub const SULFUR: usize = 5;
 pub const METAL: usize = 6;
@@ -17,7 +30,7 @@ pub const STOCK_COUNT: usize = 8;
 // The raider roster has its own IDs, independent of player recruitment.
 pub const OUTPOST: u32 = 8;
 pub fn siege(kind: u32) -> bool {
-    matches!(kind, RAM | TREBUCHET | CANNON)
+    matches!(kind, RAM | TREBUCHET | CANNON | HEAVY)
 }
 
 pub const CLINIC: u32 = 9;
@@ -35,7 +48,11 @@ pub const STATUE: u32 = 20;
 pub const GARDEN: u32 = 21;
 pub const FACTORY: u32 = 22;
 pub const COAL_MINE: u32 = 23;
-pub const LAST_BUILDING: u32 = COAL_MINE;
+pub const TELEGRAPH: u32 = 24;
+pub const APARTMENT: u32 = 25;
+pub const YARD: u32 = 26;
+pub const WAREHOUSE: u32 = 27;
+pub const LAST_BUILDING: u32 = WAREHOUSE;
 pub const STATUE_BRONZE: f32 = 30.;
 
 pub const TOWER: u32 = 5;
@@ -46,7 +63,10 @@ pub fn fortification(kind: u32) -> bool {
     matches!(kind, WALL | GATE)
 }
 pub fn producer(kind: u32) -> bool {
-    matches!(kind, 1 | 2 | 6 | CLINIC | WORKSHOP | KEEP | ACADEMY)
+    matches!(
+        kind,
+        1 | 2 | 6 | CLINIC | WORKSHOP | KEEP | ACADEMY | FACTORY | YARD
+    )
 }
 pub fn building_age(kind: u32) -> u32 {
     match kind {
@@ -60,6 +80,12 @@ pub fn building_age(kind: u32) -> u32 {
 }
 pub fn unlocked(s: &Simulation, kind: u32) -> bool {
     kind <= LAST_BUILDING
+        && s.academy.knows(match kind {
+            TELEGRAPH => academy::TELEGRAPH,
+            APARTMENT => academy::URBAN,
+            YARD => academy::CIVIL,
+            _ => 0,
+        })
         && (kind != FACTORY || s.academy.knows(academy::STEAM))
         && (kind != TRADING_POST || s.academy.completed & academy::CHARTER != 0)
         && s.age >= building_age(kind)
@@ -86,6 +112,7 @@ pub fn unit_age(kind: u32) -> u32 {
         CART | RAM => 2,
         KNIGHT | TREBUCHET => 3,
         ENGINEER | CANNON => 4,
+        TRACTOR..=LAST_UNIT => 5,
         _ => 0,
     }
 }
@@ -99,6 +126,9 @@ pub fn trains(building: u32, kind: u32) -> bool {
             | (WORKSHOP, RAM | TREBUCHET | CANNON)
             | (ACADEMY, ENGINEER | RESEARCHER)
             | (KEEP, KNIGHT)
+            | (6, SCOUT)
+            | (FACTORY, TRACTOR | CARRIAGE | HEAVY)
+            | (YARD, BUILDER)
     )
 }
 pub fn speed(kind: u32) -> f32 {
@@ -106,6 +136,11 @@ pub fn speed(kind: u32) -> f32 {
         2 => 8.0,
         SPEAR => 4.55,
         CART => 6.5,
+        TRACTOR => 8.,
+        BUILDER => 4.,
+        CARRIAGE => 5.9,
+        HEAVY => 2.7,
+        SCOUT => 10.,
         RAM => 2.8,
         KNIGHT => 6.15,
         TREBUCHET => 2.3,
@@ -124,6 +159,11 @@ pub fn duration(kind: u32) -> f32 {
         ENGINEER => 12.,
         RESEARCHER => 10.,
         CANNON => 26.,
+        TRACTOR => 18.,
+        BUILDER => 18.,
+        HEAVY => 36.,
+        CARRIAGE => 26.,
+        SCOUT => 12.,
         SPEAR => 10.0,
         _ => 8.0,
     }

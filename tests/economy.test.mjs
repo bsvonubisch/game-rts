@@ -910,7 +910,8 @@ test("developer grants validate inputs and spawning respects blocked ground, uni
   assert.equal(s.dev_grant(4, 500), 0);
   assert.equal(s.dev_grant(0, NaN), 0);
   assert.equal(s.dev_grant(0, -1), 0);
-  assert.equal(s.dev_spawn(13, 0, 0), -1);
+  assert.equal(s.dev_spawn(13, 0, 0), -2);
+  assert.equal(s.dev_spawn(99, 0, 0), -1);
   assert.equal(s.dev_spawn(0, NaN, 0), -1);
   s.add_starting_building(0, -45, -45, 0);
   s.dev_advance();

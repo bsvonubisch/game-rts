@@ -39,7 +39,15 @@ try {
       await shot("city");
       await workers();
       await shot("crew");
-      for (const r of ["coal", "wood", "stone", "iron", "wood", "stone"])
+      for (const r of [
+        "coal",
+        "wood",
+        "stone",
+        "iron",
+        "wood",
+        "stone",
+        "metal",
+      ])
         await p.click("#dev-" + r);
       await pan(-6, 21);
       await build("factory", 0, 28);
@@ -51,6 +59,11 @@ try {
       assert.ok(await p.isVisible("#research-age-5"));
       await select(8);
       await shot("factory");
+      await p.click("#train-tractor");
+      await p.waitForFunction(() => window.__rts.units.length > 8, null, {
+        timeout: 15000,
+      });
+      await shot("tractor");
       assert.ok(await p.isDisabled("#dev-advance"));
       assert.deepEqual(await p.evaluate(() => window.__rts.errors), []);
       assert.deepEqual(errors, []);
