@@ -51,7 +51,8 @@ export function tradeRoutes(setting: number) {
   });
 }
 export const STATUE_BRONZE = 30;
-export const decoration = (kind: number) => kind >= 19 && kind <= 21;
+export const decoration = (kind: number) =>
+  (kind >= 19 && kind <= 21) || kind === 30 || kind === 31;
 export function loadLabel(cargo: number) {
   return MINE_LOADS[cargo - MINE_CARGO]
     .map((n, i) => (n ? n + " " + RAW_GOODS[i].toLowerCase() : ""))
@@ -230,7 +231,7 @@ export const BUILDINGS = [
     stone: 180,
     half: 4,
     description:
-      "Assemble steam tractors, armored carriages and heavy artillery. Each of four machinists contributes 25% of base speed.",
+      "Assemble steam tractors and armored carriages. Each of four machinists contributes 25% of base speed.",
   },
   {
     name: "Coal mine",
@@ -286,6 +287,20 @@ export const BUILDINGS = [
     half: 2,
     description:
       "Drag a line between depots. Tracks join automatically and allow foot traffic.",
+  },
+  {
+    name: "Memorial fountain",
+    wood: 10,
+    stone: 40,
+    half: 1,
+    description: "A two-tier fountain for streets and squares.",
+  },
+  {
+    name: "Torchbearer statue",
+    wood: 0,
+    stone: 60,
+    half: 1,
+    description: "A carved stone figure holding a gilded torch.",
   },
 ];
 export const buildPrice = (kind: number) =>

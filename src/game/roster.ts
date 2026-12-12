@@ -30,6 +30,8 @@ export const buildIds = [
   "warehouse",
   "depot",
   "track",
+  "fountain",
+  "torchbearer",
 ];
 export const recruits = [
   {
@@ -184,7 +186,7 @@ export const recruits = [
   },
   {
     id: "heavy",
-    producer: 22,
+    producer: 12,
     wood: 150,
     metal: 90,
     stone: 0,
@@ -215,19 +217,31 @@ export const unitLocked = (k: number, tech: number) => {
       ? "Research Steam power"
       : "";
 };
+// Mirrors contemporary() in simulation/ages.rs.
+export const retired = (kind: number, age: number) =>
+  (age >= 3 && kind === 7) ||
+  (age >= 4 && (kind === 0 || kind === 9)) ||
+  (age >= 5 && [2, 6, 8].includes(kind));
 export const producer = (kind: number | null) =>
   recruits.some((r) => r.producer === kind);
 export const unitLabel = (kind: number, age: number, tech = 0) =>
   [
-    "Warrior",
+    [
+      "Warrior",
+      "Bronze warrior",
+      "Legionary",
+      "Man-at-arms",
+      "Pikeman",
+      "Industrial guard",
+    ][age],
     "Worker",
     [
       "Horse rider",
       "Armored horse rider",
       "Chariot",
-      "Chariot",
-      "Chariot",
-      "Chariot",
+      "Light cavalry",
+      "Dragoon",
+      "Mounted scout",
     ][age],
     age === 5
       ? "Rifle infantry"
@@ -238,12 +252,12 @@ export const unitLabel = (kind: number, age: number, tech = 0) =>
           : "Archer",
     age === 5 ? "Industrial guard" : age >= 3 ? "Pikeman" : "Spearman",
     knows(tech, 30) ? "Field medic" : "Healer",
-    "Freight cart",
+    age === 4 ? "Freight wagon" : "Freight cart",
     "Ram",
-    "Knight",
+    age >= 4 ? "Cuirassier" : "Knight",
     "Trebuchet",
     age === 5 ? "Industrial engineer" : "Field engineer",
-    "Field cannon",
+    age === 5 ? "Field artillery" : "Field cannon",
     "Researcher",
     "Steam tractor",
     "Construction vehicle",
@@ -251,26 +265,35 @@ export const unitLabel = (kind: number, age: number, tech = 0) =>
     "Heavy artillery",
     "Mounted scout",
   ][kind];
-export const roles = [
-  "warriors",
-  "workers",
-  "mounted",
-  "ranged",
-  "spearmen",
-  "healers",
-  "carts",
-  "rams",
-  "knights",
-  "trebuchets",
-  "engineers",
-  "field cannons",
-  "researchers",
-  "steam tractors",
-  "construction vehicles",
-  "armored carriages",
-  "heavy artillery",
-  "mounted scouts",
-];
+export function productionSummary(site: number, age: number, tech: number) {
+  const offers = recruits.flatMap((r, k) =>
+    r.producer === site && age >= r.age && !retired(k, age)
+      ? [unitLabel(k, age, tech)]
+      : [],
+  );
+  const guard = garrisonSite(site)
+    ? "Station up to four " +
+      unitLabel(3, age).toLowerCase() +
+      " units. Range " +
+      (age >= 4 ? 20 : age ? 18 : 16) +
+      "."
+    : "";
+  return [offers.length ? "Train " + offers.join(", ") + "." : "", guard]
+    .filter(Boolean)
+    .join(" ");
+}
+export function unitGroup(kind: number, age: number, tech: number) {
+  const name = unitLabel(kind, age, tech).toLowerCase();
+  if (
+    name.endsWith("artillery") ||
+    name.endsWith("infantry") ||
+    name.endsWith("cavalry")
+  )
+    return name;
+  if (name.endsWith("man")) return name.slice(0, -3) + "men";
+  return name === "man-at-arms" ? "men-at-arms" : name + "s";
+}
+
 export const fighter = (kind: number) =>
   kind !== 1 &&
   kind !== 5 &&
@@ -291,7 +314,9 @@ export const specialistInfo = (
   switch (kind) {
     case 13:
       return target < 0
-        ? "Right-click a mine or lodge to transport up to 6 loads"
+        ? "Right-click a mine or lodge to transport up to " +
+            (knows(tech, 8) ? 8 : 6) +
+            " loads"
         : carry
           ? "Delivering " + carry / 10 + " loads"
           : "Collecting freight";
@@ -302,7 +327,7 @@ export const specialistInfo = (
     case 16:
       return "Heavy artillery · One operator · Range 26";
     case 17:
-      return "Mounted scout · Speed 10";
+      return "Mounted scout · Speed " + (knows(tech, 18) ? 11.5 : 10);
     case 12:
       return target < 0
         ? "Stand within 12 of an academy to research"
@@ -325,7 +350,8 @@ export const specialistInfo = (
           : "Spearman · Strong against mounted raiders";
     case 8:
       return (
-        "Knight · Heavy cavalry · 230 HP · Speed " +
+        unitLabel(kind, age) +
+        " · Heavy cavalry · 230 HP · Speed " +
         (tech & (1 << 18) ? "7.07" : "6.15")
       );
     case 9:

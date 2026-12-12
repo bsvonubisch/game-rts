@@ -208,7 +208,7 @@ pub extern "C" fn spawn_kind(kind: u32, x: f32, z: f32) -> i32 {
             return -1;
         };
         let p = nearest(&s.blocked, x, z);
-        insert_unit(s, make_unit(kind, p.0, p.1, 0.0))
+        insert_unit(s, make_unit(contemporary(kind, s.age), p.0, p.1, 0.0))
     })
 }
 #[no_mangle]

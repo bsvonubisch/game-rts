@@ -24,15 +24,49 @@ pub fn age_seconds(age: u32) -> f32 {
         _ => 75.,
     }
 }
+// The same conversion is used for living units, scenario spawns and paid
+// queues. No replacement is purchased and no order is cancelled.
+pub fn contemporary(kind: u32, age: u32) -> u32 {
+    match kind {
+        0 if age >= 4 => SPEAR,
+        RAM | TREBUCHET if age >= 4 => CANNON,
+        RAM if age == 3 => TREBUCHET,
+        2 | KNIGHT if age >= 5 => SCOUT,
+        CART if age >= 5 => TRACTOR,
+        _ => kind,
+    }
+}
+pub fn enter_age(s: &mut Simulation) {
+    s.age += 1;
+    s.research_hall = None;
+    s.research_time = 0.;
+    for u in &mut s.units {
+        let next = contemporary(u.kind, s.age);
+        if next != u.kind {
+            u.hp *= max_health(next) / max_health(u.kind);
+            u.kind = next;
+        }
+    }
+    for b in &mut s.buildings {
+        for (i, r) in b.queue.iter_mut().enumerate() {
+            let next = contemporary(r.kind, s.age);
+            if next != r.kind {
+                if i == 0 {
+                    b.training *= duration(next) / duration(r.kind);
+                }
+                r.kind = next;
+            }
+        }
+    }
+}
+
 pub fn advance_research(s: &mut Simulation, dt: f32) {
     if s.research_hall.is_none() {
         return;
     }
     s.research_time = (s.research_time + dt).min(age_seconds(s.age));
     if s.research_time >= age_seconds(s.age) {
-        s.age = (s.age + 1).min(LAST_AGE);
-        s.research_hall = None;
-        s.research_time = 0.0;
+        enter_age(s);
     }
 }
 #[no_mangle]
@@ -101,9 +135,7 @@ pub extern "C" fn dev_advance() -> u32 {
         if s.age >= LAST_AGE {
             return 0;
         }
-        s.age += 1;
-        s.research_hall = None;
-        s.research_time = 0.0;
+        enter_age(s);
         1
     })
 }

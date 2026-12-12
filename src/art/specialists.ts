@@ -90,7 +90,13 @@ export function specialist(scene: Scene, kind: number, age: number) {
     pike = kind === 4 && age >= 3,
     healer = kind === 5,
     driver = kind === 6 || kind === 17;
-  const cloth = healer ? ivory : driver ? C.amber : "#1a6c68",
+  const cloth = healer
+      ? ivory
+      : kind === 17
+        ? "#897341"
+        : driver
+          ? C.amber
+          : "#1a6c68",
     metal = age === 1 ? BRONZE : age >= 3 ? "#a0b1b1" : IRON;
   s.ball(cloth, 0, 1.04, 0, 0.92, 1.05, 0.7);
   s.ball(cloth, 0, 0.74, 0, 1, healer ? 0.93 : 0.55, 0.8);
@@ -116,6 +122,20 @@ export function specialist(scene: Scene, kind: number, age: number) {
     if (healer)
       for (const r of [0, Math.PI / 2])
         s.box("#b63227", 0, 1.16, 0.35, 0.34, 0.1, 0.07).rotation.z = r;
+    if (!healer) {
+      s.log(ivory, [-0.31, 1.43, 0.26], [0.34, 0.89, 0.31], 0.061);
+      s.box(C.leather, 0, 1.12, -0.39, 0.72, 0.66, 0.28);
+      if (driver) s.ball("#d9b677", 0, 2.05, 0, 1.17, 0.1, 1.11, 9);
+      else
+        for (const side of [-1, 1])
+          s.ball(C.straw, side * 0.41, 1.41, 0, 0.31, 0.18, 0.43, 6);
+    }
+  } else if (age === 4 && (knight || pike)) {
+    s.ball(C.dark, 0, 2.04, 0, 0.94, 0.61, 0.89, 10);
+    s.ball(C.straw, 0, 1.96, 0, 0.97, 0.09, 0.96);
+    s.ball(cloth, 0.27, 2.3, -0.12, 0.27, 0.46, 0.65, 7).rotation.x = 0.42;
+    if (knight) s.ball(metal, 0, 1.17, 0, 1, 0.73, 0.79);
+    s.log(ivory, [-0.32, 1.41, 0.24], [0.3, 0.91, 0.34], 0.063);
   } else if (healer) {
     s.ball(sage, 0, 1.85, -0.13, 0.91, 0.98, 0.78);
     s.ball(age >= 2 ? ivory : sage, 0, 2.1, 0, 0.92, 0.44, 0.8);
@@ -174,7 +194,17 @@ export function specialist(scene: Scene, kind: number, age: number) {
     const a = new Sculpt(scene);
     a.ball(cloth, 0, -0.12, 0, 0.34, 0.54, 0.34);
     a.ball(C.skin, 0, -0.41, 0.07, 0.29, 0.27, 0.32);
-    if (healer && side === 1) {
+    if (age === 5) {
+      if (healer && side === 1) {
+        a.box(C.leather, 0, -0.5, 0.2, 0.38, 0.49, 0.63);
+        for (const angle of [0, Math.PI / 2])
+          a.box(ivory, 0, -0.51, 0.53, 0.29, 0.084, 0.06).rotation.z = angle;
+      } else if (!healer && !driver && side === 1) {
+        a.log(C.dark, [0, -0.75, 0.12], [0, 0.52, 0.12], 0.076);
+        for (const y of [-0.76, 0.54])
+          a.ball(C.straw, 0, y, 0.12, 0.16, 0.14, 0.16, 6);
+      }
+    } else if (healer && side === 1) {
       a.log(C.woodLight, [0, -1.23, 0.14], [0, 0.64, 0.14], 0.052);
       a.ball(C.leafLight, 0, 0.71, 0.14, 0.26, 0.34, 0.26);
       a.ring(C.straw, 0, 0.7, 0.14, 0.44, 0.07).rotation.x = Math.PI / 2;

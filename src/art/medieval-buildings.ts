@@ -1,3 +1,4 @@
+import { Color3 } from "@babylonjs/core/Maths/math.color";
 import { roofs, roofColors } from "./roof-colors";
 import type { Scene } from "@babylonjs/core/scene";
 import { MeshBuilder } from "@babylonjs/core/Meshes/meshBuilder";
@@ -173,7 +174,12 @@ export function pitchedRoof(
 ) {
   const slope = Math.atan2(h, w / 2),
     length = Math.hypot(w / 2, h);
-  const n = Math.ceil(d / 0.64);
+  const n = Math.ceil(d / 0.85),
+    courses = Math.ceil(length / 0.75);
+  const body = Color3.FromHexString(colors[1]);
+  const tiles = colors.map((t) =>
+    Color3.Lerp(body, Color3.FromHexString(t), 0.33).toHexString(),
+  );
   for (const side of sides) {
     s.box(
       colors[0],
@@ -184,20 +190,25 @@ export function pitchedRoof(
       0.26,
       d,
     ).rotation.z = -side * slope;
-    for (let i = 0; i < 3; i++)
-      for (let j = 0; j < n; j++) {
-        const u = (i + 0.52) / 3;
+    // Stagger the joints, trimming the two end tiles to the gable.
+    for (let i = 0; i < courses; i++) {
+      const u = (i + 0.5) / courses,
+        shift = (i % 2) / 2;
+      for (let j = 0; j < n + shift; j++) {
+        const a = Math.max(0, j - shift),
+          b = Math.min(n, j + 1 - shift);
         const tile = s.box(
-          colors[(i * 2 + j) % 3],
-          x + side * ((u * w) / 2 + 0.08),
-          y + h * (1 - u) + 0.16,
-          z + ((j + 0.5) / n - 0.5) * d,
-          length * 0.38,
+          tiles[(j + 2 * i + Math.floor(j / 3)) % 3],
+          x + side * ((u * w) / 2 + 0.17 * Math.sin(slope)),
+          y + h * (1 - u) + 0.17 * Math.cos(slope),
+          z + ((a + b) / (2 * n) - 0.5) * d,
+          length / courses - 0.017,
           0.24,
-          d / n - 0.012,
+          ((b - a) * d) / n - 0.014,
         );
         tile.rotation.z = -side * slope;
       }
+    }
     for (const end of sides) {
       const zz = z + (end * d) / 2;
       s.log(oak, [x, y + h + 0.12, zz], [x + (side * w) / 2, y, zz], 0.135);

@@ -87,7 +87,7 @@ test("Machine queues pause without staff and give back the exact discounted pric
     [13, 22],
     [14, 26],
     [15, 22],
-    [16, 22],
+    [16, 12],
   ]) {
     const s = game();
     const b = building(s, site);
@@ -104,6 +104,11 @@ test("Machine queues pause without staff and give back the exact discounted pric
     assert.equal(s.cancel_training(b), 1);
     assert.deepEqual(stock(), before);
     assert.equal(s.train(b, kind), 1);
+    if (kind === 16) {
+      run(s, 36);
+      assert.equal(s.unit_count(), 1);
+      continue;
+    }
     run(s, 42);
     assert.equal(s.unit_count(), 0);
     const n = site === 22 ? 4 : 3;
@@ -144,4 +149,25 @@ test("A drag buys a connected freight line. A broken route releases producers", 
   assert.equal(s.demolish(track + 3), 1);
   run(s, 1);
   assert.equal(s.rail_len(), 0);
+});
+test("Obsolete troops upgrade in place, including paid orders with refundable prices", () => {
+  const s = game(0, 2);
+  fund(s);
+  building(s, 0, -12);
+  const yard = building(s, 12);
+  assert.equal(s.train(yard, 7), 1);
+  const id = s.spawn_kind(2, 7, 9);
+  s.spawn_kind(0, 11, 8);
+  s.dev_advance();
+  assert.equal(s.train(yard, 7), -2);
+  s.dev_advance();
+  assert.equal(s.train(yard, 9), -2);
+  s.dev_advance();
+  s.step(0);
+  const data = new Float32Array(s.memory.buffer, s.details_ptr(), 10);
+  assert.equal(data[id * 5], 17);
+  assert.equal(data[5], 4);
+  assert.equal(s.cancel_training(yard), 1);
+  assert.equal(s.stock(0), 2000);
+  for (const k of [0, 2, 6, 7, 8, 9]) assert.ok(s.dev_spawn(k, 10, 10) < 0);
 });

@@ -11,7 +11,7 @@ export const projects = [
   ["Prospecting", "Gather surface minerals 25% faster", 120, "stone", 2],
   [
     "Reinforced wagons",
-    "Cart capacity rises from 4 to 6 loads",
+    "Carts and tractors carry 2 extra loads",
     120,
     "store",
     2,
@@ -22,10 +22,10 @@ export const projects = [
   ["Scholarship", "Research technologies 25% faster", 150, "academy", 3],
   ["Coppicing", "Foresters produce timber 25% faster", 90, "wood", 1],
   ["Trail craft", "Workers move 10% faster", 105, "store", 1],
-  ["Iron axles", "Freight carts move 20% faster", 120, "stable", 2],
+  ["Iron axles", "Carts and tractors move 20% faster", 120, "stable", 2],
   ["Field care", "Healers restore 8 HP/s instead of 5", 135, "healer", 2],
   ["Water wheels", "Each sawyer boosts timber by 30%", 135, "sawmill", 3],
-  ["Relay stables", "Riders and knights move 15% faster", 150, "stable", 3],
+  ["Relay stables", "Mounted troops move 15% faster", 150, "stable", 3],
   ["Merchant guilds", "Traders exchange lots every 9s", 180, "trade", 4],
   [
     "Efficient refining",
@@ -70,7 +70,13 @@ export const projects = [
     5,
   ],
   ["Military organization", "Train troops 25% faster", 240, "training", 5],
-  ["Armored transport", "Unlock armored carriages", 300, "stable", 5],
+  [
+    "Armored transport",
+    "Train armored carriages at the Factory with Steam power",
+    300,
+    "stable",
+    5,
+  ],
   [
     "Advanced fortifications",
     "Defensive structures resist 25% of damage",
@@ -79,7 +85,13 @@ export const projects = [
     5,
   ],
   ["Industrial logistics", "Reduce vehicle costs by 10%", 240, "store", 5],
-  ["Heavy artillery", "Unlock heavy artillery", 360, "workshop", 5],
+  [
+    "Heavy artillery",
+    "Train heavy artillery at Artillery works",
+    360,
+    "workshop",
+    5,
+  ],
 ] as const;
 export const knows = (mask: number, id: number) =>
   Math.floor(mask / 2 ** id) % 2 === 1;

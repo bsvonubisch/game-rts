@@ -54,6 +54,10 @@ const shapes: Record<string, string> = {
   wood: '<path fill="#a77849" d="m4 8 12-4 5 4v10l-12 4-5-4z"/><path fill="#d5b17b" d="m4 8 5 4v10l-5-4z"/><path fill="none" stroke="#64472f" d="m9 12 12-4M7 10v9m6-10v9m4-10v9"/>',
   stone:
     '<path fill="#a8aaa4" d="m3 17 3-10 10-3 6 9-5 8H8z"/><path fill="#d7d2be" d="m6 7 10-3-3 10-10 4z"/><path fill="#797d78" d="m13 14 9-1-5 8H8z"/>',
+  fountain:
+    '<path stroke="#78c5d9" stroke-width="2" d="M5 15Q4 4 12 9Q20 4 19 15M12 9V2"/><path fill="#d3ba90" d="M6 9h12l-4 4v4h8l-3 5H5l-3-5h8v-4z"/>',
+  torchbearer:
+    '<circle cx="11" cy="7" r="3" fill="#eadabc"/><path fill="#d6c6ab" d="M6 19l2-9h6l6-6v4l-5 5 1 6zM4 20h15v3H4z"/><path fill="#ffb745" d="M17 5l2-5 2 5z"/>',
   track:
     '<path stroke="#b48b69" stroke-width="3" d="M3 4h18M3 12h18M3 20h18"/><path stroke="#d7dbcd" stroke-width="3" d="M7 1v22M17 1v22"/>',
   depot:
@@ -149,7 +153,7 @@ export function decorateHUD() {
     ["Railway", [28, 29]],
     ["Army", [2, 6, 12, 13]],
     ["Fortifications", [10, 11, 5]],
-    ["Decorations", [19, 20, 21]],
+    ["Decorations", [19, 20, 21, 30, 31]],
   ] as const) {
     const heading = document.createElement("span");
     heading.className = "build-group";

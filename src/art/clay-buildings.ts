@@ -32,6 +32,7 @@ export function buildingShell(
   connections = 0,
 ) {
   if (kind === 29) return trackModel(scene, connections);
+  if (kind === 20) return ornament(scene, kind);
   if (age === 5 && kind !== 10 && kind !== 11)
     return industrialBuilding(scene, kind);
   if (decoration(kind)) return ornament(scene, kind);

@@ -2,11 +2,11 @@
 
 ### [▶ Play First Dawn in your browser](https://bsvonubisch.github.io/game-rts/)
 
-Grow a small Stone Age settlement into a Gunpowder Age trading town in a handcrafted clay diorama world. Gather resources, build homes, train an army and defend your people against raids. No download or account needed.
+Grow a small Stone Age settlement into an Industrial city in a handcrafted clay diorama world. Gather resources, build homes, train an army and defend your people against raids. No download or account needed.
 
 ![First Dawn — a clay diorama settlement](docs/preview.png)
 
-**Free browser prototype · Single player · Mouse and keyboard · Stone, Bronze, Iron, Medieval and Gunpowder Ages**
+**Free browser prototype · Single player · Mouse and keyboard · Stone, Bronze, Iron, Medieval, Gunpowder and Industrial Ages**
 
 ## Your first settlement
 
@@ -41,11 +41,25 @@ Stone Age raids give you 75–95 seconds to recover after each fight. The enemy 
 | **Stone Age**      | Start with huts, storehouses, training grounds, earthen causeways and a government hall. Complete the hall to unlock a forester’s lodge for renewable timber.                                           |
 | **Bronze Age**     | Start research at the Academy. Gather bronze, recruit spearmen, armored riders and healers, and build towers. Archers upgrade to crossbows.                                                             |
 | **Iron Age**       | Mine underground, haul loads by freight cart and build walls with friendly gates. Riders upgrade to chariots. Train rams at siege workshops to destroy raider outposts.                                 |
-| **Medieval Age**   | Garrison a keep and train knights there. Spearmen become pikemen, siege workshops train trebuchets and staffed sawmills speed up nearby forester’s lodges.                                              |
-| **Gunpowder Age**  | Refine sulfur and research trade, engineering and industrial improvements. Crossbow units become musketeers.                                                                                            |
+| **Medieval Age**   | Garrison a keep and train knights there. Chariots become light cavalry, spearmen become pikemen, rams become trebuchets and staffed sawmills speed up nearby forester’s lodges.                         |
+| **Gunpowder Age**  | Refine sulfur and research trade, engineering and industrial improvements. Crossbows become musketeers, and cannons take over from trebuchets.                                                          |
 | **Industrial Age** | Mine coal or upgrade a mine to level 5. Research Steam power at the Academy for a staffed Factory. Refine metal and modernize the whole settlement. Try **Advance age** three times from **Iron town**. |
 
 Select the **government hall** to preview the next age’s buildings, units and training locations. Research upgrades your whole settlement while keeping orders and paid queues.
+
+**Your army changes with the era.** Existing units keep their orders and paid queues keep their progress and refund value. In the Industrial Age, cavalry become mounted scouts, wagons become tractors, and your barracks train guards and rifle infantry.
+
+| Industrial building | Role                                                                                                                                                             |
+| ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Scout stables       | Mounted scouts                                                                                                                                                   |
+| Watch post and Fort | Garrison up to four rifle infantry from your army                                                                                                                |
+| Artillery works     | Field artillery and researched heavy artillery                                                                                                                   |
+| Steelworks          | Refine iron into metal                                                                                                                                           |
+| Factory             | Staff with up to four machinists to assemble steam tractors and armored carriages                                                                                |
+| Construction yard   | Produce vehicles that speed up nearby construction                                                                                                               |
+| Railway depot       | Connect staffed depots by dragging a track between them. One end needs a mine or lodge nearby, the other needs a storehouse or warehouse. Freight runs use coal. |
+
+Select a worker and open **Decorations** to build a bronze statue from the Bronze Age onward. Industrial towns can also build a torchbearer statue and a fountain.
 
 [Compare the actual building models through Gunpowder](docs/building-progression.png).
 

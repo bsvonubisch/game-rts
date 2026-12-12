@@ -79,7 +79,9 @@ pub fn advance_training(s: &mut Simulation, dt: f32) {
             1.
         };
         if machine(kind) {
-            rate *= b.production.staff as f32 / if b.kind == YARD { 3. } else { 4. };
+            if matches!(b.kind, FACTORY | YARD) {
+                rate *= b.production.staff as f32 / if b.kind == YARD { 3. } else { 4. };
+            }
             if s.academy.knows(academy::ASSEMBLY) {
                 rate *= 1.3;
             }

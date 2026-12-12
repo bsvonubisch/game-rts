@@ -30,7 +30,7 @@ function canopy(
       d,
     ).rotation.z = -side * pitch;
     const n = Math.ceil(w * 1.6);
-    for (let j = 0; j <= n; j++) {
+    for (let j = side === 1 ? 1 : 0; j <= n; j++) {
       const u = j / n;
       s.log(
         j % 3 === 0 ? "#537c7b" : tile,

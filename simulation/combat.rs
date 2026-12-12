@@ -122,7 +122,7 @@ pub fn building_health(kind: u32) -> f32 {
         ACADEMY => 550.,
         TRADING_POST | POWDER_MILL | SMELTER => 440.,
         FLAG | GARDEN => 60.,
-        STATUE => 150.,
+        STATUE | FOUNTAIN | TORCHBEARER => 150.,
         _ => 400.0,
     }
 }

@@ -11,7 +11,7 @@ function healthBarHeight(kind: number) {
     ? 5.5
     : kind === 8
       ? 4.25
-      : [2, 4, 6].includes(kind)
+      : [2, 4, 6, 13, 14, 15, 16, 17].includes(kind)
         ? 3.5
         : 2.6;
 }
@@ -183,12 +183,12 @@ export class CombatView {
       }
       if (
         i < units.length &&
-        (units[i].kind === 3 || units[i].kind === 9 || units[i].kind === 11) &&
+        [3, 9, 11, 15, 16].includes(units[i].kind) &&
         combat[at + 3] > 0 &&
         combat[at + 3] !== this.shots[i]
       ) {
         const lob = units[i].kind === 9;
-        const cannon = units[i].kind === 11;
+        const cannon = units[i].kind === 11 || units[i].kind === 16;
         if (lob || cannon) this.swings.set(units[i], 0);
         const target = combat[at + 2],
           to = this.enemies[target]?.root.position;

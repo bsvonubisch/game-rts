@@ -264,7 +264,7 @@ export class ClayUnits {
       for (const x of [-0.5, 0.5])
         h.ball("#c29550", x, 1.52, -0.23, 0.04, 0.12, 0.55);
     }
-    if (age >= 3) {
+    if (age === 3 || age === 4) {
       for (const side of [-1, 1]) {
         h.ball(C.cloth, 0.525 * side, 1.14, -0.24, 0.13, 0.95, 1.48, 7);
         h.box(C.straw, 0.59 * side, 1.16, -0.4, 0.08, 0.42, 0.42).rotation.x =
@@ -510,10 +510,10 @@ export class ClayUnits {
     if (rider) {
       torso.position.set(
         0,
-        this.age >= 2 && kind !== 8 && kind !== 17 ? 0.68 : 1.12,
-        this.age >= 2 && kind !== 8 && kind !== 17 ? -1.65 : -0.2,
+        kind === 6 || (kind === 2 && this.age === 2) ? 0.68 : 1.12,
+        kind === 6 || (kind === 2 && this.age === 2) ? -1.65 : -0.2,
       );
-      if (kind === 2 && this.chariot && this.wheel) {
+      if (kind === 2 && this.age === 2 && this.chariot && this.wheel) {
         instance(this.chariot, root);
         for (const side of [-1, 1]) {
           const wheel = new TransformNode("rolling chariot wheel", this.scene);
@@ -629,7 +629,7 @@ export class ClayUnits {
     }
     r.torso.position.y =
       (r.horse
-        ? this.age >= 2 && r.kind !== 8 && r.kind !== 17
+        ? r.kind === 6 || (r.kind === 2 && this.age === 2)
           ? 0.68
           : 1.12
         : 0) + bob;

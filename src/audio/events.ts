@@ -45,7 +45,7 @@ export function spatial(camera: Camera, x: number, z: number) {
   return { volume, pan };
 }
 function mounted(kind: number) {
-  return kind === 2 || kind === 8;
+  return kind === 2 || kind === 8 || kind === 17;
 }
 function crossing(s: Snapshot, x: number, z: number) {
   if (Math.abs(x - riverX(z)) > 10) return false;
@@ -174,7 +174,13 @@ export class GameSounds {
   }
   private footfall(s: Snapshot, x: number, z: number, kind: number) {
     if (mounted(kind)) this.local("gallop", x, z, "mount", 860, 0.74);
-    else if (kind === 6 || kind === 7 || kind === 9 || kind === 11)
+    else if (
+      kind === 6 ||
+      kind === 7 ||
+      kind === 9 ||
+      kind === 11 ||
+      (kind >= 13 && kind <= 16)
+    )
       this.local("cart", x, z, "cart", 1050, 0.61);
     else {
       if (performance.now() < (this.next.get("step") ?? 0)) return;
@@ -189,8 +195,9 @@ export class GameSounds {
   }
   private strike(kind: number, x: number, z: number, age = 0) {
     // Each class gets one nearby voice per volley. They can sound together.
-    if (kind === 11) this.local("cannon", x, z, "cannon", 360, 1, "combat");
-    else if (kind === 3 && age >= 4)
+    if (kind === 11 || kind === 16)
+      this.local("cannon", x, z, "cannon", 360, 1, "combat");
+    else if ((kind === 3 && age >= 4) || kind === 15)
       this.local("musket", x, z, "musket", 110, 0.94, "combat");
     else if (kind === 3) {
       this.local("bow", x, z, "bow", 155, 0.94, "combat");

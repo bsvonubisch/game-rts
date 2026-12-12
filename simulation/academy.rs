@@ -126,8 +126,8 @@ impl Academy {
     pub fn movement(&self, kind: u32) -> f32 {
         match kind {
             1 if self.knows(TRAILS) => 1.1,
-            CART if self.knows(AXLES) => 1.2,
-            2 | KNIGHT if self.knows(RELAYS) => 1.15,
+            CART | TRACTOR if self.knows(AXLES) => 1.2,
+            2 | KNIGHT | SCOUT if self.knows(RELAYS) => 1.15,
             _ => 1.,
         }
     }
@@ -159,10 +159,10 @@ pub fn unit_unlocked(s: &Simulation, kind: u32) -> bool {
         TRACTOR => STEAM,
         BUILDER => CIVIL,
         CARRIAGE => STEAM | ARMOR,
-        super::HEAVY => STEAM | HEAVY,
+        super::HEAVY => HEAVY,
         _ => 0,
     };
-    s.age >= unit_age(kind) && s.academy.knows(need)
+    contemporary(kind, s.age) == kind && s.age >= unit_age(kind) && s.academy.knows(need)
 }
 fn ready(b: &Building) -> bool {
     b.active && b.kind == ACADEMY && b.progress >= 1. && b.hp > 0.

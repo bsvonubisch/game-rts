@@ -124,13 +124,12 @@ fn freight(s: &mut Simulation, id: usize, dt: f32) {
         }
         return;
     }
-    let capacity = if u.kind == TRACTOR {
-        6
-    } else if s.academy.knows(academy::WAGONS) {
-        6
-    } else {
-        4
-    };
+    let capacity = if u.kind == TRACTOR { 6 } else { 4 }
+        + if s.academy.knows(academy::WAGONS) {
+            2
+        } else {
+            0
+        };
     let loads = b.production.stored.min(capacity);
     let u = &mut s.units[id];
     u.path.clear();

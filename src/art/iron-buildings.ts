@@ -36,7 +36,7 @@ export function tiledRoof(
     for (let j = 0; j <= columns; j++)
       for (let row = 0; row < 3; row++) {
         const a = row / 3,
-          b = Math.min(1, (row + 1.12) / 3),
+          b = (row + 0.99) / 3,
           zz = z - d / 2 + (j * d) / columns;
         s.log(
           j % 3 ? colors[1] : colors[2],

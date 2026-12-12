@@ -27,7 +27,29 @@ function lamp(s: Sculpt, x: number, z: number) {
 }
 function ornament(s: Sculpt, k: number) {
   if (k === 19) return lamp(s, 0, 0);
-  if (k === 20) {
+  if (k === 31) {
+    const marble = "#dfd0b4",
+      shade = "#b3a78e";
+    s.box(shade, 0, 0.2, 0, 1.8, 0.4, 1.8);
+    s.box("#837867", 0, 0.7, 0, 1.24, 0.76, 1.24);
+    s.box(brass, 0, 0.7, 0.64, 0.78, 0.37, 0.09);
+    s.box(marble, 0, 1.1, 0, 1.49, 0.21, 1.49);
+    s.log(marble, [0, 1.16, 0], [0, 2.4, 0], 0.42);
+    for (const d of sides) {
+      s.log(shade, [d * 0.42, 1.23, 0.14], [d * 0.23, 2.25, 0.26], 0.12);
+      s.ball(marble, d * 0.23, 1.29, 0.35, 0.33, 0.22, 0.51);
+    }
+    s.ball(marble, 0, 2.43, 0, 1.01, 0.87, 0.74);
+    s.ball(marble, 0, 3.04, 0, 0.76, 0.86, 0.73, 10);
+    s.ball(shade, 0, 3.25, -0.1, 0.86, 0.61, 0.81);
+    s.ball(marble, 0, 3.01, 0.36, 0.14, 0.2, 0.18);
+    s.log(marble, [-0.33, 2.56, 0], [-0.6, 2.03, 0.25], 0.16);
+    s.box(shade, -0.56, 2, 0.34, 0.48, 0.57, 0.18).rotation.z = 0.25;
+    s.log(marble, [0.36, 2.6, 0], [0.69, 3.25, 0.19], 0.16);
+    s.log(brass, [0.69, 3, 0.19], [0.69, 3.74, 0.19], 0.085);
+    s.ball(brass, 0.69, 3.7, 0.19, 0.54, 0.23, 0.54);
+    s.ball("#ffc25f", 0.69, 4.01, 0.19, 0.39, 0.7, 0.4, 7).rotation.z = -0.26;
+  } else if (k === 30) {
     s.ball("#b7a089", 0, 0.28, 0, 2, 0.61, 2, 12);
     s.ball("#65afbf", 0, 0.48, 0, 1.72, 0.23, 1.72, 12);
     s.box(iron, 0, 0.92, 0, 0.31, 1, 0.31);
@@ -42,12 +64,166 @@ function ornament(s: Sculpt, k: number) {
     s.box("#a25d35", 0, 1.01, -0.31, 1.96, 0.56, 0.14);
   }
 }
+// The deck height and clear centre are shared with the garrison positions.
+function militarySite(s: Sculpt, fort: boolean) {
+  const h = bastionDeck(fort),
+    edge = fort ? 3.28 : 2.31;
+  const granite = "#746e64",
+    sandstone = "#b6a58f",
+    red = "#ab402f",
+    banner = "#23847b";
+  if (fort) {
+    for (let i = 0; i < 5; i++) {
+      const w = 6.36 - i * 0.19;
+      s.box(
+        i % 2 ? "#958877" : "#887b6a",
+        0,
+        ((i + 0.5) * (h - 0.31)) / 5,
+        0,
+        w,
+        (h - 0.31) / 5,
+        w,
+      );
+    }
+    for (const a of sides)
+      for (const b of sides) {
+        const x = a * 2.83,
+          z = b * 2.83;
+        s.log(granite, [x, 0, z], [x, h + 0.32, z], 1.05);
+        for (const y of [0.41, 2.4, h - 0.48, h + 0.35])
+          s.log(
+            y > h - 1 ? iron : sandstone,
+            [x, y - 0.14, z],
+            [x, y + 0.14, z],
+            1.12,
+          );
+        for (let i = 0; i < 8; i++) {
+          const t = (i * Math.PI) / 4;
+          s.box(
+            granite,
+            x + 0.85 * Math.sin(t),
+            h + 0.73,
+            z + 0.85 * Math.cos(t),
+            0.45,
+            0.54,
+            0.37,
+          ).rotation.y = t;
+        }
+        s.box("#272a28", x, 3.83, z + b * 1.03, 0.27, 1.08, 0.11);
+        s.box("#272a28", x + a * 1.03, 3.83, z, 0.11, 1.08, 0.27);
+      }
+    for (const side of sides) {
+      for (const i of [-1, 0, 1]) {
+        s.box(iron, i * 1.16, 3.54, -2.98, 0.66, 0.45, 0.17);
+        s.box(iron, side * 2.98, 3.54, i * 1.16, 0.17, 0.45, 0.66);
+      }
+      s.box(red, side * 1.14, 4.76, -2.96, 0.72, 1.44, 0.18);
+      s.box(brass, side * 1.14, 4.75, -3.06, 0.35, 0.35, 0.08).rotation.z =
+        Math.PI / 4;
+    }
+    s.box(granite, 0, 1.98, 3.16, 3.53, 3.97, 0.73);
+    s.box("#282424", 0, 1.44, 3.54, 2.31, 2.93, 0.15);
+    for (const a of sides) {
+      s.box(sandstone, a * 1.29, 1.55, 3.61, 0.32, 3.15, 0.47);
+      s.box(red, a * 0.92, 4.59, 3.11, 0.71, 1.61, 0.17);
+      s.box(brass, a * 0.92, 4.53, 3.21, 0.34, 0.34, 0.09).rotation.z =
+        Math.PI / 4;
+    }
+    for (let j = -4; j <= 4; j++)
+      s.box(iron, j * 0.24, 2.59, 3.67, 0.09, 0.9, 0.15);
+    s.box(sandstone, 0, 3.14, 3.61, 3.07, 0.35, 0.53);
+    s.box(brass, 0, 3.45, 3.72, 0.57, 0.57, 0.23).rotation.z = Math.PI / 4;
+  } else {
+    s.box(granite, 0, 0.35, 0, 4.02, 0.7, 4.02);
+    s.box(brick, 0, 1.56, 0, 3.42, 1.82, 3.42);
+    s.box("#2f2927", 0, 1.41, 1.73, 1.25, 1.86, 0.12);
+    for (const a of sides) {
+      for (const b of sides) {
+        s.box(iron, a * 1.81, h / 2, b * 1.81, 0.29, h, 0.29);
+        s.log(
+          iron,
+          [a * 1.81, 2.39, b * 1.81],
+          [-a * 1.81, h - 0.46, b * 1.81],
+          0.105,
+        );
+        s.log(
+          iron,
+          [b * 1.81, 2.39, a * 1.81],
+          [b * 1.81, h - 0.46, -a * 1.81],
+          0.105,
+        );
+      }
+      s.box(red, 0, 2.43, a * 1.81, 3.95, 0.37, 0.24);
+      s.box(red, a * 1.81, 2.43, 0, 0.24, 0.37, 3.95);
+    }
+    s.box("#584636", 0, 2.75, 0, 3.18, 0.62, 3.18);
+    s.box("#253b39", 0, 3.41, 0, 2.79, 0.84, 2.79);
+    s.box("#584636", 0, 4.11, 0, 3.18, 0.64, 3.18);
+  }
+  s.box(red, 0, h - 0.32, 0, edge * 2 + 0.31, 0.38, edge * 2 + 0.31);
+  s.box(sandstone, 0, h - 0.095, 0, edge * 2 + 0.38, 0.19, edge * 2 + 0.38);
+  for (const a of sides)
+    for (const rot of [false, true]) {
+      const w = fort ? 3.92 : 4.82,
+        z = a * edge;
+      s.box(
+        granite,
+        rot ? z : 0,
+        h + 0.18,
+        rot ? 0 : z,
+        rot ? 0.31 : w,
+        0.36,
+        rot ? w : 0.31,
+      );
+      for (let i = -2; i <= 2; i++) {
+        const x = (i * w) / 5;
+        s.box(
+          fort ? sandstone : red,
+          rot ? z : x,
+          h + 0.59,
+          rot ? x : z,
+          rot ? 0.34 : w * 0.12,
+          0.51,
+          rot ? w * 0.12 : 0.34,
+        );
+      }
+    }
+  const x = -edge + 0.5,
+    z = -edge + 0.28;
+  s.log(iron, [x, h, z], [x, h + 3.18, z], 0.071);
+  s.ball(brass, x, h + 3.22, z, 0.26, 0.28, 0.26);
+  for (let i = 0; i < 6; i++) {
+    const xx = x + 0.21 + i * 0.36,
+      zz = z + 0.1 * Math.sin(i * 1.4);
+    s.box(banner, xx, h + 2.42, zz, 0.37, 1.18, 0.12);
+    s.box(brass, xx, h + 1.97, zz, 0.37, 0.1, 0.15);
+  }
+  s.box(cream, x + 0.94, h + 2.53, z + 0.17, 0.54, 0.54, 0.11).rotation.z =
+    Math.PI / 4;
+}
+function scoutStable(s: Sculpt) {
+  const wood = "#814926";
+  s.box(wood, 0, 1.4, -1.62, 6.36, 2.8, 3.3);
+  pitchedRoof(s, 0, 2.81, -1.62, 7.08, 4.12, 1.32, roofColors(6));
+  for (const a of sides) {
+    s.box("#372723", a * 1.53, 1.28, 0.08, 2.27, 2.54, 0.15);
+    for (const z of [0.49, 2.1, 3.63])
+      s.box(wood, a * 3.23, 0.91, z, 0.22, 1.82, 0.22);
+    for (const y of [0.57, 1.39])
+      s.box("#c98852", a * 3.23, y, 2, 0.17, 0.16, 3.48);
+    for (const y of [0.39, 1.05])
+      s.box("#dca545", a * 2.31, y, 2.27, 1.21, 0.67, 1.81);
+    for (const z of [1.71, 2.87])
+      s.box("#ae713c", a * 2.31, 0.72, z, 1.24, 1.41, 0.11);
+  }
+  s.ring(brass, 0, 2.89, 0.49, 1.06, 0.19).rotation.x = Math.PI / 2;
+}
 // Industrial sites share cast iron windows, striped flues and glazed roof lights.
 export function industrialBuilding(scene: Scene, k: number) {
   const s = new Sculpt(scene),
     colors = roofColors(k),
     name = INDUSTRIAL_BUILDINGS[k];
-  if (k >= 19 && k <= 21) {
+  if (k === 19 || k === 21 || k === 30 || k === 31) {
     ornament(s, k);
     return s.finish(name);
   }
@@ -156,29 +332,20 @@ export function industrialBuilding(scene: Scene, k: number) {
     pitchedRoof(s, 0, 3.58, -2.14, 3.87, 2.48, 1, colors);
     return s.finish(name);
   }
-  const guard = k === 5 || k === 13,
-    home = k === 0 || k === 25,
+  if (k === 5 || k === 13 || k === 6) {
+    if (k === 6) scoutStable(s);
+    else militarySite(s, k === 13);
+    return s.finish(name);
+  }
+  const home = k === 0 || k === 25,
     civic = k === 4 || k === 15,
-    works = [6, 12, 17, 18, 22, 26, 27, 28].includes(k);
-  const w = k === 0 ? 4.7 : k === 5 ? 4.35 : 6.4,
-    d = k === 0 ? 4.28 : k === 5 ? 4.35 : k === 2 ? 3.7 : 5.25;
-  const h = guard
-    ? bastionDeck(k === 13)
-    : k === 25
-      ? 6
-      : home || civic
-        ? 4.3
-        : 3.55;
+    works = [12, 17, 22, 26, 27, 28].includes(k);
+  const w = k === 0 ? 4.7 : 6.4,
+    d = k === 0 ? 4.28 : k === 2 ? 3.7 : 5.25;
+  const h = k === 25 ? 6 : home || civic ? 4.3 : 3.55;
   const z = k === 2 ? -1.49 : 0,
     front = z + d / 2,
-    body =
-      civic || k === 9
-        ? "#dbbe92"
-        : guard
-          ? "#867c70"
-          : k === 17
-            ? "#89766a"
-            : brick;
+    body = civic || k === 9 ? "#dbbe92" : k === 17 ? "#89766a" : brick;
   s.box(body, 0, h / 2, z, w, h, d);
   for (const y of [0.23, h - 0.25])
     s.box(cream, 0, y, z, w + 0.14, 0.26, d + 0.14);
@@ -208,16 +375,7 @@ export function industrialBuilding(scene: Scene, k: number) {
   s.box(colors[0], 0, 2.26, front + 0.16, door + 0.38, 0.19, 0.68);
   for (const a of sides)
     s.box(cream, a * (door / 2 + 0.08), 1.05, front, 0.18, 2.15, 0.22);
-  if (guard) {
-    s.box(colors[0], 0, h - 0.3, z, w + 0.51, 0.45, d + 0.51);
-    s.box("#938876", 0, h - 0.065, z, w + 0.55, 0.13, d + 0.55);
-    for (const a of sides) {
-      s.box(colors[1], 0, h + 0.29, a * (d / 2 + 0.21), w + 0.56, 0.61, 0.22);
-      s.box(colors[1], a * (w / 2 + 0.21), h + 0.29, 0, 0.22, 0.61, d + 0.56);
-      for (const b of sides)
-        s.box(iron, (a * w) / 2, h + 0.48, (b * d) / 2, 0.67, 1, 0.67);
-    }
-  } else {
+  {
     const bays = works ? (k === 22 ? 3 : 2) : 1;
     for (let i = 0; i < bays; i++) {
       const x = ((i - (bays - 1) / 2) * w) / bays;
@@ -226,7 +384,7 @@ export function industrialBuilding(scene: Scene, k: number) {
         x,
         h,
         z,
-        w / bays + 0.4,
+        bays > 1 ? w / bays - 0.025 : w + 0.4,
         d + 0.45,
         bays > 1 ? 0.72 : 1.16,
         colors,
@@ -259,8 +417,12 @@ export function industrialBuilding(scene: Scene, k: number) {
     }
     for (const a of sides) lamp(s, a * 2.7, 3.28);
   } else if (k === 9) {
-    for (const r of [0, Math.PI / 2])
-      s.box(cream, 0, 3.71, front + 0.39, 0.41, 1.54, 0.18).rotation.z = r;
+    for (const side of sides) {
+      const zz = side * (front + 0.17);
+      s.box(colors[0], 0, 2.77, zz, 1.74, 1.75, 0.23);
+      s.box(cream, 0, 2.77, zz + side * 0.14, 0.39, 1.37, 0.15);
+      s.box(cream, 0, 2.77, zz + side * 0.16, 1.37, 0.39, 0.16);
+    }
   } else if (k === 2) {
     for (const a of sides) {
       s.box(iron, a * 3.17, 0.79, 1.8, 0.17, 1.61, 3.61);

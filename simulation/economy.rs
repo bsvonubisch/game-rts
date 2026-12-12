@@ -153,7 +153,7 @@ pub(crate) fn clearance(kind: u32) -> f32 {
     }
 }
 pub(crate) fn half(kind: u32) -> f32 {
-    if (FLAG..=GARDEN).contains(&kind) {
+    if matches!(kind, FLAG | STATUE | GARDEN | FOUNTAIN | TORCHBEARER) {
         return 1.;
     }
     if kind == 3 {
@@ -191,6 +191,8 @@ pub(crate) fn cost(kind: u32) -> [f32; 2] {
         FLAG => return [10., 0.],
         STATUE => return [0., 20.],
         GARDEN => return [5., 5.],
+        FOUNTAIN => return [10., 40.],
+        TORCHBEARER => return [0., 60.],
         _ => {}
     }
     if kind == workplaces::LODGE {
@@ -659,7 +661,7 @@ pub fn advance_economy(s: &mut Simulation, dt: f32) {
                     } / match b.kind {
                         TRACK => 2.,
                         WALL => 5.,
-                        FLAG | STATUE | GARDEN => 4.,
+                        FLAG | STATUE | GARDEN | FOUNTAIN | TORCHBEARER => 4.,
                         KEEP => 30.,
                         _ => 18.,
                     })

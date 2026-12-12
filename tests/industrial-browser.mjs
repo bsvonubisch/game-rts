@@ -126,6 +126,58 @@ try {
       assert.ok(await p.isDisabled("#dev-advance"));
       assert.deepEqual(await p.evaluate(() => window.__rts.errors), []);
       assert.deepEqual(errors, []);
+      await p.evaluate(() => {
+        const key = "first-dawn.layout.v1",
+          t = JSON.parse(localStorage.getItem(key));
+        for (const [id, k] of [
+          [0, 5],
+          [1, 13],
+          [2, 6],
+          [3, 12],
+          [5, 9],
+          [6, 2],
+          [7, 1],
+        ])
+          t.buildings[id].kind = k;
+        t.buildings.push(
+          ...[20, 30, 31].map((kind, i) => ({
+            kind,
+            x: -23 + 4 * i,
+            z: 10,
+            rotation: 0,
+            progress: 1,
+            health: 1,
+          })),
+        );
+        localStorage.setItem(key, JSON.stringify(t));
+      });
+      await p.click("#dev-load-layout");
+      await p.click("#layout-accept");
+      await p.waitForFunction(() => window.__rts.buildings[0]?.kind === 5);
+      await pan(-16, 5);
+      await shot("defenses");
+      await workers();
+      for (const id of ["statue", "torchbearer", "fountain"])
+        assert.ok(await p.isVisible("#build-" + id), id);
+      assert.match(await p.innerText("#build-statue"), /Bronze statue/);
+      await p.keyboard.press("Escape");
+      await select(1);
+      assert.ok(!(await p.isVisible("#training-panel")));
+      await select(2);
+      assert.ok(await p.isVisible("#train-scout"));
+      assert.ok(!(await p.isVisible("#train-cart")));
+      await p.keyboard.press("Escape");
+      await pan(6, 0);
+      await select(3);
+      assert.ok(await p.isVisible("#train-heavy"));
+      assert.ok(!(await p.isVisible("#train-trebuchet")));
+      await p.keyboard.press("Escape");
+      await pan(-10, 12);
+      await p.mouse.move(680, 420);
+      for (let i = 0; i < 6; i++) await p.mouse.wheel(0, -240);
+      await p.waitForTimeout(500);
+      await shot("roof");
+      assert.deepEqual(errors, []);
       console.log("Industrial town OK", mode);
     } catch (e) {
       await shot("failure");

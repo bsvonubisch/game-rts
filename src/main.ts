@@ -27,13 +27,15 @@ import { RailView } from "./art/railway";
 import { lineSites, planLine, wallTool } from "./game/walls";
 import { describeLine } from "./ui/defense-plan";
 import {
+  retired,
   unitLocked,
   buildIds,
   recruits,
-  producer as canTrain,
+  producer as hasRecruits,
   unitLabel,
   fighter,
-  roles,
+  unitGroup,
+  productionSummary,
   specialistInfo,
   workplace,
   freightSite,
@@ -250,6 +252,10 @@ const buildingName = (kind: number) =>
                 : kind === 6 && settlementAge === 1
                   ? "Cavalry stable"
                   : BUILDINGS[kind].name;
+const canTrain = (kind: number | null) =>
+  hasRecruits(kind) && !(kind === 13 && settlementAge === 5);
+const showTraining = (kind: number, id: number) =>
+  canTrain(kind) || (kind === 13 && !!training[id * 7]);
 let placementKind: number | null = null;
 let rallyPlacement: number | null = null;
 let rallies = new Float32Array(0);
@@ -1015,7 +1021,7 @@ function rebuildUnits(count: number) {
   }
   for (let i = unitNodes.length; i < count; i++) {
     const kind = details[i * 5],
-      rider = [2, 6, 7, 8, 9, 11].includes(kind);
+      rider = [2, 6, 7, 8, 9, 11, 13, 14, 15, 16, 17].includes(kind);
     const rig = clayUnits.create(i, kind);
     clayRigs.push(rig);
     unitNodes.push(rig.root);
@@ -1026,8 +1032,21 @@ function rebuildUnits(count: number) {
     rings.push(ring);
   }
   $("population").textContent = String(population());
-  $("army-status").textContent =
-    `${Array.from({ length: count }, (_, i) => details[i * 5]).filter((k) => k === 1).length} workers · ${Array.from({ length: count }, (_, i) => details[i * 5]).filter((k) => k === 0).length} warriors · ${Array.from({ length: count }, (_, i) => details[i * 5]).filter((k) => k === 2).length} riders · ${Array.from({ length: count }, (_, i) => details[i * 5]).filter((k) => k === 3).length} ranged`;
+  $("army-status").textContent = recruits
+    .flatMap((_, k) => {
+      let n = 0;
+      for (let i = 0; i < count; i++) if (details[i * 5] === k) n++;
+      return n
+        ? [
+            n +
+              " " +
+              (n === 1
+                ? unitName(k).toLowerCase()
+                : unitGroup(k, settlementAge, research[0])),
+          ]
+        : [];
+    })
+    .join(" · ");
   updateSelection();
 }
 function updateSelection() {
@@ -1070,7 +1089,7 @@ function updateSelection() {
   const riders = [...selected].filter((id) => details[id * 5] === 2).length;
   $("training-panel").classList.toggle(
     "hidden",
-    !building || !canTrain(building.kind),
+    !building || !showTraining(building.kind, building.id),
   );
   $("training-building").textContent = building
     ? buildingName(building.kind).toUpperCase()
@@ -1089,9 +1108,7 @@ function updateSelection() {
       ? unitName(details[[...selected][0] * 5])
       : counts
           .map((n, k) =>
-            n
-              ? `${n} ${settlementAge === 5 && k === 4 ? "industrial guards" : k === 4 && settlementAge >= 3 ? "pikemen" : roles[k]}`
-              : null,
+            n ? `${n} ${unitGroup(k, settlementAge, research[0])}` : null,
           )
           .filter(Boolean)
           .join(" · ");
@@ -1215,47 +1232,46 @@ function updateBuildingStats() {
   );
   $("building-health-meter").setAttribute("aria-valuemax", String(maxHp));
   $("building-status").textContent = status;
-  $("building-purpose").textContent =
-    b.kind >= 16
-      ? BUILDINGS[b.kind].description
-      : b.kind === 15
-        ? "Train researchers to work on one settlement-wide technology. Keep them within 12 of any completed academy. Add projects in any age tab. Changing priorities preserves progress."
-        : settlementAge >= 4 && garrisonSite(b.kind)
-          ? "Station up to four musketeers here. Range 20." +
-            (b.kind === 13 ? " Also trains knights." : "")
-          : settlementAge >= 4 && b.kind === 12
-            ? "Train field cannons, trebuchets and rams. Refine sulfur at a powder mill or import gunpowder."
-            : settlementAge >= 4 && b.kind === 2
-              ? "Train warriors, musketeers and pikemen. Get gunpowder from a powder mill or trading post."
-              : b.kind >= 7
-                ? BUILDINGS[b.kind].description
-                : b.kind === 5
-                  ? `Up to 4 ${settlementAge ? "crossbow guards" : "archers"} · Range ${settlementAge ? 18 : 16} · ${settlementAge ? 22 : 14} damage per shot. ${complete ? "Starts empty. Move your archers inside to defend it." : "Archers can enter once construction finishes."}`
-                  : b.kind === 4
-                    ? settlementAge < AGES.length - 1
-                      ? `Advance your whole settlement to the ${AGES[settlementAge + 1].name}.`
-                      : "Industrial Age reached. The city hall oversees your settlement."
-                    : b.kind === 3
-                      ? complete
-                        ? settlementAge >= 2
-                          ? "A paved stone crossing between the river banks."
-                          : settlementAge === 0
-                            ? "A packed-earth crossing between the river banks."
-                            : "A walkable timber crossing between the river banks."
-                        : "Workers assemble the bridge from the bank. Opens when complete."
-                      : b.kind === 6
-                        ? "Train mounted units here. Riders become armored riders, then chariots as you advance."
-                        : b.kind === 2
-                          ? settlementAge
-                            ? settlementAge === 3
-                              ? "Train warriors, crossbow units and pikemen."
-                              : "Train warriors, crossbow units and spearmen."
-                            : "Train warriors and archers. Spearmen unlock in Bronze."
-                          : b.kind === 0
-                            ? `Houses up to ${placesPerHome()} people when complete.`
-                            : complete
-                              ? "Workers deliver resources here. Train new workers for your settlement."
-                              : "Resource drop-off becomes available when construction is complete.";
+  $("building-purpose").textContent = [2, 5, 6, 12, 13].includes(b.kind)
+    ? productionSummary(b.kind, settlementAge, research[0])
+    : b.kind === 19 && settlementAge === 5
+      ? "Light the streets with a cast-iron lamp."
+      : b.kind === 21 && settlementAge === 5
+        ? "A timber bench for a street or plaza."
+        : b.kind === 9 && knows(research[0], 30)
+          ? "Train field medics. Staff the hospital to heal nearby units."
+          : b.kind === 8
+            ? "Starts with stone and one worker. Upgrade for " +
+              [
+                "",
+                "",
+                "bronze and iron",
+                "bronze and iron",
+                "bronze, iron and sulfur",
+                "bronze, iron, sulfur and coal",
+              ][settlementAge] +
+              "."
+            : b.kind >= 7
+              ? BUILDINGS[b.kind].description
+              : b.kind === 4
+                ? settlementAge < AGES.length - 1
+                  ? "Advance your whole settlement to the " +
+                    AGES[settlementAge + 1].name +
+                    "."
+                  : "Industrial Age reached. The city hall oversees your settlement."
+                : b.kind === 3
+                  ? complete
+                    ? "A " +
+                      buildingName(3).toLowerCase() +
+                      " connecting the river banks."
+                    : "Workers assemble the bridge from the bank. Opens when complete."
+                  : b.kind === 0
+                    ? "Houses up to " +
+                      placesPerHome() +
+                      " people when complete."
+                    : complete
+                      ? "Workers deliver resources here. Train new workers for your settlement."
+                      : "Resource drop-off becomes available when construction is complete.";
   $("building-origin").textContent = b.starting
     ? "Starting settlement"
     : "Built by your workers";
@@ -1291,8 +1307,13 @@ function updateBuildingStats() {
       settlementAge < 2 || !freightSite(b.kind)
         ? ""
         : cart
-          ? "Cart handles deliveries · " + freight[b.id] + " / 6 loads waiting"
-          : "Right-click with a freight cart to collect loads.";
+          ? (settlementAge === 5 ? "Tractor" : "Cart") +
+            " handles deliveries · " +
+            freight[b.id] +
+            " / 6 loads waiting"
+          : "Right-click with a " +
+            unitName(settlementAge === 5 ? 13 : 6).toLowerCase() +
+            " to collect loads.";
   }
   if (garrisonSite(b.kind))
     towerPanel.update(
@@ -1582,7 +1603,9 @@ function updateEconomyInfo() {
     rows = [
       ["Total people", h.population],
       ["Workers", kinds[1]],
-      ["Warriors", kinds[0]],
+      ...(!retired(0, settlementAge)
+        ? [[unitName(0), kinds[0]] as [string, number]]
+        : []),
       ...kinds.flatMap((n, k): [string, number][] =>
         k >= 2 && n ? [[unitName(k), n]] : [],
       ),
@@ -1769,7 +1792,8 @@ function updateAgeUI() {
 }
 function updateTraining() {
   const b = selectedBuilding ? getBuildingInfo(selectedBuilding) : null;
-  const producer = !!b && canTrain(b.kind);
+  const producer = !!b && showTraining(b.kind, b.id);
+  $("training-panel").classList.toggle("hidden", !producer);
   academyPanel.update(
     b?.kind === 15 && b.progress === 1 ? b.id : -1,
     research,
@@ -1844,7 +1868,10 @@ function updateTraining() {
             : "";
   for (const [kind, r] of recruits.entries()) {
     const button = $<HTMLButtonElement>("train-" + r.id);
-    const enabled = b.kind === r.producer && settlementAge >= r.age;
+    const enabled =
+      b.kind === r.producer &&
+      settlementAge >= r.age &&
+      !retired(kind, settlementAge);
     button.classList.toggle("hidden", !enabled);
     if (enabled)
       updateRecruitButton(
@@ -3590,7 +3617,7 @@ function render() {
             : [...selected].every((id) => details[id * 5] === 2)
               ? "Mounted units · Speed 8"
               : [...selected].some((id) => details[id * 5] === 2)
-                ? "Riders · Speed 8 · Warriors · Speed 5.2"
+                ? "Mixed formation · Standing by"
                 : "Combat units · Standing by";
       if ([...selected].some((id) => details[id * 5 + 1] === 7))
         $("unit-description").textContent = "Engaging raider";

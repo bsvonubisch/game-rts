@@ -54,7 +54,9 @@ pub const YARD: u32 = 26;
 pub const WAREHOUSE: u32 = 27;
 pub const DEPOT: u32 = 28;
 pub const TRACK: u32 = 29;
-pub const LAST_BUILDING: u32 = TRACK;
+pub const FOUNTAIN: u32 = 30;
+pub const TORCHBEARER: u32 = 31;
+pub const LAST_BUILDING: u32 = TORCHBEARER;
 pub const STATUE_BRONZE: f32 = 30.;
 
 pub const TOWER: u32 = 5;
@@ -126,11 +128,11 @@ pub fn trains(building: u32, kind: u32) -> bool {
             | (2, 0 | 3 | SPEAR)
             | (6, 2 | CART)
             | (CLINIC, HEALER)
-            | (WORKSHOP, RAM | TREBUCHET | CANNON)
+            | (WORKSHOP, RAM | TREBUCHET | CANNON | HEAVY)
             | (ACADEMY, ENGINEER | RESEARCHER)
             | (KEEP, KNIGHT)
             | (6, SCOUT)
-            | (FACTORY, TRACTOR | CARRIAGE | HEAVY)
+            | (FACTORY, TRACTOR | CARRIAGE)
             | (YARD, BUILDER)
     )
 }

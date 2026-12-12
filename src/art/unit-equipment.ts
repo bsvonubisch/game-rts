@@ -19,6 +19,11 @@ export function workerTool(s: Sculpt, age: number) {
 }
 
 export function warriorWeapon(s: Sculpt, age: number) {
+  if (age >= 4) {
+    s.log("#383d43", [0, -0.58, 0.12], [0, 0.52, 0.12], 0.07);
+    s.ball(C.straw, 0, 0.52, 0.12, 0.15, 0.17, 0.15);
+    return;
+  }
   s.log(C.wood, [0, -0.56, 0.15], [0, 1.04, 0.15], 0.035);
   s.rock(
     age === 0 ? C.stone : age === 1 ? BRONZE : IRON,
@@ -39,6 +44,7 @@ export function warriorWeapon(s: Sculpt, age: number) {
 }
 
 export function warriorShield(s: Sculpt, age: number, team: string) {
+  if (age >= 4) return;
   if (age === 0) {
     s.ball(C.woodLight, -0.03, -0.31, 0.27, 0.63, 0.87, 0.13, 8);
     for (let j = -2; j <= 2; j++)
