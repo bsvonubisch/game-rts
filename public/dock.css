@@ -719,6 +719,70 @@ body:has(#attack-notice:not([hidden])) #toast { visibility: hidden; }
   font-size: 11px;
 }
 
+#sound-toggle.silent .waves,
+#sound-toggle:not(.silent) .muted,
+#sound-panel[hidden] {
+  display: none;
+}
+#sound-toggle.silent {
+  color: #b7c1b6;
+}
+#sound-toggle[aria-expanded="true"] {
+  color: var(--gold);
+  border-color: currentColor;
+}
+#sound-panel {
+  position: fixed;
+  right: 20px;
+  top: 101px;
+  z-index: 65;
+  width: min(320px, calc(100vw - 40px));
+  padding: 14px 16px;
+  background: #192b24fa;
+  box-shadow: 0 8px 26px #0f201d40;
+}
+#sound-panel > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+}
+@media (min-width: 930px) {
+  body:has(.hud > :is(section, #guide):not(.hidden)) #sound-panel {
+    right: 376px;
+  }
+}
+#sound-mute {
+  color: var(--gold);
+  border: 1px solid #d5b86b70;
+  border-radius: 4px;
+  font-size: 12px;
+  padding: 5px 10px;
+}
+#sound-panel label {
+  display: grid;
+  grid-template-columns: 106px 1fr 24px;
+  font-size: 12px;
+  gap: 8px;
+  align-items: center;
+  min-height: 34px;
+}
+#sound-panel label:first-of-type {
+  padding-bottom: 7px;
+  margin-bottom: 5px;
+  border-bottom: 1px solid var(--line);
+}
+#sound-panel input {
+  width: 100%;
+  min-width: 0;
+  cursor: pointer;
+  accent-color: #e6ba69;
+}
+#sound-panel output {
+  text-align: right;
+  color: #abc2ae;
+  font-variant-numeric: tabular-nums;
+}
 /* Small world status badges share one compact visual language. */
 .world-badge,
 .building-damage-label {

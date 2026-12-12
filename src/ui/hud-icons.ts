@@ -80,7 +80,7 @@ export function decorateHUD() {
     stock?.insertAdjacentHTML("beforebegin", hudIcon(kind));
   }
   const workers = document.getElementById("worker-summary")!;
-  document.getElementById("help-toggle")!.before(workers);
+  document.getElementById("sound-toggle")!.before(workers);
   const dock = document.querySelector(".hud")!;
   dock.prepend(document.getElementById("guide")!);
   for (const [id, icon] of [

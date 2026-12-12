@@ -18,6 +18,12 @@ You start with **3 workers, 2 melee warriors, 2 archers, 1 horse rider, a hut an
 4. **Advance your settlement.** Build a government hall, collect its research cost and advance to the next age. Existing people and buildings upgrade together.
 5. **Watch the rival town.** Click **Rival town ↗** beneath the minimap to see enemy workers, supplies and training progress. The first raider can leave after two minutes. Click **Under attack** to jump back to a fight.
 
+## Listen to the valley
+
+Click or press a key to start the **Living village** soundscape. Pan toward the river to hear the current, follow a worker from a tree to the storehouse, or listen for the horn when you're under attack. Sounds follow the camera. The minimap turns with your view and its arrow points north.
+
+The **speaker** on the top bar opens the master volume, mute and four sliders for nature, village activity, combat and orders. Settings stay in this browser. Pausing silences the game. There is no music. [Sound credits](docs/sounds.md)
+
 ## Across the river
 
 Three rival workers build an outpost on the eastern bank and carry wood and stone back from the same trees and deposits you can harvest. They spend those deliveries on a lodge, a training yard and recruits. Watch for soldiers gathering west of the yard. Those are the troops that will cross the bridge.

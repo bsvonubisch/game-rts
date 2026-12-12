@@ -79,4 +79,5 @@ await Promise.all(
   ].map((file) => copyFile(`public/${file}`, `dist/${file}`)),
 );
 await cp("public/portraits", "dist/portraits", { recursive: true });
+await cp("public/audio", "dist/audio", { recursive: true });
 console.log("First Dawn built successfully.");

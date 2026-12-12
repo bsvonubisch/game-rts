@@ -1,0 +1,322 @@
+import type { Cue, Clip, Channel } from "./mixer";
+import { enemySite, taskAt } from "../game/rival";
+import { resources, riverX } from "../world/world";
+
+type Snapshot = {
+  tick: number;
+  age: number;
+  state: Float32Array;
+  details: Float32Array;
+  combat: Float32Array;
+  enemies: Float32Array;
+  enemyInfo: Float32Array;
+  rival: Float32Array;
+  healing: Uint8Array;
+  buildings: Float32Array;
+  health: Float32Array;
+  battle: Float32Array;
+  remaining: Float32Array;
+  rotations: Float32Array;
+};
+type Camera = {
+  target: { x: number; z: number };
+  alpha: number;
+  radius: number;
+};
+type Roads = { strength: (x: number, z: number) => number };
+type Output = {
+  play: (cue: Cue) => void;
+  water: (near: number, pan: number) => void;
+  pause: (paused: boolean) => void;
+};
+const clamp = (v: number) => Math.max(-1, Math.min(1, v));
+export function spatial(camera: Camera, x: number, z: number) {
+  const dx = x - camera.target.x,
+    dz = z - camera.target.z;
+  const reach = Math.min(43, 15 + camera.radius * 0.4);
+  const distance = Math.hypot(dx, dz);
+  const volume =
+    Math.max(0, 1 - distance / reach) ** 1.55 * Math.min(1, 60 / camera.radius);
+  const pan =
+    clamp(
+      (-Math.sin(camera.alpha) * dx + Math.cos(camera.alpha) * dz) /
+        (reach * 0.72),
+    ) * 0.8;
+  return { volume, pan };
+}
+function mounted(kind: number) {
+  return kind === 2 || kind === 8;
+}
+function crossing(s: Snapshot, x: number, z: number) {
+  if (Math.abs(x - riverX(z)) > 10) return false;
+  for (let i = 0; i < s.buildings.length; i += 4) {
+    if (s.buildings[i] !== 3 || s.buildings[i + 3] < 1) continue;
+    const a = s.rotations[i / 4],
+      dx = x - s.buildings[i + 1],
+      dz = z - s.buildings[i + 2];
+    if (
+      Math.abs(dx * Math.cos(a) - dz * Math.sin(a)) < 6.6 &&
+      Math.abs(dx * Math.sin(a) + dz * Math.cos(a)) < 2.9
+    )
+      return true;
+  }
+  return false;
+}
+type Result = {
+  type: string;
+  accepted?: number;
+  result?: number;
+  id?: number;
+  cancel?: boolean;
+};
+// Compare successive snapshots locally. No sound decisions or timers run in
+// the authoritative simulation, and an entire crowd shares one audible rhythm.
+export class GameSounds {
+  private previous?: Snapshot;
+  private next = new Map<string, number>();
+  private selection = "";
+  private variant = 0;
+  private nearby = new Map<string, { cue: Cue; ms: number }>();
+  private camera!: Camera;
+  private roads!: Roads;
+  constructor(private output: Output) {}
+  private emit(cue: Cue, key: string, ms: number) {
+    const now = performance.now();
+    if (now < (this.next.get(key) ?? 0)) return;
+    this.next.set(key, now + ms);
+    this.output.play(cue);
+  }
+  command(clip: Clip, volume = 0.72, rate = 1) {
+    this.emit({ clip, channel: "commands", volume, rate }, "cmd:" + clip, 85);
+  }
+  select(ids: ReadonlySet<number>, kind: number, building: string | null) {
+    const key = building || Array.from(ids).join(",");
+    if (key === this.selection) return;
+    this.selection = key;
+    if (!key) return;
+    if (building) this.command("knock", 0.9, 0.8);
+    else if (mounted(kind)) this.command("neigh", 0.63);
+    else if (kind === 1 || kind === 6) this.command("bag", 0.66, 1.3);
+    else if (kind === 3) this.command("bow", 0.45);
+    else if (kind === 5) this.command("glass", 0.57);
+    else this.command("metal", 0.56, 1.16);
+  }
+  result(m: Result) {
+    switch (m.type) {
+      case "orders":
+        this.command(
+          m.accepted ? "grass" : "knock",
+          0.85,
+          m.accepted ? 1.32 : 0.55,
+        );
+        break;
+      case "rallyResult":
+        this.command(m.accepted ? "paper" : "knock");
+        break;
+      case "builders":
+      case "gathered":
+        this.command(m.accepted ? "bush" : "knock");
+        break;
+      case "trainingResult":
+        this.command(
+          (m.result ?? 0) > 0 ? "coin" : "knock",
+          0.82,
+          m.cancel ? 0.72 : 1.04,
+        );
+        break;
+      case "built":
+        this.command((m.id ?? -1) >= 0 ? "hammer" : "knock", 0.9, 0.78);
+        break;
+      case "relocated":
+        this.command(m.result === 1 ? "gravel" : "knock");
+        break;
+      case "ageResult":
+        this.command((m.result ?? 0) > 0 ? "paper" : "knock");
+        break;
+      case "demolished":
+        if (m.result !== 1) this.command("knock", 0.72, 0.6);
+        break;
+    }
+  }
+  private local(
+    clip: Clip,
+    x: number,
+    z: number,
+    key: string,
+    ms: number,
+    volume = 1,
+    channel: Channel = "village",
+  ) {
+    if (performance.now() < (this.next.get(key) ?? 0)) return;
+    const space = spatial(this.camera, x, z);
+    if (space.volume * volume < 0.035) return;
+    // Let the nearest source win instead of always hearing the oldest unit.
+    const level = volume * space.volume;
+    if (level <= (this.nearby.get(key)?.cue.volume ?? 0)) return;
+    this.nearby.set(key, {
+      cue: { clip, channel, pan: space.pan, volume: level },
+      ms,
+    });
+  }
+  private work(x: number, z: number, phase: number, cargo: number) {
+    if (phase === 3) {
+      const wood = cargo === 0;
+      const clip = wood
+        ? this.variant % 2
+          ? "chop"
+          : "chop2"
+        : cargo === 1
+          ? "chip"
+          : "metal";
+      this.local(clip, x, z, wood ? "wood" : "mining", wood ? 530 : 470, 0.72);
+    } else if (phase === 6 || phase === 9)
+      this.local("hammer", x, z, "hammer", 390, 0.79);
+  }
+  private footfall(s: Snapshot, x: number, z: number, kind: number) {
+    if (mounted(kind)) this.local("gallop", x, z, "mount", 860, 0.74);
+    else if (kind === 6 || kind === 7 || kind === 9)
+      this.local("cart", x, z, "cart", 1050, 0.61);
+    else {
+      if (performance.now() < (this.next.get("step") ?? 0)) return;
+      const clip =
+        s.age >= 1 && crossing(s, x, z)
+          ? "boards"
+          : s.age >= 2 && this.roads.strength(x, z) > 0.12
+            ? "pave"
+            : "step";
+      this.local(clip, x, z, "step", clip === "boards" ? 570 : 220, 0.57);
+    }
+  }
+  private strike(kind: number, x: number, z: number) {
+    if (kind === 3) {
+      this.local("bow", x, z, "bow", 155, 0.94, "combat");
+      this.local("flight", x, z, "flight", 380, 0.5, "combat");
+    } else if (kind === 7 || kind === 9)
+      this.local("crack", x, z, "siege", 450, 1, "combat");
+    else
+      this.local(
+        kind === 1 ? "chip" : this.variant % 2 ? "guard" : "clash",
+        x,
+        z,
+        "melee",
+        175,
+        0.95,
+        "combat",
+      );
+  }
+  update(s: Snapshot, camera: Camera, roads: Roads, paused: boolean) {
+    const prev = this.previous;
+    this.previous = s;
+    this.camera = camera;
+    this.roads = roads;
+    this.output.pause(paused);
+    const river = riverX(camera.target.z);
+    this.output.water(
+      Math.max(0, 1 - Math.abs(river - camera.target.x) / 20) ** 1.5,
+      spatial(camera, river, camera.target.z).pan,
+    );
+    if (!prev || s.tick < prev.tick || s.tick === 0) {
+      this.next.clear();
+      this.selection = "";
+      return;
+    }
+    if (paused) return;
+    if (s.age > prev.age) this.command("bell", 1, 0.9);
+    if (s.battle[0] > 0 && prev.battle[0] <= 0)
+      this.emit(
+        { clip: "horn", channel: "combat", volume: 0.92 },
+        "alarm",
+        9500,
+      );
+    if (prev.rival[0] === 1 && s.rival[0] === -1)
+      this.command("bell", 0.9, 1.13);
+    for (let i = 0; i < s.state.length; i += 4) {
+      const id = i / 4,
+        d = id * 5,
+        x = s.state[i],
+        z = s.state[i + 1],
+        kind = s.details[d],
+        phase = s.details[d + 1];
+      if (s.combat[i] <= 0) {
+        if (prev.combat[i] > 0)
+          this.emit(
+            { clip: "guard", channel: "combat", volume: 0.67, rate: 0.66 },
+            "loss",
+            900,
+          );
+        continue;
+      }
+      if (!(prev.combat[i] > 0))
+        this.command(mounted(kind) ? "neigh" : "coin", 0.83, 1.23);
+      if (s.combat[i + 3] > 0 && prev.combat[i + 3] !== s.combat[i + 3])
+        this.strike(kind, x, z);
+      if (s.healing[id] && !prev.healing[id])
+        this.local("glass", x, z, "heal", 1400, 0.65);
+      if (phase === 10 && prev.details[d + 1] !== 10)
+        this.local("boards", x, z, "tower", 400);
+      if (prev.details[d + 2] > 0 && !s.details[d + 2])
+        this.local("bag", x, z, "drop", 450, 0.84);
+      if (s.state[i + 3]) this.footfall(s, x, z, kind);
+      else this.work(x, z, phase, s.details[d + 3]);
+    }
+    for (let i = 0; i < s.enemies.length; i += 8) {
+      const x = s.enemies[i],
+        z = s.enemies[i + 1],
+        kind = s.enemyInfo[(3 * i) / 8],
+        task = taskAt(i / 8);
+      if (s.enemies[i + 3] <= 0) {
+        if (prev.enemies[i + 3] > 0)
+          this.local(
+            enemySite(kind) ? "rubble" : "gravel",
+            x,
+            z,
+            "enemyLoss",
+            360,
+            0.95,
+            "combat",
+          );
+        continue;
+      }
+      if (enemySite(kind)) {
+        if (s.rival[task] !== 6 && prev.rival[task] === 6)
+          this.local("knock", x, z, "rivalBuild", 400);
+        continue;
+      }
+      if (s.enemies[i + 6] > 0 && prev.enemies[i + 6] !== s.enemies[i + 6])
+        this.strike(kind, x, z);
+      if (s.enemies[i + 5]) this.footfall(s, x, z, kind);
+      else if (kind === 1) this.work(x, z, s.rival[task], s.rival[task + 2]);
+      if (kind === 1 && prev.rival[task + 1] > 0 && !s.rival[task + 1])
+        this.local("bag", x, z, "drop", 450, 0.84);
+    }
+    for (let i = 0; i < s.buildings.length; i += 4) {
+      const progress = s.buildings[i + 3],
+        before = prev.buildings[i + 3],
+        x = s.buildings[i + 1],
+        z = s.buildings[i + 2];
+      if (progress < 0 && before >= 0)
+        this.command(s.buildings[i] === 3 ? "splash" : "rubble", 0.86);
+      else if (progress >= 1 && !(before >= 1))
+        this.command(s.buildings[i] === 3 ? "splash" : "bell", 0.55, 1.44);
+      else if (progress >= 1 && s.health[i / 2] < prev.health[i / 2])
+        this.local("crack", x, z, "damage", 500, 0.64, "combat");
+    }
+    for (let i = 0; i < s.remaining.length; i++) {
+      if (s.remaining[i] <= 0.001 && prev.remaining[i] > 0.001) {
+        const r = resources[i];
+        this.local(
+          r.kind === "tree" ? "timber" : "gravel",
+          r.x,
+          r.z,
+          "exhausted",
+          600,
+        );
+      }
+    }
+    for (const [key, { cue, ms }] of this.nearby) {
+      cue.rate = 0.92 + (this.variant++ % 7) * 0.026;
+      this.emit(cue, key, ms);
+    }
+    this.nearby.clear();
+  }
+}

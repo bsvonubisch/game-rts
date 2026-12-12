@@ -61,6 +61,7 @@ Additional focused checks are listed in `package.json`. Run the suites affected 
 - `npm run test:resource-art`: tree harvest stages, permanent clearing and mineral depletion.
 - `npm run test:medieval-browser` advances a saved Iron settlement through paid research, builds a keep and sawmill, checks automatic staffing, trains a knight and takes down a raider outpost with a trebuchet in both renderers.
 - `npm run test:minimap` checks the map against world projections and camera clicks at four orientations.
+- `npm run test:audio` checks local audio decoding, output levels, river ambience, work, pause, mute and saved levels on WebGPU and WebGL.
 - `npm run test:workplaces` exercises the lodge and mine in WebGPU and WebGL2, including assignment, mineral delivery, saved layout, relocation and terrain restoration.
 
 ## Generated files

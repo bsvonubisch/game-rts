@@ -6,6 +6,10 @@
 
 Player commands travel in the opposite direction: controls → worker message → Rust exported function → updated snapshot. Rust is authoritative for spending, placement, movement, jobs, housing, training, advancement and combat. UI checks are helpful previews; they do not authorize actions.
 
+## Sound
+
+`src/audio/events.ts` compares consecutive worker snapshots, groups repeated actions and places local sounds relative to the camera. `src/audio/mixer.ts` loads the bundled MP3s on first interaction, keeps two ambient loops and limits concurrent effects. `src/ui/sound-controls.ts` saves the mix locally. Add credits to [sounds.md](sounds.md) for new recordings.
+
 ## Frontend ownership
 
 | Location                       | Responsibility                                                                       |

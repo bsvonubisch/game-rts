@@ -7,6 +7,7 @@ const mime = {
   ".js": "text/javascript",
   ".css": "text/css",
   ".wasm": "application/wasm",
+  ".mp3": "audio/mpeg",
   ".map": "application/json",
 };
 const server = http.createServer(async (req, res) => {

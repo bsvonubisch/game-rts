@@ -1,6 +1,6 @@
 {
   "name": "first-dawn-rts",
-  "version": "0.27.1",
+  "version": "0.28.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -23,6 +23,7 @@
     "test:medieval-browser": "node tests/medieval-browser.mjs",
     "test:rival": "node tests/rival-browser.mjs",
     "test:minimap": "node tests/minimap-browser.mjs",
+    "test:audio": "node tests/audio-browser.mjs",
     "test:fortifications": "node tests/fortifications-browser.mjs",
     "test:age-unlocks": "node tests/age-unlocks-browser.mjs",
     "test:foundation-browser": "node tests/foundation-browser.mjs",

@@ -29,6 +29,7 @@ export class OverlayLayout {
       ".dev-bar",
       ".minimap-panel",
       "#economy-info",
+      "#sound-panel",
     ]) {
       const el = document.querySelector<HTMLElement>(selector);
       if (el && !el.hidden && el.getClientRects().length)

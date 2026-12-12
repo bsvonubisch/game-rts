@@ -1,3 +1,4 @@
+import { setupSound } from "./ui/sound-controls";
 import { RivalReport } from "./ui/rival-report";
 import { enemyHint } from "./game/rival";
 import {
@@ -90,6 +91,7 @@ const canvas = $<HTMLCanvasElement>("battlefield");
 const mini = $<HTMLCanvasElement>("minimap");
 const overlayLayout = new OverlayLayout();
 const activityLog = new ActivityLog();
+const { mixer, sounds } = setupSound();
 const rivalReport = new RivalReport((x, z) => {
   // Frame the workers and yard without pointing past the eastern map edge.
   camera.target.set(x - 2, 0, z - 1);
@@ -345,6 +347,7 @@ const debug = {
     combat: Array.from(towerState),
     garrison: Array.from(garrison),
   }),
+  inspectAudio: () => mixer.inspect(),
   inspectCombat: () => ({
     enemies: Array.from(enemies),
     enemyInfo: Array.from(enemyInfo),
@@ -618,6 +621,8 @@ async function setup() {
   });
   worker.onmessage = (e) => {
     const m = e.data;
+    if (m.type === "state") sounds.update(m, camera, clayWorld.roads, paused);
+    else sounds.result(m);
     if (m.type === "state") {
       if (m.tick === 0 && buildingState.length) economy.clear();
       previous =
@@ -952,6 +957,11 @@ function updateSelection() {
   if (selectedBuilding && !building) selectedBuilding = null;
   debug.selected = [...selected];
   debug.selectedBuilding = selectedBuilding;
+  sounds.select(
+    selected,
+    details[(selected.values().next().value ?? 0) * 5],
+    selectedBuilding,
+  );
   $("selected-building-label").hidden = !building;
   if ($("building-details").dataset.selected !== selectedBuilding) {
     $<HTMLDetailsElement>("building-secondary").open = false;
@@ -2168,12 +2178,14 @@ function focusSelection() {
   camera.target.z = z / selected.size;
 }
 function stopSelection() {
+  sounds.command("knock", 0.65, 0.78);
   worker.postMessage({ type: "stop", ids: [...selected] });
   setMoveMode(false);
   toast("Selected units halted");
 }
 function pause() {
   paused = !paused;
+  mixer.pause(paused);
   buildingDamage.update(buildingState, buildingHealth, details, paused);
   selectionHealth.update(selected, combatState, healing, paused);
   constructionView.update(
@@ -2431,6 +2443,9 @@ function setupControls() {
         );
         if (hit?.hit) {
           const data = hit.pickedMesh!.metadata;
+          if (data.enemyId !== undefined) sounds.command("clash", 0.74, 0.94);
+          else if (data.unitId !== undefined || data.buildingId !== undefined)
+            sounds.command("knock", 0.65, 1.14);
           if (data.unitId !== undefined) {
             worker.postMessage({
               type: "support",
@@ -2906,7 +2921,10 @@ function setupControls() {
   };
   mini.addEventListener("pointerdown", (e) => {
     const p = minimapTarget(mini, e.clientX, e.clientY);
-    if (p) camera.target.set(p.x, 0, p.z);
+    if (p) {
+      camera.target.set(p.x, 0, p.z);
+      sounds.command("click", 0.65, 0.84);
+    }
   });
 }
 let miniTime = 0;
