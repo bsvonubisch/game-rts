@@ -12,8 +12,10 @@ import { Vector3 } from "@babylonjs/core/Maths/math.vector";
 import { height } from "../world/world";
 import { foundationLevel } from "../world/building-ground";
 import { HealthBars, inspectHealthBar, type HealthBar } from "./health-bars";
+import { ChimneySmoke } from "./chimney-smoke";
 export class EconomyView {
   private age = 0;
+  private smoke?: ChimneySmoke;
   private healthBars: HealthBars;
   setAge(age: number) {
     if (age === this.age) return;
@@ -34,6 +36,7 @@ export class EconomyView {
     root: TransformNode;
     shell: TransformNode;
     scaffold: TransformNode;
+    chimney?: Vector3;
     progress: number;
     healthBar: HealthBar;
     healthOffset: number;
@@ -275,7 +278,8 @@ export class EconomyView {
       }
       if (!b) {
         this.gridKey = "";
-        const { root, shell, scaffold } = this.createBuildingModel(kind);
+        const { root, shell, scaffold, chimney } =
+          this.createBuildingModel(kind);
         root.position.set(
           x,
           kind === 3 ? 0 : foundationLevel(kind, x, z, rotations[i] || 0),
@@ -289,6 +293,7 @@ export class EconomyView {
           root,
           shell,
           scaffold,
+          chimney,
           kind,
           healthBar: this.healthBars.create("building health"),
           healthOffset:
@@ -314,6 +319,10 @@ export class EconomyView {
       }
       b.root.rotation.y = angle;
       if (kind === 3) fitBridge(b.shell, x, z, b.root.rotation.y, this.age);
+      if (b.chimney && b.progress < 1 && progress >= 1) {
+        this.smoke ??= new ChimneySmoke(this.scene);
+        this.smoke.attach(i, b.root, b.chimney);
+      }
       b.progress = progress;
       b.shell.scaling.y = 0.12 + progress * 0.88;
       b.scaffold.setEnabled(progress < 1);
@@ -325,6 +334,12 @@ export class EconomyView {
       b.healthBar.scaling.set(3, 2, 1);
       b.healthBar.setFraction(hp / max);
     }
+  }
+  animate(time: number) {
+    this.smoke?.animate(time);
+  }
+  inspectSmoke() {
+    return this.smoke?.inspect() ?? [];
   }
   garrisonHeight(id: number) {
     return (this.buildings[id]?.root.position.y ?? 0) + 4.035;

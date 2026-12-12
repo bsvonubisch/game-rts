@@ -1,7 +1,11 @@
 import { MeshBuilder } from "@babylonjs/core/Meshes/meshBuilder";
 import { column } from "./building-parts";
 import { Scene } from "@babylonjs/core/scene";
+import { Vector3 } from "@babylonjs/core/Maths/math.vector";
 import { C, Sculpt } from "./clay";
+
+// Local center of the flue, shared by the roof and its smoke emitter.
+export const ironHouseChimney = new Vector3(-1.4, 4.34, -1.2);
 
 const stone = "#aaa69b",
   tile = "#bf7049",
@@ -144,9 +148,10 @@ export function createIronBuilding(scene: Scene, kind: number) {
     tiledRoof(s, 0, -0.3, 5.2, 4.7, 2.7);
     door(s, 0.6, 1.65);
     s.box(C.dark, -1.2, 1.7, 1.63, 0.65, 0.8, 0.09);
-    s.box(stone, -1.4, 3.1, -1.2, 0.7, 2.2, 0.65);
-    s.box("#c5bfb0", -1.4, 4.2, -1.2, 0.87, 0.25, 0.83);
-    s.box(C.dark, -1.4, 4.34, -1.2, 0.5, 0.04, 0.48);
+    const { x, y, z } = ironHouseChimney;
+    s.box(stone, x, y - 1.24, z, 0.7, 2.2, 0.65);
+    s.box("#c5bfb0", x, y - 0.14, z, 0.87, 0.25, 0.83);
+    s.box(C.dark, x, y, z, 0.5, 0.04, 0.48);
     for (const x of [-0.3, 1.6]) column(s, x, 2.5, 2.2);
     tiledRoof(s, 0.65, 2, 2.4, 1.25, 2.15, 0.35);
     barrel(s, -1.65, 2.15);

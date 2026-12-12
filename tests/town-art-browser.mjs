@@ -56,7 +56,20 @@ try {
       if (age) await p.locator("#dev-advance").click();
       await p.waitForFunction((a) => window.__rts.age === a, age);
       await p.mouse.move(20, 500);
-      await p.waitForTimeout(3200);
+      await p.waitForTimeout(age === 2 ? 4300 : 3200);
+      const smoke = () => p.evaluate(() => window.__rts.inspectSmoke());
+      const plumes = await smoke();
+      const houses = await p.evaluate(() =>
+        window.__rts.buildings.filter((b) => b.kind === 0 && b.progress >= 1),
+      );
+      assert.equal(plumes.length, age === 2 ? houses.length : 0);
+      for (const plume of plumes) {
+        const house = houses.find((b) => b.id === plume.id);
+        assert.ok(Math.abs(plume.origin[0] - house.x + 1.4) < 0.001);
+        assert.ok(Math.abs(plume.origin[2] - house.z + 1.2) < 0.001);
+        assert.ok(plume.puffs.length > 1);
+        assert.ok(plume.puffs.every((puff) => puff[1] > plume.origin[1]));
+      }
       await p.screenshot({
         path:
           "test-results/screenshots/town-road-" +
@@ -69,6 +82,17 @@ try {
       assert.equal(f.visibleGrassInside, 0);
       assert.equal(f.visibleGrassOnRoad, 0);
       assert.ok(f.maxGroundError < 0.01);
+      if (age === 2) {
+        assert.notDeepEqual(await smoke(), plumes, "the smoke moves");
+        await p.locator("#pause").click();
+        await p.waitForTimeout(250);
+        const frozen = await smoke();
+        await p.waitForTimeout(350);
+        assert.deepEqual(await smoke(), frozen, "pause freezes the smoke");
+        await p.locator("#reset").click();
+        await p.waitForFunction(() => window.__rts.age === 0);
+        assert.deepEqual(await smoke(), []);
+      }
     }
     assert.deepEqual(errors, []);
     await p.close();

@@ -276,6 +276,7 @@ const debug = {
   artStyle: "clay-diorama",
   inspectTerrain: () => clayWorld.inspectFoundations(),
   inspectFootprint: () => economy.inspectFootprint(),
+  inspectSmoke: () => economy.inspectSmoke(),
   inspectRange: () => defenseRange.inspect(),
   inspectRoads: () => clayWorld.inspectRoads(),
   inspectOrders: () => ({
@@ -2545,6 +2546,7 @@ function render() {
   elapsed += dt;
   if (!paused) artTime += dt;
   animateWorld(artTime);
+  economy.animate(artTime);
   if (ready && frames % 20 === 0) {
     const preferences = clayWorld.roads.routingPreferences();
     if (preferences)

@@ -1,5 +1,5 @@
 import { createStoneBuilding } from "./stone-buildings";
-import { createIronBuilding } from "./iron-buildings";
+import { createIronBuilding, ironHouseChimney } from "./iron-buildings";
 import { createStable } from "./stable";
 import { createBronzeBuilding } from "./bronze-buildings";
 import { createDefenseTower } from "./defense-tower";
@@ -63,5 +63,6 @@ export function createClayBuilding(
   const fm = frame.finish("clay construction frame");
   fm.parent = scaffold;
   shadows.addShadowCaster(fm);
-  return { root, shell, scaffold };
+  const chimney = kind === 0 && age >= 2 ? ironHouseChimney : undefined;
+  return { root, shell, scaffold, chimney };
 }
