@@ -13,10 +13,35 @@ type MinimapState = {
   selected: ReadonlySet<number>;
   buildingState: Float32Array;
   buildingRotations: Float32Array;
-  camera: { target: { x: number; z: number } };
+  camera: { alpha: number };
   canvas: HTMLCanvasElement;
-  cursorGround: (x: number, y: number) => { x: number; z: number } | null;
+  viewGround: (x: number, y: number) => { x: number; z: number };
 };
+// Fit the full square even on a diagonal and invert the last frame the player saw.
+function fit(angle: number) {
+  return 1 / (Math.abs(Math.cos(angle)) + Math.abs(Math.sin(angle)));
+}
+export function minimapTarget(
+  mini: HTMLCanvasElement,
+  clientX: number,
+  clientY: number,
+) {
+  const rect = mini.getBoundingClientRect();
+  const angle = Number(mini.dataset.angle ?? 0),
+    c = Math.cos(angle),
+    s = Math.sin(angle);
+  const dx =
+    (((clientX - rect.left - mini.clientLeft) / mini.clientWidth - 0.5) *
+      MAP_SIZE) /
+    fit(angle);
+  const dy =
+    (((clientY - rect.top - mini.clientTop) / mini.clientHeight - 0.5) *
+      MAP_SIZE) /
+    fit(angle);
+  const x = dx * c + dy * s,
+    z = dx * s - dy * c;
+  return Math.max(Math.abs(x), Math.abs(z)) > HALF_MAP ? null : { x, z };
+}
 export function drawMinimap(mini: HTMLCanvasElement, state: MinimapState) {
   const {
     growth,
@@ -31,14 +56,28 @@ export function drawMinimap(mini: HTMLCanvasElement, state: MinimapState) {
     buildingRotations,
     camera,
     canvas,
-    cursorGround,
+    viewGround,
   } = state;
   const miniCtx = mini.getContext("2d")!;
   const ctx = miniCtx,
-    w = mini.width,
-    h = mini.height;
+    w = 224,
+    h = w;
   const px = (x: number) => ((x + HALF_MAP) / MAP_SIZE) * w,
     pz = (z: number) => ((HALF_MAP - z) / MAP_SIZE) * h;
+  const angle = camera.alpha + Math.PI / 2,
+    scale = fit(angle);
+  mini.dataset.angle = String(angle);
+  document.getElementById("north-pointer")!.style.transform =
+    "rotate(" + angle + "rad)";
+  ctx.clearRect(0, 0, mini.width, mini.height);
+  ctx.save();
+  ctx.translate(mini.width / 2, mini.height / 2);
+  ctx.rotate(angle);
+  ctx.scale((scale * mini.width) / w, (scale * mini.height) / h);
+  ctx.translate(-w / 2, -h / 2);
+  ctx.beginPath();
+  ctx.rect(0, 0, w, h);
+  ctx.clip();
   ctx.fillStyle = "#4c6243";
   ctx.fillRect(0, 0, w, h);
   ctx.fillStyle = "#728a6c";
@@ -119,25 +158,21 @@ export function drawMinimap(mini: HTMLCanvasElement, state: MinimapState) {
     ctx.restore();
   }
 
-  const view: number[][] = [];
+  ctx.strokeStyle = "#f0dfa0";
+  ctx.lineWidth = 1.2 / scale;
+  ctx.beginPath();
   for (const [sx, sy] of [
     [0, 94],
     [canvas.clientWidth, 94],
-    [canvas.clientWidth, canvas.clientHeight - 260],
-    [0, canvas.clientHeight - 260],
+    [canvas.clientWidth, canvas.clientHeight - 42],
+    [0, canvas.clientHeight - 42],
   ]) {
-    const hit = cursorGround(sx, sy);
-    if (hit) view.push([px(hit.x), pz(hit.z)]);
+    const hit = viewGround(sx, sy);
+    ctx.lineTo(px(hit.x), pz(hit.z));
   }
-  ctx.strokeStyle = "#f0dfa0";
-  ctx.lineWidth = 1;
-  ctx.beginPath();
-  if (view.length === 4) {
-    ctx.moveTo(view[0][0], view[0][1]);
-    for (const p of view.slice(1)) ctx.lineTo(p[0], p[1]);
-    ctx.closePath();
-  } else {
-    ctx.rect(px(camera.target.x) - 22, pz(camera.target.z) - 16, 44, 32);
-  }
+  ctx.closePath();
+  ctx.fillStyle = "#ffedac18";
+  ctx.fill();
   ctx.stroke();
+  ctx.restore();
 }

@@ -2,7 +2,6 @@ import { RivalReport } from "./ui/rival-report";
 import { enemyHint } from "./game/rival";
 import {
   GRID_SIZE,
-  MAP_SIZE,
   HALF_MAP,
   EDGE,
   BUILD_LIMIT,
@@ -24,7 +23,7 @@ import {
   isFort,
 } from "./game/roster";
 import { updateUnlocks } from "./ui/unlocks";
-import { drawMinimap } from "./ui/minimap";
+import { drawMinimap, minimapTarget } from "./ui/minimap";
 import { setupLayoutControls } from "./ui/layout-controls";
 import { captureLayout, type Layout } from "./game/layout";
 import { WorkplacePanel } from "./ui/workplace-panel";
@@ -2906,14 +2905,21 @@ function setupControls() {
     $("formation-label").textContent = formation.toUpperCase() + " FORMATION";
   };
   mini.addEventListener("pointerdown", (e) => {
-    const rect = mini.getBoundingClientRect();
-    camera.target.x =
-      ((e.clientX - rect.left) / rect.width) * MAP_SIZE - HALF_MAP;
-    camera.target.z =
-      HALF_MAP - ((e.clientY - rect.top) / rect.height) * MAP_SIZE;
+    const p = minimapTarget(mini, e.clientX, e.clientY);
+    if (p) camera.target.set(p.x, 0, p.z);
   });
 }
 let miniTime = 0;
+let miniAngle = Infinity;
+function viewGround(x: number, y: number) {
+  // Extend the camera outline beyond the map and clip it at the minimap edge.
+  const ray = scene.createPickingRay(x, y, Matrix.Identity(), camera);
+  const distance = ray.origin.y / Math.max(0.001, -ray.direction.y);
+  return {
+    x: ray.origin.x + ray.direction.x * distance,
+    z: ray.origin.z + ray.direction.z * distance,
+  };
+}
 function unitSurface(x: number, z: number) {
   for (let i = 0; i < buildingState.length; i += 4) {
     if (buildingState[i] !== 3 || buildingState[i + 3] < 1) continue;
@@ -3319,7 +3325,8 @@ function render() {
     });
   }
   miniTime += dt;
-  if (miniTime > 0.12 && ready) {
+  if ((miniTime > 0.12 || camera.alpha !== miniAngle) && ready) {
+    miniAngle = camera.alpha;
     rivalReport.update(enemyInfo, enemies, rival, camera.target);
     drawMinimap(mini, {
       enemyInfo,
@@ -3334,7 +3341,7 @@ function render() {
       buildingRotations,
       camera,
       canvas,
-      cursorGround,
+      viewGround,
     });
     miniTime = 0;
   }

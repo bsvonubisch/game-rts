@@ -700,9 +700,16 @@ button:disabled {
   font-family: Georgia, serif;
   font-size: 12px !important;
 }
+#north-pointer {
+  display: inline-block;
+  font: bold 15px/1 system-ui;
+  letter-spacing: 0;
+}
 #minimap {
   width: 224px;
-  height: 180px;
+  aspect-ratio: 1;
+  height: auto;
+  background: #101f19;
   display: block;
   border: 1px solid #c5d7b535;
   cursor: crosshair;
@@ -1255,7 +1262,6 @@ kbd {
 }
 #minimap {
   width: 188px;
-  height: 151px;
 }
 .map-footer span + span {
   display: none;
@@ -1427,7 +1433,6 @@ kbd {
   }
   #minimap {
     width: 152px;
-    height: 123px;
   }
 }
 @media (max-width: 800px) {

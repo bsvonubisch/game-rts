@@ -187,14 +187,14 @@
     </div>
     <section class="glass minimap-panel">
       <div class="panel-title">
-        <span>FRONTIER VALLEY</span><span class="north">N</span>
+        <span>FRONTIER VALLEY</span><span class="north" title="North">N <span aria-hidden="true" id="north-pointer">↑</span></span>
       </div>
       <canvas
         id="minimap"
-        width="224"
-        height="180"
+        width="384"
+        height="384"
         tabindex="0"
-        aria-label="Minimap. Click to move camera."
+        aria-label="Minimap follows the camera direction. Click to move camera."
       ></canvas>
       <div class="map-footer">
         <span>160 × 160</span><button hidden id="rival-focus" title="Focus the enemy settlement on the eastern bank">Rival town ↗</button>
@@ -644,7 +644,7 @@
       ><button id="dev-raid">Spawn raid</button>
       <button id="benchmark" title="Reset the battlefield with 200 warriors">
         Test 200 units</button
-      ><span class="prototype">PROTOTYPE 0.27</span>
+      ><span class="prototype">PROTOTYPE 0.27.1</span>
     </div>
     <dialog id="layout-confirm" aria-labelledby="layout-heading">
       <form method="dialog">
