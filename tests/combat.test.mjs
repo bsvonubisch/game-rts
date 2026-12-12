@@ -315,7 +315,7 @@ test("the expedition grows with the rival workforce even when the player stops a
   assert.equal(deployed(s).length, 4);
   s.dev_advance();
   // Research takes time and does not reset the prior wave cooldown.
-  run(s, 480);
+  run(s, 670);
   assert.equal(rival(s)[3], 17);
   assert.equal(deployed(s).length, 7);
 });
@@ -326,7 +326,7 @@ test("rival advances through all six ages with its own workforce, institutions a
   for (let i = 0; i < 4; i++) s.dev_advance();
   enableSettlement(s);
   const ages = new Set();
-  for (let sec = 0; sec < 1850; sec += 5) {
+  for (let sec = 0; sec < 2250; sec += 5) {
     run(s, 5);
     ages.add(rivalAge(s));
     if (sec < 45) assert.equal(rivalAge(s), 0);

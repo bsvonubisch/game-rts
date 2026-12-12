@@ -1,4 +1,5 @@
 import { COAL_LOAD } from "../game/buildings";
+import { bastionDeck } from "../art/gunpowder-buildings";
 import { taskAt, enemySite } from "../game/rival";
 import { Scene } from "@babylonjs/core/scene";
 import { ShadowGenerator } from "@babylonjs/core/Lights/Shadows/shadowGenerator";
@@ -102,9 +103,11 @@ export class CombatView {
         alive = at < enemies.length && enemies[at + 3] > 0;
       r.root.setEnabled(alive);
       const row = taskAt(i),
-        phase = rival[row];
+        phase = rival[row],
+        stationed = kind === 3 && phase === 14 && rival[row + 2] === 4;
       this.enemyBars[i].setEnabled(
         alive &&
+          !stationed &&
           (!(enemySite(kind) || kind === 1 || kind === 5) ||
             enemies[at + 3] < enemies[at + 4]),
       );
@@ -117,6 +120,12 @@ export class CombatView {
         ground(enemies[at], enemies[at + 1]),
         enemies[at + 1],
       );
+      if (stationed) {
+        const base = rival[row + 3] * 8;
+        r.root.position.y =
+          ground(enemies[base], enemies[base + 1]) +
+          (theirAge >= 4 ? bastionDeck(false) : 4.035);
+      }
       r.root.rotation.y = enemies[at + 2];
       if (enemySite(kind))
         r.root.scaling.y = phase === 6 ? 0.12 + 0.88 * rival[row + 3] : 1;

@@ -6,6 +6,8 @@ pub(super) const HOUSE: u32 = 10;
 pub(super) const YARD: u32 = 11;
 #[path = "rival_army.rs"]
 mod army;
+#[path = "rival_forts.rs"]
+pub(super) mod forts;
 #[path = "rival_economy.rs"]
 mod production;
 pub(super) use army::recall;
@@ -32,6 +34,7 @@ pub(super) struct Town {
     hiring: Option<f32>,
     teaching: Option<f32>,
     planning: f32,
+    fort_delay: f32,
     recruit: Option<(u32, f32)>,
     pub(super) intruders: Vec<usize>,
     pub output: Vec<f32>,
@@ -46,6 +49,8 @@ pub(super) enum Task {
     Returning,
     Sentry(usize),
     Guard(usize),
+    ToTower(usize, usize),
+    Tower(usize, usize),
     Site(f32),
     Labor(Labor),
 }
@@ -65,7 +70,9 @@ enum JobSite {
 }
 impl Raider {
     pub(super) fn deployed(&self) -> bool {
-        self.hp > 0. && matches!(self.task, Task::Raid | Task::Guard(_) | Task::Practice)
+        self.hp > 0.
+            && (matches!(self.task, Task::Raid | Task::Guard(_) | Task::Practice)
+                || (self.on_tower() && self.attacking))
     }
     fn waiting(&self) -> bool {
         self.hp > 0. && self.task == Task::Forming
@@ -92,11 +99,15 @@ pub(super) fn building_kind(kind: u32) -> u32 {
         METALWORKS => SMELTER,
         PLANT => FACTORY,
         MILL => POWDER_MILL,
+        forts::MASONRY | forts::CORNER => WALL,
+        forts::PASSAGE => GATE,
+        forts::LOOKOUT => TOWER,
         _ => unreachable!(),
     }
 }
 pub(crate) fn footprint(kind: u32) -> f32 {
-    half(building_kind(kind))
+    let role = building_kind(kind);
+    half(role).min(clearance(role))
 }
 fn foundation(s: &mut Simulation, kind: u32, at: (f32, f32)) -> Option<usize> {
     let p = outpost_site(s, kind, at.0, at.1)?;
@@ -137,6 +148,9 @@ pub(super) fn found(s: &mut Simulation) {
     }
 }
 pub(super) fn lost(s: &mut Simulation, id: usize) {
+    if matches!(s.battle.enemies[id].kind, forts::LOOKOUT | OUTPOST) {
+        forts::release(s, id);
+    }
     let town = &mut s.battle.town;
     let e = &s.battle.enemies[id];
     if !matches!(e.task, Task::Site(_)) {
@@ -285,7 +299,15 @@ fn choose_job(s: &mut Simulation, grid: &Navigation, id: usize, home: usize) -> 
             {
                 return None;
             }
-            let d = (r.x - base.x).hypot(r.z - base.z);
+            let mut d = (r.x - base.x).hypot(r.z - base.z);
+            // Mine stone on the entrance approach before laying the west wall.
+            if r.kind == 1
+                && age >= 1
+                && (r.x - (base.x - 20.)).abs() < 4.
+                && (r.z - base.z).abs() < 12.
+            {
+                d *= 0.25;
+            }
             Some((-needs[r.kind], d, i))
         })
         .collect();
@@ -327,7 +349,12 @@ fn labor(s: &mut Simulation, grid: &Navigation, id: usize, home: usize, mut w: L
                 w.goal = None;
             } else {
                 let e = &mut s.battle.enemies[id];
-                move_raider(e, grid, dt, s.battle.town.age);
+                move_raider(
+                    e,
+                    grid,
+                    dt * s.battle.town.academy.movement(1),
+                    s.battle.town.age,
+                );
                 if e.path.is_empty() {
                     e.repath = 0.2;
                 }
@@ -420,6 +447,7 @@ pub(super) fn plan(s: &mut Simulation, dt: f32) {
     let Some(home) = s.battle.town.home else {
         return;
     };
+    s.battle.town.fort_delay -= dt;
     s.battle.town.planning -= dt;
     if s.battle.town.planning <= 0. {
         s.battle.town.planning = 1.;
@@ -496,6 +524,7 @@ pub(super) fn snapshot(b: &mut Battle) {
     ]);
     for e in &b.enemies {
         let row = match e.task {
+            _ if e.hp <= 0. => [0.; 4],
             Task::Study => [21., 0., 0., 1.],
             Task::Marker => [15., 0., 0., 1.],
             Task::Labor(_) | Task::Forming | Task::Returning if town.defeated => [0., 0., 0., 1.],
@@ -528,6 +557,9 @@ pub(super) fn snapshot(b: &mut Battle) {
             Task::Site(_) if e.kind == COLLEGE && study.is_some() => {
                 let tech = study.unwrap();
                 let phase = match tech {
+                    academy::FORESTRY => 24.,
+                    academy::TRAILS => 25.,
+                    academy::PROSPECTING => 26.,
                     academy::STEAM => 18.,
                     academy::ARMOR => 19.,
                     _ => 23.,
@@ -549,6 +581,8 @@ pub(super) fn snapshot(b: &mut Battle) {
             Task::Returning => [14., 0., 2., 1.],
             // Soldiers use the otherwise empty cargo-kind field to mark home duty.
             Task::Sentry(_) => [14., 0., 1., 1.],
+            Task::ToTower(id, _) => [14., 0., 3., id as f32],
+            Task::Tower(id, _) => [14., 0., 4., id as f32],
             Task::Guard(_) => [0., 0., 1., 1.],
             _ => [0., 0., 0., 1.],
         };

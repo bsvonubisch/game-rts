@@ -19,5 +19,5 @@ export function rivalStandard(scene: Scene) {
   return s.finish("rival banner");
 }
 export function rivalBuilding(scene: Scene, kind: number, age: number) {
-  return buildingShell(scene, rivalRole(kind), age);
+  return buildingShell(scene, rivalRole(kind), age, kind === 22 ? 3 : 0);
 }

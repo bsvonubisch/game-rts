@@ -10,13 +10,13 @@ pub(crate) fn roster(kind: u32, age: u32) -> u32 {
     }
 }
 
-fn afford(t: &Town, bill: &[f32]) -> bool {
+pub(super) fn afford(t: &Town, bill: &[f32]) -> bool {
     t.stock
         .iter()
         .zip(bill)
         .all(|(have, need)| *have + 0.001 >= *need)
 }
-fn spend(t: &mut Town, bill: &[f32]) {
+pub(super) fn spend(t: &mut Town, bill: &[f32]) {
     for (stock, price) in t.stock.iter_mut().zip(bill) {
         *stock = (*stock - price).max(0.);
     }
@@ -85,10 +85,10 @@ pub(super) fn develop(s: &mut Simulation, home: usize) {
         (HALL, 0., -12.),
         (STABLE, -12., -12.),
         (COLLEGE, 0., 14.),
-        (WORKSHOP, -12., 14.),
-        (METALWORKS, 0., -24.),
-        (MILL, -12., -24.),
-        (PLANT, -12., 26.),
+        (WORKSHOP, -12., 12.),
+        (METALWORKS, -6., -28.),
+        (MILL, -14., -22.),
+        (PLANT, -4., 18.),
     ] {
         if completed(s, kind) || !can_build(&s.battle.town.academy, age, building_kind(kind)) {
             continue;
@@ -96,6 +96,7 @@ pub(super) fn develop(s: &mut Simulation, home: usize) {
         place(s, kind, (x + dx, z + dz));
         return;
     }
+    forts::build(s, home);
     let town = &mut s.battle.town;
     if age < LAST_AGE && town.research.is_none() {
         let bill = age_cost(age);
@@ -107,9 +108,16 @@ pub(super) fn develop(s: &mut Simulation, home: usize) {
 }
 
 pub(super) fn project(t: &Town) -> Option<u64> {
-    [academy::ARTILLERY, academy::STEAM, academy::ARMOR]
-        .into_iter()
-        .find(|&tech| !t.academy.knows(tech) && academy::available(t.age) & tech != 0)
+    [
+        academy::FORESTRY,
+        academy::TRAILS,
+        academy::PROSPECTING,
+        academy::ARTILLERY,
+        academy::STEAM,
+        academy::ARMOR,
+    ]
+    .into_iter()
+    .find(|&tech| !t.academy.knows(tech) && academy::available(t.age) & tech != 0)
 }
 
 fn stock_goal(t: &Town) -> [f32; STOCK_COUNT] {
@@ -383,8 +391,8 @@ pub(super) fn train(s: &mut Simulation, grid: &Navigation, dt: f32, ready: usize
     };
     let b = &s.battle.enemies[yard];
     let slot = (
-        b.x - 6. - (ready / 5) as f32 * 2.,
-        b.z + (ready % 5) as f32 * 2. - 4.,
+        b.x + 5. + (ready / 5) as f32 * 1.5,
+        b.z + (ready % 5) as f32 * 1.6,
     );
     let Some(path) = route(grid, exit, slot) else {
         return;

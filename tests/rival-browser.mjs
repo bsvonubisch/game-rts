@@ -26,7 +26,7 @@ try {
       await route.fulfill({
         response,
         body:
-          "const timer=globalThis.setInterval;globalThis.setInterval=(cb,ms)=>timer(()=>{for(let i=0;i<(globalThis.testSpeed||6);i++)cb()},ms);\n" +
+          "const timer=globalThis.setInterval;globalThis.setInterval=(cb,ms)=>timer(()=>{for(let i=0;i<(globalThis.testSpeed||12);i++)cb()},ms);\n" +
           (await response.text()),
       });
     });
@@ -141,7 +141,7 @@ try {
         );
       }, id);
       for (const worker of p.workers())
-        await worker.evaluate(() => (globalThis.testSpeed = 60));
+        await worker.evaluate(() => (globalThis.testSpeed = 95));
       for (let age = 1; age <= 4; age++) {
         await p.click("#dev-advance");
         await p.waitForFunction((n) => window.__rts.age === n, age);
@@ -165,7 +165,7 @@ try {
       await p.click("#dev-advance");
       await p.waitForFunction(() => window.__rts.age === 5);
       for (const worker of p.workers())
-        await worker.evaluate(() => (globalThis.testSpeed = 60));
+        await worker.evaluate(() => (globalThis.testSpeed = 95));
       await p.waitForFunction(
         () => {
           const c = window.__rts.inspectCombat();
@@ -179,7 +179,7 @@ try {
       );
       await shot("industrial");
       const industrial = await read();
-      for (const kind of [16, 17])
+      for (const kind of [16, 17, 19, 20, 21, 22])
         assert.ok(
           industrial.enemyInfo.some((k, i) => i % 3 === 0 && k === kind),
         );

@@ -105,11 +105,11 @@ pub fn separate_raiders(s: &mut Simulation, hostile: &Navigation) {
     for i in 0..s.battle.enemies.len() {
         let (before, rest) = s.battle.enemies.split_at_mut(i);
         let e = &mut rest[0];
-        if e.hp <= 0.0 || enemy_structure(e.kind) {
+        if e.hp <= 0.0 || e.on_tower() || enemy_structure(e.kind) {
             continue;
         }
         for (j, other) in before.iter_mut().enumerate() {
-            if other.hp <= 0.0 || enemy_structure(other.kind) {
+            if other.hp <= 0.0 || other.on_tower() || enemy_structure(other.kind) {
                 continue;
             }
             // Incoming loads and outgoing gatherers favor their own right

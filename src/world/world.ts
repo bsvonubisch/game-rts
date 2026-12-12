@@ -210,6 +210,16 @@ for (const [x, z] of [
   [68, 9],
 ])
   obstacles.push({ x, z, radius: 1.75, kind: "coal" });
+// Frontier quarries are shared, finite deposits, including the stone for fortifications.
+for (const [x, z] of [
+  [56, -42],
+  [61, -44],
+  [70, 55],
+  [-60, -48],
+  [-55, -46],
+  [-68, 54],
+])
+  obstacles.push({ x, z, radius: 1.8, kind: "rock" });
 placeResourcesOnDryLand(obstacles, riverX, startingBuildings);
 
 export const RESOURCE_CAPACITY = {

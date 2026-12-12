@@ -225,15 +225,18 @@ pub(crate) fn cost(kind: u32) -> [f32; 2] {
 // order of resource IDs intact so gatherers can finish carrying their loads.
 pub(crate) fn clear_site(s: &mut Simulation, id: usize) -> bool {
     let b = &s.buildings[id];
+    clear_trees(s, b.kind, b.x, b.z, b.rotation)
+}
+pub(crate) fn clear_trees(s: &mut Simulation, kind: u32, x: f32, z: f32, angle: f32) -> bool {
     let mut changed = false;
     for r in &mut s.resources {
         if r.kind != 0 || r.cleared {
             continue;
         }
-        let covered = if b.kind == 3 {
-            bridge_inside(r.x, r.z, b.x, b.z, b.rotation, 1.85)
+        let covered = if kind == 3 {
+            bridge_inside(r.x, r.z, x, z, angle, 1.85)
         } else {
-            inside(r.x, r.z, b.x, b.z, b.rotation, clearance(b.kind) + 1.45)
+            inside(r.x, r.z, x, z, angle, clearance(kind) + 1.45)
         };
         if covered {
             r.remaining = 0.;

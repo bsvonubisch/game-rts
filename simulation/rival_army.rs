@@ -22,7 +22,7 @@ impl Raider {
         }
     }
 
-    fn assign(&mut self, task: Task) {
+    pub(super) fn assign(&mut self, task: Task) {
         self.task = task;
         self.attacking = false;
         self.raiding_building = false;
@@ -78,6 +78,7 @@ fn defend(s: &mut Simulation, grid: &Navigation, center: (f32, f32), dt: f32) {
                 && s.battle.enemies.iter().any(|e| {
                     e.hp > 0.
                         && matches!(e.task, Task::Site(_))
+                        && e.kind < forts::MASONRY
                         && (u.x - e.x).hypot(u.z - e.z) <= footprint(e.kind) + 17.
                 })
             {
@@ -140,6 +141,7 @@ pub(in crate::combat) fn recall(s: &mut Simulation) {
         match e.task {
             Task::Raid => e.assign(Task::Returning),
             Task::Guard(post) => e.assign(Task::Sentry(post)),
+            Task::Tower(_, _) => e.assign(e.task),
             _ => {}
         }
     }
@@ -159,8 +161,8 @@ fn regroup(s: &mut Simulation, grid: &Navigation, center: (f32, f32), dt: f32) {
         if e.repath <= 0. {
             let goal = nearest(
                 grid,
-                center.0 - 16. - (i % 3) as f32 * 2.,
-                center.1 + (i % 5) as f32 * 2.,
+                center.0 - 8. + (i % 3) as f32 * 1.6,
+                center.1 + (i % 5) as f32 * 1.6 - 1.,
             );
             if (e.x - goal.0).hypot(e.z - goal.1) < 2. {
                 e.assign(Task::Forming);
@@ -179,6 +181,7 @@ pub(super) fn advance(s: &mut Simulation, grid: &Navigation, home: usize, dt: f3
     let center = (base.x, base.z);
     regroup(s, grid, center, dt);
     let posts = muster(s, center);
+    forts::garrison(s, grid, dt);
     defend(s, grid, center, dt);
     let capacity = expedition_size(&s.battle.enemies);
     let mut ready = 0;
@@ -243,6 +246,10 @@ pub(super) fn advance(s: &mut Simulation, grid: &Navigation, home: usize, dt: f3
             break;
         };
         e.assign(Task::Raid);
+        // Space out the first small parties as they leave the yard.
+        if pressure == 0 && s.battle.wave < 5 {
+            e.repath = slot as f32 * 1.3;
+        }
     }
     s.battle.wave += 1;
     let interval = [75., 55., 35., 33., 30., 27.][pressure as usize];

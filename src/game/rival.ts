@@ -7,9 +7,9 @@ export const TOWN_HEADER = 7,
   TASK_STRIDE = 4;
 export const taskAt = (id: number) => TOWN_HEADER + id * TASK_STRIDE;
 export const enemySite = (kind: number) =>
-  kind === 8 || (kind >= 10 && kind <= 18);
+  kind === 8 || (kind >= 10 && kind <= 22);
 export const rivalRole = (kind: number) =>
-  kind === 8 ? 1 : [0, 2, 4, 6, 12, 15, 18, 22, 17][kind - 10];
+  kind === 8 ? 1 : [0, 2, 4, 6, 12, 15, 18, 22, 17, 10, 11, 5, 10][kind - 10];
 // Hostile IDs are stable. Age determines the corresponding player model.
 export function rivalUnit(kind: number, age: number) {
   if (kind === 5) return 12;
@@ -30,6 +30,9 @@ const projects = new Map([
   [19, "Armored transport"],
   [20, "Refining gunpowder"],
   [23, "Artillery"],
+  [24, "Forestry"],
+  [25, "Trail craft"],
+  [26, "Prospecting"],
 ]);
 export function enemyHint(id: number, info: Float32Array, town: Float32Array) {
   const kind = info[id * 3],
@@ -71,6 +74,28 @@ export function enemyHint(id: number, info: Float32Array, town: Float32Array) {
         Math.floor(town[at + 3] * 100) +
         "%"
       );
+    if (kind === 21) {
+      let crew = 0;
+      for (
+        let other = TOWN_HEADER;
+        other + 3 < town.length;
+        other += TASK_STRIDE
+      )
+        if (
+          town[other] === 14 &&
+          town[other + 2] === 4 &&
+          town[other + 3] === id
+        )
+          crew++;
+      return (
+        label +
+        " · " +
+        crew +
+        "/4 stationed" +
+        (town[0] === 2 ? " · Raids off" : "")
+      );
+    }
+    if (kind === 20) return label + " · Rival passage only";
     if (kind === 10) return label + " · Houses recruits";
     if (kind === 11) return label + " · " + town[4] + " ready";
     return kind === 8 ? label + " · Destroy to stop raids" : label;
@@ -89,6 +114,8 @@ export function enemyHint(id: number, info: Float32Array, town: Float32Array) {
     if (town[at + 2] === 1)
       label += phase === 14 ? " · Home guard" : " · Defending town";
     else if (town[at + 2] === 2) label += " · Returning home";
+    else if (town[at + 2] === 3) label += " · Heading to tower";
+    else if (town[at + 2] === 4) label += " · Tower guard";
     else if (phase === 14) label += " · Raid party";
     if (phase === 14 && town[0] === 2) label += " · Raids off";
   }

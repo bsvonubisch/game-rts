@@ -156,9 +156,12 @@ test("A paid Industrial raid crosses the river while the home guard fights indep
     );
     const info = new Float32Array(s.memory.buffer, s.enemy_info_ptr(), 3 * n);
     const state = new Float32Array(s.memory.buffer, s.enemies_ptr(), 8 * n);
-    const troops = [];
+    const troops = [],
+      forts = [];
     for (let id = 0; id < n; id++) {
       const kind = info[3 * id];
+      if (kind >= 19 && state[8 * id + 3] > 0 && town[7 + 4 * id] !== 6)
+        forts.push({ id, kind, x: state[8 * id], z: state[8 * id + 1] });
       if (![0, 2, 3, 7, 9].includes(kind) || state[8 * id + 3] <= 0) continue;
       troops.push({
         id,
@@ -168,16 +171,32 @@ test("A paid Industrial raid crosses the river while the home guard fights indep
         hits: state[8 * id + 6],
         active: town[7 + 4 * id] !== 14,
         returning: town[7 + 4 * id + 2] === 2,
+        tower: town[7 + 4 * id + 2] === 4 ? town[7 + 4 * id + 3] : -1,
         guard: town[7 + 4 * id + 2] === 1,
       });
     }
     return {
       troops,
+      forts,
       guards: troops.filter((e) => e.guard),
       raiders: troops.filter((e) => !e.guard && e.active),
     };
   }
   const before = armies();
+  assert.equal(before.forts.length, 52);
+  assert.equal(before.forts.filter((f) => f.kind === 20).length, 3);
+  const towers = before.forts.filter((f) => f.kind === 21);
+  assert.equal(towers.length, 2);
+  for (const tower of towers) {
+    const crew = before.troops.filter((e) => e.tower === tower.id);
+    assert.equal(crew.length, 4);
+    assert.equal(new Set(crew.map((e) => e.x + "," + e.z)).size, 4);
+    assert.ok(
+      crew.every(
+        (e) => e.kind === 3 && Math.hypot(e.x - tower.x, e.z - tower.z) < 2,
+      ),
+    );
+  }
   assert.equal(before.guards.length, 7);
   assert.equal(before.raiders.length, 0);
   s.enable_raids(1);

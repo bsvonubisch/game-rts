@@ -36,6 +36,8 @@ Your troops automatically fight active raiders and guards. **Right-click a rival
 
 The rival keeps a **home guard** while a separate **raid party** crosses the river. Hover over troops in town to see their assignment. Stone Age raids give you 75–95 seconds to recover after each fight. Bigger settlements can send bigger raids. A fully developed Industrial town can field 12 raiders and keep seven guards at home. Disrupting production and hiring cuts future waves.
 
+From Bronze, the rival builds two towers facing the river and sends trained archers to man them. From Iron, it pays for a perimeter of walls and three gates. Its troops can use those gates. Your army must open a breach. Tower crews stay home even during raids and hold fire with raids off. Each side of the valley has three additional stone deposits for construction.
+
 ## Five ages to explore
 
 | Age                | What changes                                                                                                                                                                                            |
