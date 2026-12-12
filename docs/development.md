@@ -77,3 +77,5 @@ Run `node scripts/render-portraits.mjs` after editing unit models to update the 
 Main pushes trigger `.github/workflows/pages.yml`: install, typecheck, compile Rust/frontend, test, then publish to GitHub Pages. Check workflow success and load the public game before announcing readiness. Keep code cleanup and gameplay changes in separate commits when practical. The game has no save migration requirements yet; browser refresh starts a new match.
 
 `npm run review:buildings` renders all 18 non-bridge building variants at the same camera and scale in WebGPU and WebGL, verifies their mesh count and footprint bounds, and writes comparison sheets to `test-results/building-art/`. The curated player-facing sheet is `docs/building-progression.png`.
+
+`npm run review:units` renders all 12 age/role combinations in both renderers, including worker rear, work and carrying views. It checks animated joints, pause behavior, cargo visibility and mesh budgets. Results go to `test-results/unit-art/`; the curated sheet is `docs/unit-progression.png`. Regenerate the recruitment portraits with `node scripts/render-portraits.mjs`, then rebuild so the preview includes the new PNGs.

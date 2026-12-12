@@ -1,4 +1,5 @@
-import { ironOutfit, IRON } from "./iron-units";
+import { unitOutfit, unitCloth, IRON } from "./unit-outfits";
+import { workerTool, warriorWeapon, warriorShield } from "./unit-equipment";
 import { Scene } from "@babylonjs/core/scene";
 import { Mesh } from "@babylonjs/core/Meshes/mesh";
 import { TransformNode } from "@babylonjs/core/Meshes/transformNode";
@@ -40,14 +41,8 @@ export class ClayUnits {
     public age = 0,
     enemy = false,
   ) {
-    for (let kind = 0; kind < 2; kind++) {
-      const cloth = kind
-          ? age === 1
-            ? "#e5d6af"
-            : C.amber
-          : enemy
-            ? "#b74f40"
-            : C.cloth,
+    for (const kind of [0, 1, 3]) {
+      const cloth = unitCloth(age, kind, enemy),
         s = new Sculpt(scene);
       s.ball(cloth, 0, 1.04, 0, 0.92, 1.06, 0.65, 10);
       for (let j = 0; j < (age ? 0 : 12); j++) {
@@ -63,7 +58,7 @@ export class ClayUnits {
           6,
         );
       }
-      s.ring(C.leather, 0, 0.91, 0, 0.8, 0.075).scaling.z = 0.73;
+
       s.ball(C.skin, 0, 1.69, 0.035, 0.68, 0.74, 0.59, 12);
       for (const x of [-0.35, 0.35])
         s.ball(C.skin, x, 1.68, 0.04, 0.16, 0.23, 0.18);
@@ -92,7 +87,7 @@ export class ClayUnits {
           0.15,
           6,
         );
-      for (let j = 0; j < (age ? 0 : 13); j++) {
+      for (let j = 0; j < (age ? 0 : 9); j++) {
         const a = j * 2.399;
         s.ball(
           C.hair,
@@ -106,91 +101,41 @@ export class ClayUnits {
         );
       }
       s.ball(C.hair, 0, 1.79, -0.23, 0.6, 0.43, 0.2);
-      if (age >= 2) {
-        ironOutfit(s, !!kind);
-      } else if (age) {
-        if (kind) {
-          // Linen tunic, wrap cap and a long ochre apron replace the Stone Age fur silhouette.
-          s.ball("#c88235", 0, 0.91, 0.3, 0.7, 0.92, 0.16);
-          s.log("#a56b36", [-0.27, 1.43, 0.23], [0.25, 0.73, 0.39], 0.05);
-          s.ball("#c1844d", 0, 2.01, -0.015, 0.82, 0.34, 0.73, 12);
-          for (const y of [1.95, 2.04, 2.13]) {
-            const wrap = s.ring("#ead8ae", 0, y, 0, 0.7, 0.11);
-            wrap.scaling.z = 0.88;
-          }
-          s.ball("#e7cda1", -0.24, 2.18, 0, 0.28, 0.2, 0.25);
-          s.ball("#bc915c", 0, 1.06, -0.38, 0.68, 0.73, 0.35);
-          for (const y of [0.82, 0.98, 1.14, 1.3]) {
-            const weave = s.ring("#ddbb7d", 0, y, -0.35, 0.55, 0.035);
-            weave.scaling.z = 0.55;
-          }
-        } else {
-          s.ball("#b98643", 0, 2.01, -0.015, 0.72, 0.3, 0.63, 12);
-          s.ring("#d4a450", 0, 1.94, 0, 0.65, 0.05);
-          s.ball("#b98643", 0, 1.15, 0.32, 0.6, 0.48, 0.07);
-        }
-      }
+      unitOutfit(s, age, kind, cloth);
       this.bodies.push(
         s.finish(
           ["Stone ", "Bronze ", "Iron "][age] +
-            (kind ? "clay worker body" : "clay warrior body"),
+            (kind === 1
+              ? "clay worker body"
+              : kind === 3
+                ? "clay ranged body"
+                : "clay warrior body"),
         ),
       );
+      if (kind === 3) continue;
       const arms: Mesh[] = [];
       for (const side of [-1, 1]) {
         const a = new Sculpt(scene);
         a.ball(C.skin, 0, -0.17, 0, 0.29, 0.48, 0.31);
         a.ball(C.skin, 0, -0.4, 0.07, 0.27, 0.24, 0.3);
         a.ball(cloth, 0, 0.015, 0, 0.32, 0.2, 0.32);
-        if (side === 1) {
-          a.log(
-            C.wood,
-            [0, -0.56, 0.15],
-            [0, kind ? 0.16 : 1.04, 0.15],
-            kind ? 0.045 : 0.035,
-          );
-          if (kind) {
-            if (age >= 2) {
-              a.log(IRON, [-0.36, 0.13, 0.15], [0.39, 0.13, 0.15], 0.065);
-              a.rock("#a8b2aa", 0.32, 0.08, 0.15, 0.26, 0.39, 0.12);
-            } else if (age) {
-              a.log("#b77b35", [-0.36, 0.13, 0.15], [0.39, 0.13, 0.15], 0.07);
-              a.rock("#dfb55d", 0.32, 0.08, 0.15, 0.25, 0.39, 0.1);
-            } else a.rock(C.stone, 0.1, 0.11, 0.15, 0.44, 0.28, 0.16);
-            a.log(C.straw, [-0.06, 0.05, 0.15], [0.06, 0.05, 0.15], 0.04);
-          } else {
-            a.rock(
-              age >= 2 ? IRON : age ? "#bd8a43" : C.stone,
-              0,
-              1.17,
-              0.15,
-              0.21,
-              0.4,
-              0.12,
-            );
-            for (let j = 0; j < 3; j++)
-              a.ring(C.straw, 0, 0.91 + j * 0.055, 0.15, 0.09, 0.025);
-          }
-        } else if (!kind) {
+        if (kind && age) {
+          a.ball(cloth, 0, -0.07, 0, 0.34, 0.3, 0.34, 6);
           a.ball(
-            age >= 2 ? IRON : age ? "#b98643" : C.woodLight,
-            -0.03,
-            -0.31,
-            0.27,
-            0.63,
-            0.87,
-            0.13,
-            12,
+            age === 1 ? "#f1e4c4" : "#b3b8a4",
+            0,
+            -0.18,
+            0,
+            0.35,
+            0.1,
+            0.34,
+            6,
           );
-          for (let j = -2; j <= 2; j++)
-            a.log(
-              C.wood,
-              [-0.03 + j * 0.1, -0.62, 0.35],
-              [-0.03 + j * 0.1, 0.01, 0.35],
-              0.012,
-            );
-          a.ball(C.leather, -0.03, -0.31, 0.37, 0.09, 0.09, 0.04);
         }
+        if (side === 1) {
+          if (kind) workerTool(a, age);
+          else warriorWeapon(a, age);
+        } else if (!kind) warriorShield(a, age, cloth);
         arms.push(
           a.finish(kind ? "worker sculpted arm" : "warrior sculpted arm"),
         );
@@ -201,10 +146,17 @@ export class ClayUnits {
       const a = new Sculpt(scene);
       a.ball(C.skin, 0, -0.17, 0, 0.29, 0.48, 0.31);
       a.ball(C.skin, 0, -0.4, 0.07, 0.27, 0.24, 0.3);
-      a.ball(C.cloth, 0, 0.015, 0, 0.32, 0.2, 0.32);
+      a.ball(unitCloth(age, 3, enemy), 0, 0.015, 0, 0.32, 0.2, 0.32);
+      if (age >= 2) a.ball(C.leather, 0, -0.25, 0.02, 0.32, 0.28, 0.32, 6);
       if (side === -1) {
         if (age) {
-          a.log(C.wood, [0, -0.4, -0.05], [0, -0.4, 0.85], 0.09);
+          a.log(
+            age >= 2 ? C.leather : C.wood,
+            [0, -0.4, -0.05],
+            [0, -0.4, 0.85],
+            age >= 2 ? 0.11 : 0.08,
+          );
+          if (age >= 2) a.box(IRON, 0, -0.38, 0.33, 0.14, 0.12, 0.55);
           a.log(
             age >= 2 ? IRON : "#c29550",
             [-0.6, -0.38, 0.55],
@@ -243,7 +195,13 @@ export class ClayUnits {
     const f = new Sculpt(scene);
     f.ball(C.skin, 0, -0.18, 0, 0.27, 0.45, 0.28);
     f.ball(C.leather, 0, -0.43, 0.09, 0.34, 0.26, 0.48);
-    if (age >= 2) f.ball(C.leather, 0, -0.2, 0, 0.3, 0.44, 0.32);
+    if (age === 1) {
+      for (const y of [-0.12, -0.25])
+        f.log("#b88d51", [-0.13, y, 0.11], [0.13, y, 0.11], 0.025);
+    } else if (age >= 2) {
+      f.ball("#69796e", 0, -0.12, 0, 0.3, 0.3, 0.31, 6);
+      f.ball(C.leather, 0, -0.3, 0, 0.32, 0.34, 0.34, 6);
+    }
     this.foot = f.finish("soft leather boot");
     const hf = new Sculpt(scene);
     hf.log("#a1714c", [0, 0, 0], [0, -0.6, 0.03], 0.12);
@@ -261,14 +219,36 @@ export class ClayUnits {
     }
     for (let j = 0; j < 7; j++)
       h.ball(C.hair, 0, 1.42 + j * 0.12, 0.3 + j * 0.055, 0.26, 0.27, 0.22, 6);
-    h.ball(C.cloth, 0, 1.67, -0.23, 1, 0.15, 0.92);
+    h.ball(
+      unitCloth(age, 0, enemy),
+      0,
+      1.67,
+      -0.23,
+      age ? 1.1 : 1,
+      0.15,
+      age ? 1.2 : 0.92,
+    );
     h.ball(C.leather, 0, 1.77, -0.23, 0.66, 0.2, 0.63);
     for (const x of [-0.26, 0.26])
       h.log(C.leather, [x, 2.05, 1.12], [x, 1.81, -0.04], 0.025);
     if (age) {
       h.ball(age >= 2 ? IRON : "#b98643", 0, 2.27, 0.99, 0.38, 0.35, 0.35);
       for (const x of [-0.47, 0.47]) {
+        h.ball(unitCloth(age, 0, enemy), x, 1.23, -0.14, 0.16, 0.81, 1.25, 6);
         h.ball(age >= 2 ? IRON : "#b98643", x, 1.42, -0.1, 0.13, 0.7, 1.1);
+        if (age === 1)
+          for (let row = 0; row < 2; row++)
+            for (let j = 0; j < 4; j++)
+              h.ball(
+                "#dfb55d",
+                x * 1.13,
+                1.27 + row * 0.22,
+                -0.48 + j * 0.27,
+                0.07,
+                0.2,
+                0.23,
+                4,
+              );
         for (let j = 0; j < 4; j++)
           h.log(
             C.leather,
@@ -359,7 +339,7 @@ export class ClayUnits {
     };
     const worker = kind === 1,
       rider = kind === 2;
-    instance(this.bodies[worker ? 1 : 0], torso);
+    instance(this.bodies[worker ? 1 : kind === 3 ? 2 : 0], torso);
     if (kind === 3) instance(this.quiver, torso);
     const arms: TransformNode[] = [],
       legs: TransformNode[] = [];

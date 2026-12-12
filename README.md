@@ -28,6 +28,8 @@ You start with **3 workers, 2 melee warriors, 2 archers, 1 horse rider, a hut an
 
 [Compare the actual building models across all three ages](docs/building-progression.png).
 
+People change with your settlement too. Workers progress from hides and stone axes to linen, reed hats and bronze adzes, then leather aprons, work caps and iron tools. Your army gains crested bronze helmets and round shields, followed by iron armor and tall shields; ranged troops have their own lighter outfits. [Compare the unit models](docs/unit-progression.png).
+
 The government hall costs **120 wood + 80 stone**. Advancing to Bronze costs **300 wood + 200 stone**; advancing to Iron costs **500 wood + 400 stone + 200 bronze**. Later-age recruits also cost that age’s metal.
 
 ## Controls

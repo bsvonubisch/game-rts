@@ -1,6 +1,6 @@
 {
   "name": "first-dawn-rts",
-  "version": "0.17.0",
+  "version": "0.18.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -41,7 +41,8 @@
     "test:town-art": "node tests/town-art-browser.mjs",
     "test:resource-art": "node tests/resource-art-browser.mjs",
     "test:bridge-crowds": "node tests/bridge-crowds-browser.mjs",
-    "review:buildings": "node scripts/review-buildings.mjs"
+    "review:buildings": "node scripts/review-buildings.mjs",
+    "review:units": "node scripts/review-units.mjs"
   },
   "dependencies": {
     "@babylonjs/core": "^8.0.0"
