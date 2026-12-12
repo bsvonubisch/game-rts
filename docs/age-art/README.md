@@ -7,8 +7,8 @@ These are visual planning sheets, not screenshots or 3D model files. Stone, Bron
 | Age                                      | Visual identity                                         | Gameplay proposal                            |
 | ---------------------------------------- | ------------------------------------------------------- | -------------------------------------------- |
 | [I — Stone](01-stone-age.png)            | Layered thatch, thick timber, amber and teal clothing   | Gathering, settlement growth, early infantry |
-| [II — Bronze](02-bronze-age.png)         | Adobe homes, kilns, bronze details                      | Farms, metalworking, chariots                |
-| [III — Iron](03-iron-age.png)            | Tiled roofs, stone walls, iron equipment                | Fortifications, infantry formations, cavalry |
+| [II — Bronze](02-bronze-age.png)         | Adobe homes, kilns, bronze details                      | Armored riders, spearmen, healers, towers    |
+| [III — Iron](03-iron-age.png)            | Tiled roofs, stone walls, iron equipment                | Deep mines, freight carts, walls, chariots   |
 | [IV — Medieval](04-medieval-age.png)     | Half-timber houses, keeps, sculpted armor               | Castles, knights, siege engines              |
 | [V — Gunpowder](05-gunpowder-age.png)    | Plaster and brick, academies, bastions                  | Musketeers, cannons, research                |
 | [VI — Industrial](06-industrial-age.png) | Red brick, rivets, steam machinery                      | Factories, rail transport, rifle infantry    |

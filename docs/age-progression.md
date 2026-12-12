@@ -1,44 +1,75 @@
-# First Dawn — age progression proposal
+# First Dawn · Units and buildings through seven ages
 
-Status: Stone, Bronze and Iron are playable in prototype 0.10, with government research, global model upgrades, age-gated bronze/iron mining, stables and mounted-unit progression. The broader gameplay below, such as walls, siege and farming, and Medieval onward remain proposals. Later-age artwork depicts a visual target, not available game features. The age labels describe a fictional technology progression, not one universal historical timeline.
+**Design proposal.** Stone, Bronze and Iron are playable. Today you can build a stable, a defense tower and a forester’s lodge immediately. Only the deep mine requires the Iron Age. The schedule below would change that opening. Later ages and new unit types are ideas for playtesting. See the [player guide](gameplay.md) for the current rules.
 
-## Seven ages
+## What changes in the first match
 
-| Age                 | Main gameplay change                                        | Economy and buildings                                                                    | Representative military                                                              | Clay art direction                                                                             |
-| ------------------- | ----------------------------------------------------------- | ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------- |
-| I — Stone Age       | Establish a settlement and control nearby resources         | Wood, stone, proposed food gathering; huts, storehouse, training grounds, timber bridges | Clubs, spears, slingers; current mounted prototype retained for testing              | Ochre thatch, thick timber, daub walls, rounded foliage, amber workers, teal warriors          |
-| II — Bronze Age     | Food production and metalworking support specialized armies | Farms, granary, market, bronze foundry; introduce a single metal resource                | Bronze spearmen, archers, chariots; formal cavalry/scout progression                 | Adobe and plaster, bronze accents, woven baskets, larger clay kilns                            |
-| III — Iron Age      | Fortifications and disciplined formations                   | Iron forge, quarry upgrades, civic hall, stone walls and bridges                         | Swordsmen, stronger spear formations, bowmen, light cavalry, rams                    | Tiled roofs, stone bases, iron tools, structured streets                                       |
-| IV — Medieval Age   | Castles and siege warfare reshape map control               | Mills, workshops, improved farms, keeps and gates                                        | Crossbowmen, knights, pikemen, trebuchets                                            | Half-timber houses, chunky stone towers, sculpted armor and cloth                              |
-| V — Gunpowder Age   | Firearms and artillery challenge heavy armor and tall walls | Academy, gunsmith, improved trade, bastions, shipyard if water gameplay is added         | Musketeers, pikemen, field cannons, mounted scouts                                   | Brick and plaster, bronze cannon barrels, broad fortifications                                 |
-| VI — Industrial Age | Mechanized production and transport                         | Factories, foundries, rail depots; fuel becomes relevant                                 | Rifle infantry, improved artillery, reconnaissance cavalry                           | Red brick, riveted iron, rounded machinery, soft sculpted steam                                |
-| VII — Modern Age    | Combined arms, power, and mobile production                 | Power station, vehicle factory, research campus, improved housing                        | Infantry, tanks, anti-vehicle teams; helicopters only after ground combat works well | Rounded concrete and brick, teal vehicles, amber civilian equipment, clay materials throughout |
+Start with **five building choices and three recruits**. Give the player a reason to advance even when their settlement is safe. Bronze gives the first choice between mobility, defense and care for wounded units. Iron lets the player sustain distant settlements and change how armies cross the map.
 
-## Progression rules
+Keep the current starting party of **3 workers, 2 warriors, 2 bow archers and 1 rider**, plus the hut, storehouse and river crossing. The rider can scout the far bank on day one. Losing that rider matters because the first replacement comes in Bronze. The opening hut houses all eight people, so a second hut is the first step toward a larger workforce or army.
 
-- Research an age advancement at a government hall. The prototype hall costs 120 wood + 80 stone, with Bronze advancement costing 300 wood + 200 stone over 25 seconds, and Iron costing 500 wood + 400 stone + 200 bronze over 40 seconds. The current storehouse remains a resource drop-off and worker-production building.
-- Advancement costs resources and time. Require a small set of relevant completed buildings and technologies, rather than a large checklist. Exact costs follow combat and economy playtests.
-- For this prototype, advancing upgrades the entire settlement automatically, including existing buildings and units, while retaining all orders, cargo, construction progress and queues. Individual upgrade costs remain a possible later design change, not the current rule.
-- Preserve recognizable roles: worker, frontline infantry, ranged infantry, scout/cavalry, siege/artillery, transport. A later era changes these roles without multiplying the roster indefinitely.
-- Keep useful counters within and across adjacent ages. Technology creates an advantage, but terrain, numbers, supply and positioning still matter. Avoid one obsolete unit defeating any modern unit indiscriminately; tune match age ranges accordingly.
-- Wood and stone remain useful for construction. Add food next. Introduce metal in the Bronze Age and fuel in the Industrial Age. Defer money, ammunition, electricity networks and multiple separate ores until the core economy needs them. Power can initially be a building-capacity requirement rather than another harvested resource.
-- Keep the clay style consistent: large readable forms, matte surfaces, restrained detail, amber civilian clothing and teal military accents. Modern machinery should look sculpted from the same material as the original huts.
+| When | Building choices added | Recruitment and jobs added |
+| --- | --- | --- |
+| I · Stone, at the start | Hut, storehouse, training grounds, earthen causeway, government hall | Storehouse → worker. Training grounds → warrior and bow archer. Workers gather wood and stone, build and repair. |
+| I · After completing the hall | Forester’s lodge | Assign up to three existing workers to grow and harvest timber. Wild trees still disappear when cut. |
+| II · Bronze | Stable, defense tower, healer’s house | Stable → armored rider. Training grounds → spearman. Healer’s house → healer. Workers can gather surface bronze. |
+| III · Iron | Deep mine, stone wall, gatehouse, siege workshop | Siege workshop → ram. Stable → freight cart alongside the chariot. Workers can gather surface iron and staff mines. |
 
-## Match structure
+### I · Stone — grow the village
 
-Build and balance Stone Age skirmishes first. Add Stone-to-Bronze matches as the first progression experiment. Later allow configurable starting and ending ages, so players can have a short era-specific battle or a longer advancement game. A full Stone-to-Modern match should be an optional long format; do not make every match require seven research stages.
+The first choice is where to put the next hut, training grounds or bridge. Keep early raids beatable with the starting force and ordinary recruits. Completing the **government hall** opens the lodge before Bronze, so a player who stays in Stone can keep producing wood. Put enough wood and stone within reach of the start to build the hall and lodge, expand housing and defend the village.
 
-## Development order
+Keep the existing single hall, costing **120 wood and 80 stone**. Research Bronze there for **300 wood and 200 stone over 25 seconds**. The lodge is optional.
 
-1. Finish Stone Age play: combat, enemy AI, food and farming, housing consequences, clear victory/defeat, save/load, and bridge/pathfinding reliability. Current horse riders are prototype units; settle their final unlock during this pass.
-2. Introduce a data-driven age/technology system and the Bronze Age only. Validate costs, upgrade visuals, the AI's research decisions, and old-unit usefulness before adding another era.
-3. Add Iron and Medieval as separate milestones, with walls/gates and siege mechanics.
-4. Add Gunpowder after ranged combat and siege are reliable.
-5. Add Industrial and Modern last; profile vehicles, production and transport before considering aircraft.
-6. Multiplayer follows a stable simulation, reproducible commands and agreed gameplay rules. It should not depend on every age being complete.
+### II · Bronze — decide how to defend it
 
-## Art and performance requirements
+| Choice | Why build it | Trade-off |
+| --- | --- | --- |
+| Stable and armored riders | Reach threatened workers or the far side of the river quickly. | Riders cost bronze and struggle against spearmen. |
+| Spearmen at the training grounds | Give a smaller force a way to hold a crossing against mounted units. | Slower than warriors and vulnerable to ranged units. |
+| Defense tower | Extend the reach of up to four archers at a busy crossing. | Starts empty. Every archer stationed here leaves the field army and still needs housing. |
+| Healer’s house and healers | A healer follows a group and speeds recovery for one nearby wounded ally at a time between fights. | Takes a housing slot, contributes no damage and cannot stack healing on one ally. |
 
-Produce one settlement sheet per age and individual front/side/back model studies before rebuilding that age's assets. The concept sheets are images, not model files or performance guarantees. Use shared palettes/materials, instanced repeatable parts, merged static meshes, distance-based detail and animation budgets. Measure both WebGPU and WebGL with representative armies and settlements. Keep decorative flourishes from changing collision footprints.
+Bow archers become crossbowmen and the original rider becomes an armored rider. The player can spend bronze on specialists now or save **500 wood, 400 stone and 200 bronze** to research Iron over **40 seconds**. No specialist building is mandatory.
 
-See the [age artwork gallery](age-art/README.md) for all seven visual directions and their prompts.
+### III · Iron — hold a larger territory
+
+- **Deep mine.** Keep the current mixed load of 4 stone, 3 bronze and 3 iron per miner trip. Up to three workers give a dependable supply when nearby surface deposits run out.
+- **Freight cart.** Train one at the stable. Assign it to a distant lodge or mine to collect several loads and deliver them to a storehouse. A local buffer keeps the workers busy. Only delivered cargo counts as stock. Ordinary worker delivery resumes when the cart leaves. A second storehouse remains a simpler alternative.
+- **Stone walls and gatehouses.** Drag out wall sections and put gates across friendly routes. Show the effect on roads and access before placement. Keep bridge mouths and production exits usable. Gates let friendly traffic through.
+- **Siege workshop and ram.** A slow, expensive unit opens a route through fortifications and needs an escort. Ship it alongside walls. A fully enclosed settlement must give raiders a reachable objective instead of leaving them idle on the riverbank.
+
+Armored riders become chariots automatically. Freight carts occupy a separate slot in the same building. Give the two vehicles distinct silhouettes and portraits.
+
+## Four later ages
+
+Continue researching at the government hall. Set costs and research times after testing the previous age’s economy. An arrow marks the building that produces a unit. Where a role continues, its existing units and production building upgrade in place.
+
+| Age | New or upgraded buildings and units | What the player decides |
+| --- | --- | --- |
+| IV · Medieval | **Keep** → knight, **sawmill** → sawyer jobs for workers. Training grounds upgrade spearmen to pikemen. Siege workshop adds a trebuchet. | Invest in a defended town center or a mobile army. Staff a sawmill to get more usable timber from nearby lodges. Knights are durable and slower than the existing fast mounted line. |
+| V · Gunpowder | **Academy** → field engineer, **bastion** upgrades the defense tower. Training grounds upgrade the ranged line to musketeers. Siege workshop upgrades to **foundry** → field cannon. | Send engineers with the army for faster bridge and gate repairs or keep workers nearby to do those jobs. A bastion still needs a garrison. |
+| VI · Industrial | **Factory** → steam tractor, **rail depot** → freight train. Training grounds upgrade the ranged line to rifle infantry. Healer’s house becomes a **clinic** → field medic. | Use flexible road transport or link two fixed depots for large deliveries. Rail pays off over long distances and needs a continuous route. |
+| VII · Modern | **Power station**, **vehicle plant** → troop carrier and tank, **research campus** → survey drone. Factory upgrades tractors to trucks. | Divide limited power between production and scouting. Carriers move infantry, drones reveal terrain and heavy vehicles consume more production capacity. A power shortage slows advanced production while gathering and basic recruitment continue. |
+
+Keep wood and stone useful for construction. Keep the current bronze cost for Bronze recruits and iron cost for Iron recruits. Test the first three ages with the existing four resources. Introduce fuel only if transport needs a running cost, and model power as local capacity. Revisit farming and food separately once housing and recruitment are balanced.
+
+## How players discover unlocks
+
+- **Worker panel.** Show only available buildings. Once the list grows, group them under Settlement, Economy and Defense. Keep the last group open while placing multiple buildings.
+- **Government hall.** Show the next age’s building and unit portraits, their producers, the cost and the research bar. Distinguish a new recruit from an automatic upgrade. Keep later ages in an optional overview.
+- **Production buildings.** Show trainable portraits, the queue, housing and the relevant prices. A small preview can explain the next unlock, for example “Freight cart · Iron Age”. A newly unlocked unit still needs a completed producer and free housing.
+- **On advance.** Show a short event log entry. Preserve unit identities, orders, health, cargo, garrisons, building progress, rally points and paid queues. A cancelled order refunds what was paid. Existing units never consume a second housing slot for an upgrade.
+
+## Playtest order
+
+1. **Try the smaller opening with existing models.** Move the lodge behind hall completion and the stable and tower to Bronze. Keep the mine in Iron. Check that Stone players can survive early raids and reach renewable timber without developer resources.
+2. **Add Bronze specialists.** Start with spearmen and a small number of enemy riders so the new choice matters. Then test healers against the existing gradual recovery. Track which building players choose first and whether saving for Iron is always better.
+3. **Test Iron logistics before fortification.** Compare a cart route with a second storehouse. Test walls, gates, rams and raider navigation together on both banks, including large groups and demolished bridges.
+4. **Advance one age at a time.** Offer a choice of starting and ending ages for short skirmishes. Keep a full seven-age match optional. Test the economy and enemy decisions at each step before extending the timeline.
+
+## Implementation and art notes
+
+Keep a shared list of minimum ages, hall milestones, producers, upgrade paths and housing costs. Enforce those rules in the simulation for placement, training, saved layouts and raids. Test the last tick before advancement and the first tick after it. Preserve older layouts by grandfathering existing buildings and holding locked recruitment until its age. Keep layout loading separate from live match saves.
+
+Use the [seven clay concept sheets](age-art/README.md) as visual guidance. Keep workers amber and the army teal. Give each new building a readable roofline or courtyard and each specialist a recognizable outline at normal zoom. Carry worker variations across upgrades. Share mesh parts and materials, merge static structures and check large towns and armies in both WebGPU and WebGL.
