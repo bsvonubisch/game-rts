@@ -1,7 +1,6 @@
 import { housingHint } from "./action-feedback";
 import { producerFor, recruits, retired, unitLocked } from "../game/roster";
 import {
-  activeCrew,
   productionRate,
   queueTime,
   updateRecruitButton,
@@ -17,8 +16,6 @@ interface QueueState {
   b: { kind: number; id: number; progress: number };
   training: Float32Array;
   trainingIds: Uint32Array;
-  workplaces: Float32Array;
-  details: Float32Array;
   stock: number[];
   tech: number;
   age: number;
@@ -36,8 +33,6 @@ export function showQueue({
   b,
   training,
   trainingIds,
-  workplaces,
-  details,
   tech,
   age,
   available,
@@ -52,23 +47,20 @@ export function showQueue({
     time = training[at + 1] || 0,
     duration = recruits[kind]?.seconds ?? 8;
   const queue = Array.from({ length: count }, (_, i) => training[at + 2 + i]);
-  const staff = activeCrew(b.kind, b.id, workplaces, details);
-  const rate = (k: number) => productionRate(k, staff, tech, b.kind) * power;
-  const estimate = queueTime(queue, time, staff, tech, power, b.kind);
+  const rate = (k: number) => productionRate(k, tech) * power;
+  const estimate = queueTime(queue, time, tech, power);
   $("training-status").textContent =
     b.kind === 6 && age === 0
       ? "Mounted recruitment unlocks in the Bronze Age."
       : b.progress < 1
         ? "Complete construction to recruit."
-        : count && !rate(kind)
-          ? "Waiting for staff · Assign workers to start"
-          : available === 0 && count
-            ? "Waiting for housing · Complete another house"
-            : count
-              ? `${paused ? "Paused · " : ""}${unitName(kind)} · ${Math.floor((time / duration) * 100)}%${time >= duration ? " · Clear the exit" : " · " + estimate.next + "s left"}`
-              : space === 0
-                ? "Housing full · Complete another house"
-                : "Ready to train";
+        : available === 0 && count
+          ? "Waiting for housing · Complete another house"
+          : count
+            ? `${paused ? "Paused · " : ""}${unitName(kind)} · ${Math.floor((time / duration) * 100)}%${time >= duration ? " · Clear the exit" : " · " + estimate.next + "s left"}`
+            : space === 0
+              ? "Housing full · Complete another house"
+              : "Ready to train";
   if (power > 1)
     $("training-status").textContent +=
       " · Power +" + Math.round((power - 1) * 100) + "%";

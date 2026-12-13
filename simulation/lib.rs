@@ -357,14 +357,15 @@ pub extern "C" fn step(dt: f32) {
         };
         traffic::recover_routes(s, dt);
         let avoidance = traffic::avoidance(s, dt);
-        let hauler_speed = 1.
-            + 0.1
-                * s.buildings
-                    .iter()
-                    .filter(|b| b.active && b.kind == WAREHOUSE)
-                    .map(|b| b.production.staff)
-                    .max()
-                    .unwrap_or(0) as f32;
+        let hauler_speed = if s
+            .buildings
+            .iter()
+            .any(|b| b.active && b.kind == WAREHOUSE && b.progress >= 1. && b.hp > 0.)
+        {
+            1.3
+        } else {
+            1.
+        };
         // A move issued immediately after loading waits for reserved seats.
         let mut waiting = [false; MAX_UNITS];
         for u in &s.units {

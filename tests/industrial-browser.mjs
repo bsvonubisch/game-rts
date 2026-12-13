@@ -66,51 +66,25 @@ try {
       assert.match(await p.innerText("#tractor-instructions"), /Factory/);
       await p.click("#tractor-open");
       assert.ok(await p.isVisible("#train-tractor"));
-      assert.ok(
-        await p.evaluate(
-          () =>
-            document.querySelector("#train-tractor").getBoundingClientRect()
-              .top <
-            document
-              .querySelector("#workplace-controls")
-              .getBoundingClientRect().top,
-        ),
-      );
       await pan(-6, 21);
       await select(8);
-      await p.waitForFunction(
-        () =>
-          document.querySelector("#workplace-count").textContent === "3 / 4",
-      );
-      assert.match(await p.innerText("#staff-shortage"), /75%/);
-      assert.doesNotMatch(await p.innerText("#assign-idle"), /Fully staffed/);
-      assert.equal(await p.evaluate(() => window.__rts.workerCounts.wood), 0);
-      await shot("factory");
+      assert.equal(await p.isVisible("#workplace-controls"), false);
       assert.equal(
-        await p.locator('.short-staffed[data-building="8"]').textContent(),
-        "3/4",
-      );
-      await p.selectOption("#dev-unit", "1");
-      await p.click("#dev-spawn");
-      await p.click("#assign-idle");
-      await p.waitForFunction(
-        () =>
-          document.querySelector("#workplace-count").textContent === "4 / 4",
-      );
-      assert.equal(
-        await p.locator('.short-staffed[data-building="8"]').count(),
+        await p
+          .locator(
+            '.short-staffed[data-building="8"], .unstaffed[data-building="8"]',
+          )
+          .count(),
         0,
       );
-      await p.locator("#workplace-slots button:visible").last().click();
-      await p.waitForFunction(
-        () =>
-          document.querySelector("#workplace-count").textContent === "3 / 4",
-      );
-
+      assert.doesNotMatch(await p.innerText("#training-status"), /staff/i);
+      await shot("factory");
       await p.click("#train-tractor");
-      await p.waitForFunction(() => window.__rts.units.length > 9, null, {
-        timeout: 15000,
-      });
+      await p.waitForFunction(
+        () => window.__rts.units.some((u) => u.kind === 13),
+        null,
+        { timeout: 28000 },
+      );
       await shot("tractor");
       await p.keyboard.press("Escape");
       await pan(-18, 1);

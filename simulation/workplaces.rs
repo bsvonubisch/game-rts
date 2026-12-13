@@ -320,25 +320,13 @@ pub(crate) fn available(b: &Building) -> bool {
         && b.progress >= 1.0
         && matches!(
             b.kind,
-            LODGE
-                | MINE
-                | SAWMILL
-                | TRADING_POST
-                | POWDER_MILL
-                | SMELTER
-                | FACTORY
-                | COAL_MINE
-                | DEPOT
-                | TELEGRAPH
-                | YARD
-                | WAREHOUSE
-                | CLINIC
+            LODGE | MINE | SAWMILL | TRADING_POST | POWDER_MILL | SMELTER | COAL_MINE | DEPOT
         )
 }
 
 fn station(b: &Building, slot: usize, d: f32) -> (f32, f32) {
     let (sn, cs) = b.rotation.sin_cos();
-    let x = if matches!(b.kind, MINE | FACTORY | COAL_MINE) {
+    let x = if matches!(b.kind, MINE | COAL_MINE) {
         [-0.91, 0.91, -2.73, 2.73][slot]
     } else {
         (slot as f32 - 1.) * 2.25
@@ -422,25 +410,18 @@ pub extern "C" fn assign_workplace(worker: u32, building: u32) -> i32 {
     })
 }
 pub(crate) fn crew_slots(b: &Building) -> &'static [usize] {
-    if matches!(b.kind, FACTORY | COAL_MINE) {
+    if b.kind == COAL_MINE {
         &[0, 1, 2, 3]
     } else if b.kind == MINE {
         &[0, 1, 2, 3][..=b.production.level.min(3)]
     } else {
-        &[1, 0, 2][..if matches!(b.kind, TELEGRAPH | DEPOT) {
-            2
-        } else {
-            3
-        }]
+        &[1, 0, 2][..if b.kind == DEPOT { 2 } else { 3 }]
     }
 }
 pub fn assign(s: &mut Simulation, worker: u32, site: usize) -> i32 {
     let Some(b) = s.buildings.get(site).filter(|b| available(b)) else {
         return -1;
     };
-    if b.kind == CLINIC && !s.academy.knows(academy::MEDICINE) {
-        return -1;
-    }
     let mut taken = [false; SLOTS];
     let mut candidates = Vec::new();
     for (id, u) in s.units.iter().enumerate() {
@@ -520,10 +501,7 @@ pub fn advance(s: &mut Simulation, id: usize, site: usize, slot: usize, dt: f32)
     u.angle = (x - u.x).atan2(z - u.z);
     u.phase = 3;
     u.cargo = output(b);
-    if matches!(b.kind, DEPOT | TELEGRAPH | YARD | WAREHOUSE | CLINIC) {
-        return;
-    }
-    if b.kind == FACTORY {
+    if b.kind == DEPOT {
         return;
     }
     if matches!(b.kind, POWDER_MILL | SMELTER) {

@@ -72,10 +72,10 @@ fn muster(s: &mut Simulation, center: (f32, f32)) -> usize {
 // An alarm is shared by the whole guard. Only units threatening a living
 // site are eligible targets, even if a withdrawing scout is closer.
 fn defend(s: &mut Simulation, grid: &Navigation, center: (f32, f32), dt: f32) {
-    let warning = if completed(s, OBSERVATORY) {
+    let warning = if completed(s, OBSERVATORY) || completed(s, SIGNAL) {
         24.
     } else {
-        12. * staff(s, SIGNAL) as f32
+        0.
     };
     let town = &mut s.battle.town;
     town.intruders.clear();

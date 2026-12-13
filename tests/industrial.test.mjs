@@ -35,7 +35,7 @@ test("The same crew switches from siege duty to a mobile tank on advancement", (
   const enemy = new Float32Array(s.memory.buffer, s.enemies_ptr(), 8);
   assert.ok(enemy[3] < enemy[4]);
 });
-test("Paid artillery finishes at the original works while new tanks require a staffed plant", () => {
+test("Paid artillery finishes at the original works while new tanks train at the vehicle plant without workers", () => {
   const s = game(2 ** 36 + 2 ** 21);
   const works = building(s, 12),
     plant = building(s, 22, 14);
@@ -55,21 +55,19 @@ test("Paid artillery finishes at the original works while new tanks require a st
   assert.ok(
     Math.abs(new Float32Array(s.memory.buffer, s.state_ptr(), 2)[0]) < 6,
   );
-  assert.equal(
-    new Float32Array(s.memory.buffer, s.training_ptr() + 28 * plant, 7)[1],
-    0,
+  assert.ok(
+    new Float32Array(s.memory.buffer, s.training_ptr() + 28 * plant, 7)[1] > 0,
   );
-  staff(s, plant, 4, 14);
   run(s, 48);
-  assert.equal(s.unit_count(), 6);
+  assert.equal(s.unit_count(), 2);
   const tankPosition = () =>
-    new Float32Array(s.memory.buffer, s.state_ptr() + 5 * 16, 2);
+    new Float32Array(s.memory.buffer, s.state_ptr() + 16, 2);
   assert.equal(
-    new Float32Array(s.memory.buffer, s.details_ptr() + 5 * 20, 1)[0],
+    new Float32Array(s.memory.buffer, s.details_ptr() + 20, 1)[0],
     16,
   );
   assert.ok(Math.hypot(tankPosition()[0] - 14, tankPosition()[1] - 7) < 4);
-  assert.equal(s.move_unit(5, 14, 30, 0), 1);
+  assert.equal(s.move_unit(1, 14, 30, 0), 1);
   run(s, 8);
   assert.ok(Math.hypot(tankPosition()[0] - 14, tankPosition()[1] - 30) < 1);
 });
@@ -139,7 +137,6 @@ test("Power has a 22-unit radius, never stacks, and Grid control raises the bonu
     building(s, 32, distance);
     if (twice) building(s, 32, 0, -12);
     fund(s);
-    staff(s, f, 4);
     run(s, 10);
     assert.equal(s.train(f, 13), 1);
     run(s, 1);
@@ -245,7 +242,6 @@ test("Steam power gates factories and an empty queue consumes no metal or fuel",
   const s = game(2 ** 21);
   assert.ok(s.unlocks() & (1 << 22));
   const b = building(s, 22);
-  staff(s, b, 4);
   s.dev_grant(7, 20);
   run(s, 12);
   assert.equal(s.stock(7), 20);
@@ -267,7 +263,7 @@ test("Coal can be imported and exported including the last trade pair", () => {
   run(s, 16);
   assert.equal(s.stock(7), 12);
 });
-test("Machine queues pause without staff and give back the exact discounted price", () => {
+test("Machine queues run without staff and give back the exact discounted price", () => {
   for (const [kind, site] of [
     [13, 22],
     [14, 26],
@@ -289,18 +285,18 @@ test("Machine queues pause without staff and give back the exact discounted pric
     assert.equal(s.cancel_training(b), 1);
     assert.deepEqual(stock(), before);
     assert.equal(s.train(b, kind), 1);
-    if (kind === 16) {
-      run(s, 36);
-      assert.equal(s.unit_count(), 1);
-      continue;
-    }
     run(s, 42);
-    assert.equal(s.unit_count(), 0);
-    const n = site === 22 ? 4 : 3;
-    staff(s, b, n);
-    run(s, 36);
-    assert.equal(s.unit_count(), n + 1);
+    assert.equal(s.unit_count(), 1);
   }
+});
+test("Hospitals, factories, communications, construction yards and warehouses have no worker positions", () => {
+  const s = game(2 ** 37 - 1, 6);
+  const worker = s.spawn_worker(0, 8);
+  for (const [i, kind] of [9, 22, 24, 26, 27].entries()) {
+    const site = building(s, kind, 14 * i);
+    assert.ok(s.assign_workplace(worker, site) < 0);
+  }
+  assert.equal(s.dev_staff_idle(), 0);
 });
 test("An apartment fits 24 people and research gates special recruits", () => {
   const s = game();

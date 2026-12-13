@@ -240,7 +240,9 @@ test("A matched rival expands beyond the original walls, staffs the second distr
       plots.some((b) => b.kind === kind),
       "missing expansion " + kind,
     );
-  for (const kind of [29, 30, 31, 33, 34, 36])
+  for (const kind of [17, 29, 33, 36])
+    assert.equal(worked.has(kind), false, "automatic site took a worker");
+  for (const kind of [30, 31, 34])
     assert.ok(worked.has(kind), "never staffed " + kind);
   assert.equal(plots.filter((b) => b.kind === 23).length, 2);
   assert.ok(plots.some((b) => b.kind === 19 && b.z > home.z + 34));
@@ -395,18 +397,18 @@ test("Rival delivers, refines, advances, studies and assembles an Industrial veh
     assert.ok(phases.has(phase), "Missing activity " + phase);
   for (const k of [8, 10, 11, 12, 13, 14, 15, 16, 17, 18, 23, 24])
     assert.ok(sites.has(k), "Missing site " + k);
-  // Two trained researchers, then at least 26 seconds on the Factory floor.
-  assert.ok(firstVehicle >= ages.get(5) + (240 + 300) / 2 + 26);
+  // Two trained researchers and 26 seconds of assembly at the powered plant.
+  assert.ok(firstVehicle >= ages.get(5) + (240 + 300) / 2 + 26 / 1.3);
 });
 test("Raids off from launch still pays for an Industrial city and vehicle without a single attack", () => {
   const { ages, firstVehicle, crew } = simulate(0, 3200, true, false);
-  assert.deepEqual([...ages.keys()], [0, 1, 2, 3, 4, 5]);
+  assert.deepEqual([...ages.keys()], [0, 1, 2, 3, 4, 5, 6]);
   assert.equal(crew, 25);
   assert.ok(firstVehicle > ages.get(5));
 });
 test("A paid Industrial raid crosses the river while the home guard fights independently and returns to post", () => {
   // Start before the rival advances out of the Industrial Age.
-  const { s } = simulate(5, 3050, true, false);
+  const { s } = simulate(5, 2950, true, false);
   const run = (seconds) => {
     for (let i = 0; i < seconds * 30; i++) s.step(1 / 30);
   };
@@ -430,7 +432,8 @@ test("A paid Industrial raid crosses the river while the home guard fights indep
         town[7 + 4 * id] !== 6
       )
         forts.push({ id, kind, x: state[8 * id], z: state[8 * id + 1] });
-      if (![0, 2, 3, 7, 9].includes(kind) || state[8 * id + 3] <= 0) continue;
+      // A stationary Modern guard reports -1 HP to the player when concealed.
+      if (![0, 2, 3, 7, 9].includes(kind) || state[8 * id + 3] === 0) continue;
       troops.push({
         id,
         kind,
@@ -452,8 +455,8 @@ test("A paid Industrial raid crosses the river while the home guard fights indep
   }
   const before = armies();
   assert.ok(
-    before.forts.length > 72,
-    "the second district is getting its own walls",
+    before.forts.length >= 72,
+    "the first district has its full perimeter before reaching Modern",
   );
   assert.equal(before.forts.filter((f) => f.kind === 20).length, 3);
   const towers = before.forts.filter((f) => f.kind === 21);

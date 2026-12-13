@@ -235,10 +235,16 @@ fn follow(s: &mut Simulation, id: usize) {
     }
 }
 
+pub(super) const HOSPITAL_CARE: f32 = 9.;
 pub fn advance(s: &mut Simulation, dt: f32) {
     s.tended.fill(false);
     for b in &s.buildings {
-        if b.active && b.kind == CLINIC && b.production.staff > 0 {
+        if b.active
+            && b.kind == CLINIC
+            && b.progress >= 1.
+            && b.hp > 0.
+            && s.academy.knows(academy::MEDICINE)
+        {
             for (i, u) in s.units.iter_mut().enumerate() {
                 if u.hp > 0.
                     && !u.fighting
@@ -248,7 +254,7 @@ pub fn advance(s: &mut Simulation, dt: f32) {
                     && (b.x - u.x).hypot(b.z - u.z) <= 12.
                     && !s.tended[i]
                 {
-                    u.hp = (u.hp + dt * 3. * b.production.staff as f32).min(max_health(u.kind));
+                    u.hp = (u.hp + dt * HOSPITAL_CARE).min(max_health(u.kind));
                     s.tended[i] = true;
                 }
             }

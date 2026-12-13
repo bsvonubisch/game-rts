@@ -87,7 +87,7 @@ pub(super) fn extra_crew(s: &Simulation) -> usize {
         .map(|e| match e.kind {
             FORESTER | COLLIERY => 3,
             SHAFT => (s.battle.town.mine_level + 1).min(4),
-            STORAGE | EXCHANGE | INFIRMARY | SIGNAL => 1,
+            EXCHANGE => 1,
             TIMBER_MILL => 2,
             _ => 0,
         })

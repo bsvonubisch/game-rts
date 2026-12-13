@@ -1129,6 +1129,15 @@ pub fn advance_combat(s: &mut Simulation, dt: f32) {
     } else {
         Vec::new()
     };
+    let warning = if s
+        .buildings
+        .iter()
+        .any(|b| b.active && b.kind == TELEGRAPH && b.progress >= 1. && b.hp > 0.)
+    {
+        24.
+    } else {
+        0.
+    };
     for id in 0..s.battle.enemies.len() {
         let enemy = &s.battle.enemies[id];
         if enemy.airborne()
@@ -1180,14 +1189,7 @@ pub fn advance_combat(s: &mut Simulation, dt: f32) {
         };
         let (x, z) = goal.position;
         let target = goal.id;
-        let signal = s
-            .buildings
-            .iter()
-            .filter(|b| b.active && b.kind == TELEGRAPH)
-            .map(|b| b.production.staff)
-            .max()
-            .unwrap_or(0);
-        if goal.distance_squared((ex, ez)) <= (goal.range + 4.0 + 12. * signal as f32).powi(2) {
+        if goal.distance_squared((ex, ez)) <= (goal.range + 4.0 + warning).powi(2) {
             alert(s, x, z);
         }
         let e = &mut s.battle.enemies[id];

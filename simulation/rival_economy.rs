@@ -338,14 +338,13 @@ pub(super) fn jobs(t: &Town, kind: u32) -> usize {
         }
         COLLIERY => 3,
         TIMBER_MILL => 2,
-        INFIRMARY | STORAGE | EXCHANGE | SIGNAL => 1,
+        EXCHANGE => 1,
         SHAFT => {
             let short = t.stock[1] < goal[1] || t.stock[3] < goal[3];
             (t.mine_level + 1).min(if short || t.age >= 5 { 4 } else { 2 })
         }
         METALWORKS if t.stock[METAL] < goal[METAL] && t.stock[3] >= 10. => 3,
         MILL if t.stock[POWDER] < goal[POWDER] && t.stock[SULFUR] >= 10. => 1,
-        PLANT if t.recruit.is_some_and(|r| r.source == PLANT) => 4,
         _ => 0,
     }
 }
@@ -433,7 +432,7 @@ fn hire(s: &mut Simulation, grid: &Navigation, kind: u32, dt: f32) {
         return;
     }
     let role = roster(kind, s.battle.town.age);
-    let rate = training_rate(role, building_kind(source), 0, &s.battle.town.academy);
+    let rate = training_rate(role, &s.battle.town.academy);
     let progress = (pending.unwrap_or_default() + dt * rate / duration(role)).min(1.);
     let mut next = Some(progress);
     if progress >= 1. {
@@ -538,12 +537,7 @@ pub(super) fn train(s: &mut Simulation, grid: &Navigation, dt: f32, ready: usize
     }
     let t = &s.battle.town;
     let role = roster(kind, t.age);
-    let rate = training_rate(
-        role,
-        building_kind(source),
-        staff(s, source) as u8,
-        &t.academy,
-    );
+    let rate = training_rate(role, &t.academy);
     let b = &s.battle.enemies[origin];
     let power = if source == PLANT
         && s.battle.enemies.iter().any(|e| {

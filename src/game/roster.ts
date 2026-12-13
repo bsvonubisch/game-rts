@@ -452,13 +452,6 @@ export const specialistInfo = (
 };
 export const isFort = (k: number) => k === 10 || k === 11;
 export const freightSite = (k: number) => k === 7 || k === 8 || k === 23;
-export const workplace = (k: number, tech = 0) =>
-  (k === 9 && knows(tech, 30)) ||
-  [24, 26, 27, 28].includes(k) ||
-  freightSite(k) ||
-  k === 14 ||
-  k === 16 ||
-  k === 17 ||
-  k === 18 ||
-  k === 22;
+export const workplace = (k: number) =>
+  freightSite(k) || [14, 16, 17, 18, 28].includes(k);
 export const garrisonSite = (k: number | null) => k === 5 || k === 13;

@@ -65,7 +65,7 @@ export function updateUnlocks(
     if (k === 22)
       button.title =
         age >= 6
-          ? "Build freight trucks, armored carriers and tanks at a staffed Vehicle plant."
+          ? "Build freight trucks, armored carriers and tanks at a Vehicle plant."
           : BUILDINGS[k].description;
     if (k === 0)
       button.title = `${name(k)} · Housing for ${homeCapacity(tech)} people`;

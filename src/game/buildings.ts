@@ -16,9 +16,9 @@ export function staffing(kind: number, data: Float32Array, at: number) {
   const capacity =
     kind === 8
       ? Math.min(4, data[at + 9])
-      : kind === 22 || kind === 23
+      : kind === 23
         ? 4
-        : kind === 24 || kind === 28
+        : kind === 28
           ? 2
           : 3;
   let count = 0;
@@ -79,7 +79,6 @@ export function workplaceActivity(
   age: number,
   setting: number,
   stock: number[],
-  queued: boolean,
   cargo: number,
 ) {
   switch (kind) {
@@ -87,8 +86,6 @@ export function workplaceActivity(
       return "Forester · Tending trees";
     case 8:
       return "Mining · " + loadLabel(cargo);
-    case 9:
-      return "Hospital staff · Caring for nearby units";
     case 14:
       return "Sawyer · Milling timber";
     case 16:
@@ -103,22 +100,8 @@ export function workplaceActivity(
           ? "Steelworker · Refining iron"
           : "Smelting iron"
         : "Waiting for iron";
-    case 22:
-      return queued
-        ? "Machinist · Assembling vehicles"
-        : "Machinist · Awaiting orders";
     case 23:
       return "Coal miner · Extracting coal";
-    case 24:
-      return age >= 6
-        ? "Radio operator · Watching for raids"
-        : "Telegraph operator · Watching for raids";
-    case 26:
-      return queued
-        ? "Builder · Assembling construction vehicles"
-        : "Builder · Awaiting orders";
-    case 27:
-      return "Warehouse staff · Handling deliveries";
     case 28:
       return setting === 2
         ? "Train crew · Moving freight"
@@ -301,7 +284,7 @@ export const BUILDINGS = [
     stone: 180,
     half: 4,
     description:
-      "Assemble steam tractors and armored carriages. Each of four machinists contributes 25% of base speed.",
+      "Assemble vehicles. A nearby power station speeds up production.",
   },
   {
     name: "Coal mine",
@@ -317,7 +300,7 @@ export const BUILDINGS = [
     stone: 90,
     half: 4,
     description:
-      "Warn of approaching raiders earlier. The best staffed office adds 12 range per operator, up to 24.",
+      "Extends raid warnings by 24 units once completed. Extra offices do not stack.",
   },
   {
     name: "Apartment block",
@@ -332,7 +315,7 @@ export const BUILDINGS = [
     stone: 160,
     half: 4,
     description:
-      "Staff with up to three workers to build construction vehicles.",
+      "Build construction vehicles. A nearby power station speeds up production.",
   },
   {
     name: "Warehouse",
@@ -340,7 +323,7 @@ export const BUILDINGS = [
     stone: 140,
     half: 4,
     description:
-      "A second delivery point. Each worker adds 10% hauling speed. Only the best staffed warehouse counts.",
+      "Accepts deliveries and increases hauling speed by 30%. Additional warehouses expand coverage without increasing speed.",
   },
   {
     name: "Railway depot",

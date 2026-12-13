@@ -15,7 +15,7 @@ export class BuildingStatus {
     workplaces: Float32Array,
     details: Float32Array,
     paused: boolean,
-    tech = 0,
+    flags: Uint8Array,
   ) {
     const needed = new Set<number>();
     const empty = new Set<number>();
@@ -25,7 +25,7 @@ export class BuildingStatus {
       // their slot on delivery trips. Freight carts have separate assignments.
       const at = id * WORKPLACE_SIZE;
       const kind = buildings[id * 4];
-      if (workplace(kind, tech)) {
+      if (workplace(kind)) {
         const { capacity, count } = staffing(kind, workplaces, at);
         if (count < capacity) {
           empty.add(id);
@@ -66,7 +66,7 @@ export class BuildingStatus {
         document.body.append(label);
         this.labels.set(id, label);
       }
-      let repairing = false;
+      let repairing = !!(flags[id] & 4);
       for (let i = 0; i < details.length; i += 5)
         if (details[i + 1] === 9 && details[i + 4] === id) repairing = true;
       const title = repairing

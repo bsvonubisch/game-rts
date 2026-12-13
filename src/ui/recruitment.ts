@@ -1,5 +1,4 @@
 import { missingStock } from "./action-feedback";
-import { WORKPLACE_SIZE } from "../game/buildings";
 import { knows, trainingRate } from "../game/technologies";
 import { recruits } from "../game/roster";
 import { hudIcon } from "./hud-icons";
@@ -32,31 +31,10 @@ export function recruitCost(kind: number, age: number, tech = 0) {
     cost.push(kind === 3 ? 5 : kind === 11 ? 20 : kind === 19 ? 15 : 0);
   return cost;
 }
-// Count workers who have reached a production station, excluding workers still en route.
-export function activeCrew(
-  building: number,
-  id: number,
-  workplaces: Float32Array,
-  details: Float32Array,
-) {
-  if (building !== 22 && building !== 26) return 0;
-  let crew = 0;
-  for (let slot = 0; slot < (building === 22 ? 4 : 3); slot++) {
-    const worker = workplaces[id * WORKPLACE_SIZE + 1 + 2 * slot];
-    if (worker >= 0 && details[worker * 5 + 1] === 3) crew++;
-  }
-  return crew;
-}
-export function productionRate(
-  kind: number,
-  staff: number,
-  tech: number,
-  site = recruits[kind].producer,
-) {
+export function productionRate(kind: number, tech: number) {
   const r = recruits[kind];
   let rate = trainingRate(tech);
   if (r.fuel) {
-    if (site === 22 || site === 26) rate *= staff / (site === 22 ? 4 : 3);
     if (knows(tech, 24)) rate *= 1.3;
   } else if (knows(tech, 32) && [0, 2, 3, 4, 7, 8, 9, 11, 17].includes(kind))
     rate *= 1.25;
@@ -65,16 +43,13 @@ export function productionRate(
 export function queueTime(
   kinds: number[],
   elapsed: number,
-  crew: number,
   tech: number,
   power = 1,
-  site?: number,
 ) {
   let next = 0,
     total = 0;
   for (const [i, k] of kinds.entries()) {
-    const rate = productionRate(k, crew, tech, site) * power;
-    if (!rate) return { next: 0, total: 0 };
+    const rate = productionRate(k, tech) * power;
     total += Math.max(0, recruits[k].seconds - (i ? 0 : elapsed)) / rate;
     if (!i) next = Math.ceil(total);
   }
@@ -121,7 +96,7 @@ export function updateRecruitButton(
     group && !blocked
       ? `Queue ${quantity} of ${group.total} · ${quantity < group.total ? (quantity < group.limit ? "Limited by resources" : "Check housing or available queues") + " · " : ""}`
       : "";
-  button.title = `${hint}${blocked ? blocked + (blocked.endsWith(".") ? " " : ". ") : ""}Train ${name.toLowerCase()} · ${costText} · ${rate ? Math.ceil(recruits[kind].seconds / rate) + "s" : "Waiting for staff"} · ${Math.max(1, quantity)} housing`;
+  button.title = `${hint}${blocked ? blocked + (blocked.endsWith(".") ? " " : ". ") : ""}Train ${name.toLowerCase()} · ${costText} · ${Math.ceil(recruits[kind].seconds / rate)}s · ${Math.max(1, quantity)} housing`;
   button.setAttribute("aria-label", button.title);
 }
 

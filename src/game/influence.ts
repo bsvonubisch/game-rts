@@ -1,11 +1,5 @@
 import { knows } from "./technologies";
-import {
-  freightSite,
-  garrisonSite,
-  guardReach,
-  rangedReach,
-  workplace,
-} from "./roster";
+import { freightSite, garrisonSite, guardReach, rangedReach } from "./roster";
 
 export const AIR_COVER = 38;
 export type Zone = {
@@ -65,7 +59,7 @@ export function zones(
   if (kind === 32) return grid;
   if (kind === 28) return depot;
   if (kind === 14) return sawmill;
-  if (kind === 9 && workplace(kind, tech)) return hospital;
+  if (kind === 9 && knows(tech, 30)) return hospital;
   if (garrisonSite(kind) && age >= 6) {
     const roles = [
       { kind: 4, label: "Sniper", color: "#94d7ab" },

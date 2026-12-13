@@ -1078,7 +1078,7 @@ function startSimulation() {
         workplaces,
         details,
         paused,
-        research[0],
+        buildingFlags,
       );
       constructionView.update(
         buildingState,
@@ -1604,7 +1604,7 @@ function updateBuildingStats() {
             : b.kind === 21 && settlementAge >= 5
               ? "A bench for a street or plaza."
               : b.kind === 9 && knows(research[0], 30)
-                ? "Train field medics. Staff the hospital to heal nearby units."
+                ? "Train field medics. Resting people within 12 units regain an extra 9 HP per second."
                 : b.kind === 8
                   ? "Starts with stone and one worker. Upgrade for " +
                     [
@@ -1656,10 +1656,6 @@ function updateBuildingStats() {
     stock,
     settlementAge,
     research[0],
-    training[b.id * 7]
-      ? training[b.id * 7 + 1] /
-          (recruits[training[b.id * 7 + 2]]?.seconds || 1)
-      : -1,
     railReport,
   );
   const gridStatus = $("grid-status");
@@ -1704,14 +1700,14 @@ function updateBuildingStats() {
     const modern = settlementAge >= 6;
     $("tractor-instructions").textContent = modern
       ? steam
-        ? "Build freight trucks at a staffed Vehicle plant. Right-click a mine or lodge to assign a truck."
-        : "Research Steam power to unlock the Vehicle plant, then assign machinists to build freight trucks."
+        ? "Build freight trucks at a Vehicle plant. Right-click a mine or lodge to assign a truck."
+        : "Research Steam power to unlock the Vehicle plant, then build freight trucks."
       : steam
         ? "Steam tractors replace freight carts. " +
           (site >= 0
-            ? "Build them at the Factory with at least one machinist."
-            : "Build a Factory and assign a machinist to produce tractors.")
-        : "For steam tractors, research Steam power at the Academy, then build and staff a Factory.";
+            ? "Build them at the Factory."
+            : "Build a Factory to produce tractors.")
+        : "For steam tractors, research Steam power at the Academy, then build a Factory.";
     const open = $<HTMLButtonElement>("tractor-open");
     open.hidden = site < 0;
     open.dataset.site = String(site / 4);
@@ -1721,7 +1717,7 @@ function updateBuildingStats() {
         : "Build tractors at the Factory →"
       : "Open Academy →";
   }
-  if (workplace(b.kind, research[0])) {
+  if (workplace(b.kind)) {
     const yardCapacity = settlementAge >= 6 ? 12 : settlementAge === 5 ? 8 : 6;
     const cart = hasHauler(b.id);
     if (b.kind === 28 || b.kind === 14) {
@@ -2319,8 +2315,6 @@ function updateTraining() {
     b,
     training,
     trainingIds,
-    workplaces,
-    details,
     tech: research[0],
     age: settlementAge,
     available: housing.available,
@@ -2371,7 +2365,6 @@ function workerDescription(ids: number[]) {
           settlementAge,
           workplaces[site * WORKPLACE_SIZE + 9],
           stock,
-          !!training[site * 7],
           cargo,
         );
     }
@@ -2921,7 +2914,7 @@ function buildingEntry(id: number, damaged: boolean) {
         }
       : { open: false, text: "Garrison full" };
   }
-  if (!damaged && workplace(kind, research[0]) && has((k) => k === 1)) {
+  if (!damaged && workplace(kind) && has((k) => k === 1)) {
     const { capacity, count } = staffing(kind, workplaces, id * WORKPLACE_SIZE);
     if (count < capacity)
       return { open: true, text: "Right-click to assign workers" };
@@ -3096,7 +3089,7 @@ function pause() {
     workplaces,
     details,
     paused,
-    research[0],
+    buildingFlags,
   );
   selectionHealth.update(selected, combatState, healing, paused);
   constructionView.update(
@@ -3524,7 +3517,7 @@ function setupCanvas() {
           }
           if (
             data.buildingId !== undefined &&
-            workplace(buildingState[data.buildingId * 4], research[0]) &&
+            workplace(buildingState[data.buildingId * 4]) &&
             buildingState[data.buildingId * 4 + 3] >= 1 &&
             workerIds().length
           ) {

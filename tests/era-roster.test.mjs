@@ -22,7 +22,6 @@ const {
   metalYield,
   availableProjects,
   unitLabel,
-  activeCrew,
   queueTime,
   productionRate,
   recruitCost,
@@ -105,20 +104,13 @@ test("mounted and ranged roles follow the same historical progression through th
   assert.equal(unitLabel(15, 6), "Armored carrier");
   assert.equal(unitLabel(16, 6), "Tank");
 });
-test("training times include actual staff, partial progress and bonuses", () => {
-  const slots = new Float32Array(10).fill(-1),
-    details = new Float32Array(20);
-  for (let i = 0; i < 4; i++) {
-    slots[1 + 2 * i] = i;
-    details[i * 5 + 1] = i === 3 ? 1 : 3;
-  }
-  assert.equal(activeCrew(22, 0, slots, details), 3);
-  assert.deepEqual(queueTime([13], 0, 1, 0), { next: 72, total: 72 });
-  assert.deepEqual(queueTime([13], 0, 3, 0), { next: 24, total: 24 });
-  assert.deepEqual(queueTime([13, 15], 3, 4, 0), { next: 15, total: 41 });
-  assert.equal(productionRate(14, 0, 0), 0);
-  assert.equal(productionRate(16, 0, 2 ** 24), 1.3);
-  assert.equal(productionRate(13, 2, 2 ** 11 + 2 ** 24), 0.8125);
+test("vehicle training times include progress, research and power without staff", () => {
+  assert.deepEqual(queueTime([13], 0, 0), { next: 18, total: 18 });
+  assert.deepEqual(queueTime([13], 0, 0, 1.5), { next: 12, total: 12 });
+  assert.deepEqual(queueTime([13, 15], 3, 0), { next: 15, total: 41 });
+  assert.equal(productionRate(14, 0), 1);
+  assert.equal(productionRate(16, 2 ** 24), 1.3);
+  assert.equal(productionRate(13, 2 ** 11 + 2 ** 24), 1.625);
 });
 const expected = [
   [0, 1, 3],

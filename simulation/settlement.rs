@@ -336,15 +336,11 @@ fn choose_job(s: &mut Simulation, grid: &Navigation, id: usize, home: usize) -> 
     for kind in [
         METALWORKS,
         MILL,
-        PLANT,
         FORESTER,
         SHAFT,
         TIMBER_MILL,
         COLLIERY,
-        STORAGE,
         EXCHANGE,
-        INFIRMARY,
-        SIGNAL,
     ] {
         if recovering {
             let bill = cost(building_kind(s.battle.town.rebuild[0].0));
@@ -690,10 +686,12 @@ pub(super) fn advance(s: &mut Simulation, grid: &Navigation, dt: f32) {
     let Some(home) = s.battle.town.home else {
         return;
     };
-    let clinic = site(s, INFIRMARY).map(|id| {
-        let e = &s.battle.enemies[id];
-        (e.x, e.z, 3. * staff(s, INFIRMARY) as f32)
-    });
+    let clinic = site(s, INFIRMARY)
+        .filter(|_| completed(s, INFIRMARY) && s.battle.town.academy.knows(academy::MEDICINE))
+        .map(|id| {
+            let e = &s.battle.enemies[id];
+            (e.x, e.z, specialists::HOSPITAL_CARE)
+        });
     for i in 0..s.battle.enemies.len() {
         let e = &mut s.battle.enemies[i];
         if e.hp <= 0. {
@@ -798,17 +796,7 @@ pub(super) fn snapshot(b: &mut Battle) {
             }
             Task::Site(progress) if progress < 1. => [6., 0., 0., progress],
             Task::Site(_)
-                if matches!(
-                    e.kind,
-                    FORESTER
-                        | SHAFT
-                        | COLLIERY
-                        | TIMBER_MILL
-                        | INFIRMARY
-                        | STORAGE
-                        | EXCHANGE
-                        | SIGNAL
-                ) =>
+                if matches!(e.kind, FORESTER | SHAFT | COLLIERY | TIMBER_MILL | EXCHANGE) =>
             {
                 let mut active = 0;
                 let mut progress: f32 = 0.;

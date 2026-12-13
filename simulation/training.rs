@@ -87,21 +87,13 @@ pub(crate) fn recruit_price(kind: u32, age: u32, academy: &academy::Academy) -> 
     }
     c
 }
-pub(crate) fn training_rate(
-    kind: u32,
-    building: u32,
-    staff: u8,
-    academy: &academy::Academy,
-) -> f32 {
+pub(crate) fn training_rate(kind: u32, academy: &academy::Academy) -> f32 {
     let mut rate = if academy.knows(academy::APPRENTICESHIP) {
         1.25
     } else {
         1.
     };
     if machine(kind) {
-        if matches!(building, FACTORY | YARD) {
-            rate *= staff as f32 / if building == YARD { 3. } else { 4. };
-        }
         if academy.knows(academy::ASSEMBLY) {
             rate *= 1.3;
         }
@@ -137,7 +129,7 @@ pub fn advance_training(s: &mut Simulation, dt: f32) {
             continue;
         }
         let duration = duration(kind);
-        let mut rate = training_rate(kind, b.kind, b.production.staff, &s.academy);
+        let mut rate = training_rate(kind, &s.academy);
         if matches!(b.kind, FACTORY | YARD)
             && s.buildings.iter().any(|p| {
                 p.active

@@ -62,12 +62,7 @@ pub extern "C" fn dev_staff_layout(rail_city: u32) -> u32 {
                     {
                         RESEARCHER
                     }
-                    _ if workplaces::available(b)
-                        && (b.kind != CLINIC || s.academy.knows(academy::MEDICINE))
-                        && round < workplaces::crew_slots(b).len() =>
-                    {
-                        1
-                    }
+                    _ if workplaces::available(b) && round < workplaces::crew_slots(b).len() => 1,
                     _ => continue,
                 };
                 if reserved_population(s) >= housing_capacity(s) || s.units.len() >= MAX_UNITS {
