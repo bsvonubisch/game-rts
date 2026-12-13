@@ -120,7 +120,7 @@ pub struct Academy {
     staff: u32,
 }
 impl Academy {
-    fn active(&self) -> Option<usize> {
+    pub(crate) fn active(&self) -> Option<usize> {
         if self.paused {
             None
         } else {

@@ -3,9 +3,10 @@ import {
   attachOperator,
   operatorModel,
 } from "./cannon-operator";
-import { createMine, createLodge, type WorkplaceModel } from "./workplaces";
+import type { WorkplaceModel } from "./workplaces";
+import { createWorkplace } from "./clay-buildings";
 import { rivalStandard } from "./rival-buildings";
-import { enemySite, rivalUnit } from "../game/rival";
+import { enemySite, rivalRole, rivalUnit } from "../game/rival";
 import { specialist, equipment } from "./specialists";
 import { unitOutfit, unitCloth, IRON } from "./unit-outfits";
 import { warriorWeapon, warriorShield } from "./unit-equipment";
@@ -482,11 +483,8 @@ export class ClayUnits {
         this.standard.setEnabled(false);
       }
       instance(this.standard, root);
-      if (kind === 23 || kind === 24) {
-        const workplace =
-          kind === 23
-            ? createLodge(this.scene, this.age)
-            : createMine(this.scene, this.age);
+      const workplace = createWorkplace(this.scene, rivalRole(kind), this.age);
+      if (workplace) {
         for (const mesh of [workplace.model, ...workplace.parts]) {
           mesh.parent = root;
           this.shadows.addShadowCaster(mesh);

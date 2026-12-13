@@ -7,14 +7,14 @@ import { unitLabel } from "./roster";
 export const TOWN_HEADER = 7,
   TASK_STRIDE = 4;
 export const taskAt = (id: number) => TOWN_HEADER + id * TASK_STRIDE;
-export const enemySite = (kind: number) =>
-  kind === 8 || (kind >= 10 && kind <= 27);
+// Indexed by simulation enemy ID minus 10. The drone (28) is a unit.
+const siteRoles = [
+  0, 2, 4, 6, 12, 15, 18, 22, 17, 10, 11, 5, 10, 7, 8, 32, 35, 36, -1, 9, 14,
+  23, 25, 27, 16, 33, 24, 34,
+];
 export const rivalRole = (kind: number) =>
-  kind === 8
-    ? 1
-    : [0, 2, 4, 6, 12, 15, 18, 22, 17, 10, 11, 5, 10, 7, 8, 32, 35, 36][
-        kind - 10
-      ];
+  kind === 8 ? 1 : (siteRoles[kind - 10] ?? -1);
+export const enemySite = (kind: number) => rivalRole(kind) >= 0;
 // Hostile IDs are stable. Age determines the corresponding player model.
 export function rivalUnit(kind: number, age: number) {
   if (kind === 28) return 18;
@@ -111,7 +111,7 @@ export function enemyHint(id: number, info: Float32Array, town: Float32Array) {
     if (kind === 20) return label + " · Rival passage only";
     if (kind === 10) return label + " · Houses recruits";
     if (kind === 11) return label + " · " + town[4] + " ready";
-    return kind === 8 ? label + " · Destroy to stop raids" : label;
+    return kind === 8 ? label + " · Surviving workers can rebuild" : label;
   }
   if (kind === 1) {
     label += " · " + AGES[age].name;

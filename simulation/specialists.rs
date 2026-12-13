@@ -50,7 +50,7 @@ pub extern "C" fn assign_support(unit: u32, target: u32) -> u32 {
         let mut borrow = store.borrow_mut();
         let Some(s) = borrow.as_mut() else { return 0 };
         let (id, target) = (unit as usize, target as usize);
-        let Some(u) = s.units.get(id).filter(|u| u.hp > 0.) else {
+        let Some(u) = s.units.get(id).filter(|u| u.hp > 0. && !u.garrisoned) else {
             return 0;
         };
         let path = match u.kind {
@@ -78,6 +78,7 @@ pub extern "C" fn assign_support(unit: u32, target: u32) -> u32 {
             _ => return 0,
         };
         let u = &mut s.units[id];
+        u.carrier = None;
         u.assignment = Some(target);
         u.path = path;
         u.cursor = 0;
@@ -229,7 +230,7 @@ pub fn advance(s: &mut Simulation, dt: f32) {
     }
 
     for id in 0..s.units.len() {
-        if s.units[id].hp <= 0. {
+        if s.units[id].hp <= 0. || s.units[id].carrier.is_some() {
             continue;
         }
         match s.units[id].kind {

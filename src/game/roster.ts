@@ -379,8 +379,7 @@ export const specialistInfo = (
     case 14:
       return "Park within 12 units of a construction site to double build speed.";
     case 15:
-      if (age >= 6)
-        return "Escorts infantry within 8 units at carrier speed · Range 9";
+      if (age >= 6) return "Carries 4 infantry · Escort radius 8 · Range 9";
       return unitLabel(kind, age, tech) + " · 275 HP · Range 9";
     case 16:
       if (age >= 6)

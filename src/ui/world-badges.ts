@@ -20,6 +20,7 @@ export class WorldBadges {
       alive: boolean;
       tower: boolean;
     }[],
+    transport: Int32Array,
     sites: { id: number; point: Point; academy: boolean }[],
     study: number[],
     paused: boolean,
@@ -47,9 +48,11 @@ export class WorldBadges {
             ? '<span aria-hidden="true">⇧</span>'
             : type === "teaching"
               ? hudIcon("book")
-              : type === "healing"
-                ? hudIcon("healing")
-                : hudIcon(type === "repairing" ? "repair" : "idle");
+              : type === "occupants"
+                ? hudIcon("population") + "<span></span>"
+                : type === "healing"
+                  ? hudIcon("healing")
+                  : hudIcon(type === "repairing" ? "repair" : "idle");
         document.body.append(el);
         item = { el, point };
         this.badges.set(key, item);
@@ -63,8 +66,26 @@ export class WorldBadges {
     };
     const project = projects[study[1]];
     const staff = new Map<number, number>();
+    // Only seated passengers count. Reservations still appear in the manifest.
+    const seated = new Map<number, number>();
+    for (let i = 0; i < transport.length; i += 2) {
+      if (transport[i + 1] !== 1) continue;
+      const car = transport[i];
+      seated.set(car, (seated.get(car) ?? 0) + 1);
+    }
     units.forEach((u, id) => {
       if (!u.alive || u.tower) return;
+      const count = seated.get(id);
+      if (count) {
+        const el = show(
+          "occupants:" + id,
+          u.position,
+          "occupants",
+          count + (count === 1 ? " passenger aboard" : " passengers aboard"),
+        );
+        el.querySelector("span")!.textContent = String(count);
+        el.classList.toggle("with-healing", u.healing);
+      }
       if (project && u.academy >= 0)
         staff.set(u.academy, (staff.get(u.academy) ?? 0) + 1);
       if (project && u.academy >= 0 && !paused)
@@ -158,6 +179,10 @@ export class WorldBadges {
     for (const { el, point } of this.badges.values()) {
       const p = project(point.x, point.y, point.z);
       if (el.classList.contains("healing")) p.y -= 5;
+      if (el.classList.contains("occupants")) {
+        p.y -= 5;
+        if (el.classList.contains("with-healing")) p.x += 27;
+      }
       layout.world(el, p);
     }
   }

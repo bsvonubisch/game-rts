@@ -112,8 +112,8 @@ try {
       await shot("ready");
       assert.equal(
         await redMarkers(),
-        false,
-        "No rival town or mustering markers",
+        true,
+        "With fog off the minimap shows the rival even before raids start",
       );
       assert.equal(ready.rival[6], 0);
       assert.ok(ready.rival[3] > 3);
@@ -185,7 +185,11 @@ try {
         );
       assert.equal(industrial.rival[0], 2);
       assert.equal(industrial.rival[6], 1);
-      assert.equal(industrial.rival[3], 22);
+      assert.ok(industrial.rival[3] >= 22);
+      assert.ok(
+        industrial.enemyInfo.some((k, i) => i % 3 === 0 && k === 30),
+        "The additional sawmill is built",
+      );
       assert.ok(industrial.enemyInfo.some((k, i) => i % 3 === 0 && k === 18));
       assert.deepEqual(errors, []);
       console.log(

@@ -35,10 +35,10 @@ pub(crate) fn refine(
     }
 }
 
-const LOTS: [f32; STOCK_COUNT] = [20., 15., 10., 8., 5., 12., 4., 12.];
+pub(crate) const LOTS: [f32; STOCK_COUNT] = [20., 15., 10., 8., 5., 12., 4., 12.];
 // Imported ore must yield less than one export lot, even with metallurgy.
 // Applying the spread to every purchase also closes indirect trade cycles.
-const IMPORTS: [f32; STOCK_COUNT] = [20., 15., 10., 6., 5., 9., 4., 12.];
+pub(crate) const IMPORTS: [f32; STOCK_COUNT] = [20., 15., 10., 6., 5., 9., 4., 12.];
 const YARD_CAPACITY: u8 = 12;
 pub fn yard_capacity(age: u32) -> u8 {
     match age {
@@ -234,7 +234,7 @@ pub extern "C" fn set_trade_route(site: u32, index: u32, export: u32, import: u3
         1
     })
 }
-const MILL_REACH: f32 = 20.;
+pub(crate) const MILL_REACH: f32 = 20.;
 pub fn update_mills(s: &mut Simulation) {
     if s.age < 3 {
         return;

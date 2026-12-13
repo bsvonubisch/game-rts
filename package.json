@@ -1,6 +1,6 @@
 {
   "name": "first-dawn-rts",
-  "version": "0.67.1",
+  "version": "0.68.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -10,6 +10,7 @@
     "test": "node scripts/test.mjs",
     "audit:balance": "node tests/balance-audit.mjs && node tests/balance-audit.mjs --double-stone",
     "test:render-lifecycle": "node tests/render-lifecycle-browser.mjs",
+    "test:transport": "node tests/transport-browser.mjs",
     "test:air": "node tests/air-browser.mjs",
     "test:modern": "node tests/modern-browser.mjs",
     "test:modern-orders": "node tests/modern-orders-browser.mjs",

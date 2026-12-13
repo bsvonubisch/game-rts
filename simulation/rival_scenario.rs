@@ -92,7 +92,9 @@ pub extern "C" fn dev_grow_rival(next: u32, match_crews: u32) -> i32 {
             None
         };
         let t = &mut s.battle.town;
-        let Some(home) = t.home else { return -1 };
+        if t.home.is_none() {
+            return -1;
+        }
         if t.defeated || next > 1 {
             return -1;
         }
@@ -103,7 +105,7 @@ pub extern "C" fn dev_grow_rival(next: u32, match_crews: u32) -> i32 {
         };
         t.opening_crew = opening;
         t.dev_limit = Some(target);
-        s.battle.town.dev_deposits = forts::blocked_plots(s, home);
+        s.battle.town.dev_deposits = forts::blocked_plots(s);
         let raids = s.battle.enabled;
         s.battle.enabled = false;
         // Bound the work on custom maps where a player may have occupied

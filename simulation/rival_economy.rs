@@ -23,7 +23,7 @@ pub(super) fn spend(t: &mut Town, bill: &[f32]) {
         *stock = (*stock - price).max(0.);
     }
 }
-fn count(s: &Simulation, kind: u32) -> usize {
+pub(super) fn count(s: &Simulation, kind: u32) -> usize {
     s.battle
         .enemies
         .iter()
@@ -34,9 +34,9 @@ fn beds(s: &Simulation) -> usize {
     s.battle
         .enemies
         .iter()
-        .filter(|e| e.hp > 0. && e.kind == HOUSE && e.task == Task::Site(1.))
-        .count()
-        * housing_places(0, &s.battle.town.academy)
+        .filter(|e| e.hp > 0. && matches!(e.kind, HOUSE | FLATS) && e.task == Task::Site(1.))
+        .map(|e| housing_places(building_kind(e.kind), &s.battle.town.academy))
+        .sum()
 }
 fn population(s: &Simulation) -> usize {
     s.battle
@@ -61,7 +61,13 @@ pub(in crate::combat) fn scout_flight(s: &mut Simulation) -> Option<(f32, f32)> 
         .enemies
         .iter()
         .find(|e| e.hp > 0. && e.kind == 2 && e.task == Task::Raid)?;
-    let at = (scout.x, scout.z);
+    let at =
+        site(s, AIRFIELD)
+            .filter(|_| completed(s, AIRFIELD))
+            .map_or((scout.x, scout.z), |id| {
+                let field = &s.battle.enemies[id];
+                (field.x, field.z)
+            });
     let town = &mut s.battle.town;
     let bill = recruit_price(DRONE, town.age, &town.academy);
     if !afford(town, &bill) {
@@ -70,11 +76,19 @@ pub(in crate::combat) fn scout_flight(s: &mut Simulation) -> Option<(f32, f32)> 
     spend(town, &bill);
     Some(at)
 }
-fn place(s: &mut Simulation, kind: u32, p: (f32, f32)) {
+pub(super) fn place(s: &mut Simulation, kind: u32, p: (f32, f32)) -> bool {
     let bill = cost(building_kind(kind));
-    if afford(&s.battle.town, &bill) && foundation(s, kind, p).is_some() {
-        spend(&mut s.battle.town, &bill);
+    if !afford(&s.battle.town, &bill) {
+        return false;
     }
+    let Some(id) = foundation(s, kind, p) else {
+        return false;
+    };
+    if kind == OUTPOST {
+        s.battle.town.home = Some(id);
+    }
+    spend(&mut s.battle.town, &bill);
+    true
 }
 fn worker_target(age: u32) -> usize {
     [7, 10, 14, 17, 20, 22, 24][age as usize]
@@ -107,9 +121,8 @@ pub(super) fn built_up(s: &Simulation) -> bool {
         && (t.age < 2 || !workplaces::upgrade_unlocked(t.mine_level, t.age))
 }
 pub(super) fn develop(s: &mut Simulation, home: usize) {
-    let (x, z) = (s.battle.enemies[home].x, s.battle.enemies[home].z);
+    let (x, z) = s.battle.town.origin;
     let age = s.battle.town.age;
-    // Leave room for queued troops and researchers, including the next wave.
     if s.battle
         .enemies
         .iter()
@@ -117,8 +130,21 @@ pub(super) fn develop(s: &mut Simulation, home: usize) {
     {
         return;
     }
+    for index in 0..s.battle.town.rebuild.len() {
+        let (kind, plot) = s.battle.town.rebuild[index];
+        if place(s, kind, plot) {
+            s.battle.town.rebuild.remove(index);
+            return;
+        }
+        // Keep saving for the lost structure. If a plot is obstructed,
+        // try the next replacement instead of stalling the entire queue.
+        if kind == OUTPOST || !afford(&s.battle.town, &cost(building_kind(kind))) {
+            return;
+        }
+    }
+    // Leave room for queued troops and researchers, including the next wave.
     let homes = count(s, HOUSE);
-    if beds(s) <= reserved(s) {
+    if beds(s) <= reserved(s) && !s.battle.town.rebuild.iter().any(|(k, _)| *k == HOUSE) {
         place(
             s,
             HOUSE,
@@ -129,6 +155,7 @@ pub(super) fn develop(s: &mut Simulation, home: usize) {
     for &(kind, dx, dz) in TOWN_PLAN {
         if (kind == FORESTER && age == 0)
             || completed(s, kind)
+            || s.battle.town.rebuild.iter().any(|(k, _)| *k == kind)
             || !can_build(&s.battle.town.academy, age, building_kind(kind))
         {
             continue;
@@ -142,8 +169,11 @@ pub(super) fn develop(s: &mut Simulation, home: usize) {
         } else {
             None
         };
-        place(s, kind, plot.unwrap_or((x + dx, z + dz)));
-        return;
+        if !afford(&s.battle.town, &cost(building_kind(kind)))
+            || place(s, kind, plot.unwrap_or((x + dx, z + dz)))
+        {
+            return;
+        }
     }
     if completed(s, SHAFT) {
         let town = &mut s.battle.town;
@@ -154,7 +184,7 @@ pub(super) fn develop(s: &mut Simulation, home: usize) {
             }
         }
     }
-    forts::build(s, home);
+    let building_defenses = forts::build(s, home);
     let town = &mut s.battle.town;
     if age < town.dev_limit.unwrap_or(LAST_AGE) && town.research.is_none() {
         let bill = age_cost(age);
@@ -163,9 +193,15 @@ pub(super) fn develop(s: &mut Simulation, home: usize) {
             town.research = Some(0.);
         }
     }
+    if !building_defenses {
+        growth::expand(s);
+    }
 }
 
 pub(super) fn project(t: &Town) -> Option<u64> {
+    if let Some(i) = t.academy.active() {
+        return Some(1u64 << i);
+    }
     [
         academy::FORESTRY,
         academy::TRAILS,
@@ -185,10 +221,22 @@ pub(super) fn project(t: &Town) -> Option<u64> {
         academy::HEAVY,
     ]
     .into_iter()
+    .chain(
+        [
+            academy::CHARTER,
+            academy::URBAN,
+            academy::MEDICINE,
+            academy::TELEGRAPH,
+            academy::WHEELS,
+            academy::GUILDS,
+        ]
+        .into_iter()
+        .filter(|_| t.dev_limit.is_none()),
+    )
     .find(|&tech| !t.academy.knows(tech) && academy::available(t.age) & tech != 0)
 }
 
-fn stock_goal(t: &Town) -> [f32; STOCK_COUNT] {
+pub(super) fn stock_goal(t: &Town) -> [f32; STOCK_COUNT] {
     let mut goal = if t.research.is_none() {
         age_cost(t.age)
     } else {
@@ -196,7 +244,7 @@ fn stock_goal(t: &Town) -> [f32; STOCK_COUNT] {
     };
     // Hold working capital above the next age bill for housing and recruits.
     goal[0] += 320.;
-    goal[1] += 240.;
+    goal[1] += if t.expanded { 480. } else { 240. };
     if t.age >= 6 {
         let bill = cost(ICBM);
         goal[0] += bill[0];
@@ -277,6 +325,9 @@ pub(super) fn jobs(t: &Town, kind: u32) -> usize {
                 1
             }
         }
+        COLLIERY => 3,
+        TIMBER_MILL => 2,
+        INFIRMARY | STORAGE | EXCHANGE | SIGNAL => 1,
         SHAFT => {
             let short = t.stock[1] < goal[1] || t.stock[3] < goal[3];
             (t.mine_level + 1).min(if short || t.age >= 5 { 4 } else { 2 })
@@ -287,7 +338,7 @@ pub(super) fn jobs(t: &Town, kind: u32) -> usize {
         _ => 0,
     }
 }
-fn staff(s: &Simulation, kind: u32) -> usize {
+pub(super) fn staff(s: &Simulation, kind: u32) -> usize {
     let Some(i) = site(s, kind) else { return 0 };
     s.battle
         .enemies
@@ -328,7 +379,12 @@ pub(super) fn order(s: &mut Simulation, kind: u32) -> bool {
     let town = &s.battle.town;
     let role = roster(kind, town.age);
     let source = recruit_site(kind, town.age);
-    if !completed(s, source)
+    if town
+        .rebuild
+        .first()
+        .is_some_and(|(k, _)| !afford(town, &cost(building_kind(*k))))
+        && (kind != 1 || count(s, 1) > 0)
+        || !completed(s, source)
         || !trains(building_kind(source), role, town.age)
         || !academy::can_train(&town.academy, town.age, role)
         || reserved(s) >= beds(s)
@@ -352,7 +408,7 @@ fn hire(s: &mut Simulation, grid: &Navigation, kind: u32, dt: f32) {
     let pending = if kind == 1 { t.hiring } else { t.teaching };
     if pending.is_none() {
         let limit = if kind == 1 {
-            worker_target(t.age)
+            worker_target(t.age) + growth::extra_crew(s)
         } else if t.age >= 4 {
             2
         } else {

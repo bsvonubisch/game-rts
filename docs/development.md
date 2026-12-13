@@ -35,6 +35,8 @@ Run `npm run audit:balance` after `npm run check`. It replays three seeds on all
 
 ## Browser checks
 
+Run `npm run test:transport` to check boarding, the passenger badge and a destination unload in both renderers.
+
 Start the preview first. [Load the fully built Modern demo](http://127.0.0.1:4173/?seed=0&raids=off&demo=modern) for a manual check, or run `npm run test:modern-performance` to benchmark a fresh city with both renderers. The automated test uses isolated browser storage and writes to `test-results/modern-performance.json`.
 
 Browser tests use local Edge on Windows when available; otherwise install Playwright Chromium with `npx playwright install chromium`. Set `BROWSER_EXECUTABLE` for another Chromium binary and `BASE_URL` for another deployment.

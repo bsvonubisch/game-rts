@@ -154,6 +154,44 @@ test("Modern mixed crews can leave, return, and hold four places", () => {
   tick(155);
   assert.deepEqual(crew(), [0, 1, 1, 1, 2, 1, 3, 1]);
 });
+test("A map effect reaches the crew of a staffed tower", () => {
+  const { s, tick } = game();
+  const tower = s.add_starting_building(5, 0, 0, 0);
+  const silo = s.add_starting_building(35, -90, 0, 0);
+  for (const [i, kind] of [3, 3, 4, 19].entries()) {
+    const unit = s.spawn_kind(kind, -4 + i * 2, 5);
+    assert.equal(s.garrison_unit(unit, tower), 1);
+  }
+  tick(160);
+  assert.deepEqual(
+    Array.from(new Float32Array(s.memory.buffer, s.towers_ptr(), 8)),
+    [0, 1, 1, 1, 2, 1, 3, 1],
+  );
+  assert.equal(s.launch(silo, 0, 0), 1);
+  tick(185);
+  const units = new Float32Array(s.memory.buffer, s.unit_combat_ptr(), 16);
+  for (let id = 0; id < 4; id++) assert.equal(units[id * 4], 0);
+});
+test("Map effects hit both armies, including friendly and concealed units, only inside the circle", () => {
+  const { s, tick, hp } = game();
+  const silo = s.add_starting_building(35, -90, 0, 0, 0);
+  const own = s.spawn_kind(4, 2, 0),
+    worker = s.spawn_kind(1, 0, 3),
+    far = s.spawn_kind(1, 24, 0);
+  const enemy = s.spawn_enemy_kind(18, 0, 0);
+  assert.equal(s.launch(silo, 0, 0), 1);
+  const health = (i) =>
+    new Float32Array(s.memory.buffer, s.unit_combat_ptr(), 4 * s.unit_count())[
+      4 * i
+    ];
+  tick(150);
+  assert.ok(health(own) > 0 && health(worker) > 0 && hp(enemy) > 0);
+  tick(35);
+  assert.equal(hp(enemy), 0);
+  assert.equal(health(own), 0);
+  assert.equal(health(worker), 0);
+  assert.ok(health(far) > 0);
+});
 test("A single completed silo grants a delayed map effect with a persistent game cooldown", () => {
   const { s, tick, hp, battle } = game();
   const incomplete = s.restore_building(35, -90, 0, 0, 0.5, 1, 0);

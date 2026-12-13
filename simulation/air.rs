@@ -111,11 +111,26 @@ fn impact(s: &mut Simulation, side: usize) {
             480. - 20. * d
         }
     };
+    // Resolve every occupant at its position on this tick, before destruction
+    // can release a garrison or move a passenger to safety.
     let mut changed = false;
-    if side == 0 {
+    let hits: Vec<_> = s
+        .units
+        .iter()
+        .enumerate()
+        .filter(|(_, u)| u.hp > 0.)
+        .map(|(i, u)| (i, score(u.x, u.z)))
+        .filter(|(_, d)| *d > 0.)
+        .collect();
+    let mut affected = !hits.is_empty();
+    for (i, damage) in hits {
+        lose_health(s, i, damage);
+    }
+    // Resolve rival units before their buildings for the same reason.
+    for sites in [false, true] {
         for i in 0..s.battle.enemies.len() {
             let e = &s.battle.enemies[i];
-            if e.hp <= 0. {
+            if e.hp <= 0. || enemy_structure(e.kind) != sites {
                 continue;
             }
             let damage = score(e.x, e.z);
@@ -123,27 +138,19 @@ fn impact(s: &mut Simulation, side: usize) {
                 changed |= hurt_enemy(s, i, damage);
             }
         }
-    } else {
-        for i in 0..s.units.len() {
-            let u = &s.units[i];
-            if u.hp <= 0. {
-                continue;
-            }
-            let damage = score(u.x, u.z);
-            if damage > 0. {
-                damage_unit(s, i, damage);
-            }
+    }
+    for i in 0..s.buildings.len() {
+        let b = &s.buildings[i];
+        if !b.active || b.kind == 3 {
+            continue;
         }
-        for i in 0..s.buildings.len() {
-            let b = &s.buildings[i];
-            if !b.active || b.kind == 3 {
-                continue;
-            }
-            let damage = score(b.x, b.z);
-            if damage > 0. {
-                changed |= hurt_building(s, i, damage);
-            }
+        let damage = score(b.x, b.z);
+        if damage > 0. {
+            affected = true;
+            changed |= hurt_building(s, i, damage);
         }
+    }
+    if affected && side == 1 {
         alert(s, x, z);
     }
     if changed {
@@ -170,11 +177,9 @@ fn drone_orders(s: &mut Simulation) {
             continue;
         }
         let target = u.target as usize;
-        let Some(e) =
-            s.battle.enemies.get(target).filter(|e| {
-                e.hp > 0. && !e.hidden && s.vision.visible(e.x, e.z) && !e.airborne() && !e.on_tower()
-            })
-        else {
+        let Some(e) = s.battle.enemies.get(target).filter(|e| {
+            e.hp > 0. && !e.hidden && s.vision.visible(e.x, e.z) && !e.airborne() && !e.on_tower()
+        }) else {
             cancel_drone(u);
             continue;
         };

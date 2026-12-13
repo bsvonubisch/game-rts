@@ -12,6 +12,8 @@ pub(in crate::combat) fn is_defense(kind: u32) -> bool {
     (MASONRY..=CORNER).contains(&kind)
 }
 
+// The last 22 units of the outer district stay available for the long runway.
+pub(super) const OUTER_WALL: i32 = 106;
 struct Piece {
     kind: u32,
     x: f32,
@@ -19,7 +21,7 @@ struct Piece {
     angle: f32,
 }
 
-fn perimeter() -> Vec<Piece> {
+fn perimeter(expanded: bool) -> Vec<Piece> {
     let mut pieces = Vec::new();
     let mut add = |kind, x: i32, z: i32, angle| {
         pieces.push(Piece {
@@ -55,46 +57,58 @@ fn perimeter() -> Vec<Piece> {
     for dz in (-58..34).step_by(4) {
         add(MASONRY, 20, dz, TURN);
     }
+    // The existing gate connects both districts. Leave the old wall in
+    // place so a growing town never has to demolish its own defenses.
+    if expanded {
+        for z in (38..OUTER_WALL).step_by(4) {
+            add(MASONRY, -24, z, TURN);
+            add(MASONRY, 20, z, TURN);
+        }
+        add(CORNER, -24, OUTER_WALL, TURN);
+        for x in (-20..20).step_by(4) {
+            add(if x == -8 { PASSAGE } else { MASONRY }, x, OUTER_WALL, 0.);
+        }
+        add(CORNER, 20, OUTER_WALL, PI);
+    }
     pieces
 }
 
 // All town plots must fit inside the future wall, including the stepped west face.
-pub(in crate::combat) fn clear_of_line(s: &Simulation, x: f32, z: f32, h: f32) -> bool {
-    let Some(base) = s.battle.town.home else {
+pub(in crate::combat) fn clear_of_line(s: &Simulation, x: f32, z: f32, size: SiteSize) -> bool {
+    if s.battle.town.home.is_none() {
         return true;
     };
-    let home = &s.battle.enemies[base];
-    let (x, z) = (x - home.x, z - home.z);
-    let margin = 2. + h;
+    let (ox, oz) = s.battle.town.origin;
+    let (x, z) = (x - ox, z - oz);
+    let margin = 2. + size.h;
+    let side = 2. + size.w;
     let west = if z > -10. - margin && z < 14. + margin {
         -20.
     } else {
         -24.
     };
-    x >= west + margin && x <= 20. - margin && z >= -62. + margin && z <= 34. - margin
+    x >= west + side
+        && x <= 20. - side
+        && z >= -62. + margin
+        && (z <= 34. - margin
+            || (s.battle.town.expanded
+                && z >= 34. + margin
+                && z <= OUTER_WALL as f32 - margin
+                && (size.w > 8. || z + size.h <= OUTER_WALL as f32 - 22.)))
 }
 
 // If the town is already well stocked, miners can still have work to
 // do before the last wall sections can be placed.
-pub(super) fn blocked_plots(s: &Simulation, home: usize) -> Vec<usize> {
-    let base = &s.battle.enemies[home];
-    let pieces = perimeter();
+pub(super) fn blocked_plots(s: &Simulation) -> Vec<usize> {
+    let (x, z) = s.battle.town.origin;
+    let pieces = perimeter(s.battle.town.expanded);
     s.resources
         .iter()
         .enumerate()
         .filter_map(|(id, r)| {
             pieces
                 .iter()
-                .any(|p| {
-                    deposit_overlaps(
-                        r,
-                        building_kind(p.kind),
-                        base.x + p.x,
-                        base.z + p.z,
-                        p.angle,
-                        0,
-                    )
-                })
+                .any(|p| deposit_overlaps(r, building_kind(p.kind), x + p.x, z + p.z, p.angle, 0))
                 .then_some(id)
         })
         .collect()
@@ -103,18 +117,21 @@ pub(super) fn blocked_plots(s: &Simulation, home: usize) -> Vec<usize> {
 pub(super) fn planned_count(age: u32) -> usize {
     match age {
         0 => 0,
-        1 => perimeter().iter().filter(|p| p.kind == LOOKOUT).count(),
-        _ => perimeter().len(),
+        1 => perimeter(false)
+            .iter()
+            .filter(|p| p.kind == LOOKOUT)
+            .count(),
+        _ => perimeter(false).len(),
     }
 }
 
-pub(super) fn build(s: &mut Simulation, home: usize) {
+pub(super) fn build(s: &mut Simulation, home: usize) -> bool {
     let town = &s.battle.town;
     if town.age == 0 || town.fort_delay > 0. {
-        return;
+        return false;
     }
     let base = &s.battle.enemies[home];
-    let origin = (base.x, base.z);
+    let origin = town.origin;
     // Keep the west gate and lookouts useful early. Postpone the rest
     // of the perimeter until the next age's stone is accounted for.
     // Industrial cities have a long research runway. Finish the perimeter
@@ -126,8 +143,13 @@ pub(super) fn build(s: &mut Simulation, home: usize) {
         } else {
             0.
         };
-    for p in perimeter() {
+    for p in perimeter(town.expanded) {
         if matches!(p.kind, MASONRY | CORNER) && town.stock[1] < reserve + cost(WALL)[1] {
+            continue;
+        }
+        // Keep enough stone for the district's actual businesses. Otherwise
+        // every delivered load buys another wall section and growth stalls.
+        if p.z > 34. && town.stock[1] < reserve + 300. + cost(building_kind(p.kind))[1] {
             continue;
         }
         let role = building_kind(p.kind);
@@ -159,7 +181,7 @@ pub(super) fn build(s: &mut Simulation, home: usize) {
         // Never pay for a site the crew can't reach from town.
         let mut future = hostile_grid(s);
         block_site(&mut future, x, z, 0., 2.);
-        let door = (origin.0, origin.1 + 5.);
+        let door = (base.x, base.z + 5.);
         if raid_route(&future, door, (x, z), |i| {
             let c = center(i);
             ((c.0 - x).hypot(c.1 - z) < 3.55).then_some(c)
@@ -175,8 +197,9 @@ pub(super) fn build(s: &mut Simulation, home: usize) {
         s.battle.town.fort_delay = if s.battle.town.age >= 5 { 10. } else { 24. };
         rebuild_navigation(s);
         reroute_units(s);
-        return;
+        return true;
     }
+    false
 }
 
 impl Raider {

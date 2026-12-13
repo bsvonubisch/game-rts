@@ -140,6 +140,7 @@ pub extern "C" fn garrison_unit(id: u32, building: u32) -> i32 {
             return -4;
         };
         let u = &mut s.units[id];
+        u.carrier = None;
         u.garrison = Some((building, slot));
         u.path = path;
         u.cursor = 0;
@@ -179,7 +180,7 @@ pub fn snapshot(s: &mut Simulation) {
     for u in &s.units {
         s.garrison_output.extend_from_slice(&[
             u.garrison.map_or(-1.0, |(b, _)| b as f32),
-            u.garrisoned as u8 as f32,
+            u.on_tower() as u8 as f32,
         ]);
     }
     s.tower_output.clear();

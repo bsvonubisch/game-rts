@@ -453,6 +453,12 @@
             ><span>Focus</span><kbd>␣</kbd>
           </button>
         </div>
+        <div id="passenger-panel" hidden>
+          <div class="dock-heading">Passengers <strong id="passenger-count"></strong></div>
+          <ol id="passengers"></ol>
+          <p id="passenger-status" aria-live="polite"></p>
+          <div class="transport-actions"><button type="button" id="unload-here">Unload here</button><button type="button" id="unload-at">Unload at…</button></div>
+        </div>
         <div id="formation-controls" class="command-footer">
           <label for="formation">Formation</label
           ><select id="formation">
@@ -755,7 +761,7 @@
       </section>
       <button id="dev-raids" title="Turn raids off to recall attackers. The rival keeps gathering, building, training and researching.">Raids on</button
       >
-      <span class="prototype">PROTOTYPE 0.67.1</span>
+      <span class="prototype">PROTOTYPE 0.68.0</span>
     </div>
     <dialog id="layout-confirm" aria-labelledby="layout-heading">
       <form method="dialog">

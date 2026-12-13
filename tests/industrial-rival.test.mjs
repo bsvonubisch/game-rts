@@ -123,7 +123,7 @@ function simulate(playerAge, seconds, coal = true, raids = true) {
         (phase === 18 || phase === 19 || (phase >= 23 && phase <= 26))
       ) {
         const project = town[8 + id * 4];
-        assert.ok(project > 0 && project <= 37);
+        assert.ok(project >= 0 && project <= 37); // Trade charter is project zero.
         if (phase === 18) assert.equal(project, 21);
         if (phase === 25) assert.equal(project, 14);
       }
@@ -137,6 +137,7 @@ function simulate(playerAge, seconds, coal = true, raids = true) {
       if (kind === 8 || kind >= 10) {
         if (phase !== 6) {
           sites.add(kind);
+          if (kind === 32) beds += 24;
           if (kind === 10) beds += s.enemy_technologies() & (1 << 10) ? 10 : 8;
           if ([14, 16, 17, 18].includes(kind)) workshops++;
         }
@@ -188,6 +189,59 @@ function simulate(playerAge, seconds, coal = true, raids = true) {
     loads,
   };
 }
+test("A matched rival expands beyond the original walls, staffs the second district and leaves room for its runway", () => {
+  const { s } = simulate(6, 0, true, false);
+  assert.equal(s.dev_grow_rival(0), 1);
+  const worked = new Set();
+  const read = () => {
+    const n = s.enemy_count();
+    const town = new Float32Array(
+      s.memory.buffer,
+      s.enemy_town_ptr(),
+      8 + 4 * n,
+    );
+    const status = new Float32Array(s.memory.buffer, s.enemies_ptr(), 8 * n);
+    const info = new Float32Array(s.memory.buffer, s.enemy_info_ptr(), 3 * n);
+    const plots = [];
+    for (let i = 0; i < n; i++) {
+      if (status[8 * i + 3] <= 0 || town[7 + 4 * i] === 6) continue;
+      const kind = info[3 * i];
+      if (town[7 + 4 * i] === 27 && town[8 + 4 * i] > 0) worked.add(kind);
+      if (kind === 8 || kind >= 10)
+        plots.push({ kind, x: status[8 * i], z: status[8 * i + 1] });
+    }
+    return { plots, workers: town[3] };
+  };
+  s.step(0.1);
+  const start = read(),
+    home = start.plots.find((b) => b.kind === 8);
+  assert.equal(start.workers, 24);
+  for (let second = 0; second < 1050; second++) {
+    for (let frame = 0; frame < 10; frame++) s.step(0.1);
+    if (second % 10 === 0) read();
+  }
+  const { plots, workers } = read();
+  assert.equal(s.raid_wave(), 0);
+  assert.equal(workers, 36);
+  for (const kind of [29, 30, 31, 32, 33, 34, 35, 36, 37])
+    assert.ok(
+      plots.some((b) => b.kind === kind),
+      "missing expansion " + kind,
+    );
+  for (const kind of [29, 30, 31, 33, 34, 36])
+    assert.ok(worked.has(kind), "never staffed " + kind);
+  assert.equal(plots.filter((b) => b.kind === 23).length, 2);
+  assert.ok(plots.some((b) => b.kind === 19 && b.z > home.z + 34));
+  const runway = plots.find((b) => b.kind === 35);
+  assert.ok(runway.z > home.z + 34);
+  assert.ok(
+    plots
+      .filter((b) => b !== runway)
+      .every(
+        (b) => Math.abs(b.x - runway.x) >= 18 || Math.abs(b.z - runway.z) >= 10,
+      ),
+  );
+});
 test("Practice outposts stay near the requested position even with a fortified rival", () => {
   const { s } = simulate(2, 0, true, false);
   assert.equal(s.dev_grow_rival(0), 1);
@@ -314,9 +368,9 @@ test("Rival pays for Bronze while the player remains in Stone", () => {
 });
 test("Rival delivers, refines, advances, studies and assembles an Industrial vehicle in a full match", () => {
   const { ages, armies, phases, sites, firstVehicle, crew } = simulate(5, 2800);
-  assert.deepEqual([...armies.values()], [1, 4, 6, 7, 10, 12]);
+  assert.deepEqual([...armies.values()], [1, 4, 6, 8, 11, 13]);
   assert.deepEqual([...ages.keys()], [0, 1, 2, 3, 4, 5]);
-  assert.equal(crew, 22);
+  assert.equal(crew, 25);
   for (const phase of [3, 4, 6, 12, 16, 17, 18, 19, 20, 21, 22, 23])
     assert.ok(phases.has(phase), "Missing activity " + phase);
   for (const k of [8, 10, 11, 12, 13, 14, 15, 16, 17, 18, 23, 24])
@@ -327,7 +381,7 @@ test("Rival delivers, refines, advances, studies and assembles an Industrial veh
 test("Raids off from launch still pays for an Industrial city and vehicle without a single attack", () => {
   const { ages, firstVehicle, crew } = simulate(0, 3200, true, false);
   assert.deepEqual([...ages.keys()], [0, 1, 2, 3, 4, 5]);
-  assert.equal(crew, 22);
+  assert.equal(crew, 25);
   assert.ok(firstVehicle > ages.get(5));
 });
 test("A paid Industrial raid crosses the river while the home guard fights independently and returns to post", () => {
@@ -376,7 +430,10 @@ test("A paid Industrial raid crosses the river while the home guard fights indep
     };
   }
   const before = armies();
-  assert.equal(before.forts.length, 72);
+  assert.ok(
+    before.forts.length > 72,
+    "the second district is getting its own walls",
+  );
   assert.equal(before.forts.filter((f) => f.kind === 20).length, 3);
   const towers = before.forts.filter((f) => f.kind === 21);
   assert.equal(towers.length, 2);
@@ -395,7 +452,7 @@ test("A paid Industrial raid crosses the river while the home guard fights indep
   s.enable_raids(1);
   run(121);
   const party = armies().raiders;
-  assert.equal(party.length, 12);
+  assert.equal(party.length, 13);
   for (const kind of [0, 2, 3, 7, 9])
     assert.ok(
       party.some((e) => e.kind === kind),
@@ -413,7 +470,7 @@ test("A paid Industrial raid crosses the river while the home guard fights indep
   assert.ok(worker >= 0);
   run(1 / 30);
   assert.ok(armies().guards.every((g) => g.active));
-  assert.equal(armies().raiders.length, 12);
+  assert.equal(armies().raiders.length, party.length);
   run(15);
   const after = armies();
   assert.ok(after.guards.some((g) => g.hits > 0));
@@ -423,7 +480,7 @@ test("A paid Industrial raid crosses the river while the home guard fights indep
   }
   s.enable_raids(0);
   run(1 / 30);
-  assert.equal(armies().troops.filter((e) => e.returning).length, 12);
+  assert.equal(armies().troops.filter((e) => e.returning).length, party.length);
   run(30);
   assert.ok(
     armies().troops.every((e) => !e.active && !e.returning && e.x > 58),

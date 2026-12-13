@@ -90,7 +90,7 @@ export class AirOrders {
       : this.cooldown
         ? "Recharging · " + left
         : this.pinned
-          ? "Target marked · Click again to adjust."
+          ? "Friendly fire · Both sides’ units and buildings in the circle take damage. Click again to adjust."
           : this.selecting
             ? "Click the map or minimap to mark a target."
             : "Ready · Map-wide reach · 5 min recharge";

@@ -51,7 +51,7 @@ impl Vision {
         for value in &mut self.cells {
             *value = (*value).min(1);
         }
-        for u in units.iter().filter(|u| u.hp > 0.) {
+        for u in units.iter().filter(|u| u.hp > 0. && !u.aboard()) {
             let radius = if u.kind == DRONE {
                 48.
             } else if age >= 6 && u.kind == SCOUT {

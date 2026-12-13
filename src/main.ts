@@ -71,6 +71,7 @@ import { WorldBadges } from "./ui/world-badges";
 import { AGES, ageCostLabel } from "./game/ages";
 import { droneHeight } from "./render/casualties";
 import { CombatView } from "./render/combat-view";
+import { TransportPanel, manifest, seats, infantry } from "./ui/transport";
 import { TowerPanel } from "./ui/tower-panel";
 import { BuildingStatus } from "./ui/building-status";
 import { SelectionHealth } from "./ui/selection-health";
@@ -220,6 +221,30 @@ const constructionView = new ConstructionView();
 const buildingStatus = new BuildingStatus();
 const selectionHealth = new SelectionHealth();
 let healing = new Uint8Array(0);
+let transport = new Int32Array(0),
+  dropoff = -1;
+const aboard = (id: number) => transport[id * 2 + 1] === 1;
+const isCarrier = (id: number) =>
+  settlementAge >= 6 && details[id * 5] === 15 && alive(id);
+function updateTransport() {
+  const id = selected.size === 1 ? selected.values().next().value : undefined;
+  const car = id !== undefined && isCarrier(id) ? id : -1;
+  if (dropoff >= 0 && (dropoff !== car || !manifest(transport, car).length))
+    setMoveMode(false);
+  transportPanel.update(car, transport, details, research[0], dropoff >= 0);
+}
+const transportPanel = new TransportPanel(
+  (car, unit) => {
+    setMoveMode(false);
+    worker.postMessage({ type: "unload", car, unit });
+  },
+  (car) => {
+    const choosing = dropoff !== car;
+    setMoveMode(choosing);
+    if (choosing) dropoff = car;
+    updateTransport();
+  },
+);
 let towerState = new Float32Array(0);
 let garrison = new Float32Array(0),
   enemyInfo = new Float32Array(0);
@@ -241,7 +266,8 @@ let combatState = new Float32Array(0),
   buildingHealth = new Float32Array(0),
   battle = new Float32Array(21);
 const alive = (id: number) => combatState[id * 4] > 0;
-const commandable = (id: number) => alive(id) && garrison[id * 2 + 1] !== 1;
+const commandable = (id: number) =>
+  alive(id) && !aboard(id) && garrison[id * 2 + 1] !== 1;
 let liveCount = 0;
 const population = () => liveCount;
 const unitName = (kind: number) => unitLabel(kind, settlementAge, research[0]);
@@ -777,6 +803,7 @@ async function setup() {
       healing = m.healing;
       towerState = m.towers;
       garrison = m.garrison;
+      transport = m.transport;
       enemyInfo = m.enemyInfo;
       if (rival[0] > 0 && m.rival[0] === -1)
         toast("Rival settlement defeated. No more raids will leave this camp.");
@@ -830,6 +857,7 @@ async function setup() {
       selected = new Set([...selected].filter(commandable));
       for (const [key, ids] of groups) groups.set(key, ids.filter(commandable));
       if (selected.size !== oldSelected) updateSelection();
+      else if (selected.size === 1) updateTransport();
       $("attack-alert").hidden = battle[0] <= 0;
       $("attack-notice").hidden = battle[0] <= 0;
       $("dev-raids").textContent = battle[3] ? "Raids on" : "Raids off";
@@ -1264,6 +1292,7 @@ function updateSelection() {
     : "RECRUITMENT";
 
   $("orders-panel").classList.toggle("hidden", combat === 0);
+  updateTransport();
   $("worker-panel").classList.toggle("hidden", workers === 0 || combat > 0);
   const counts = recruits.map(() => 0);
   for (const id of selected) counts[details[id * 5]]++;
@@ -2720,6 +2749,12 @@ function buildingEntry(id: number, damaged: boolean) {
       : { open: true, text: "Right-click to assign deliveries" };
   }
 }
+function canLoad() {
+  if (settlementAge < 6) return false;
+  for (const id of selected)
+    if (commandable(id) && infantry(details[id * 5])) return true;
+  return false;
+}
 function showResourceHint(x: number, y: number) {
   clearActionCursor();
   hoveredBuilding = null;
@@ -2733,13 +2768,17 @@ function showResourceHint(x: number, y: number) {
     hint.hidden = true;
     return;
   }
+  const boarding = canLoad();
   const hit = scene.pick(
     x,
     y,
     (m) =>
       m.isEnabled() &&
       m.isVisible &&
-      (m.metadata?.resourceId !== undefined ||
+      ((boarding &&
+        m.metadata?.unitId !== undefined &&
+        isCarrier(m.metadata.unitId)) ||
+        m.metadata?.resourceId !== undefined ||
         m.metadata?.buildingId !== undefined ||
         m.metadata?.enemyId !== undefined),
   );
@@ -2748,7 +2787,14 @@ function showResourceHint(x: number, y: number) {
     return;
   }
   const data = hit.pickedMesh!.metadata;
-  if (data.buildingId !== undefined) {
+  if (data.unitId !== undefined && boarding && isCarrier(data.unitId)) {
+    const open = seats - manifest(transport, data.unitId).length;
+    canvas.classList.add(open > 0 ? "enter-cursor" : "full-cursor");
+    hint.textContent =
+      open > 0
+        ? `Right-click to board · ${open} ${open === 1 ? "seat" : "seats"} free`
+        : "Armored carrier · Full";
+  } else if (data.buildingId !== undefined) {
     hoveredBuilding = data.buildingId;
     const id = data.buildingId,
       damaged = buildingHealth[id * 2] < buildingHealth[id * 2 + 1];
@@ -2774,6 +2820,7 @@ function showResourceHint(x: number, y: number) {
 function setMoveMode(value: boolean) {
   clearActionCursor();
   if (value && placementKind !== null) cancelPlacement();
+  dropoff = -1;
   moveMode = value;
   $("move-mode").classList.toggle("active", value);
   canvas.classList.toggle("moving-cursor", value);
@@ -3012,6 +3059,7 @@ function setupControls() {
       down.ground &&
       selected.size &&
       rallyPlacement === null &&
+      dropoff < 0 &&
       (down.button === 2 || (down.button === 0 && moveMode))
     ) {
       const tip = cursorGround(e.clientX, e.clientY),
@@ -3051,6 +3099,23 @@ function setupControls() {
     if (canvas.hasPointerCapture(e.pointerId))
       canvas.releasePointerCapture(e.pointerId);
     if (start.button === 1) return;
+    if (dropoff >= 0) {
+      const car = dropoff,
+        point = cursorGround(e.clientX, e.clientY);
+      if (start.button === 0 && point) {
+        worker.postMessage({ type: "dropoff", car, x: point.x, z: point.z });
+        targetMarker.position.set(
+          point.x,
+          unitSurface(point.x, point.z) + 0.14,
+          point.z,
+        );
+        markerTime = elapsed;
+        targetMarker.setEnabled(true);
+      }
+      setMoveMode(false);
+      updateTransport();
+      return;
+    }
     if (airOrders.aiming) {
       if (start.button === 2) airOrders.cancel();
       else airOrders.aim(cursorGround(e.clientX, e.clientY), true);
@@ -3123,6 +3188,7 @@ function setupControls() {
         }
       }
       if (start.button === 2 && !moveMode) {
+        const boarding = canLoad();
         const aircraftOnly =
           selected.size > 0 &&
           [...selected].every((id) => airborne(details[id * 5]));
@@ -3135,8 +3201,9 @@ function setupControls() {
             (aircraftOnly
               ? m.metadata?.enemyId !== undefined
               : (m.metadata?.unitId !== undefined &&
-                  [...selected].some((id) => details[id * 5] === 5) &&
-                  !selected.has(m.metadata.unitId)) ||
+                  ((boarding && isCarrier(m.metadata.unitId)) ||
+                    ([...selected].some((id) => details[id * 5] === 5) &&
+                      !selected.has(m.metadata.unitId)))) ||
                 m.metadata?.resourceId !== undefined ||
                 m.metadata?.buildingId !== undefined ||
                 m.metadata?.enemyId !== undefined),
@@ -3147,6 +3214,21 @@ function setupControls() {
             sounds.command(settlementAge >= 6 ? "click" : "clash", 0.74, 0.94);
           else if (data.unitId !== undefined || data.buildingId !== undefined)
             sounds.command("knock", 0.65, 1.14);
+          if (data.unitId !== undefined && boarding && isCarrier(data.unitId)) {
+            const car = data.unitId;
+            const distance = (i: number) =>
+              (current[i * 4] - current[car * 4]) ** 2 +
+              (current[i * 4 + 1] - current[car * 4 + 1]) ** 2;
+            const ids = [...selected]
+              .filter((i) => commandable(i) && infantry(details[i * 5]))
+              .sort((a, b) => distance(a) - distance(b));
+            worker.postMessage({ type: "board", car, ids });
+            selected = new Set([car]);
+            setMoveMode(false);
+            $("resource-hint").hidden = true;
+            updateSelection();
+            return;
+          }
           if (data.unitId !== undefined) {
             worker.postMessage({
               type: "support",
@@ -3447,6 +3529,11 @@ function setupControls() {
     if (k === "f2") selectAll();
     if (k === "f1") selectWorkers();
     if (k === "escape") {
+      if (dropoff >= 0) {
+        setMoveMode(false);
+        updateTransport();
+        return;
+      }
       if (movePreview) {
         down = null;
         clearMovePreview();
@@ -3879,7 +3966,8 @@ function render() {
           : unitSurface(x, z),
       tower >= 0 ? current[at + 1] : z,
     );
-    const visible = unitNodes.length < 80 || nearView(scene, n.position, 10);
+    const visible =
+      !aboard(i) && (unitNodes.length < 80 || nearView(scene, n.position, 10));
     n.setEnabled(visible);
     rings[i].setEnabled(visible && selected.has(i));
     if (!visible) {
@@ -3934,6 +4022,7 @@ function render() {
     unitSurface,
     selected,
     garrison,
+    transport,
     settlementAge,
   );
   if (targetMarker?.isEnabled()) {
@@ -4057,7 +4146,7 @@ function render() {
     worldBadges.update(
       clayRigs.map((r, id) => ({
         position:
-          !paused && healing[id] > 0
+          r.kind === 15 || (!paused && healing[id] > 0)
             ? combatView.healthAnchor(id)
             : {
                 x: r.root.position.x,
@@ -4074,9 +4163,10 @@ function render() {
           details[id * 5 + 4] < 0 &&
           !details[id * 5 + 2],
         academy: r.kind === 12 ? details[id * 5 + 4] : -1,
-        alive: alive(id),
+        alive: alive(id) && !aboard(id),
         tower: garrison[id * 2 + 1] === 1,
       })),
+      transport,
       Array.from({ length: buildingState.length / 4 }, (_, id) => id)
         .filter(
           (id) =>
@@ -4113,7 +4203,8 @@ function render() {
     if (
       placementCursor.active &&
       !airOrders.aiming &&
-      (hoveredBuilding !== null || canvas.classList.contains("attack-cursor"))
+      (hoveredBuilding !== null ||
+        canvas.matches(".attack-cursor,.enter-cursor,.full-cursor"))
     )
       showResourceHint(placementCursor.x, placementCursor.y);
     updateBuildingStats();
@@ -4153,6 +4244,9 @@ function render() {
         alive: alive(i),
         garrison: garrison[i * 2] ?? -1,
         inTower: garrison[i * 2 + 1] === 1,
+        carrier: transport[i * 2] ?? -1,
+        aboard: aboard(i),
+        unloading: transport[i * 2 + 1] === 2,
         task: details[i * 5 + 1],
         carry: details[i * 5 + 2],
       };

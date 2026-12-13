@@ -72,6 +72,11 @@ fn muster(s: &mut Simulation, center: (f32, f32)) -> usize {
 // An alarm is shared by the whole guard. Only units threatening a living
 // site are eligible targets, even if a withdrawing scout is closer.
 fn defend(s: &mut Simulation, grid: &Navigation, center: (f32, f32), dt: f32) {
+    let warning = if completed(s, OBSERVATORY) {
+        24.
+    } else {
+        12. * staff(s, SIGNAL) as f32
+    };
     let town = &mut s.battle.town;
     town.intruders.clear();
     if s.battle.enabled {
@@ -82,7 +87,7 @@ fn defend(s: &mut Simulation, grid: &Navigation, center: (f32, f32), dt: f32) {
                     e.hp > 0.
                         && matches!(e.task, Task::Site(_))
                         && !(forts::MASONRY..=forts::CORNER).contains(&e.kind)
-                        && (u.x - e.x).hypot(u.z - e.z) <= footprint(e.kind) + 17.
+                        && (u.x - e.x).hypot(u.z - e.z) <= footprint(e.kind) + 17. + warning
                 })
             {
                 town.intruders.push(i);
@@ -213,6 +218,7 @@ pub(in crate::combat) fn approaches(s: &Simulation) -> Vec<Option<Approach>> {
             .filter(|u| {
                 u.hp > 0.
                     && u.kind != 1
+                    && !u.aboard()
                     && (u.x - x).hypot(u.z - z) <= if u.garrisoned { 26. } else { 14. }
             })
             .map(|u| if u.garrisoned { 4 } else { 1 })

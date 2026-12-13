@@ -21,6 +21,7 @@ mod repairs;
 mod specialists;
 mod towers;
 mod traffic;
+mod transport;
 mod unit_orders;
 mod vision;
 mod work_sites;
@@ -58,7 +59,10 @@ struct Unit {
     last_enemy: i32,
     shot: u32,
     garrison: Option<(usize, usize)>,
+    // Locked in a tower or seated in a vehicle. Only one host can reserve a unit.
     garrisoned: bool,
+    carrier: Option<usize>,
+    unload: bool,
     suppress_auto_repair: bool,
     after_construction: Option<Job>,
     route_cursor: usize,
@@ -109,6 +113,7 @@ struct Simulation {
     route_output: Vec<f32>,
     tower_output: Vec<f32>,
     garrison_output: Vec<f32>,
+    transport_output: Vec<i32>,
     repair_scan: f32,
 }
 thread_local! { static SIM: RefCell<Option<Simulation>> = const { RefCell::new(None) }; }
@@ -151,6 +156,7 @@ pub extern "C" fn init() {
             route_output: Vec::new(),
             tower_output: Vec::new(),
             garrison_output: Vec::new(),
+            transport_output: Vec::new(),
             repair_scan: 0.0,
         })
     });
@@ -193,6 +199,8 @@ fn make_unit(kind: u32, x: f32, z: f32, angle: f32) -> Unit {
         shot: 0,
         garrison: None,
         garrisoned: false,
+        carrier: None,
+        unload: false,
         suppress_auto_repair: false,
         after_construction: None,
         route_cursor: usize::MAX,
@@ -276,6 +284,8 @@ pub extern "C" fn move_unit(id: u32, x: f32, z: f32, flags: u32) -> u32 {
                 || u.withdrawing()
                 || flags & unit_orders::WITHDRAW != 0);
             u.garrison = None;
+            u.carrier = None;
+            u.unload = false;
             u.assignment = None;
             u.suppress_auto_repair = false;
             u.interrupted = None;
@@ -316,6 +326,8 @@ pub extern "C" fn stop_unit(id: u32) {
                 return;
             }
             u.garrison = None;
+            u.carrier = None;
+            u.unload = false;
             u.assignment = None;
             u.suppress_auto_repair = true;
             u.interrupted = None;
@@ -353,6 +365,15 @@ pub extern "C" fn step(dt: f32) {
                     .map(|b| b.production.staff)
                     .max()
                     .unwrap_or(0) as f32;
+        // A move issued immediately after loading waits for reserved seats.
+        let mut waiting = [false; MAX_UNITS];
+        for u in &s.units {
+            if let Some(car) = u.carrier {
+                if !u.garrisoned {
+                    waiting[car] = true;
+                }
+            }
+        }
         let escorts: Vec<_> = if s.age >= 6 {
             s.units
                 .iter()
@@ -363,7 +384,7 @@ pub extern "C" fn step(dt: f32) {
             Vec::new()
         };
         for (id, u) in s.units.iter_mut().enumerate() {
-            if u.hp <= 0.0 || u.garrisoned {
+            if u.hp <= 0.0 || u.garrisoned || waiting[id] {
                 continue;
             }
             let (ax, az) = avoidance[id];
@@ -420,6 +441,7 @@ pub extern "C" fn step(dt: f32) {
             advance_training(s, dt);
             academy::update(s, dt);
             towers::advance_garrisons(s);
+            transport::advance(s);
             advance_combat(s, dt);
             specialists::advance(s, dt);
         }
@@ -451,6 +473,7 @@ pub extern "C" fn step(dt: f32) {
         workplaces::snapshot(s);
         snapshot_combat(s);
         towers::snapshot(s);
+        transport::snapshot(s);
     });
 }
 // The worker copies this snapshot before making another mutating WASM call.

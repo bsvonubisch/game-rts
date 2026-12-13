@@ -134,6 +134,15 @@
     linear-gradient(currentColor 0 0) center / 100% 2px no-repeat,
     linear-gradient(currentColor 0 0) center / 2px 100% no-repeat;
 }
+.hud #passenger-panel { padding: 10px 14px; border-top: 1px solid #ffffff24; }
+.hud #passenger-count { color: #efbf70; float: right; }
+.hud #passengers { padding: 0; margin: 4px 0; }
+.hud #passengers li { display: flex; align-items: center; gap: 7px; font-size: 13px; padding: 3px 0; }
+.hud #passengers img { width: 30px; height: 30px; object-fit: contain; }
+.hud #passengers button { margin-left: auto; font-size: 12px; min-height: 28px; padding: 4px 8px; }
+.hud #passenger-status { font-size: 13px; color: #c1d1c7; margin: 7px 0 10px; }
+.hud .transport-actions { display: flex; gap: 6px; }
+.hud .transport-actions button { flex: 1; padding: 8px 4px; font-size: 13px; }
 .hud .formation-help {
   padding: 0 14px 12px;
   margin: 0;
@@ -854,6 +863,23 @@ body:has(#placement-banner:not(.hidden)) #toast {
   width: 15px;
   height: 15px;
   margin: 0;
+}
+.world-badge.occupants {
+  width: auto;
+  height: 18px;
+  padding: 1px 5px;
+  gap: 3px;
+  border-radius: 6px;
+  background: #102921ed;
+  border-color: #9dc7b68c;
+  color: #fff3d4;
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.world-badge.occupants .hud-icon {
+  width: 13px;
+  height: 13px;
 }
 .world-badge.unstaffed {
   width: 25px;

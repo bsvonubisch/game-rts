@@ -374,7 +374,7 @@ pub(crate) fn rebuild_navigation(s: &mut Simulation) {
                 e.x,
                 e.z,
                 0.,
-                crate::combat::settlement::footprint(e.kind),
+                crate::combat::settlement::plot_size(e.kind),
             );
         }
     }

@@ -19,6 +19,12 @@ export function sendSnapshot(
   forceRoutes = false,
 ) {
   const n = api.unit_count();
+  // Host ID and transport state per unit, separate from tower slots.
+  const transport = new Int32Array(
+    api.memory.buffer,
+    api.transport_ptr(),
+    n * 2,
+  ).slice();
   const garrison = new Float32Array(
     api.memory.buffer,
     api.garrison_ptr(),
@@ -184,6 +190,7 @@ export function sendSnapshot(
       combat,
       towers,
       garrison,
+      transport,
       enemyInfo,
       rival,
       healing,
@@ -251,6 +258,7 @@ export function sendSnapshot(
       combat.buffer,
       towers.buffer,
       garrison.buffer,
+      transport.buffer,
       enemyInfo.buffer,
       rival.buffer,
       healing.buffer,

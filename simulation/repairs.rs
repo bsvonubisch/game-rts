@@ -15,6 +15,7 @@ pub(crate) fn auto_repair(s: &mut Simulation, dt: f32) {
         let u = &s.units[id];
         if !matches!(u.kind, 1 | ENGINEER)
             || u.hp <= 0.0
+            || u.carrier.is_some()
             || u.suppress_auto_repair
             || u.fighting
             || u.grace > 0.0
@@ -133,7 +134,7 @@ pub extern "C" fn assign_repair(id: u32, building: u32) -> u32 {
         if !s
             .units
             .get(id)
-            .is_some_and(|u| matches!(u.kind, 1 | ENGINEER) && u.hp > 0.0)
+            .is_some_and(|u| matches!(u.kind, 1 | ENGINEER) && u.hp > 0.0 && !u.garrisoned)
         {
             return 0;
         }
@@ -141,6 +142,7 @@ pub extern "C" fn assign_repair(id: u32, building: u32) -> u32 {
             return 0;
         }
         let u = &mut s.units[id];
+        u.carrier = None;
         u.suppress_auto_repair = false;
         u.interrupted = None;
         u.after_construction = None;

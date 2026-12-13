@@ -187,6 +187,29 @@ onmessage = (e: MessageEvent) => {
     api.step(0);
     snapshot();
   }
+  if (m.type === "board" || m.type === "unload" || m.type === "dropoff") {
+    let message: string;
+    if (m.type === "board") {
+      let accepted = 0;
+      for (const id of m.ids) if (api.board_unit(id, m.car) > 0) accepted++;
+      message = accepted
+        ? `${accepted} boarding${accepted < m.ids.length ? " · Remaining units stay on foot" : ""}`
+        : "Carrier full or unreachable.";
+    } else if (m.type === "dropoff") {
+      message = api.unload_at(m.car, m.x, m.z)
+        ? "Carrier will unload on arrival."
+        : "Choose a reachable drop-off point.";
+    } else {
+      const count = api.unload_unit(m.car, m.unit ?? 0xffffffff);
+      message = count
+        ? `${count} ${count === 1 ? "seat" : "seats"} freed.`
+        : "No exit space. Move the carrier to open ground.";
+    }
+    api.step(0);
+    snapshot(true);
+    postMessage({ type: "devResult", message });
+    return;
+  }
   if (m.type === "garrison") {
     let accepted = 0;
     for (const id of m.ids)

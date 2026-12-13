@@ -8,6 +8,8 @@ pub(super) const YARD: u32 = 11;
 mod army;
 #[path = "rival_forts.rs"]
 pub(super) mod forts;
+#[path = "rival_growth.rs"]
+mod growth;
 #[path = "rival_economy.rs"]
 mod production;
 #[path = "rival_scenario.rs"]
@@ -29,11 +31,26 @@ pub(super) const SHAFT: u32 = 24;
 pub(super) const POWER_SITE: u32 = 25;
 pub(super) const SILO_SITE: u32 = 26;
 pub(super) const AIR_GUARD: u32 = 27;
+// 28 is reserved for the rival drone.
+pub(super) const INFIRMARY: u32 = 29;
+const TIMBER_MILL: u32 = 30;
+const COLLIERY: u32 = 31;
+const FLATS: u32 = 32;
+const STORAGE: u32 = 33;
+const EXCHANGE: u32 = 34;
+pub(super) const AIRFIELD: u32 = 35;
+const SIGNAL: u32 = 36;
+pub(super) const OBSERVATORY: u32 = 37;
 const RAW: usize = 6;
 #[derive(Default)]
 pub(super) struct Town {
     pub(super) home: Option<usize>,
     pub(super) defeated: bool,
+    // Keep the defenses anchored even if a replacement needs a different plot.
+    origin: (f32, f32),
+    expanded: bool,
+    next_expansion: f32,
+    rebuild: Vec<(u32, (f32, f32))>,
     dev_limit: Option<u32>,
     opening_crew: Option<(u32, f32)>,
     dev_deposits: Vec<usize>,
@@ -79,7 +96,7 @@ enum JobSite {
     Construction(usize),
     Resource(usize),
     Work(usize),
-    Depot,
+    Depot(usize),
 }
 impl Raider {
     pub(super) fn deployed(&self) -> bool {
@@ -114,6 +131,15 @@ pub(super) fn building_kind(kind: u32) -> u32 {
         POWER_SITE => POWER,
         SILO_SITE => ICBM,
         AIR_GUARD => ANTI_AIR,
+        INFIRMARY => CLINIC,
+        TIMBER_MILL => SAWMILL,
+        COLLIERY => COAL_MINE,
+        FLATS => APARTMENT,
+        STORAGE => WAREHOUSE,
+        EXCHANGE => TRADING_POST,
+        AIRFIELD => AIRPORT,
+        SIGNAL => TELEGRAPH,
+        OBSERVATORY => RADAR,
         MILL => POWDER_MILL,
         FORESTER => workplaces::LODGE,
         SHAFT => workplaces::MINE,
@@ -122,6 +148,10 @@ pub(super) fn building_kind(kind: u32) -> u32 {
         forts::LOOKOUT => TOWER,
         _ => unreachable!(),
     }
+}
+pub(crate) fn plot_size(kind: u32) -> SiteSize {
+    let role = building_kind(kind);
+    footprint_size(role).padded(footprint(kind) - half(role))
 }
 pub(crate) fn footprint(kind: u32) -> f32 {
     let role = building_kind(kind);
@@ -146,6 +176,7 @@ pub(super) fn found(s: &mut Simulation) {
         };
         s.battle.town.home = Some(id);
         let (x, z) = (s.battle.enemies[id].x, s.battle.enemies[id].z);
+        s.battle.town.origin = (x, z);
         // Mirror the player's free opening roster, including their first house.
         s.battle.enemies[id].task = Task::Site(1.);
         if let Some(house) = foundation(s, HOUSE, (x + 10., z + 2.)) {
@@ -167,41 +198,46 @@ pub(super) fn found(s: &mut Simulation) {
     }
 }
 pub(super) fn lost(s: &mut Simulation, id: usize) {
-    if matches!(s.battle.enemies[id].kind, forts::LOOKOUT | OUTPOST) {
-        forts::release(s, id);
-    }
-    let town = &mut s.battle.town;
     let e = &s.battle.enemies[id];
     if !matches!(e.task, Task::Site(_)) {
         return;
     }
-    // Let the destruction register before committing supplies to a replacement.
-    town.planning = 8.;
-    match e.kind {
-        OUTPOST => {
-            town.defeated = true;
-            town.hiring = None;
-            town.teaching = None;
-            town.research = None;
-            town.recruit = None;
-            for e in &mut s.battle.enemies {
-                if matches!(
-                    e.task,
-                    Task::Labor(_)
-                        | Task::Forming
-                        | Task::Returning
-                        | Task::Sentry(_)
-                        | Task::Guard(_)
-                ) {
-                    if matches!(e.task, Task::Guard(_) | Task::Sentry(_)) {
-                        e.task = Task::Forming;
-                    }
-                    e.attacking = false;
-                    e.path.clear();
-                    e.cursor = 0;
-                }
+    let kind = e.kind;
+    let plot = (e.x, e.z);
+    if kind == forts::LOOKOUT {
+        forts::release(s, id);
+    }
+    // A worker's previous site ID may be reused for a different building.
+    for worker in &mut s.battle.enemies {
+        if let Task::Labor(w) = &mut worker.task {
+            if matches!(w.goal,Some(JobSite::Construction(i) | JobSite::Work(i)) if i == id) {
+                w.goal = None;
+                w.progress = 0.;
+                w.working = false;
+                worker.path.clear();
             }
         }
+    }
+    let town = &mut s.battle.town;
+    // The perimeter already retries missing pieces. Remember every other
+    // loss, including surplus homes, even after the population drops.
+    if !forts::is_defense(kind) {
+        if town.rebuild.is_empty() {
+            town.planning = 8.;
+        }
+        let priority = |k| match k {
+            OUTPOST => 0,
+            FORESTER | SHAFT => 1,
+            HOUSE => 2,
+            _ => 3,
+        };
+        let index = town
+            .rebuild
+            .partition_point(|(k, _)| priority(*k) <= priority(kind));
+        town.rebuild.insert(index, (kind, plot));
+    }
+    match kind {
+        OUTPOST => town.hiring = None,
         HALL => town.research = None,
         SHAFT => town.mine_level = 0,
         COLLEGE => town.teaching = None,
@@ -236,8 +272,11 @@ fn destination(s: &Simulation, home: usize, goal: JobSite) -> Option<(f32, f32, 
                 footprint(b.kind) + 1.4,
             ))
         }
-        JobSite::Depot => {
-            let b = &s.battle.enemies[home];
+        JobSite::Depot(i) => {
+            let b = &s.battle.enemies[i];
+            if i != home && (b.hp <= 0. || b.kind != STORAGE || b.task != Task::Site(1.)) {
+                return None;
+            }
             Some((b.x, b.z + 4.9, 1.65))
         }
     }
@@ -283,23 +322,51 @@ fn choose_job(s: &mut Simulation, grid: &Navigation, id: usize, home: usize) -> 
             return Some(goal);
         }
     }
-    for kind in [METALWORKS, MILL, PLANT, FORESTER, SHAFT] {
+    // Do not immediately send the last available builder back to a
+    // permanent assignment while the town needs materials to rebuild.
+    let recovering = !s.battle.town.rebuild.is_empty();
+    for kind in [
+        METALWORKS,
+        MILL,
+        PLANT,
+        FORESTER,
+        SHAFT,
+        TIMBER_MILL,
+        COLLIERY,
+        STORAGE,
+        EXCHANGE,
+        INFIRMARY,
+        SIGNAL,
+    ] {
+        if recovering {
+            let bill = cost(building_kind(s.battle.town.rebuild[0].0));
+            let stock = &s.battle.town.stock;
+            if !matches!(kind, FORESTER | SHAFT)
+                || (kind == FORESTER && stock[0] >= bill[0])
+                || (kind == SHAFT && stock[1] >= bill[1])
+            {
+                continue;
+            }
+        }
         let need = jobs(&s.battle.town, kind);
         if need == 0 {
             continue;
         }
-        let Some(i) = site(s, kind).filter(|_| completed(s, kind)) else {
-            continue;
-        };
-        let goal = JobSite::Work(i);
-        let assigned = s
-            .battle
-            .enemies
-            .iter()
-            .filter(|e| e.hp > 0. && matches!(e.task,Task::Labor(w) if w.goal==Some(goal)))
-            .count();
-        if assigned < need && travel(s, grid, id, home, goal) {
-            return Some(goal);
+        for i in 0..s.battle.enemies.len() {
+            let site = &s.battle.enemies[i];
+            if site.hp <= 0. || site.kind != kind || site.task != Task::Site(1.) {
+                continue;
+            }
+            let goal = JobSite::Work(i);
+            let assigned = s
+                .battle
+                .enemies
+                .iter()
+                .filter(|e| e.hp > 0. && matches!(e.task,Task::Labor(w) if w.goal==Some(goal)))
+                .count();
+            if assigned < need && travel(s, grid, id, home, goal) {
+                return Some(goal);
+            }
         }
     }
     let base = &s.battle.enemies[home];
@@ -312,12 +379,16 @@ fn choose_job(s: &mut Simulation, grid: &Navigation, id: usize, home: usize) -> 
         .iter()
         .enumerate()
         .filter_map(|(i, r)| {
+            // Mine obstructions on the future runway before the airport unlocks.
+            let town=&s.battle.town;
+            let clearing=town.expanded && age>=5 && r.kind!=0 && deposit_overlaps(r,AIRPORT,
+                town.origin.0-2.,town.origin.1+forts::OUTER_WALL as f32-12.,0.,0);
             if !resource_unlocked(r.kind, age)
                 // After securing the home field, expand into neutral land
                 // for scarce minerals. Leave the opposite bank to the player.
                 || r.x < if r.kind != 0 && age >= 2 { (base.x - 68.).max(20.) } else { base.x - 34. }
                 || r.remaining <= 0.001
-                || needs[r.kind] < 0.00001
+                || (!clearing && needs[r.kind] < 0.00001)
             {
                 return None;
             }
@@ -330,7 +401,7 @@ fn choose_job(s: &mut Simulation, grid: &Navigation, id: usize, home: usize) -> 
             {
                 d *= 0.25;
             }
-            Some((-needs[r.kind], d, i))
+            Some((if clearing {-0.25} else {-needs[r.kind]}, d, i))
         })
         .collect();
     candidates.sort_by(|a, b| a.0.total_cmp(&b.0).then_with(|| a.1.total_cmp(&b.1)));
@@ -368,7 +439,7 @@ fn labor(s: &mut Simulation, grid: &Navigation, id: usize, home: usize, mut w: L
     }
     if w.goal.is_none() {
         w.goal = if w.amount > 0. {
-            Some(JobSite::Depot)
+            Some(JobSite::Depot(growth::drop_off(s, id, home)))
         } else {
             choose_job(s, grid, id, home)
         };
@@ -399,13 +470,26 @@ fn labor(s: &mut Simulation, grid: &Navigation, id: usize, home: usize, mut w: L
                 JobSite::Work(i) => {
                     w.working = true;
                     let kind = s.battle.enemies[i].kind;
-                    if matches!(kind, FORESTER | SHAFT) {
+                    if kind == EXCHANGE {
+                        growth::trade(&mut s.battle.town, &mut w, dt);
+                    }
+                    if matches!(kind, FORESTER | SHAFT | COLLIERY) {
                         let town = &s.battle.town;
-                        w.progress +=
-                            dt * workplaces::batch_rate(&town.academy, building_kind(kind), 0);
+                        w.progress += dt
+                            * workplaces::batch_rate(
+                                &town.academy,
+                                building_kind(kind),
+                                if kind == FORESTER {
+                                    growth::sawyers(s, i)
+                                } else {
+                                    0
+                                },
+                            );
                         if w.progress >= 1. {
                             // Preserve the grade even if the mine is upgraded in transit.
-                            w.cargo = if kind == FORESTER {
+                            w.cargo = if kind == COLLIERY {
+                                5
+                            } else if kind == FORESTER {
                                 0
                             } else {
                                 RAW + town.mine_level
@@ -445,8 +529,9 @@ fn labor(s: &mut Simulation, grid: &Navigation, id: usize, home: usize, mut w: L
                         w.goal = None
                     }
                 }
-                JobSite::Depot => {
-                    if s.battle.enemies[home].task == Task::Site(1.) {
+                JobSite::Depot(i) => {
+                    // The last drop point remains accessible during reconstruction.
+                    if i == home || s.battle.enemies[i].task == Task::Site(1.) {
                         let stock = &mut s.battle.town.stock;
                         if w.cargo >= RAW {
                             for (v, n) in
@@ -516,6 +601,28 @@ fn recruit_site(kind: u32, age: u32) -> u32 {
         _ => YARD,
     }
 }
+fn free_builder(s: &mut Simulation) {
+    let mut candidate = None;
+    for (i, e) in s.battle.enemies.iter().enumerate() {
+        let Task::Labor(w) = e.task else {
+            continue;
+        };
+        if e.hp <= 0. {
+            continue;
+        }
+        let Some(JobSite::Work(site)) = w.goal else {
+            return;
+        };
+        // A producer can finish its trip and take the next building job.
+        if matches!(s.battle.enemies[site].kind, FORESTER | SHAFT | COLLIERY) {
+            return;
+        }
+        candidate = Some(i);
+    }
+    if let Some(i) = candidate {
+        s.battle.enemies[i].assign(Task::Labor(Labor::default()));
+    }
+}
 // Place foundations before combat copies the navigation grid for this tick.
 pub(super) fn plan(s: &mut Simulation, dt: f32) {
     if s.battle.town.defeated {
@@ -524,6 +631,20 @@ pub(super) fn plan(s: &mut Simulation, dt: f32) {
     let Some(home) = s.battle.town.home else {
         return;
     };
+    // A surviving crew can rebuild with supplies hauled to the last store
+    // location, just as a player can. Without either, the town is lost.
+    if (s.battle.enemies[home].hp <= 0. || s.battle.enemies[home].task != Task::Site(1.))
+        && !s
+            .battle
+            .enemies
+            .iter()
+            .any(|e| e.hp > 0. && matches!(e.task, Task::Labor(_)))
+    {
+        forts::release(s, home);
+        s.battle.town.defeated = true;
+        s.battle.town.recruit = None;
+        return;
+    }
     let town = &mut s.battle.town;
     if town.dev_limit.is_none() {
         if let Some((limit, time)) = town.opening_crew {
@@ -531,9 +652,20 @@ pub(super) fn plan(s: &mut Simulation, dt: f32) {
         }
     }
     s.battle.town.fort_delay -= dt;
+    s.battle.town.next_expansion -= dt;
     s.battle.town.planning -= dt;
     if s.battle.town.planning <= 0. {
         s.battle.town.planning = 1.;
+        // After heavy losses the last workers may all be tied up in permanent
+        // jobs. Keep one able to fetch supplies or start a replacement site.
+        if !s.battle.town.rebuild.is_empty()
+            || s.battle
+                .enemies
+                .iter()
+                .any(|e| e.hp > 0. && matches!(e.task,Task::Site(p) if p<1.))
+        {
+            free_builder(s);
+        }
         develop(s, home);
     }
 }
@@ -547,6 +679,10 @@ pub(super) fn advance(s: &mut Simulation, grid: &Navigation, dt: f32) {
     let Some(home) = s.battle.town.home else {
         return;
     };
+    let clinic = site(s, INFIRMARY).map(|id| {
+        let e = &s.battle.enemies[id];
+        (e.x, e.z, 3. * staff(s, INFIRMARY) as f32)
+    });
     for i in 0..s.battle.enemies.len() {
         let e = &mut s.battle.enemies[i];
         if e.hp <= 0. {
@@ -555,17 +691,44 @@ pub(super) fn advance(s: &mut Simulation, grid: &Navigation, dt: f32) {
         if !matches!(e.task, Task::Marker | Task::Practice | Task::Site(_)) {
             e.recover_in = (e.recover_in - dt).max(0.);
             if e.recover_in <= 0. && !e.attacking {
-                e.hp = (e.hp + dt).min(max_health(roster(e.kind, s.battle.town.age)));
+                let role = roster(e.kind, s.battle.town.age);
+                let treatment = clinic
+                    .filter(|&(x, z, _)| !machine(role) && (x - e.x).hypot(z - e.z) <= 12.)
+                    .map_or(0., |c| c.2);
+                e.hp = (e.hp + dt * (1. + treatment)).min(max_health(role));
             }
         }
         match e.task {
             Task::Labor(w) => labor(s, grid, i, home, w, dt),
+            Task::Study => {
+                // A rebuilt academy may be on another plot.
+                if let Some(site) = site(s, COLLEGE) {
+                    let b = &s.battle.enemies[site];
+                    let dest = (b.x, b.z);
+                    let e = &mut s.battle.enemies[i];
+                    if (e.x - dest.0).hypot(e.z - dest.1) > 12. {
+                        e.repath -= dt;
+                        if e.repath <= 0. {
+                            e.path = raid_route(grid, (e.x, e.z), dest, |j| {
+                                let p = center(j);
+                                ((p.0 - dest.0).hypot(p.1 - dest.1) < 11.).then_some(p)
+                            })
+                            .unwrap_or_default();
+                            e.cursor = 0;
+                            e.repath = 2.;
+                        }
+                        move_raider(e, grid, dt, s.battle.town.age);
+                    }
+                }
+            }
             Task::Forming => move_raider(&mut s.battle.enemies[i], grid, dt, s.battle.town.age),
             _ => {}
         }
     }
     grow(s, grid, dt);
-    army::advance(s, grid, home, dt);
+    if completed(s, OUTPOST) {
+        army::advance(s, grid, home, dt);
+    }
 }
 
 // Header: status, timber, stone, workers, mustering, recruit type, wave.
@@ -623,7 +786,19 @@ pub(super) fn snapshot(b: &mut Battle) {
                 [phase, w.amount, w.cargo as f32, 0.]
             }
             Task::Site(progress) if progress < 1. => [6., 0., 0., progress],
-            Task::Site(_) if matches!(e.kind, FORESTER | SHAFT) => {
+            Task::Site(_)
+                if matches!(
+                    e.kind,
+                    FORESTER
+                        | SHAFT
+                        | COLLIERY
+                        | TIMBER_MILL
+                        | INFIRMARY
+                        | STORAGE
+                        | EXCHANGE
+                        | SIGNAL
+                ) =>
+            {
                 let mut active = 0;
                 let mut progress: f32 = 0.;
                 for a in b.enemies.iter().filter(|a| a.hp > 0.) {

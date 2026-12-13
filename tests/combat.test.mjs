@@ -244,20 +244,63 @@ test("destroying the training yard cancels the paid recruit", async () => {
   assert.ok(enemyKinds(s).includes(11));
   assert.ok(rival(s)[4] >= 6, "the rebuilt yard can train again");
 });
-test("destroying the outpost stops production permanently, even after re-enabling raids", async () => {
+test("surviving workers pay to rebuild the storehouse and resume development with raids off", async () => {
   const s = await setup();
   startTraining(s);
   destroySite(s, 8, 4);
-  const t = rival(s);
-  assert.equal(t[0], -1);
-  assert.equal(t[5], -1);
-  const remaining = array(s, "resources_ptr", 2);
-  s.enable_raids(0);
-  s.enable_raids(1);
-  run(s, 240);
-  assert.equal(rival(s)[0], -1);
-  assert.equal(s.raid_wave(), 0);
-  assert.deepEqual(array(s, "resources_ptr", 2), remaining);
+  for (let i = 0; i < 4; i++) s.move_unit(i, 0, 10 + i * 2, 0);
+  const stores = () =>
+    enemyKinds(s).flatMap((kind, id) =>
+      kind === 8 && enemies(s)[id * 8 + 3] > 0 ? [id] : [],
+    );
+  run(s, 7);
+  assert.deepEqual(stores(), []);
+  assert.equal(rival(s)[0], 2);
+  let construction = false;
+  for (let second = 0; second < 150; second++) {
+    run(s, 1);
+    const live = stores();
+    if (!live.length) continue;
+    assert.equal(live.length, 1);
+    if (rival(s)[7 + live[0] * 4] === 6) construction = true;
+    else if (construction && rival(s)[4] > 5) return;
+  }
+  assert.fail("storehouse was not rebuilt or production stalled");
+});
+test("After simultaneous housing and store loss, surviving workers rebuild both from zero stock", async () => {
+  for (const survivors of [true, false]) {
+    const s = await setup();
+    if (survivors) {
+      s.add_resource(0, 86, -23, 1.25, 5000);
+      s.add_resource(1, 91, 36, 1.8, 5000);
+    }
+    s.enable_raids(0);
+    for (let i = 0; i < 6; i++) s.dev_advance();
+    const silo = s.add_starting_building(35, -90, 0, 0);
+    run(s, 1);
+    const [x, z] = enemies(s);
+    assert.equal(s.launch(silo, x, z), 1);
+    run(s, 7);
+    const livingTown = () =>
+      enemyKinds(s).filter(
+        (k, id) => [8, 10].includes(k) && enemies(s)[8 * id + 3] > 0,
+      );
+    assert.deepEqual(livingTown(), []);
+    assert.deepEqual(rival(s).slice(1, 3), [0, 0]);
+    assert.equal(rival(s)[0], survivors ? 2 : -1);
+    run(s, 182);
+    assert.deepEqual(
+      livingTown().sort((a, b) => a - b),
+      survivors ? [8, 10] : [],
+    );
+    if (survivors) assert.ok(rival(s)[3] > 3);
+    else {
+      s.enable_raids(1);
+      run(s, 30);
+      assert.equal(rival(s)[0], -1);
+      assert.equal(s.raid_wave(), 0);
+    }
+  }
 });
 test("guards stand down on Raids off even with a worker beside the rival house", async () => {
   const s = await setup();

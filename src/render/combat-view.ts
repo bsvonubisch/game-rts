@@ -97,6 +97,7 @@ export class CombatView {
     ground: (x: number, z: number) => number,
     selected: Set<number>,
     garrison: Float32Array,
+    transport: Int32Array,
     age: number,
   ) {
     if (!paused) this.casualties.update(dt);
@@ -187,6 +188,7 @@ export class CombatView {
         }
         this.work[9] = rival[row + 2];
         r.workplace.update(this.work, 0);
+        if (!paused && phase !== 6) r.workplace.animate?.(time);
       }
       const cargo = rival[row + 2];
       this.template.animate(
@@ -316,8 +318,15 @@ export class CombatView {
               mesh,
               lob,
               burst,
-              from: units[i].root.position.add(
-                new Vector3(0, lob ? 4.85 : 1.5, 0),
+              from: (transport[i * 2 + 1] === 1
+                ? units[transport[i * 2]].root.position
+                : units[i].root.position
+              ).add(
+                new Vector3(
+                  0,
+                  transport[i * 2 + 1] === 1 ? 2.15 : lob ? 4.85 : 1.5,
+                  0,
+                ),
               ),
               to: to.add(new Vector3(0, 1.3, 0)),
               time: 0,

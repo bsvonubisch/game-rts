@@ -59,6 +59,27 @@ export function buildingShell(
     : createStoneBuilding(scene, kind);
 }
 
+// Both towns use the same moving parts and age-specific silhouettes.
+export function createWorkplace(scene: Scene, kind: number, age: number) {
+  return kind === 36
+    ? airWatch(scene)
+    : kind === 35
+      ? silo(scene)
+      : kind === 34
+        ? radarStation(scene, age)
+        : kind === 14
+          ? age >= 6
+            ? timberMill(scene)
+            : age >= 5
+              ? steamSawmill(scene)
+              : createSawmill(scene, age)
+          : kind === 7
+            ? createLodge(scene, age)
+            : kind === 8 || kind === 23
+              ? createMine(scene, age, kind === 23)
+              : undefined;
+}
+
 export function createClayBuilding(
   scene: Scene,
   shadows: ShadowGenerator,
@@ -81,24 +102,7 @@ export function createClayBuilding(
   const h = BUILDINGS[kind].half,
     w = halfWidth(kind);
   // Foundations follow the existing collision footprint, without a concrete slab.
-  const workplace =
-    kind === 36
-      ? airWatch(scene)
-      : kind === 35
-        ? silo(scene)
-        : kind === 34
-          ? radarStation(scene, age)
-          : kind === 14
-            ? age >= 6
-              ? timberMill(scene)
-              : age >= 5
-                ? steamSawmill(scene)
-                : createSawmill(scene, age)
-            : kind === 7
-              ? createLodge(scene, age)
-              : kind === 8 || kind === 23
-                ? createMine(scene, age, kind === 23)
-                : undefined;
+  const workplace = createWorkplace(scene, kind, age);
   if (workplace) {
     for (const mesh of [workplace.model, ...workplace.parts]) {
       mesh.parent = shell;
