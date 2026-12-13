@@ -30,6 +30,18 @@ export function frontierResources(field: Battlefield) {
     }
     for (const side of [-1, 1]) out.push({ x: x * side, z, kind, radius });
   }
+  // Match first trips to both storehouse doors. Keep a second quarry on
+  // dry land even when the coast or lake removes a distant expansion site.
+  pair(98, 7, "rock");
+  pair(111, -4, "rock");
+  pair(116, -6, "rock");
+  for (const [x, z] of [
+    [93, 7],
+    [96, 12],
+    [97, 3],
+    [91, 12],
+  ])
+    pair(x, z, "tree", 1.25);
   // Resource belts outside the rival perimeter and clear of the Iron town.
   for (const [x, z, k] of [
     [105, -11, "rock"],

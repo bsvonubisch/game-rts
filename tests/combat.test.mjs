@@ -326,14 +326,23 @@ test("rival advances through all six ages with its own workforce, institutions a
   for (let i = 0; i < 4; i++) s.dev_advance();
   enableSettlement(s);
   const ages = new Set();
+  // Count actual deposits from both surface gatherers and the staffed shaft.
+  const delivered = [0, 0];
   for (let sec = 0; sec < 2250; sec += 5) {
-    run(s, 5);
+    for (let i = 0; i < 5; i++) {
+      const before = [s.enemy_stock(2), s.enemy_stock(3)];
+      run(s, 1);
+      before.forEach(
+        (v, j) => (delivered[j] += Math.max(0, s.enemy_stock(2 + j) - v)),
+      );
+    }
     ages.add(rivalAge(s));
     if (sec < 45) assert.equal(rivalAge(s), 0);
   }
   assert.deepEqual([...ages], [0, 1, 2, 3, 4, 5]);
   const [, , bronze, iron] = array(s, "resources_ptr", 4);
-  assert.ok(bronze <= 3500 - 650 && iron <= 3500 - 700);
+  assert.ok(bronze < 3500 && iron < 3500);
+  assert.ok(delivered[0] >= 650 && delivered[1] >= 700);
   assert.equal(s.stock(2) + s.stock(3), 0);
   assert.ok(rival(s)[3] >= 17);
   for (const k of [8, 10, 11, 12, 13, 14, 15])

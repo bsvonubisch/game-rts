@@ -283,6 +283,21 @@ test("cross-map placement shifts the entire town inland and refuses impossible f
   assert.ok(world.validLayout(layout));
 });
 
+test("the rival can fund an Industrial town and staff it on every battlefield", async () => {
+  for (const kind of ["river", "plains", "coast", "lake"]) {
+    const m = await generate(17, kind);
+    const s = valley(5, m);
+    s.enable_raids(0);
+    s.step(0);
+    assert.equal(s.dev_grow_rival(0, 1), 1, kind);
+    s.step(0);
+    const town = read(s, "enemy_town_ptr", 8 + 4 * s.enemy_count());
+    assert.equal(town.at(-1), 5, kind);
+    assert.equal(town[3], 22);
+    assert.equal(s.raid_wave(), 0);
+  }
+});
+
 for (const kind of ["plains", "coast", "lake"]) {
   test(
     kind + " has balanced resources, room for both towns and broad land routes",
@@ -294,6 +309,25 @@ for (const kind of ["plains", "coast", "lake"]) {
         assert.equal(m.fordRows.length, 0);
         assert.equal(m.ironTown.map, kind);
         assert.equal(m.validLayout(m.ironTown), true);
+        for (const [x, z] of [
+          [f.homeX, 3],
+          [f.rivalX, 17],
+        ]) {
+          const local = m.resources.filter(
+            (r) => Math.hypot(r.x - x, r.z - z) < 40,
+          );
+          assert.ok(
+            local.filter((r) => r.kind === "rock").length >= 6,
+            "stone reserve",
+          );
+          for (const type of ["tree", "rock"])
+            assert.ok(
+              local.some(
+                (r) => r.kind === type && Math.hypot(r.x - x, r.z - z) < 18,
+              ),
+              "first trip " + type,
+            );
+        }
         assert.equal(m.terrainBlocked.some(Boolean), kind !== "plains");
         for (const node of m.resources) {
           assert.ok(f.distance(node.x, node.z) > 4, "dry " + node.kind);

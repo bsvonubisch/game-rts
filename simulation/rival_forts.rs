@@ -109,7 +109,17 @@ pub(super) fn build(s: &mut Simulation, home: usize) {
     }
     let base = &s.battle.enemies[home];
     let origin = (base.x, base.z);
+    // Keep the west gate and lookouts useful early. Postpone the rest
+    // of the perimeter until the next age's stone is accounted for.
+    let reserve = if town.research.is_none() && town.age < town.dev_limit.unwrap_or(LAST_AGE) {
+        age_cost(town.age)[1]
+    } else {
+        0.
+    };
     for p in perimeter() {
+        if matches!(p.kind, MASONRY | CORNER) && town.stock[1] < reserve + cost(WALL)[1] {
+            continue;
+        }
         let role = building_kind(p.kind);
         let (x, z) = (origin.0 + p.x, origin.1 + p.z);
         if !can_build(&town.academy, town.age, role)

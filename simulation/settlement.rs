@@ -306,7 +306,9 @@ fn choose_job(s: &mut Simulation, grid: &Navigation, id: usize, home: usize) -> 
         .enumerate()
         .filter_map(|(i, r)| {
             if !resource_unlocked(r.kind, age)
-                || r.x < base.x - 34.
+                // After securing the home field, expand into neutral land
+                // for scarce minerals. Leave the opposite bank to the player.
+                || r.x < if r.kind != 0 && age >= 2 { (base.x - 68.).max(20.) } else { base.x - 34. }
                 || r.remaining <= 0.001
                 || needs[r.kind] < 0.00001
             {

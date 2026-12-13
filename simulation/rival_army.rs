@@ -165,7 +165,9 @@ fn regroup(s: &mut Simulation, grid: &Navigation, center: (f32, f32), dt: f32) {
                 center.0 - 8. + (i % 3) as f32 * 1.6,
                 center.1 + (i % 5) as f32 * 1.6 - 1.,
             );
-            if (e.x - goal.0).hypot(e.z - goal.1) < 2. {
+            // The last row may already be occupied. Once inside the
+            // assembly area a returning soldier can join its neighbours.
+            if (e.x - goal.0).hypot(e.z - goal.1) < 4. {
                 e.assign(Task::Forming);
                 continue;
             }

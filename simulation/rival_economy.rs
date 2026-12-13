@@ -138,9 +138,16 @@ pub(super) fn project(t: &Town) -> Option<u64> {
         academy::FORESTRY,
         academy::TRAILS,
         academy::PROSPECTING,
+        academy::APPRENTICESHIP,
+        academy::HOISTS,
         academy::ARTILLERY,
+        academy::REFINING,
         academy::STEAM,
         academy::ARMOR,
+        academy::MECHANIZED,
+        academy::ORGANIZATION,
+        academy::ASSEMBLY,
+        academy::METALLURGY,
     ]
     .into_iter()
     .find(|&tech| !t.academy.knows(tech) && academy::available(t.age) & tech != 0)
@@ -230,7 +237,10 @@ pub(super) fn jobs(t: &Town, kind: u32) -> usize {
                 1
             }
         }
-        SHAFT => (t.mine_level + 1).min(if t.age == LAST_AGE { 4 } else { 2 }),
+        SHAFT => {
+            let short = t.stock[1] < goal[1] || t.stock[3] < goal[3];
+            (t.mine_level + 1).min(if short || t.age == LAST_AGE { 4 } else { 2 })
+        }
         METALWORKS if t.stock[METAL] < goal[METAL] && t.stock[3] >= 10. => 3,
         MILL if t.stock[POWDER] < goal[POWDER] && t.stock[SULFUR] >= 10. => 1,
         PLANT if t.recruit.is_some_and(|(k, _)| k == MOTOR) => 4,
