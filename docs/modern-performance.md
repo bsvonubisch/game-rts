@@ -1,21 +1,21 @@
-# Modern city performance · 0.64
+# Modern city performance · 0.67.1
 
-[Open the local city](http://127.0.0.1:4173/?seed=0&raids=off&demo=modern) after starting the preview. It has 400 player units, 256 structures, a working freight line, a complete technology tree and a Modern rival. The demo arranges units along streets and leaves the saved layout alone. A fully built city has no spare building slots.
+[Open the local city](http://127.0.0.1:4173/?seed=0&raids=off&demo=modern) after starting the preview. It has 400 player units, 256 structures, a working freight line, a complete technology tree and a Modern rival. The demo arranges units along streets and leaves the saved layout alone. All building slots are occupied.
 
 ## Local measurements
 
-Each row covers 20 seconds in a headless desktop browser at 1440 × 960. The last three columns refer to the current build. Frame times use browser animation callbacks. The 95th percentile is the time within which 95% of the frames arrived.
+The two runs compare two ways of drawing friendly snipers with a visible stealth pulse. The first draws the animated parts separately for each sniper. The second batches matching parts and changes the opacity of each unit independently. The 95th percentile is the time within which 95% of the frames arrived. The visible column counts player units whose positions project inside the viewport. The moving column covers all 400 units, including those outside the camera view. Both counts and the timing columns are from the second run. Each sample covers 20 seconds in a headless desktop browser at 1440 × 960.
 
-| Renderer | Scene | 0.62 FPS | 0.64 FPS | 95th percentile, before → after | 99th percentile | Average simulation update | Moving units |
+| Renderer | Scene | Visible | Moving | FPS, separate → batched | Draw calls, separate → batched | Frame time, 95th percentile | Average simulation update |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| WebGPU | Working city | 34.8 | 37.8 | 33 → 33 ms | 34 ms | 1.31 ms | 7 |
-| WebGPU | March with raids enabled | 28.4 | 34.1 | 50 → 33 ms | 50 ms | 1.63 ms | 199 |
-| WebGL2 | Working city | 38.7 | 41.5 | 33 → 33 ms | 34 ms | 1.58 ms | 7 |
-| WebGL2 | March with raids enabled | 31.5 | 37.1 | 50 → 33 ms | 34 ms | 1.81 ms | 200 |
+| WebGPU | working city | 370 | 7 | 28.8 → 32.4 | 720 → 432 | 34 ms | 1.43 ms |
+| WebGPU | march with raids | 372 | 192 | 25.8 → 28.9 | 866 → 446 | 50 ms | 1.71 ms |
+| WebGPU | close-up streets | 24 | 86 | 59.7 → 59.6 | 165 → 159 | 17 ms | 1.47 ms |
+| WebGL2 | working city | 370 | 6 | 35.1 → 37.9 | 723 → 432 | 34 ms | 1.6 ms |
+| WebGL2 | march with raids | 372 | 188 | 31 → 33.6 | 867 → 448 | 34 ms | 1.49 ms |
+| WebGL2 | close-up streets | 24 | 85 | 60 → 60 | 171 → 160 | 17 ms | 1.48 ms |
 
-During the march, the number of frames over 50.5 ms fell from 24 to zero on WebGPU and from 14 to zero on WebGL2. There was one 67 ms frame during the current WebGPU working-city sample. Neither renderer sustained 60 FPS in this workload.
-
-The renderer skips disabled meshes before processing active geometry, reuses wheel instances and streams path vertices into reusable buffers. The simulation update averaged under 2 ms in these samples. For further improvements, profile scene traversal, unit animation and rendering together.
+During the march with raids, batching cut draw calls by about 48% on each renderer. WebGPU averaged 28.9 FPS and WebGL2 averaged 33.6 FPS. Only part of the army moved at once. The number of units on screen and the amount of movement vary between runs. Browser, display refresh rate, camera, map and background load can all change the results.
 
 ## Reproduce the load
 
@@ -23,6 +23,4 @@ The renderer skips disabled meshes before processing active geometry, reuses whe
 2. Run `npm run test:modern-performance` with other browser tests stopped. The default sample length is 20 seconds per phase. Set `SAMPLE_SECONDS` to change it.
 3. See `test-results/modern-performance.json` for frame times, simulation timings, draw calls, mesh counts and population. Screenshots are in `test-results/screenshots/`.
 
-The test uses fresh browser storage for each renderer. It loads the staffed city, matches the rival and uses the developer controls to pack the remaining army near the bridge. All 33 structure types and 12 active unit types are present. The 256 structures include 128 wall and gate sections. The population starts with 94 people including 20 stationed in towers and forts, then reaches 400. Fog is on. The city runs at normal speed with raids off for the first sample. The test enables raids, requests a wave and issues a group move with routes visible for the second sample.
-
-The current run averaged 370–371 player positions in the viewport. This checks a mass move with raid activity enabled. It does not measure 400 units simultaneously fighting. The earlier baseline used the same scenario with one vacant job and a slightly different roster distribution. These are single-run measurements on this machine. Browser, display refresh rate, camera, map and background load can all change the results.
+The test uses fresh browser storage for each renderer. It loads a staffed city with all 37 building types, matches the rival and uses the developer controls to pack the remaining army near the bridge. The population starts with 94 people including 20 stationed in towers and forts, then reaches 400. Fog is on. The city runs at normal speed with raids off for the first sample. The test enables raids, requests a wave and issues a group move with routes visible for the second sample. The final sample zooms in until the high-resolution street textures are active.
