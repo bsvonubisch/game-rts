@@ -41,7 +41,11 @@ try {
       const rider = await spawn(3, 50, 38);
       const c = await unit(car),
         u = await unit(rider);
-      console.log("Positions", c.x, c.z, u.x, u.z);
+      const hint = p.locator("#resource-hint .carrier-hint");
+      await p.mouse.move(c.screenX, c.screenY);
+      await hint.waitFor({ state: "visible" });
+      assert.match(await hint.innerText(), /0 \/ 4 aboard/);
+      assert.doesNotMatch(await hint.innerText(), /Right-click/);
       await p.mouse.click(u.screenX, u.screenY);
       await p.mouse.move(c.screenX, c.screenY);
       assert.match(await p.innerText("#resource-hint"), /board/);
@@ -51,6 +55,14 @@ try {
       const badge = p.locator('[data-badge="occupants:' + car + '"]');
       await badge.waitFor({ state: "visible" });
       assert.equal(await badge.innerText(), "1");
+      // The pointer is still on the carrier after the board command.
+      await p.waitForFunction(() =>
+        document
+          .querySelector(".carrier-hint")
+          ?.textContent.includes("1 / 4 aboard"),
+      );
+      await hint.waitFor({ state: "visible" });
+      assert.match(await hint.innerText(), /Machine gun infantry/);
       const second = await spawn(19, 66, 38);
       const next = await unit(second),
         target = await unit(car);
@@ -61,15 +73,47 @@ try {
           document.querySelector(".world-badge.occupants")?.textContent === "2",
       );
       assert.equal(await badge.innerText(), "2");
+      await p.keyboard.press("Escape");
+      await p.mouse.move(target.screenX + 2, target.screenY);
+      await hint.waitFor({ state: "visible" });
+      assert.equal(await p.locator("#passenger-panel").isVisible(), false);
+      const mixed = await hint.innerText();
+      assert.match(mixed, /2 \/ 4 aboard/);
+      assert.match(mixed, /Machine gun infantry/);
+      assert.match(mixed, /RPG infantry/);
+      assert.doesNotMatch(mixed, /Right-click/);
       await p.screenshot({
         path: "test-results/screenshots/transport-" + gl + ".png",
       });
+      const third = await spawn(3, 66, 47);
+      const gunner = await unit(third),
+        vehicle = await unit(car);
+      await p.mouse.click(gunner.screenX, gunner.screenY);
+      await p.mouse.move(vehicle.screenX, vehicle.screenY);
+      assert.match(await hint.innerText(), /Right-click to board/);
+      await p.mouse.click(vehicle.screenX, vehicle.screenY, {
+        button: "right",
+      });
+      await p.waitForFunction(() =>
+        document
+          .querySelector(".carrier-hint")
+          ?.textContent.includes("3 / 4 aboard"),
+      );
+      assert.equal(await hint.locator("img").count(), 2);
+      assert.match(await hint.innerText(), /Machine gun infantry\s*×2/);
+      await p.locator("#passengers button").last().click();
+      await p.waitForFunction(
+        () => document.querySelectorAll("#passengers button").length === 2,
+      );
       await p.locator("#passengers button").last().click();
       await p.waitForFunction(
         () =>
           document.querySelector(".world-badge.occupants")?.textContent === "1",
       );
       assert.equal(await badge.innerText(), "1");
+      await p.mouse.move(vehicle.screenX, vehicle.screenY);
+      assert.match(await hint.innerText(), /1 \/ 4 aboard/);
+      assert.doesNotMatch(await hint.innerText(), /RPG infantry/);
       await p.click("#unload-at");
       const goal = await p.evaluate(() => window.__rts.project(58, 50));
       await p.mouse.click(goal.x, goal.y);

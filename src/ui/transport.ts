@@ -1,13 +1,73 @@
 import { unitLabel } from "../game/roster";
 import { portrait } from "./recruitment";
 
-export const seats = 4;
+const seats = 4;
 export const infantry = (kind: number) => [3, 4, 5, 10, 19].includes(kind);
 export function manifest(data: Int32Array, car: number) {
   const ids: number[] = [];
   for (let i = 0; i < data.length; i += 2) if (data[i] === car) ids.push(i / 2);
   return ids;
 }
+// Group occupied seats by unit type. A reservation affects free space, but
+// the passenger only appears in this list once the unit is inside.
+export function showCarrierHint(
+  hint: HTMLElement,
+  car: number,
+  data: Int32Array,
+  details: Float32Array,
+  tech: number,
+  boarding: boolean,
+) {
+  const ids = manifest(data, car);
+  const open = seats - ids.length;
+  const types = ids
+    .filter((id) => data[id * 2 + 1] === 1)
+    .map((id) => details[id * 5]);
+  const pending = ids.length - types.length;
+  // Pointer moves reposition the same tooltip. Reuse its portraits until
+  // the roster or available action changes.
+  const key = [boarding, tech, pending, ...types].join(",");
+  if (hint.firstElementChild?.getAttribute("data-manifest") === key)
+    return open;
+
+  const box = document.createElement("div");
+  box.className = "carrier-hint";
+  box.dataset.manifest = key;
+  const header = document.createElement("strong");
+  const count = document.createElement("span");
+  count.textContent = types.length + " / " + seats + " aboard";
+  header.append(unitLabel(15, 6, tech), count);
+  box.append(header);
+  for (const kind of new Set(types)) {
+    const row = document.createElement("div");
+    const img = new Image();
+    img.src = portrait(6, kind);
+    img.alt = "";
+    const amount = document.createElement("span");
+    amount.textContent = "×" + types.filter((k) => k === kind).length;
+    row.append(img, unitLabel(kind, 6, tech), amount);
+    box.append(row);
+  }
+  const notes = [];
+  if (pending) notes.push(pending + " boarding");
+  if (boarding) {
+    if (open)
+      notes.push(
+        "Right-click to board",
+        open + (open === 1 ? " seat free" : " seats free"),
+      );
+    else notes.push(pending ? "All seats reserved" : "Full");
+  }
+  if (notes.length) {
+    const note = document.createElement("div");
+    note.className = "carrier-action";
+    note.textContent = notes.join(" · ");
+    box.append(note);
+  }
+  hint.replaceChildren(box);
+  return open;
+}
+
 export class TransportPanel {
   private panel = document.getElementById("passenger-panel")!;
   private title = document.getElementById("passenger-count")!;

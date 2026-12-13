@@ -71,7 +71,12 @@ import { WorldBadges } from "./ui/world-badges";
 import { AGES, ageCostLabel } from "./game/ages";
 import { droneHeight } from "./render/casualties";
 import { CombatView } from "./render/combat-view";
-import { TransportPanel, manifest, seats, infantry } from "./ui/transport";
+import {
+  TransportPanel,
+  manifest,
+  showCarrierHint,
+  infantry,
+} from "./ui/transport";
 import { TowerPanel } from "./ui/tower-panel";
 import { BuildingStatus } from "./ui/building-status";
 import { SelectionHealth } from "./ui/selection-health";
@@ -164,6 +169,7 @@ let worker: Worker;
 let selected = new Set<number>();
 let selectedBuilding: string | null = null;
 let hoveredBuilding: number | null = null;
+let hoveringCarrier = false;
 let movingBuilding: number | null = null;
 let relocationKey = "",
   relocationValid = false,
@@ -1342,7 +1348,7 @@ function updateSelection() {
   $<HTMLButtonElement>("focus").disabled = !selected.size && !building;
   for (let i = 0; i < rings.length; i++) rings[i].setEnabled(selected.has(i));
   if (selected.size === 0) setMoveMode(false);
-  if (workers === 0) cancelPlacement();
+  if (workers === 0 && placementKind !== null) cancelPlacement();
   updateEconomyHUD();
   updateBuildingStats();
   selectionHealth.update(selected, combatState, healing, paused);
@@ -2758,6 +2764,7 @@ function canLoad() {
 function showResourceHint(x: number, y: number) {
   clearActionCursor();
   hoveredBuilding = null;
+  hoveringCarrier = false;
   const hint = $("resource-hint");
   if (
     moveMode ||
@@ -2768,16 +2775,13 @@ function showResourceHint(x: number, y: number) {
     hint.hidden = true;
     return;
   }
-  const boarding = canLoad();
   const hit = scene.pick(
     x,
     y,
     (m) =>
       m.isEnabled() &&
       m.isVisible &&
-      ((boarding &&
-        m.metadata?.unitId !== undefined &&
-        isCarrier(m.metadata.unitId)) ||
+      ((m.metadata?.unitId !== undefined && isCarrier(m.metadata.unitId)) ||
         m.metadata?.resourceId !== undefined ||
         m.metadata?.buildingId !== undefined ||
         m.metadata?.enemyId !== undefined),
@@ -2787,13 +2791,19 @@ function showResourceHint(x: number, y: number) {
     return;
   }
   const data = hit.pickedMesh!.metadata;
-  if (data.unitId !== undefined && boarding && isCarrier(data.unitId)) {
-    const open = seats - manifest(transport, data.unitId).length;
-    canvas.classList.add(open > 0 ? "enter-cursor" : "full-cursor");
-    hint.textContent =
-      open > 0
-        ? `Right-click to board · ${open} ${open === 1 ? "seat" : "seats"} free`
-        : "Armored carrier · Full";
+  if (data.unitId !== undefined && isCarrier(data.unitId)) {
+    hoveringCarrier = true;
+    const boarding = canLoad();
+    const open = showCarrierHint(
+      hint,
+      data.unitId,
+      transport,
+      details,
+      research[0],
+      boarding,
+    );
+    if (boarding)
+      canvas.classList.add(open > 0 ? "enter-cursor" : "full-cursor");
   } else if (data.buildingId !== undefined) {
     hoveredBuilding = data.buildingId;
     const id = data.buildingId,
@@ -4203,7 +4213,8 @@ function render() {
     if (
       placementCursor.active &&
       !airOrders.aiming &&
-      (hoveredBuilding !== null ||
+      (hoveringCarrier ||
+        hoveredBuilding !== null ||
         canvas.matches(".attack-cursor,.enter-cursor,.full-cursor"))
     )
       showResourceHint(placementCursor.x, placementCursor.y);

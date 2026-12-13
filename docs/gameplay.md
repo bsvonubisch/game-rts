@@ -123,7 +123,7 @@ All Academies work together on one project. The table shows base times with one 
 
 **Vehicle plants.** Assign up to four machinists. Each contributes 25% of base production speed. Research Armored transport for carriers and Heavy artillery & tanks for tanks. A tank costs 150 wood, 90 refined metal and 30 coal before discounts. Existing armored carriages and heavy artillery upgrade automatically. Orders already paid for finish at the original exit and retain their refund value. Order new tanks at the Vehicle plant. The Artillery works still produces field artillery.
 
-**Armored carriers.** In Modern, select machine gun infantry, snipers, RPG infantry, field medics or engineers and right-click a carrier. It waits for up to four passengers. The passenger list includes reservations, while the number above the vehicle’s health bar counts only people already inside. Ranged passengers fire automatically. Nearby infantry still keep pace with a moving carrier within 8 units.
+**Armored carriers.** In Modern, select machine gun infantry, snipers, RPG infantry, field medics or engineers and right-click a carrier. It waits for up to four passengers. Hover over the carrier to see portraits and counts by troop type. The number above the health bar counts only people already inside. The selection panel also lists troops on their way to board. Ranged passengers fire automatically. Nearby infantry still keep pace with a moving carrier within 8 units.
 
 Select the carrier and click **Unload** beside one name, **Unload here** for everyone, or **Unload at…** and click the destination. A passenger stays aboard if there is no clear ground. Move into open space and unload again.
 
