@@ -99,11 +99,11 @@ fn defend(s: &mut Simulation, grid: &Navigation, center: (f32, f32), dt: f32) {
         if e.hp <= 0. {
             continue;
         }
-        if town
-            .intruders
-            .iter()
-            .any(|&id| !s.units[id].elevated() || e.kind == 3)
-        {
+        if town.intruders.iter().any(|&id| {
+            !s.units[id].elevated()
+                || e.kind == 3
+                || (sniper(roster(e.kind, town.age), town.age) && s.units[id].on_tower())
+        }) {
             if e.task != Task::Guard(i) {
                 e.assign(Task::Guard(i));
             }

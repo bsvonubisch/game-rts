@@ -258,8 +258,14 @@ export const rangedReach = (age: number) =>
   age >= 5 ? 17 : age >= 4 ? 16 : age ? 14 : 12;
 export const canGarrison = (kind: number, age: number) =>
   kind === 3 || (age >= 6 && (kind === 4 || kind === 19));
+export const SNIPER_RANGE = 26;
+export const SCOUT_REVEAL = 18;
 export const guardReach = (kind: number, age: number) =>
-  (age >= 6 && kind === 4 ? 26 : kind === 19 ? 14 : rangedReach(age)) + 4;
+  (age >= 6 && kind === 4
+    ? SNIPER_RANGE
+    : kind === 19
+      ? 14
+      : rangedReach(age)) + 4;
 export const unitLabel = (kind: number, age: number, tech = 0) =>
   [
     [
@@ -390,7 +396,8 @@ export const specialistInfo = (
     case 18:
       return "Right-click an enemy on the ground for a single-use attack. Right-click terrain to fly or cancel.";
     case 17:
-      if (age >= 6) return "Survey drone · Reveals terrain within 42 units";
+      if (age >= 6)
+        return `Sight 42 · Reveals hidden snipers within ${SCOUT_REVEAL} units`;
       return (
         unitLabel(kind, age, tech) + " · Speed " + (knows(tech, 18) ? 11.5 : 10)
       );
@@ -413,7 +420,7 @@ export const specialistInfo = (
       if (age >= 6)
         return (
           (phase === 27 ? "Hidden" : "Visible") +
-          " · Range 26 · Holds position · Infantry and workers only"
+          ` · Range ${SNIPER_RANGE} · Holds position · Infantry, tower guards and workers`
         );
       return age >= 5
         ? unitLabel(kind, age) + " · Strong against mounted raiders"

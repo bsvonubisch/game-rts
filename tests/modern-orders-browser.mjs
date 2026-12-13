@@ -143,6 +143,9 @@ try {
       const sniper = await pick();
       await p.mouse.click(sniper.screenX, sniper.screenY);
       assert.match(await p.innerText("#unit-title"), /sniper/i);
+      await p.waitForFunction(() =>
+        window.__rts.inspectUnitRanges().some((r) => r.radius === 26),
+      );
       await p.screenshot({
         path: "test-results/screenshots/stealth-" + gl + ".png",
       });
@@ -208,6 +211,17 @@ try {
         changed.pulsing > 12,
         "The model must visibly pulse while stationary",
       );
+      const stop = await pick();
+      await clickMinimap(p, stop.x, stop.z);
+      await p.mouse.move(720, 440);
+      await p.mouse.wheel(0, -1600);
+      await p.waitForTimeout(800);
+      await p.screenshot({
+        path: "test-results/screenshots/sniper-close-" + gl + ".png",
+        clip: { x: 390, y: 120, width: 620, height: 580 },
+      });
+      await p.mouse.wheel(0, 1600);
+      await p.waitForTimeout(600);
       // A workplace with one vacancy should offer a right-click assignment.
       const mine = await p.evaluate(() =>
         window.__rts.buildings.find((b) => b.kind === 8),

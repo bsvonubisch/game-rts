@@ -66,6 +66,7 @@ import { ActivityLog } from "./ui/activity-log";
 import { formationSlots } from "./game/formations";
 import { portrait } from "./ui/recruitment";
 import { ControlGroups, buildingTabs, groupPicture } from "./ui/control-groups";
+import { UnitRanges } from "./render/unit-ranges";
 import { BuildingRange } from "./render/building-range";
 import { coverage, powerFactor, zones } from "./game/influence";
 import { WorldBadges } from "./ui/world-badges";
@@ -179,6 +180,7 @@ let relocationKey = "",
   relocationValid = false,
   relocationCheckedAt = 0;
 let buildingRange: BuildingRange;
+let unitRanges: UnitRanges;
 const worldBadges = new WorldBadges();
 let unitNodes: TransformNode[] = [];
 let rings: InstancedMesh[] = [];
@@ -513,6 +515,7 @@ const debug = {
   inspectFootprint: () => economy.inspectFootprint(),
   inspectSmoke: () => economy.inspectSmoke(),
   inspectRange: () => buildingRange.inspect(),
+  inspectUnitRanges: () => unitRanges.inspect(),
   inspectRoads: () => clayWorld.inspectRoads(),
   inspectOrders: () => ({
     routes: moveOverlay?.inspect() ?? [],
@@ -836,6 +839,7 @@ function createScene() {
   rallyView = new RallyView(scene);
   airEffects = new AirEffects(scene, camera, toast);
   buildingRange = new BuildingRange(scene);
+  unitRanges = new UnitRanges(scene);
 }
 let restoringView = false;
 let lastRestore = -Infinity;
@@ -4263,6 +4267,14 @@ function render() {
             z: buildingState[rangeId * 4 + 2],
           }
         : null;
+  unitRanges.show(
+    selected,
+    settlementAge,
+    unitNodes,
+    details,
+    transport,
+    unitSurface,
+  );
   buildingRange.show(
     rangeSite,
     zones(

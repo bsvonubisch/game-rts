@@ -110,13 +110,20 @@ pub(crate) fn sniper(kind: u32, age: u32) -> bool {
 fn infantry(kind: u32) -> bool {
     matches!(kind, 0 | 3 | SPEAR | RPG)
 }
+fn eligible_position(kind: u32, age: u32, enemy: &Raider) -> bool {
+    matches!(kind, 3 | CARRIAGE) || (!enemy.airborne() && (!enemy.on_tower() || sniper(kind, age)))
+}
+fn spotted(scouts: &[(f32, f32)], x: f32, z: f32) -> bool {
+    scouts
+        .iter()
+        .any(|&(sx, sz)| (sx - x).powi(2) + (sz - z).powi(2) <= 18. * 18.)
+}
 fn sniper_target(s: &Simulation, u: &Unit, e: &Raider) -> bool {
     if u.garrison.is_some() && !u.garrisoned
         || !u.path.is_empty()
         || e.hp <= 0.
         || e.hidden
         || enemy_structure(e.kind)
-        || e.on_tower()
         || !matches!(e.kind, 0 | 1 | 3)
     {
         return false;
@@ -574,14 +581,13 @@ fn raid_target(
     }
     let marksman = sniper(settlement::roster(e.kind, age), age) && e.task != Task::Practice;
     let nearby = units.iter().enumerate().filter_map(|(id, u)| {
-        if u.aboard()
-            || u.hidden
-            || marksman && (u.elevated() || (!infantry(u.kind) && u.kind != 1))
-        {
+        if u.aboard() || u.hidden || marksman && !infantry(u.kind) && u.kind != 1 {
             return None;
         }
         let detected = if matches!(e.task, Task::Guard(_)) {
-            u.hp > 0. && (!u.elevated() || e.kind == 3) && intruders.binary_search(&id).is_ok()
+            u.hp > 0.
+                && (!u.elevated() || e.kind == 3 || (marksman && u.on_tower()))
+                && intruders.binary_search(&id).is_ok()
         } else {
             sees_unit(e.kind, age, from, u)
         };
@@ -839,16 +845,25 @@ fn hostile_grid(s: &Simulation) -> Navigation {
     hostile
 }
 
-// Movement alone reveals a sniper. Compare positions, not orders: an idle
-// waypoint, an attack pose and a change of heading all count as stationary.
+// Compare positions so a change of heading alone preserves concealment.
+// A nearby opposing scout car reveals a stationary sniper to its whole side.
 pub fn advance_combat(s: &mut Simulation, dt: f32) {
     if s.age >= 6 {
+        let scouts: Vec<_> = s
+            .battle
+            .enemies
+            .iter()
+            .filter(|e| s.battle.town.age >= 6 && e.hp > 0. && e.kind == 2)
+            .map(|e| (e.x, e.z))
+            .collect();
         for (i, u) in s.units.iter_mut().enumerate() {
             if u.kind == SPEAR {
-                u.hidden = u.garrisoned
-                    || s.output
-                        .get(i * 4..i * 4 + 2)
-                        .is_none_or(|p| p[0] == u.x && p[1] == u.z);
+                u.hidden = u.aboard()
+                    || (!spotted(&scouts, u.x, u.z)
+                        && (u.garrisoned
+                            || s.output
+                                .get(i * 4..i * 4 + 2)
+                                .is_none_or(|p| p[0] == u.x && p[1] == u.z)));
             }
         }
     }
@@ -907,7 +922,7 @@ pub fn advance_combat(s: &mut Simulation, dt: f32) {
                     && !e.hidden
                     && (!sniper(u.kind, s.age) || sniper_target(s, u, e))
                     && s.vision.visible(e.x, e.z)
-                    && ((!e.on_tower() && !e.airborne()) || matches!(u.kind, 3 | CARRIAGE))
+                    && eligible_position(u.kind, s.age, e)
                     && (!siege(u.kind, s.age) || enemy_structure(e.kind))
                     && (!u.garrisoned || can_fire(e))
             })
@@ -923,20 +938,15 @@ pub fn advance_combat(s: &mut Simulation, dt: f32) {
                 .iter()
                 .enumerate()
                 .filter(|(enemy, e)| {
-                    // Defense must never turn into an assault. Only a direct order
-                    // can target the settlement, its workers or mustering troops.
-                    // Standalone dev targets are practice markers with no town.
-                    if e.on_tower() && !matches!(u.kind, 3 | CARRIAGE) {
-                        return false;
-                    }
-                    if e.airborne() && !matches!(u.kind, 3 | CARRIAGE) {
+                    // A stationary sniper can also engage visible workers and tower guards.
+                    if !eligible_position(u.kind, s.age, e) {
                         return false;
                     }
                     if e.hidden
                         || !s.vision.visible(e.x, e.z)
                         || (!e.deployed()
                             && e.task != Task::Marker
-                            && !(sniper(u.kind, s.age) && e.kind == 1))
+                            && !(sniper(u.kind, s.age) && (e.kind == 1 || e.on_tower())))
                     {
                         return false;
                     }
@@ -1265,13 +1275,19 @@ pub fn snapshot_combat(s: &mut Simulation) {
     }
     settlement::snapshot(&mut s.battle);
     if s.battle.town.age >= 6 {
+        let scouts: Vec<_> = s
+            .units
+            .iter()
+            .filter(|u| s.age >= 6 && u.kind == SCOUT && u.on_ground())
+            .map(|u| (u.x, u.z))
+            .collect();
         for (i, e) in s.battle.enemies.iter_mut().enumerate() {
             if e.kind == 0 && e.task != Task::Practice {
-                e.hidden = s
-                    .battle
-                    .enemies_out
-                    .get(i * 8..i * 8 + 2)
-                    .is_none_or(|p| p[0] == e.x && p[1] == e.z);
+                e.hidden = !spotted(&scouts, e.x, e.z)
+                    && s.battle
+                        .enemies_out
+                        .get(i * 8..i * 8 + 2)
+                        .is_none_or(|p| p[0] == e.x && p[1] == e.z);
             }
         }
     }
@@ -1417,9 +1433,7 @@ pub extern "C" fn attack_enemy(id: u32, enemy: u32) -> u32 {
                     u.kind,
                     1 | HEALER | CART | TRACTOR | BUILDER | ENGINEER | RESEARCHER
                 )
-                && ((!s.battle.enemies[enemy as usize].on_tower()
-                    && !s.battle.enemies[enemy as usize].airborne())
-                    || matches!(u.kind, 3 | CARRIAGE))
+                && eligible_position(u.kind, s.age, &s.battle.enemies[enemy as usize])
                 && (!siege(u.kind, s.age) || enemy_structure(s.battle.enemies[enemy as usize].kind))
         }) else {
             return 0;

@@ -69,12 +69,7 @@ export class Casualties {
     }
     const root = rig.root.clone("Fallen unit", null);
     if (!root) return;
-    // Babylon clones the transforms but clears the plain instancedBuffers
-    // object. Every part of a cloaked rig needs its color for the next draw.
-    // Snapshot it once so reusing the living unit's slot can't change the fall.
-    const cloak = rig.cloak?.clone();
     for (const mesh of root.getChildMeshes()) {
-      if (cloak) mesh.instancedBuffers = { instanceColor: cloak };
       mesh.isPickable = false;
       mesh.metadata = null;
     }

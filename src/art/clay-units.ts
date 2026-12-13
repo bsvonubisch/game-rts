@@ -13,7 +13,8 @@ import { warriorWeapon, warriorShield } from "./unit-equipment";
 import { createUnitFoot, createWorkerTemplate } from "./worker-models";
 import { workerAppearanceIndex } from "./worker-appearance";
 import { Scene } from "@babylonjs/core/scene";
-import { Color4 } from "@babylonjs/core/Maths/math.color";
+import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial";
+import { clayMaterial } from "./clay";
 import { Mesh } from "@babylonjs/core/Meshes/mesh";
 import { TransformNode } from "@babylonjs/core/Meshes/transformNode";
 import { ShadowGenerator } from "@babylonjs/core/Lights/Shadows/shadowGenerator";
@@ -41,26 +42,12 @@ export type ClayRig = {
   kind: number;
   workplace?: WorkplaceModel;
   appearance?: number;
-  cloak?: Color4;
+  cloak?: { a: number; parts: Mesh[] };
   resting?: boolean;
   operator?: ReturnType<typeof attachOperator>;
 };
 export class ClayUnits {
-  private readonly concealed = new Map<Mesh, Mesh>();
-  // Visibility belongs to the source mesh. A per-instance color lets a whole
-  // squad share draw calls without fading moving units or other infantry.
-  private sniperTemplate(source: Mesh) {
-    let template = this.concealed.get(source);
-    if (!template) {
-      template = source.clone("Friendly " + source.name, null, true);
-      template.setEnabled(false);
-      template.hasVertexAlpha = true;
-      template.registerInstancedBuffer("instanceColor", 4);
-      template.instancedBuffers.instanceColor = new Color4(1, 1, 1, 1);
-      this.concealed.set(source, template);
-    }
-    return template;
-  }
+  private shimmer?: StandardMaterial;
   private bodies: Mesh[] = [];
   private specialists = new Map<number, ReturnType<typeof specialist>>();
   private vehicles = new Map<number, ReturnType<typeof equipment>>();
@@ -461,20 +448,35 @@ export class ClayUnits {
     const root = new TransformNode("clay unit " + id, this.scene),
       torso = new TransformNode("animated torso", this.scene);
     torso.parent = root;
-    const cloak =
+    const cloak: ClayRig["cloak"] =
       !this.enemy && kind === 4 && this.age >= 6
-        ? new Color4(1, 1, 1, 1)
+        ? { a: 1, parts: [] }
         : undefined;
-    const instance = (t: Mesh, parent: TransformNode) => {
-      const m = (cloak ? this.sniperTemplate(t) : t).createInstance(
-        t.name + " " + id,
-      );
-      if (cloak) m.instancedBuffers.instanceColor = cloak;
+    const part = (t: Mesh, parent: TransformNode) => {
+      const m = t.createInstance(t.name + " " + id);
       m.parent = parent;
       m.cullingStrategy = Mesh.CULLINGSTRATEGY_BOUNDINGSPHERE_ONLY;
       m.isPickable = true;
       m.metadata = { unitId: id };
       this.shadows.addShadowCaster(m);
+      return m;
+    };
+    // Independent meshes still share geometry and material. This keeps a lone
+    // friendly visible when the rest of the concealed batch is outside the camera.
+    const instance = (t: Mesh, parent: TransformNode) => {
+      if (!cloak) return part(t, parent);
+      if (!this.shimmer) {
+        this.shimmer = new StandardMaterial("Friendly concealment", this.scene);
+        this.shimmer.diffuseTexture = clayMaterial(this.scene).diffuseTexture;
+        this.shimmer.specularColor.setAll(0);
+        this.shimmer.alpha = 0.9;
+      }
+      const m = t.clone(t.name + " " + id, parent, true);
+      m.setEnabled(true);
+      m.isPickable = true;
+      m.metadata = { unitId: id };
+      this.shadows.addShadowCaster(m);
+      cloak.parts.push(m);
       return m;
     };
     const wheels: TransformNode[] = [];
@@ -683,15 +685,15 @@ export class ClayUnits {
     // Only haulers need cargo meshes. Avoid four unused instances per soldier.
     if (!worker && kind !== 6)
       return { root, torso, arms, legs, horse, tail, wheels, kind, cloak };
-    const wood = instance(this.wood, kind === 6 ? root : torso),
-      stone = instance(this.stone, kind === 6 ? root : torso);
+    const wood = part(this.wood, kind === 6 ? root : torso),
+      stone = part(this.stone, kind === 6 ? root : torso);
     wood.position.set(0, 1.04, 0.5);
     if (kind === 6) {
       wood.position.set(0, 1.22, -2.61);
       wood.scaling.set(1.37, 1.9, 3.8);
     }
     stone.position.copyFrom(wood.position);
-    const bronze = instance(this.bronze, kind === 6 ? root : torso);
+    const bronze = part(this.bronze, kind === 6 ? root : torso);
     if (kind === 6)
       for (const load of [stone, bronze]) load.scaling.set(1.7, 1.6, 2.7);
     bronze.position.copyFrom(wood.position);
@@ -700,13 +702,13 @@ export class ClayUnits {
     wood.setEnabled(false);
     stone.setEnabled(false);
     wood.isPickable = stone.isPickable = false;
-    const iron = instance(this.iron, kind === 6 ? root : torso);
+    const iron = part(this.iron, kind === 6 ? root : torso);
     if (kind === 6) iron.scaling.copyFrom(stone.scaling);
     iron.position.copyFrom(wood.position);
     iron.setEnabled(false);
     iron.isPickable = false;
     const sulfur = this.sulfur
-      ? instance(this.sulfur, kind === 6 ? root : torso)
+      ? part(this.sulfur, kind === 6 ? root : torso)
       : undefined;
     if (sulfur) {
       sulfur.position.copyFrom(wood.position);
@@ -714,7 +716,7 @@ export class ClayUnits {
       sulfur.setEnabled(false);
       sulfur.isPickable = false;
     }
-    const coal = worker && this.coal ? instance(this.coal, torso) : undefined;
+    const coal = worker && this.coal ? part(this.coal, torso) : undefined;
     if (coal) {
       coal.isPickable = false;
       coal.position.copyFrom(wood.position);
@@ -722,7 +724,7 @@ export class ClayUnits {
     }
     const mixedOre =
       (worker || kind === 6) && this.mixedOre
-        ? instance(this.mixedOre, kind === 6 ? root : torso)
+        ? part(this.mixedOre, kind === 6 ? root : torso)
         : undefined;
     if (mixedOre) {
       mixedOre.position.copyFrom(wood.position);
@@ -760,9 +762,17 @@ export class ClayUnits {
     paused: boolean,
     wideView = false,
   ) {
-    if (r.cloak) {
-      // The owner's unit remains legible even at the low point of the pulse.
-      r.cloak.a = phase === 27 ? 0.755 + 0.165 * Math.cos(time * 3.9) : 1;
+    if (r.cloak && this.shimmer) {
+      const concealed = phase === 27;
+      if (concealed !== r.cloak.a < 1) {
+        for (const m of r.cloak.parts)
+          m.material = concealed ? this.shimmer : clayMaterial(this.scene);
+      }
+      if (concealed) {
+        const p = 0.5 + 0.5 * Math.cos(time * 4.8);
+        this.shimmer.alpha = r.cloak.a = 0.64 + 0.35 * p;
+        this.shimmer.emissiveColor.set(0.06 * p, 0.44 * p, 0.36 * p);
+      } else r.cloak.a = 1;
     }
     if (paused) return;
     // At city scale the idle bob is less than a pixel. Hold just the resting

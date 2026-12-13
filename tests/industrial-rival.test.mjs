@@ -196,6 +196,70 @@ function simulate(playerAge, seconds, coal = true, raids = true) {
     loads,
   };
 }
+test("Scout cars reveal stationary snipers for either side only inside their local range", () => {
+  const { s } = simulate(6, 0, true, false);
+  assert.equal(s.dev_grow_rival(0), 1);
+  s.step(0);
+  const n = s.enemy_count(),
+    ids = Array.from({ length: n }, (_, i) => i);
+  const read = (key, n) => new Float32Array(s.memory.buffer, s[key](), n);
+  const info = read("enemy_info_ptr", 3 * n);
+  const enemy = (i) => read("enemies_ptr", 8 * n).slice(8 * i, 8 * i + 8);
+  const kind = (i) => info[3 * i];
+
+  const phase = (id) => read("details_ptr", 5 * s.unit_count())[5 * id + 1];
+  const hidden = ids.find((i) => kind(i) === 0 && enemy(i)[3] === -1);
+  const [x, z] = enemy(hidden);
+  const car = s.spawn_kind(17, x + 5, z);
+  s.step(0);
+  assert.ok(enemy(hidden)[3] > 0);
+  assert.equal(s.move_unit(car, x, z + 25, 2), 1);
+  for (let f = 0; f < 450; f++) s.step(1 / 30);
+  assert.equal(
+    enemy(hidden)[3],
+    -1,
+    "concealment resumes after the scout leaves",
+  );
+  const rival = ids.find((i) => kind(i) === 2);
+  const [a, b] = enemy(rival);
+  const near = s.spawn_kind(4, a + 4, b),
+    far = s.spawn_kind(4, -20, 60);
+  for (let f = 0; f < 5; f++) s.step(1 / 30);
+  assert.notEqual(phase(near), 27);
+  assert.equal(phase(far), 27);
+});
+test("A stationary sniper engages visible guards in a tower without moving", () => {
+  const { s } = simulate(6, 0, true, false);
+  assert.equal(s.dev_grow_rival(0), 1);
+  s.step(0);
+  const n = s.enemy_count(),
+    ids = Array.from({ length: n }, (_, i) => i);
+  const read = (key, n) => new Float32Array(s.memory.buffer, s[key](), n);
+  const info = read("enemy_info_ptr", 3 * n),
+    town = read("enemy_town_ptr", 8 + 4 * n);
+  const enemy = (i) => read("enemies_ptr", 8 * n).slice(8 * i, 8 * i + 8);
+  const kind = (i) => info[3 * i];
+  const tower = (i) => town[9 + 4 * i] === 4;
+
+  const guards = ids.filter((i) => kind(i) === 3 && tower(i));
+  const guard = guards[0],
+    [x, z] = enemy(guard);
+  const id = s.spawn_kind(4, x - 12, z);
+  s.step(0);
+  const start = read("state_ptr", 4 * s.unit_count()).slice(4 * id, 4 * id + 2);
+  assert.equal(s.attack_enemy(id, guard), 1);
+  const hp = enemy(guard)[3];
+  for (let f = 0; f < 110; f++) s.step(1 / 30);
+  assert.ok(enemy(guard)[3] < hp, "explicit guard order");
+  assert.ok(
+    guards.filter((i) => enemy(i)[3] < hp).length >= 2,
+    "follows up on another guard",
+  );
+  assert.deepEqual(
+    read("state_ptr", 4 * s.unit_count()).slice(4 * id, 4 * id + 2),
+    start,
+  );
+});
 test("A matched rival expands beyond the original walls, staffs the second district and leaves room for its runway", () => {
   const { s } = simulate(6, 0, true, false);
   assert.equal(s.dev_grow_rival(0), 1);
