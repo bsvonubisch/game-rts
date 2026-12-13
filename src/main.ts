@@ -233,8 +233,8 @@ let combatState = new Float32Array(0),
   battle = new Float32Array(5);
 const alive = (id: number) => combatState[id * 4] > 0;
 const commandable = (id: number) => alive(id) && garrison[id * 2 + 1] !== 1;
-const population = () =>
-  Array.from(combatState).filter((hp, i) => i % 4 === 0 && hp > 0).length;
+let liveCount = 0;
+const population = () => liveCount;
 const unitName = (kind: number) => unitLabel(kind, settlementAge, research[0]);
 let unlocks = [0, 0],
   freight: number[] = [];
@@ -449,6 +449,7 @@ const debug = {
   inspectArt: (id = 0) => ({
     appearance: clayRigs[id]?.appearance,
     position: clayRigs[id]?.root.position.asArray(),
+    rigId: clayRigs[id]?.root.uniqueId,
     pick: debug.selectableBuildings.map((b) => {
       const hit = scene.pick(
         b.screenX,
@@ -686,7 +687,13 @@ async function setup() {
     new Vector3(-0.6, -1, 0.45),
     scene,
   );
-  sun.position = new Vector3(35, 65, -40);
+  // Enclose every map corner plus room for tree crowns and tall roofs.
+  // This keeps shadows stable and avoids a full caster scan per update.
+  const shadowRadius = HALF_MAP * Math.SQRT2 + 16;
+  sun.position = sun.direction.normalizeToNew().scale(-shadowRadius);
+  sun.shadowFrustumSize = shadowRadius * 2;
+  sun.shadowMinZ = 0.3;
+  sun.shadowMaxZ = shadowRadius * 2;
   sun.intensity = 0.85;
   sun.diffuse = new Color3(1, 0.93, 0.8);
   shadows = new ShadowGenerator(2048, sun);
@@ -763,16 +770,15 @@ async function setup() {
           ][m.recovery] ?? "";
       }
       minimap.updateAttack(m.tick, battle);
-      for (let i = 0; i < current.length; i += 4)
-        if (oldCombat[i] <= 0 && combatState[i] > 0)
-          previous.set(current.subarray(i, i + 4), i);
-      const changedKind = clayRigs.some((r, i) => r.kind !== m.details[i * 5]);
-      if (changedKind) {
-        for (const n of unitNodes) n.dispose();
-        for (const r of rings) r.dispose();
-        unitNodes = [];
-        rings = [];
-        clayRigs = [];
+      const previousCount = liveCount;
+      liveCount = 0;
+      let changedKind = unitNodes.length !== current.length / 4;
+      for (let i = 0; i < current.length; i += 4) {
+        if (combatState[i] > 0) {
+          liveCount++;
+          if (oldCombat[i] <= 0) previous.set(current.subarray(i, i + 4), i);
+        }
+        if (details[(i / 4) * 5] !== m.details[(i / 4) * 5]) changedKind = true;
       }
       details = m.details;
       const oldSelected = selected.size;
@@ -917,8 +923,8 @@ async function setup() {
         updateEconomyHUD();
       if (queueChanged && selectedBuilding) updateTraining();
       lastSnapshot = performance.now();
-      if (unitNodes.length !== current.length / 4)
-        rebuildUnits(current.length / 4);
+      if (changedKind || ageChanged) rebuildUnits(current.length / 4);
+      else if (previousCount !== liveCount) updateArmyStatus();
     }
     if (m.type === "ageResult")
       toast(
@@ -1103,7 +1109,8 @@ function buildUnitTemplates() {
   ringTemplate.isPickable = false;
 }
 function rebuildUnits(count: number) {
-  // Recruitment appends visuals without clearing existing selection or control groups.
+  // Simulation slots are stable across recruitment. Replace only the rig
+  // in a reused slot, leaving other animations and selections intact.
   if (count < unitNodes.length) {
     for (const n of unitNodes) n.dispose();
     for (const r of rings) r.dispose();
@@ -1114,23 +1121,32 @@ function rebuildUnits(count: number) {
     selectedBuilding = null;
     groups.clear();
   }
-  for (let i = unitNodes.length; i < count; i++) {
+  for (let i = 0; i < count; i++) {
+    if (clayRigs[i]?.kind === details[i * 5]) continue;
+    unitNodes[i]?.dispose();
+    rings[i]?.dispose();
     const kind = details[i * 5],
       rider = [2, 6, 7, 8, 9, 11, 13, 14, 15, 16, 17].includes(kind);
     const rig = clayUnits.create(i, kind);
-    clayRigs.push(rig);
-    unitNodes.push(rig.root);
+    clayRigs[i] = rig;
+    unitNodes[i] = rig.root;
     const ring = ringTemplate.createInstance("selection " + i);
     ring.isPickable = false;
     ring.setEnabled(false);
     if (rider) ring.scaling.set(1.5, 1, 1.9);
-    rings.push(ring);
+    rings[i] = ring;
   }
+  updateArmyStatus();
+  updateSelection();
+}
+function updateArmyStatus() {
+  const counts = new Uint32Array(recruits.length);
+  for (let i = 0; i < unitNodes.length; i++)
+    if (alive(i)) counts[details[i * 5]]++;
   $("population").textContent = String(population());
   $("army-status").textContent = recruits
     .flatMap((_, k) => {
-      let n = 0;
-      for (let i = 0; i < count; i++) if (details[i * 5] === k) n++;
+      const n = counts[k];
       return n
         ? [
             n +
@@ -1142,7 +1158,6 @@ function rebuildUnits(count: number) {
         : [];
     })
     .join(" · ");
-  updateSelection();
 }
 function updateSelection() {
   clearMovePreview();
@@ -3619,9 +3634,11 @@ function render() {
   for (let i = 0; i < unitNodes.length; i++) {
     const n = unitNodes[i],
       at = i * 4;
-    if (!alive(i)) n.setEnabled(false);
-    rings[i].setEnabled(alive(i) && selected.has(i));
-    if (!alive(i)) continue;
+    if (!alive(i)) {
+      n.setEnabled(false);
+      rings[i].setEnabled(false);
+      continue;
+    }
     const x = previous[at] + (current[at] - previous[at]) * blend,
       z = previous[at + 1] + (current[at + 1] - previous[at + 1]) * blend;
     const walking = current[at + 3] === 1 && !paused;
@@ -3633,9 +3650,9 @@ function render() {
     );
     const visible = unitNodes.length < 80 || nearView(scene, n.position, 10);
     n.setEnabled(visible);
+    rings[i].setEnabled(visible && selected.has(i));
     if (!visible) {
       posed.delete(clayRigs[i]);
-      if (selected.has(i)) rings[i].position.set(x, n.position.y + 0.06, z);
       continue;
     }
     if (n.metadata?.tower !== tower) {

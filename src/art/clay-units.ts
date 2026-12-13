@@ -427,6 +427,7 @@ export class ClayUnits {
     const instance = (t: Mesh, parent: TransformNode) => {
       const m = t.createInstance(t.name + " " + id);
       m.parent = parent;
+      m.cullingStrategy = Mesh.CULLINGSTRATEGY_BOUNDINGSPHERE_ONLY;
       m.isPickable = true;
       m.metadata = { unitId: id };
       this.shadows.addShadowCaster(m);
@@ -546,10 +547,9 @@ export class ClayUnits {
     const arms: TransformNode[] = [],
       legs: TransformNode[] = [];
     for (let j = 0; j < 2; j++) {
-      const a = new TransformNode("shoulder " + j, this.scene);
-      a.parent = torso;
-      a.position.set(j ? 0.49 : -0.49, 1.38, 0.03);
-      instance(
+      // Limb geometry is authored about its pivot. Animate the instance
+      // itself instead of allocating an extra transform for every joint.
+      const a = instance(
         custom
           ? custom.arms[j]
           : workerModel
@@ -557,13 +557,12 @@ export class ClayUnits {
             : kind === 3
               ? this.rangedArms[j]
               : this.arms[0][j],
-        a,
+        torso,
       );
+      a.position.set(j ? 0.49 : -0.49, 1.38, 0.03);
       arms.push(a);
-      const l = new TransformNode("hip " + j, this.scene);
-      l.parent = rider ? torso : root;
+      const l = instance(workerModel?.foot ?? this.foot, rider ? torso : root);
       l.position.set(j ? 0.21 : -0.21, 0.57, 0);
-      instance(workerModel?.foot ?? this.foot, l);
       if (rider) {
         l.position.x = j ? 0.49 : -0.49;
         l.rotation.z = j ? -0.2 : 0.2;
@@ -597,10 +596,8 @@ export class ClayUnits {
       tail.position.set(0, 1.32, -0.96);
       instance(this.tail, tail);
       for (let j = 0; j < 4; j++) {
-        const l = new TransformNode("horse hip " + j, this.scene);
-        l.parent = root;
+        const l = instance(this.horseFoot, root);
         l.position.set(j % 2 ? 0.33 : -0.33, 0.84, j < 2 ? 0.49 : -0.67);
-        instance(this.horseFoot, l);
         legs.push(l);
       }
     }
@@ -624,7 +621,8 @@ export class ClayUnits {
     wood.setEnabled(false);
     stone.setEnabled(false);
     wood.isPickable = stone.isPickable = false;
-    const iron = instance(this.iron, torso);
+    const iron = instance(this.iron, kind === 6 ? root : torso);
+    if (kind === 6) iron.scaling.copyFrom(stone.scaling);
     iron.position.copyFrom(wood.position);
     iron.setEnabled(false);
     iron.isPickable = false;

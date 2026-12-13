@@ -68,7 +68,28 @@ window.renderBuilding = async (age, kind, back = false) => {
     await new Promise((r) => requestAnimationFrame(r));
   }
   const meshes = model.shell.getChildMeshes();
-  const bounds = model.shell.getHierarchyBoundingVectors();
+  // Rotated sails can have a much larger bounding box than their geometry.
+  const bounds = {
+    min: new Vector3(Infinity, Infinity, Infinity),
+    max: new Vector3(-Infinity, -Infinity, -Infinity),
+  };
+  const vertex = new Vector3();
+  for (const mesh of meshes) {
+    const positions = mesh.getVerticesData("position");
+    if (!positions || !mesh.isEnabled()) continue;
+    const world = mesh.computeWorldMatrix(true);
+    for (let i = 0; i < positions.length; i += 3) {
+      Vector3.TransformCoordinatesFromFloatsToRef(
+        positions[i],
+        positions[i + 1],
+        positions[i + 2],
+        world,
+        vertex,
+      );
+      bounds.min.minimizeInPlace(vertex);
+      bounds.max.maximizeInPlace(vertex);
+    }
+  }
   const result = {
     png: canvas.toDataURL(),
     vertices: meshes.reduce((sum, m) => sum + m.getTotalVertices(), 0),

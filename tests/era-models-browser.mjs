@@ -17,7 +17,7 @@ try {
       );
     await p.goto("http://127.0.0.1:4173/?seed=0&raids=off");
     await p.waitForFunction(() => window.__rts?.ready);
-    for (let age = 0; age < 6; age++) {
+    for (let age = 0; age < 7; age++) {
       if (age) await useTool(p, "#dev-advance");
       await p.waitForFunction((a) => window.__rts.age === a, age);
       const [rider, archer] = await p.evaluate(() =>

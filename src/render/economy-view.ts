@@ -466,6 +466,7 @@ export class EconomyView {
             0.7,
           progress: 0,
         };
+        b.healthBar.scaling.set(3, 2, 1);
         this.buildings[i] = b;
       }
       const angle = rotations[i] ?? 0;
@@ -495,9 +496,7 @@ export class EconomyView {
       const hp = health[i * 2],
         max = health[i * 2 + 1];
       b.healthBar.setEnabled(hp > 0 && hp < max);
-      b.healthBar.position.copyFrom(b.root.position);
-      b.healthBar.position.y += b.healthOffset;
-      b.healthBar.scaling.set(3, 2, 1);
+      b.healthBar.position.set(x, b.root.position.y + b.healthOffset, z);
       b.healthBar.setFraction(hp / max);
     }
   }

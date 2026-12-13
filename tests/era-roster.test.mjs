@@ -2,27 +2,11 @@ import { GRID_SIZE, centerCell } from "./support/map.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile, access } from "node:fs/promises";
-import { build } from "esbuild";
+import { catalog } from "../scripts/support/roster.mjs";
 
 const wasm = await WebAssembly.compile(
   await readFile("public/simulation.wasm"),
 );
-const { outputFiles } = await build({
-  stdin: {
-    contents: `
- export * from "./src/game/roster";
- export * from "./src/game/rival";
- export * from "./src/game/technologies";
- export * from "./src/ui/recruitment";
- export * from "./src/game/buildings";
- export * from "./src/game/ages";
- `,
-    resolveDir: process.cwd(),
-  },
-  bundle: true,
-  format: "esm",
-  write: false,
-});
 const {
   hasBuilding,
   recruits,
@@ -46,10 +30,7 @@ const {
   buildingLabel,
   buildIds,
   INDUSTRIAL_BUILDINGS,
-} = await import(
-  "data:text/javascript;base64," +
-    Buffer.from(outputFiles[0].text).toString("base64")
-);
+} = catalog;
 test("unlock words keep buildings 0, 31, 32 and 33 independent", () => {
   const bits = [0x80000000, 1];
   for (const k of [0, 1, 31, 32, 33, 64])

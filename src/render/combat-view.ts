@@ -1,3 +1,4 @@
+import { nearView } from "./visibility";
 import { COAL_LOAD, MINE_CARGO, WORKPLACE_SIZE } from "../game/buildings";
 import { bastionDeck } from "../art/gunpowder-buildings";
 import { taskAt, enemySite } from "../game/rival";
@@ -106,7 +107,19 @@ export class CombatView {
       }
       if (this.enemyShots[i] === -1) this.enemyShots[i] = enemies[at + 6];
       const r = this.enemies[i];
-      r.root.setEnabled(true);
+      r.root.position.set(
+        enemies[at],
+        ground(enemies[at], enemies[at + 1]),
+        enemies[at + 1],
+      );
+      // Include a full projectile range so shots entering view are preserved.
+      const visible = nearView(this.scene, r.root.position, 32);
+      r.root.setEnabled(visible);
+      if (!visible) {
+        this.enemyBars[i].setEnabled(false);
+        this.enemyShots[i] = enemies[at + 6];
+        continue;
+      }
       const row = taskAt(i),
         phase = rival[row],
         stationed = kind === 3 && phase === 14 && rival[row + 2] === 4;
@@ -116,11 +129,6 @@ export class CombatView {
             enemies[at + 3] < enemies[at + 4]),
       );
 
-      r.root.position.set(
-        enemies[at],
-        ground(enemies[at], enemies[at + 1]),
-        enemies[at + 1],
-      );
       if (stationed) {
         const base = rival[row + 3] * 8;
         r.root.position.y =
@@ -205,12 +213,13 @@ export class CombatView {
         alive = i < units.length && combat[at] > 0;
       bar.setEnabled(
         alive &&
+          units[i].root.isEnabled() &&
           garrison[i * 2 + 1] !== 1 &&
           (units[i].kind !== 1 || combat[at] < combat[at + 1]),
       );
       if (alive) {
-        bar.position.copyFrom(units[i].root.position);
-        bar.position.y += healthBarHeight(units[i].kind);
+        const p = units[i].root.position;
+        bar.position.set(p.x, p.y + healthBarHeight(units[i].kind), p.z);
         bar.setFraction(combat[at] / combat[at + 1]);
         bar.setEmphasis(selected.has(i));
       }

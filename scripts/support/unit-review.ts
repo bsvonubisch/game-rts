@@ -61,7 +61,8 @@ window.renderUnit = async (
     .getChildMeshes()
     .every((m) => sources.includes(m.sourceMesh));
   repeat.root.dispose();
-  const joints = () => [...rig.arms, ...rig.legs].map((j) => j.rotation.x);
+  const joints = () =>
+    [...rig.arms, ...rig.legs, ...rig.wheels].map((j) => j.rotation.x);
   units.animate(rig, 0.2, 0, true, 0, 0, 0, false);
   const before = joints();
   units.animate(rig, 0.4, 0, true, 0, 0, 0, false);
@@ -96,7 +97,11 @@ window.renderUnit = async (
     scene,
   );
   camera.mode = 1;
-  const extent = kind === 2 ? 2.4 : 1.65;
+  const extent = [2, 6, 8, 17].includes(kind)
+    ? 2.6
+    : [7, 9, 11, 13, 14, 15, 16].includes(kind)
+      ? 3.2
+      : 1.8;
   camera.orthoTop = extent;
   camera.orthoBottom = -extent;
   camera.orthoLeft = -extent * 1.4;
@@ -116,6 +121,9 @@ window.renderUnit = async (
     meshes: meshes.length,
     appearance: rig.appearance,
     reusesGeometry,
+    cartLoadsOnFrame: [rig.wood, rig.stone, rig.bronze, rig.iron].every(
+      (load) => load?.parent === rig.root,
+    ),
     min: bounds.min.asArray(),
     max: bounds.max.asArray(),
     animation: { before, after, paused, cargo },

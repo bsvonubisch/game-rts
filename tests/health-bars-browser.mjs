@@ -99,7 +99,7 @@ try {
     }
     try {
       await page.goto(
-        process.env.BASE_URL || "http://127.0.0.1:4173/?raids=off",
+        process.env.BASE_URL || "http://127.0.0.1:4173/?seed=0&raids=off",
         { waitUntil: "networkidle" },
       );
       await page.waitForFunction(
@@ -142,7 +142,12 @@ try {
       let footprint = await page.evaluate(() =>
         window.__rts.inspectFootprint(),
       );
-      assert.equal(footprint.gridVisible, true);
+      assert.equal(footprint.visible, true);
+      assert.equal(
+        footprint.gridVisible,
+        false,
+        "Hover shows just the footprint",
+      );
       assert.ok(Math.abs(footprint.width - 7.2) < 0.01);
       await page.mouse.click(b.screenX, b.screenY);
       await page.mouse.move(650, 700);
@@ -226,6 +231,8 @@ try {
         style: "#paused-banner { visibility: hidden !important; }",
       });
       await page.keyboard.press("p");
+      // Bring the defenders back from the staging area before testing repairs.
+      await move("F2", site.x + 5, site.z + 5);
       await page.waitForFunction(
         () => window.__rts.inspectCombat().battle[4] > 0,
         null,
@@ -265,7 +272,7 @@ try {
           "damaged building bars, repair marker and full-health cleanup",
           "nearby idle workers automatically repair without a repair command",
           "hover tooltip stays outside right dock",
-          "hover and selected footprints with grid",
+          "hover and selection use a footprint without the placement grid",
           "yellow idle workers",
           "live task counts and compact layout",
         ],

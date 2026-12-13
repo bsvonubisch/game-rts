@@ -1,6 +1,6 @@
 {
   "name": "first-dawn-rts",
-  "version": "0.60.0",
+  "version": "0.61.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -9,6 +9,7 @@
     "typecheck": "tsc --noEmit",
     "test": "node scripts/test.mjs",
     "audit:balance": "node tests/balance-audit.mjs && node tests/balance-audit.mjs --double-stone",
+    "test:render-lifecycle": "node tests/render-lifecycle-browser.mjs",
     "test:modern":"node tests/modern-browser.mjs",
     "test:browser": "node tests/browser-check.mjs",
     "test:economy-browser": "node tests/economy-browser.mjs",

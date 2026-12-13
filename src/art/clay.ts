@@ -79,6 +79,13 @@ export class Sculpt {
     d: number,
     segments = 8,
   ) {
+    // Small accents need fewer rings than heads or architectural curves.
+    // Even segment counts retain the equator and all four radial extrema.
+    const size = Math.max(w, h, d);
+    segments = Math.min(
+      segments,
+      size <= 0.2 ? 2 : size <= 0.4 ? 4 : size <= 0.75 ? 6 : segments,
+    );
     const m = this.add(
       MeshBuilder.CreateSphere(
         "clay form",

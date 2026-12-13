@@ -26,6 +26,7 @@ export class HealthBar extends TransformNode {
     this.setEnabled(false);
   }
   setFraction(value: number) {
+    if (this.fraction === value) return;
     this.fraction = Math.max(
       0,
       Math.min(1, Number.isFinite(value) ? value : 0),
