@@ -12,6 +12,7 @@ import {
   MINE_LOADS,
   staffing,
   WORKPLACE_SIZE,
+  IMPORT_LOTS,
   TRADE_LOTS,
   tradeRoutes,
   GOODS,
@@ -112,7 +113,12 @@ export class WorkplacePanel {
     for (const select of [this.from, this.to]) {
       GOODS.forEach((name, i) =>
         select.add(
-          new Option(TRADE_LOTS[i] + " " + name.toLowerCase(), String(i)),
+          new Option(
+            (select === this.to ? IMPORT_LOTS : TRADE_LOTS)[i] +
+              " " +
+              name.toLowerCase(),
+            String(i),
+          ),
         ),
       );
       select.onchange = () => {

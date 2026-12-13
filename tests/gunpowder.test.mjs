@@ -64,6 +64,7 @@ test("Gunpowder research gates sites and stock, refunds on demolition and preser
 
 test("Every trade pair needs a worker and a full lot. No overdraft or unrequested exchanges", () => {
   const lots = [20, 15, 10, 8, 5, 12, 4];
+  const imports = [20, 15, 10, 6, 5, 9, 4];
   for (let from = 0; from < lots.length; from++)
     for (let to = 0; to < lots.length; to++) {
       const s = game();
@@ -82,7 +83,7 @@ test("Every trade pair needs a worker and a full lot. No overdraft or unrequeste
       assert.equal(s.stock(to), 0);
       run(s, 2);
       assert.equal(s.stock(from), 0);
-      assert.equal(s.stock(to), lots[to]);
+      assert.equal(s.stock(to), imports[to]);
       assert.equal(s.set_trade(post, -1, -1), 1);
       s.dev_grant(from, lots[from]);
       run(s, 14);
@@ -239,6 +240,25 @@ test("Smelters refine only supplied iron, with three workers sharing a stockpile
     assert.equal(s.stock(6), 10);
     assert.equal(s.stock(3), 9);
     assert.equal(s.stock(4), 0);
+  }
+});
+test("no refining cycle can buy back its entire input, even through an intermediary", () => {
+  // Every export buys one import lot. Even the most efficient process must
+  // return less than one export lot for each imported lot of raw material.
+  for (const [raw, goods, yieldPerTen, lot] of [
+    [5, 4, 5, 5],
+    [3, 6, 6.5, 4],
+  ]) {
+    const s = game();
+    s.restore_technologies(1);
+    const post = building(s, 16, 0, 0);
+    s.spawn_worker(0, 5);
+    s.assign_workplace(0, post);
+    s.dev_grant(0, 20);
+    s.set_trade(post, 0, raw);
+    run(s, 18);
+    assert.ok(s.stock(raw) > 0);
+    assert.ok((s.stock(raw) * yieldPerTen) / 10 < lot, "refined good " + goods);
   }
 });
 test("Three trades can run at one post and be stopped independently", () => {

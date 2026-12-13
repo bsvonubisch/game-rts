@@ -484,6 +484,16 @@ pub(crate) fn return_load(s: &mut Simulation, id: usize) -> bool {
             .hypot(u.z - a.1)
             .total_cmp(&(u.x - b.0).hypot(u.z - b.1))
     });
+    if depots.is_empty() && u.kind == 1 {
+        if let Some(point) = recovery::drop_point(s) {
+            if let Some(path) = route(&s.blocked, (u.x, u.z), point) {
+                s.units[id].path = path;
+                s.units[id].cursor = 0;
+                s.units[id].phase = 4;
+                return true;
+            }
+        }
+    }
     let has_depot = !depots.is_empty();
     for (x, z, rotation) in depots {
         if let Some(path) = work_sites::building(s, id, x, z, rotation, 4.0, true) {

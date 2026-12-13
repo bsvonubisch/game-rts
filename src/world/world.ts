@@ -1,12 +1,13 @@
 import {
   crossing,
-  field,
   homeShift,
+  field,
   fordDistance,
   riverHalfWidth,
   riverX,
 } from "./river";
 export { riverX, riverHalfWidth };
+import type { Battlefield } from "./battlefields";
 import { frontierResources } from "./frontier-resources";
 import { valleyResources } from "./valley-resources";
 import { placeResourcesOnDryLand } from "./resource-placement";
@@ -30,23 +31,34 @@ export function height(x: number, z: number) {
   return bed + (h - bed) * bank * bank * (3 - 2 * bank);
 }
 export const STARTING_WARRIORS = 5;
-export const startingBuildings: {
-  kind: number;
-  x: number;
-  z: number;
-  rotation: number;
-  span?: number;
-}[] = [
-  { kind: 0, x: -19 + homeShift, z: -1, rotation: 0 },
-  { kind: 1, x: field.homeX, z: -2, rotation: 0 },
-  ...(field.kind === "river"
-    ? [{ kind: 3, ...crossing(13, 0), rotation: 0 }]
-    : []),
-];
-export const obstacles =
-  field.kind === "river" ? valleyResources() : frontierResources(field);
-if (field.kind === "river")
-  placeResourcesOnDryLand(obstacles, riverX, startingBuildings, riverHalfWidth);
+export function startingSites(terrain: Battlefield) {
+  return [
+    { kind: 0, x: terrain.homeX - 9, z: -1, rotation: 0 },
+    { kind: 1, x: terrain.homeX, z: -2, rotation: 0 },
+    ...(terrain.kind === "river"
+      ? [{ kind: 3, ...crossing(13, 0, 0, terrain), rotation: 0 }]
+      : []),
+  ] as {
+    kind: number;
+    x: number;
+    z: number;
+    rotation: number;
+    span?: number;
+  }[];
+}
+export function generateObstacles(terrain: Battlefield) {
+  if (terrain.kind !== "river") return frontierResources(terrain);
+  const nodes = valleyResources();
+  placeResourcesOnDryLand(
+    nodes,
+    terrain.center,
+    startingSites(terrain),
+    terrain.width,
+  );
+  return nodes;
+}
+export const startingBuildings = startingSites(field);
+export const obstacles = generateObstacles(field);
 
 export const RESOURCE_CAPACITY = {
   tree: 300,

@@ -16,9 +16,10 @@ try {
     const { errors, shot, pan, workers, select, build, train, attackOutpost } =
       await ageTown(p, mode, 3, "gunpowder");
     try {
-      await p.goto("http://127.0.0.1:4173/?raids=off");
+      await p.goto("http://127.0.0.1:4173/?seed=0&raids=off");
       await p.waitForFunction(() => window.__rts?.ready);
       await useTool(p, "#dev-load-layout");
+      await p.uncheck("#layout-with-staff");
       await p.click("#layout-accept");
       await p.waitForFunction(
         () => window.__rts.buildings.length === 8 && window.__rts.age === 3,
@@ -118,6 +119,7 @@ try {
       await useTool(p, "#dev-save-layout");
       await p.click("#layout-accept");
       await useTool(p, "#dev-load-layout");
+      await p.uncheck("#layout-with-staff");
       await p.click("#layout-accept");
       await p.waitForFunction(
         () =>
@@ -158,6 +160,7 @@ try {
       });
       const loadMine = async (tier) => {
         await useTool(p, "#dev-load-layout");
+        await p.uncheck("#layout-with-staff");
         await p.click("#layout-accept");
         await p.waitForFunction(
           (t) => window.__rts.inspectWorkplaces()[79] === t,

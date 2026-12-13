@@ -49,6 +49,7 @@ export const GOODS = [
   "Coal",
 ];
 export const RAW_GOODS = ["Wood", "Stone", "Bronze", "Iron", "Sulfur", "Coal"];
+export const IMPORT_LOTS = [20, 15, 10, 6, 5, 9, 4, 12];
 export const TRADE_LOTS = [20, 15, 10, 8, 5, 12, 4, 12];
 export type TradeRoute = [number, number];
 // Each of the three positions uses six bits in the workplace settings field.

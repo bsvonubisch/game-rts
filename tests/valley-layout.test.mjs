@@ -256,6 +256,21 @@ test("a legacy river town loads on all maps without editing its saved bridges or
   assert.deepEqual(world.layoutOnMap(saved, world.field), before);
 });
 
+test("transferring a town preserves the destination's untouched quarry", async () => {
+  const m = await generate(17, "plains");
+  const layout = structuredClone(world.ironTown);
+  const quarry = m.resources.find((r) => r.kind === "rock" && r.x === -98);
+  layout.buildings.push({
+    ...layout.buildings[0],
+    x: quarry.x + 74,
+    z: quarry.z,
+  });
+  const copy = world.layoutOnMap(layout, m.field);
+  assert.ok(copy);
+  const b = copy.buildings.at(-1);
+  assert.ok(Math.max(Math.abs(b.x - quarry.x), Math.abs(b.z - quarry.z)) > 5.4);
+  assert.equal(layout.buildings.at(-1).x, quarry.x + 74);
+});
 test("cross-map placement shifts the entire town inland and refuses impossible fits", async () => {
   const coast = await generate(17, "coast");
   const plain = await generate(17, "plains");

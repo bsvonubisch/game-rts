@@ -37,6 +37,8 @@ pub struct Battle {
     pub alert: f32,
     pub x: f32,
     pub z: f32,
+    pub lost_store: Option<(f32, f32)>,
+    pub worker_lost: bool,
     pub kills: u32,
     pub wave: u32,
     pub units_out: Vec<f32>,
@@ -57,6 +59,8 @@ impl Battle {
             alert: 0.0,
             x: 0.0,
             z: 0.0,
+            lost_store: None,
+            worker_lost: false,
             kills: 0,
             wave: 0,
             units_out: Vec::new(),
@@ -606,6 +610,9 @@ fn damage_unit(s: &mut Simulation, id: usize, amount: f32) {
     u.recover_in = 8.0;
     let p = (u.x, u.z);
     if u.hp <= 0.0 {
+        if u.kind == 1 {
+            s.battle.worker_lost = true;
+        }
         u.path.clear();
         u.cursor = 0;
         u.job = Job::None;
@@ -821,7 +828,12 @@ pub fn advance_combat(s: &mut Simulation, dt: f32) {
                 if e.hp == 0.0 {
                     s.battle.kills += 1;
                     if enemy_structure(e.kind) {
-                        s.battle.timer += 35.;
+                        // Losing a workshop or a training yard gives the town a
+                        // short chance to recover. Breaching walls never delays
+                        // a wave and several losses cannot stack extra time.
+                        if !settlement::forts::is_defense(e.kind) {
+                            s.battle.timer = s.battle.timer.max(35.);
+                        }
                         settlement::lost(s, enemy);
                         rebuild_navigation(s);
                         reroute_units(s);
@@ -966,6 +978,9 @@ pub fn advance_combat(s: &mut Simulation, dt: f32) {
                     alert(s, x, z);
                     if s.buildings[target].hp <= 0.0 {
                         let b = &mut s.buildings[target];
+                        if b.kind == 1 && b.progress >= 1. {
+                            s.battle.lost_store = Some((b.x, b.z));
+                        }
                         b.active = false;
                         b.queue.clear();
                         b.training = 0.0;

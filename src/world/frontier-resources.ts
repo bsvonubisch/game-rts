@@ -33,7 +33,7 @@ export function frontierResources(field: Battlefield) {
   // Match first trips to both storehouse doors. Keep a second quarry on
   // dry land even when the coast or lake removes a distant expansion site.
   pair(98, 7, "rock");
-  pair(111, -4, "rock");
+  pair(111, -14, "rock");
   pair(116, -6, "rock");
   for (const [x, z] of [
     [93, 7],
@@ -50,9 +50,9 @@ export function frontierResources(field: Battlefield) {
     [111, 20, "rock"],
     [102, -24, "bronze"],
     [91, 53, "bronze"],
-    [114, 4, "iron"],
+    [114, 5, "iron"],
     [69, -43, "iron"],
-    [53, 22, "coal"],
+    [51, 27, "coal"], // clear the southern tower in the Iron town
     [109, 36, "sulfur"],
     [116, -40, "sulfur"],
     [117, 46, "coal"],

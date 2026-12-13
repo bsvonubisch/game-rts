@@ -105,10 +105,10 @@ export function loadTown(
     button("layout-accept").disabled = !layout;
     note.classList.toggle("warning", !layout);
     note.textContent = !layout
-      ? "This town won’t fit on dry land here. Choose another map or its saved terrain."
+      ? "No clear site away from water and mineral deposits. Choose another map or the saved terrain."
       : kind === original
         ? "Original terrain and rally points. Supplies and queues reset."
-        : "Loads a copy. " +
+        : "Town positioned clear of deposits. " +
           (kind === "river"
             ? "Includes the valley’s starting bridge."
             : "Bridges stay behind.") +

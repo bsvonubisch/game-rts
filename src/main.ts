@@ -748,6 +748,21 @@ async function setup() {
       enemies = m.enemies;
       buildingHealth = m.health;
       battle = m.battle;
+      const notice = $("recovery-notice");
+      if (notice.dataset.status !== String(m.recovery)) {
+        notice.dataset.status = String(m.recovery);
+        notice.hidden = !m.recovery;
+        notice.textContent =
+          [
+            "",
+            "Storehouse lost · Gather 60 wood and 30 stone. Workers will deliver to the old site.",
+            "Storehouse lost · Select a worker to build a replacement.",
+            "No workers left · Train a worker at the storehouse.",
+            "No workers left · Check your queues for housing and refunds.",
+            "Settlement lost · Keep fighting, load a layout or reset the match.",
+            "Finish rebuilding the storehouse to resume deliveries.",
+          ][m.recovery] ?? "";
+      }
       minimap.updateAttack(m.tick, battle);
       for (let i = 0; i < current.length; i += 4)
         if (oldCombat[i] <= 0 && combatState[i] > 0)

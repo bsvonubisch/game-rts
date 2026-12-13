@@ -216,6 +216,7 @@ export function sendSnapshot(
           : []),
       ],
       age: api.age(),
+      recovery: api.recovery_state(),
       unlocks: api.unlocks(),
       research:
         api.age() >= 1

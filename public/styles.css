@@ -1,4 +1,20 @@
 @import url("https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=DM+Sans:wght@400;500;600;700&display=swap");
+#recovery-notice {
+  position: absolute;
+  z-index: 4;
+  bottom: 64px;
+  inset-inline: 0;
+  margin: auto;
+  width: fit-content;
+  max-width: min(45vw, 490px);
+  padding: 9px 15px;
+  border-radius: 6px;
+  background: #192923f5;
+  color: #ffe3a2;
+  text-align: center;
+  font-size: 14px;
+  pointer-events: none;
+}
 :root {
   font-family: "DM Sans", system-ui, sans-serif;
   color: #f2eee2;

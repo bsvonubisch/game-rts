@@ -28,7 +28,7 @@ import {
   type TradeRoute,
 } from "./buildings";
 import { isFort } from "./roster";
-import { startingBuildings } from "../world/world";
+import { generateObstacles, startingBuildings } from "../world/world";
 
 function validRoute(route: unknown): route is TradeRoute {
   return (
@@ -169,7 +169,15 @@ export function layoutOnMap(
   const sites = layout.buildings.filter((b) => b.kind !== 3);
   const home = battlefield(source, layout.seed ?? 0).homeX;
   const bridge = target.kind === "river" ? crossing(13, 0, 0, target) : null;
+  // A town may have mined its original deposits. A fresh battlefield has
+  // intact seams, so translate the entire copy away from them before loading.
+  const minerals = generateObstacles(target).filter(
+    (r) => r.kind !== "tree" && r.kind !== "hut",
+  );
   const bounds = sites.map((b) => ({
+    cs: Math.cos(b.rotation),
+    sn: Math.sin(b.rotation),
+    margin: BUILDINGS[b.kind].half + 0.61,
     x: b.x,
     z: b.z,
     half:
@@ -188,6 +196,17 @@ export function layoutOnMap(
         Math.abs(x - bridge.x) < r + bridge.span / 2
       )
         return false;
+      for (const mineral of minerals) {
+        const mx = mineral.x - x,
+          mz = mineral.z - z,
+          limit = b.margin + mineral.radius;
+        if (Math.abs(mx) > r + 4 || Math.abs(mz) > r + 4) continue;
+        if (
+          Math.abs(mx * b.cs - mz * b.sn) < limit &&
+          Math.abs(mx * b.sn + mz * b.cs) < limit
+        )
+          return false;
+      }
       if (!target.hasWater) continue;
       // Sample the extent across the shoreline, including narrow lake tips.
       for (let i = 0; i <= Math.ceil(r * 2); i++) {

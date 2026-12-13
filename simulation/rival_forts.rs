@@ -8,6 +8,10 @@ pub(in crate::combat) const PASSAGE: u32 = 20;
 pub(in crate::combat) const LOOKOUT: u32 = 21;
 pub(in crate::combat) const CORNER: u32 = 22;
 
+pub(in crate::combat) fn is_defense(kind: u32) -> bool {
+    (MASONRY..=CORNER).contains(&kind)
+}
+
 struct Piece {
     kind: u32,
     x: f32,

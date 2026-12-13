@@ -8,6 +8,7 @@ export type API = {
   rail_ptr: () => number;
   rail_len: () => number;
   age: () => number;
+  recovery_state: () => number;
   unlocks: () => number;
   buffered_loads: (building: number) => number;
   assign_support: (unit: number, target: number) => number;

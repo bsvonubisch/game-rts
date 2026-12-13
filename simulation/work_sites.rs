@@ -113,6 +113,9 @@ pub fn building(
 }
 pub fn at_entrance(s: &Simulation, id: usize) -> bool {
     let u = &s.units[id];
+    if u.kind == 1 && recovery::drop_point(s).is_some_and(|(x, z)| (u.x - x).hypot(u.z - z) < 2.5) {
+        return true;
+    }
     s.buildings.iter().any(|b| {
         if !b.active || !matches!(b.kind, 1 | WAREHOUSE) || b.progress < 1.0 {
             return false;

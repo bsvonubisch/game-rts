@@ -83,6 +83,31 @@ test("raiders damage and destroy buildings, raise an alert, and free the footpri
   s.step(0);
   assert.deepEqual(unit(s, 0).slice(0, 2), [0, 0]);
 });
+test("after a storehouse falls workers can haul a paid replacement without free stock", async () => {
+  const s = await setup();
+  s.add_starting_building(1, 0, 0, 0);
+  s.spawn_worker(-36, -30);
+  s.spawn_enemy(0, 5);
+  run(s, 40);
+  assert.equal(s.recovery_state(), 1);
+  assert.equal(s.stock(0) + s.stock(1), 0);
+  for (let i = 0; i < 5; i++) s.spawn_kind(3, 5 + i, 4);
+  run(s, 6);
+  assert.equal(enemies(s)[3], 0);
+  s.add_resource(0, -18, 0, 1.25, 300);
+  s.add_resource(1, -16, 10, 1.8, 800);
+  assert.equal(s.gather(0, 0), 1);
+  run(s, 120);
+  assert.ok(s.stock(0) >= 60);
+  assert.equal(s.gather(0, 1), 1);
+  run(s, 120);
+  assert.equal(s.recovery_state(), 2);
+  const wood = s.stock(0);
+  assert.ok(s.build(0, 1, -7, -12) >= 0);
+  assert.equal(s.stock(0), wood - 60);
+  run(s, 50);
+  assert.equal(s.recovery_state(), 0);
+});
 test("dead units leave selection eligibility and housing; their slots can be recruited into again", async () => {
   const s = await setup();
   s.add_starting_building(0, -20, -20, 0);

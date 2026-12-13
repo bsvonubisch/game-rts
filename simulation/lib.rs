@@ -15,6 +15,7 @@ mod roster;
 use roster::*;
 mod academy;
 mod rally;
+mod recovery;
 mod relocation;
 mod repairs;
 mod specialists;

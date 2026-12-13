@@ -36,6 +36,9 @@ pub(crate) fn refine(
 }
 
 const LOTS: [f32; STOCK_COUNT] = [20., 15., 10., 8., 5., 12., 4., 12.];
+// Imported ore must yield less than one export lot, even with metallurgy.
+// Applying the spread to every purchase also closes indirect trade cycles.
+const IMPORTS: [f32; STOCK_COUNT] = [20., 15., 10., 6., 5., 9., 4., 12.];
 const YARD_CAPACITY: u8 = 6;
 // A mixed load is a cargo type, never a stock index. It stays intact even
 // if the worker receives a different job before reaching the storehouse.
@@ -553,7 +556,7 @@ pub fn advance(s: &mut Simulation, id: usize, site: usize, slot: usize, dt: f32)
             };
         if *progress >= 1. {
             s.stock[export] -= LOTS[export];
-            s.stock[import] += LOTS[import];
+            s.stock[import] += IMPORTS[import];
             *progress = 0.;
         }
         return;
