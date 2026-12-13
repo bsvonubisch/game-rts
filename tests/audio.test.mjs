@@ -21,6 +21,9 @@ function scenario() {
   const heard = [];
   const game = new GameSounds({
     play: (cue) => heard.push(cue),
+    aircraft(mixes) {
+      for (const mix of mixes) heard.push({ clip: mix.engine, ...mix });
+    },
     engine(volume, pan, rate) {
       if (volume) heard.push({ clip: "engine", volume, pan, rate });
     },
@@ -60,6 +63,83 @@ function scenario() {
   state.tick++;
   return { game, state, step, heard };
 }
+test("Only live nearby planes sound, with one transition per runway stage and a quieter taxi", () => {
+  const { state, step, heard } = scenario();
+  state.age = 6;
+  state.details = [20, 0, 0, 0, 0];
+  state.state = [-9, 0, 0, 0];
+  state.tick = 0;
+  step();
+  state.tick++;
+  step();
+  state.state[3] = 1;
+  state.details[1] = 28;
+  step();
+  assert.equal(heard.length, 0);
+  for (const [phase, lift] of [
+    [29, 0],
+    [30, 0],
+    [30, 0.5],
+    [1, 1],
+    [32, 1],
+    [33, 0.96],
+    [33, 0],
+    [34, 0],
+    [0, 0],
+  ]) {
+    state.details[1] = phase;
+    state.details[3] = lift;
+    step();
+  }
+  assert.equal(heard.length, 8);
+  assert.ok(heard.every((c) => c.clip === "jet" && c.pan < 0));
+  assert.deepEqual(heard.map((c) => c.accent).filter(Boolean), [
+    "takeoff",
+    "landing",
+  ]);
+  assert.ok(heard[0].power < heard[1].power && heard[0].rate < heard[1].rate);
+  state.details[1] = 30;
+  state.state[0] = 100;
+  heard.length = 0;
+  step();
+  assert.equal(heard.length, 0);
+  state.combat[0] = 0;
+  state.state[0] = 0;
+  step();
+  assert.ok(!heard.some((c) => c.clip === "jet"));
+});
+
+test("Rotors wind up, continue during hover and settle once without replaying on pause", () => {
+  const { state, step, heard } = scenario();
+  state.age = 6;
+  state.details = [21, 0, 0, 0, 0];
+  state.tick = 0;
+  step();
+  state.tick++;
+  step();
+  state.details[1] = 1;
+  state.state[3] = 1;
+  for (const lift of [0.1, 0.4, 1]) {
+    state.details[3] = lift;
+    step();
+  }
+  state.state[3] = 0;
+  step(true);
+  step();
+  state.details[1] = 0;
+  for (const lift of [0.96, 0.7, 0.4, 0, 0]) {
+    state.details[3] = lift;
+    step();
+  }
+  assert.equal(heard.length, 7);
+  assert.ok(heard.every((c) => c.clip === "rotor"));
+  assert.deepEqual(heard.map((c) => c.accent).filter(Boolean), [
+    "heliLift",
+    "heliLand",
+  ]);
+  assert.ok(heard[0].rate < heard[2].rate && heard[5].rate > heard[6].rate);
+});
+
 test("Air watch audio follows nearby firing, favors the nearest tower and stops on pause", () => {
   const { game, heard, step } = scenario();
   game.watchFire(70, 0);

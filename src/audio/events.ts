@@ -1,3 +1,4 @@
+import { aircraftMix, type AircraftMix } from "./aircraft";
 import type { Cue, Clip, Channel } from "./mixer";
 import { WORKPLACE_SIZE } from "../game/buildings";
 import { airborne } from "../game/roster";
@@ -34,14 +35,15 @@ type Output = {
   play: (cue: Cue) => void;
   flight: (side: number, left: number, volume: number, pan: number) => void;
   engine: (volume: number, pan: number, rate: number) => void;
+  aircraft: (mixes: AircraftMix[]) => void;
   water: (near: number, pan: number) => void;
   pause: (paused: boolean) => void;
 };
 const clamp = (v: number) => Math.max(-1, Math.min(1, v));
-export function spatial(camera: Camera, x: number, z: number) {
+export function spatial(camera: Camera, x: number, z: number, range = 1) {
   const dx = x - camera.target.x,
     dz = z - camera.target.z;
-  const reach = Math.min(43, 15 + camera.radius * 0.4);
+  const reach = Math.min(43, 15 + camera.radius * 0.4) * range;
   const distance = Math.hypot(dx, dz);
   const volume =
     Math.max(0, 1 - distance / reach) ** 1.55 * Math.min(1, 60 / camera.radius);
@@ -100,6 +102,7 @@ export class GameSounds {
   private selection = "";
   private variant = 0;
   private motors = { weight: 0, volume: 0, pan: 0, rate: 0 };
+  private aircraft: AircraftMix[] = [];
   private nearby = new Map<string, { cue: Cue; ms: number }>();
   private camera!: Camera;
   private roads!: Roads;
@@ -418,6 +421,8 @@ export class GameSounds {
         this.output.flight(side, left, at.volume, at.pan);
       }
     }
+    this.aircraft.length = 0;
+    if (reset || paused) this.output.aircraft(this.aircraft);
     if (reset) {
       this.output.engine(0, 0, 1);
       this.next.clear();
@@ -478,11 +483,12 @@ export class GameSounds {
         this.local(s.age >= 6 ? "step" : "boards", x, z, "tower", 400);
       if (prev.details[d + 2] > 0 && !s.details[d + 2])
         this.local("bag", x, z, "drop", 450, 0.84);
-      if (kind === 20 && s.state[i + 3])
-        this.local("flight", x, z, "flyover", 650, 0.59);
-      else if (kind === 21 && s.details[d + 3] > 0)
-        this.local("engine", x, z, "rotor", 640, 0.38);
-      else if (s.state[i + 3] && !airborne(kind)) this.footfall(s, x, z, kind);
+      if (kind === 20 || kind === 21) {
+        const { volume, pan } = spatial(camera, x, z, 1.65);
+        const mix = aircraftMix(id, s.details, prev.details, volume, pan);
+        if (mix) this.aircraft.push(mix);
+      } else if (s.state[i + 3] && !airborne(kind))
+        this.footfall(s, x, z, kind);
       else if (phase === 3 && s.details[d + 4] <= -2)
         this.workplace(s, prev, id, -2 - s.details[d + 4], x, z);
       else this.work(x, z, phase, s.details[d + 3]);
@@ -566,6 +572,7 @@ export class GameSounds {
         );
       }
     }
+    this.output.aircraft(this.aircraft);
     this.output.engine(
       motors.volume,
       motors.pan / (motors.weight || 1),

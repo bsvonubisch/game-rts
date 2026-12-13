@@ -2,10 +2,21 @@
 
 The launch alarm and in-flight rush are original Web Audio effects. They use a pulsing tone and filtered noise. The Combat & alerts slider controls them, including the sounds for impact and interception.
 
-The car engine loop is a CC0 WAV from OpenGameArt. Other sound effects and environmental recordings come from Freesound, found through [Openverse audio search](https://pipeworx.io/packs/openverse/). Each entry was listed under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). The Freesound files are the authors’ high-quality MP3 previews. First Dawn adjusts levels, playback rate, start and end points, and stereo position during play. The game makes no requests to external sound services.
+The car engine loop is a CC0 WAV from OpenGameArt. Other recordings come from Freesound, either directly or through [Openverse audio search](https://pipeworx.io/packs/openverse/). Each entry was listed under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). The source files are the authors’ high-quality MP3 previews. First Dawn adjusts levels, playback rate, start and end points, and stereo position during play. The game makes no requests to external sound services.
+
+The **Village & travel** slider controls aircraft. The jet and rotor loops follow individual aircraft. Takeoff and landing use separate recordings. The landing mix combines a cabin touchdown with an exterior engine pass. These six MP3s use trimmed, filtered and level-matched excerpts, with crossfades for the loops and time compression for the short runway.
 
 | Local file | Recording | Creator | Source file |
 | --- | --- | --- | --- |
+| [`jet.mp3`](../public/audio/jet.mp3) | [Jet flyby](https://freesound.org/people/Rudmer_Rotteveel/sounds/343746/) | Rudmer_Rotteveel | [MP3](https://cdn.freesound.org/previews/343/343746_4921277-hq.mp3) |
+| [`jet.mp3`](../public/audio/jet.mp3) | [Planes Idle](https://freesound.org/people/clif_creates/sounds/251967/) | clif_creates | [MP3](https://cdn.freesound.org/previews/251/251967_3530854-hq.mp3) |
+| [`takeoff.mp3`](../public/audio/takeoff.mp3) | [Jet Plane 7](https://freesound.org/people/clif_creates/sounds/251961/) | clif_creates | [MP3](https://cdn.freesound.org/previews/251/251961_3530854-hq.mp3) |
+| [`landing.mp3`](../public/audio/landing.mp3) | [Jet Plane 7](https://freesound.org/people/clif_creates/sounds/251961/) | clif_creates | [MP3](https://cdn.freesound.org/previews/251/251961_3530854-hq.mp3) |
+| [`landing.mp3`](../public/audio/landing.mp3) | [Plane Landing.mp3](https://freesound.org/people/courter/sounds/447826/) | courter | [MP3](https://cdn.freesound.org/previews/447/447826_1224849-hq.mp3) |
+| [`landing.mp3`](../public/audio/landing.mp3) | [Air North 737 take-off](https://freesound.org/people/SoundsLikeYukon/sounds/732866/) | SoundsLikeYukon | [MP3](https://cdn.freesound.org/previews/732/732866_1544275-hq.mp3) |
+| [`rotor.mp3`](../public/audio/rotor.mp3) | [Helicopter Rotor Loop.flac](https://freesound.org/people/qubodup/sounds/187681/) | qubodup | [MP3](https://cdn.freesound.org/previews/187/187681_71257-hq.mp3) |
+| [`heliLift.mp3`](../public/audio/heliLift.mp3) | [Helicopter Take-off (1)](https://freesound.org/people/Fission9/sounds/693864/) | Fission9 | [MP3](https://cdn.freesound.org/previews/693/693864_9395330-hq.mp3) |
+| [`heliLand.mp3`](../public/audio/heliLand.mp3) | [Helicopter Landing and Idle](https://freesound.org/people/Fission9/sounds/693866/) | Fission9 | [MP3](https://cdn.freesound.org/previews/693/693866_9395330-hq.mp3) |
 | [`engine.wav`](../public/audio/engine.wav) | [Racing car engine sound loops](https://opengameart.org/content/racing-car-engine-sound-loops) | domasx2 | [WAV](https://opengameart.org/sites/default/files/loop_0.wav) |
 | [`birds.mp3`](../public/audio/birds.mp3) | [Spring Birds Forest 01.wav](https://freesound.org/people/ANARKYA/sounds/387425/) | ANARKYA | [MP3](https://cdn.freesound.org/previews/387/387425_4448255-hq.mp3) |
 | [`stream.mp3`](../public/audio/stream.mp3) | [Relaxing river stream running water seamless loop](https://freesound.org/people/steaq/sounds/548767/) | steaq | [MP3](https://cdn.freesound.org/previews/548/548767_1474204-hq.mp3) |

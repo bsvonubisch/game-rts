@@ -200,7 +200,11 @@ try {
       await shot("city");
       await p.focus("#battlefield");
       await p.keyboard.press("F2");
-      await p.waitForFunction(() => window.__rts.inspectAudio().loaded === 35);
+      await p.waitForFunction(
+        () =>
+          window.__rts.inspectAudio().loaded ===
+          window.__rts.inspectAudio().total,
+      );
       const target = await p.evaluate(() => window.__rts.project(-26, 12));
       await p.mouse.click(target.x, target.y, { button: "right" });
       await p.waitForFunction(() => window.__rts.inspectAudio().engine > 0);

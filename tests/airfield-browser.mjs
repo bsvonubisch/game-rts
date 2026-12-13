@@ -98,6 +98,19 @@ try {
         { timeout: 3500 },
       );
     }
+    const sound = () => p.evaluate(() => window.__rts.inspectAudio());
+    const expectCue = async (name, count) => {
+      await p.waitForFunction(
+        (name) => window.__rts.inspectAudio().lastAircraft === name,
+        name,
+        { timeout: 14500 },
+      );
+      const report = await sound();
+      assert.equal(report.aircraftEvents, count);
+      assert.equal(report.aircraft, 1);
+      assert.equal(report.failed, 0);
+    };
+    assert.equal((await sound()).aircraft, 0);
     // Issue a normal move with a plane selected. Training is accelerated above,
     // but we watch the actual roll, climb, landing and taxi back at normal speed.
     await p.mouse.click(1000, 310, { button: "right" });
@@ -116,6 +129,7 @@ try {
       );
     await roll();
     assert.match(await p.innerText("#unit-description"), /Taking off/);
+    await expectCue("takeoff", 1);
     await shot("runway");
     await p.waitForFunction(
       (x) => window.__rts.units.some((u) => u.kind === 20 && u.x > x + 16),
@@ -124,6 +138,7 @@ try {
     );
     await roll();
     assert.match(await p.innerText("#unit-description"), /Landing/);
+    await expectCue("landing", 2);
     await shot("landing");
     await p.waitForFunction(
       ([x, z]) =>
@@ -134,9 +149,26 @@ try {
       [craft[2][1], craft[2][2]],
       { timeout: 14000 },
     );
+    assert.equal((await sound()).aircraft, 0);
+    const helicopter = await p.evaluate(() =>
+      window.__rts.units.find((u) => u.kind === 21),
+    );
+    await p.mouse.click(helicopter.screenX, helicopter.screenY);
+    await p.mouse.click(975, 350, { button: "right" });
+    await expectCue("heliLift", 3);
+    await p.waitForTimeout(1200);
+    await key("p");
+    await p.waitForFunction(() => window.__rts.inspectAudio().quiet);
+    assert.equal((await sound()).aircraft, 0);
+    await key("p");
+    await p.waitForFunction(() => window.__rts.inspectAudio().aircraft === 1);
+    assert.equal((await sound()).aircraftEvents, 3);
+    await expectCue("heliLand", 4);
+    await p.waitForFunction(() => !window.__rts.inspectAudio().aircraft);
+    assert.equal((await sound()).aircraftEvents, 4);
     assert.deepEqual(errors, []);
     console.log(
-      "Airport queue, parking, takeoff, landing and return passed",
+      "Airport queue, parking, plane and helicopter trips, sound and pause passed",
       gl ? "WebGL2" : "WebGPU",
     );
     await p.close();

@@ -15,7 +15,7 @@ Player commands travel in the opposite direction: controls â†’ worker message â†
 
 ## Sound
 
-`src/audio/events.ts` compares consecutive worker snapshots, groups repeated actions and places local sounds relative to the camera. `src/audio/mixer.ts` loads the bundled MP3s on first interaction, keeps two ambient loops and limits concurrent effects. `src/ui/sound-controls.ts` saves the mix locally. Add credits to [sounds.md](sounds.md) for new recordings.
+`src/audio/events.ts` compares consecutive worker snapshots, groups repeated actions and places local sounds relative to the camera. `src/audio/mixer.ts` loads the bundled MP3s on first interaction, keeps two ambient loops and limits concurrent effects. `src/audio/aircraft.ts` maps runway activities and helicopter lift to spatial engine loops and takeoff or landing cues. `src/ui/sound-controls.ts` saves the mix locally. Add credits to [sounds.md](sounds.md) for new recordings.
 
 ## Frontend ownership
 

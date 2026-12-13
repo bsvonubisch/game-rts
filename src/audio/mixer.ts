@@ -1,3 +1,4 @@
+import { AircraftVoice, type AircraftMix } from "./aircraft";
 import { FlightSound } from "./flight";
 // Locally bundled CC0 recordings. See docs/sounds.md for credits.
 // Start and length are in seconds. Gain matches the different recording levels.
@@ -14,6 +15,12 @@ export const clips = {
   boards: [0.4, 0.74, 0.54],
   gallop: [0.27, 1.03, 0.22],
   engine: [0, 0.86, 0.26],
+  jet: [0, 6.02, 0.42],
+  takeoff: [0, 3.04, 0.76],
+  landing: [0, 2.62, 0.88],
+  rotor: [0, 5.94, 0.41],
+  heliLift: [0, 2.03, 0.55],
+  heliLand: [0, 2.05, 0.66],
   cart: [0.17, 1.12, 0.24],
   neigh: [0.4, 1.29, 0.19],
   chop: [0.035, 0.21, 0.21],
@@ -69,7 +76,10 @@ export class Mixer {
   private beds = new Map<Bed, { gain: GainNode; panner: StereoPannerNode }>();
   private voices = new Set<AudioBufferSourceNode>();
   private paused = false;
-  private loaded = 0;
+  private decoded = new Map<Clip, AudioBuffer>();
+  private aircraftVoices = new Map<number, AircraftVoice>();
+  private aircraftEvents = 0;
+  private lastAircraft?: AircraftMix["accent"];
   private failed = 0;
   private played = 0;
   private last?: Clip;
@@ -122,7 +132,7 @@ export class Mixer {
         })
         .then((bytes) => ctx.decodeAudioData(bytes))
         .then((buffer) => {
-          this.loaded++;
+          this.decoded.set(clip, buffer);
           return buffer;
         })
         .catch(() => {
@@ -200,6 +210,42 @@ export class Mixer {
     motor.panner.pan.setTargetAtTime(pan, t, 0.105);
     motor.source.playbackRate.setTargetAtTime(volume ? rate : 0.73, t, 0.19);
   }
+  aircraft(mixes: AircraftMix[]) {
+    const ctx = this.context;
+    if (!ctx || this.quiet || !this.levels.village) return;
+    for (const [id, voice] of this.aircraftVoices) {
+      if (!mixes.some((m) => m.id === id && m.engine === voice.engine)) {
+        voice.stop();
+        this.aircraftVoices.delete(id);
+      }
+    }
+    for (const m of mixes) {
+      let voice = this.aircraftVoices.get(m.id);
+      if (!voice) {
+        const buffer = this.decoded.get(m.engine);
+        if (!buffer) continue;
+        voice = new AircraftVoice(
+          ctx,
+          this.buses.get("village")!,
+          m.engine,
+          buffer,
+          m,
+        );
+        this.aircraftVoices.set(m.id, voice);
+      }
+      const accent = m.accent && this.decoded.get(m.accent);
+      voice.update(
+        m,
+        clips[m.engine][2],
+        accent,
+        m.accent ? clips[m.accent][2] : 0,
+      );
+      if (accent) {
+        this.lastAircraft = m.accent;
+        this.aircraftEvents++;
+      }
+    }
+  }
   private async ambience(clip: Bed) {
     const ctx = this.context!,
       buffer = await this.load(clip);
@@ -262,6 +308,10 @@ export class Mixer {
       time,
       0.015,
     );
+    if (this.quiet || !this.levels.village) {
+      for (const voice of this.aircraftVoices.values()) voice.stop(true);
+      this.aircraftVoices.clear();
+    }
     if (this.quiet || !this.levels.combat) {
       for (const sound of this.flights.values()) sound.stop();
       this.flights.clear();
@@ -323,7 +373,11 @@ export class Mixer {
   inspect() {
     return {
       started: !!this.context,
-      loaded: this.loaded,
+      loaded: this.decoded.size,
+      total: Object.keys(clips).length,
+      aircraft: this.aircraftVoices.size,
+      aircraftEvents: this.aircraftEvents,
+      lastAircraft: this.lastAircraft,
       failed: this.failed,
       playing: this.voices.size,
       played: this.played,
