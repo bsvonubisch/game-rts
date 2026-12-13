@@ -23,7 +23,7 @@ await page.route("**/sim.worker.js*", async (route) => {
 });
 try {
   await page.goto(
-    process.env.BASE_URL || "http://127.0.0.1:4173/?raids=off&seed=0",
+    process.env.BASE_URL || "http://127.0.0.1:4173/?raids=off&seed=0&fog=off",
     {
       waitUntil: "networkidle",
     },

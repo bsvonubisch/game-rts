@@ -21,6 +21,7 @@ mod specialists;
 mod towers;
 mod traffic;
 mod unit_orders;
+mod vision;
 mod work_sites;
 mod workers;
 mod workplaces;
@@ -31,6 +32,7 @@ const EDGE: f32 = HALF_MAP - 1.;
 const BUILD_LIMIT: f32 = HALF_MAP - 2.;
 const CELLS: usize = GRID * GRID;
 const MAX_UNITS: usize = 512;
+const MAX_BUILDINGS: usize = 256;
 struct Unit {
     x: f32,
     z: f32,
@@ -65,6 +67,7 @@ struct Unit {
 }
 struct Simulation {
     rail: rail::Railway,
+    vision: vision::Vision,
     terrain: [bool; CELLS],
     blocked: Navigation,
     terrain_bridges: Vec<BridgePassage>,
@@ -104,6 +107,7 @@ pub extern "C" fn init() {
     SIM.with(|store| {
         *store.borrow_mut() = Some(Simulation {
             rail: Default::default(),
+            vision: Default::default(),
             terrain: [false; CELLS],
             blocked: Navigation::new([false; CELLS]),
             terrain_bridges: Vec::new(),
@@ -422,6 +426,7 @@ pub extern "C" fn step(dt: f32) {
             advance_combat(s, dt);
             specialists::advance(s, dt);
         }
+        s.vision.update(&s.units, &s.buildings, s.age);
         s.output.clear();
         for u in &mut s.units {
             if u.hp <= 0.0 || !matches!(u.job, Job::None) {

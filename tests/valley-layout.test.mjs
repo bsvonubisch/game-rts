@@ -262,3 +262,66 @@ test("random valleys fit the starter town and keep a dry approach at both ends o
   }
   assert.equal(shapes.size, 9);
 });
+
+test("a full 256-structure layout round trips, rejects overflow atomically and reuses a demolished slot", () => {
+  const s = new WebAssembly.Instance(module).exports;
+  s.init();
+  s.dev_advance();
+  s.dev_advance();
+  s.dev_grant(0, 5000);
+  s.dev_grant(1, 5000);
+  s.spawn_worker(0, 0);
+  for (let i = 0; i < 255; i++) {
+    const x = -130 + (i % 17) * 8,
+      z = -131 + Math.floor(i / 17) * 8;
+    assert.equal(s.restore_building(i ? 0 : 1, x, z, 0, 1, 1, 0), i);
+  }
+  s.start_line();
+  for (const x of [0, 4]) s.line_piece(10, x, 20, 0, -1);
+  const stock = s.stock(1);
+  assert.equal(s.build_line(0), -6);
+  assert.equal(s.stock(1), stock);
+  assert.equal(s.building_count(), 255);
+  assert.equal(s.build(0, 0, 0, 12), 255);
+  assert.equal(s.build(0, 0, 12, 12), -6);
+  assert.equal(s.demolish(200), 1);
+  assert.equal(s.build(0, 0, 12, 12), 200);
+  s.step(0);
+  const layout = w.captureLayout(
+    2,
+    new Float32Array(s.memory.buffer, s.buildings_ptr(), 256 * 4),
+    read(s, "rotations_ptr", 256),
+    read(s, "building_health_ptr", 512),
+    new Float32Array(768),
+  );
+  assert.equal(layout.buildings.length, 256);
+  assert.ok(w.validLayout(layout));
+  assert.ok(
+    !w.validLayout({
+      ...layout,
+      buildings: [...layout.buildings, layout.buildings[1]],
+    }),
+  );
+  s.init();
+  s.dev_advance();
+  s.dev_advance();
+  for (const [id, b] of layout.buildings.entries())
+    assert.equal(
+      s.restore_building(
+        b.kind,
+        b.x,
+        b.z,
+        b.rotation,
+        b.progress,
+        b.health,
+        b.span,
+      ),
+      id,
+    );
+  s.step(0);
+  assert.equal(s.building_count(), 256);
+  assert.deepEqual(
+    read(s, "buildings_ptr", 256 * 4).slice(800, 803),
+    [0, 12, 12],
+  );
+});

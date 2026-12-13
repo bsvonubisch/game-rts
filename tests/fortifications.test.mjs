@@ -203,3 +203,12 @@ test("Lumberjacks en route to a cleared plot continue at the next grove", () => 
   assert.ok(second < 300);
   assert.ok(s.stock(0) > 960);
 });
+
+test("one wall order can reserve more than 64 sections", () => {
+  const s = setup(10000);
+  const pieces = Array.from({ length: 66 }, (_, i) => wall(-130 + i * 4, -20));
+  assert.equal(place(s, ...pieces), 0);
+  assert.equal(s.building_count(), 66);
+  run(s);
+  assert.equal(buildings(s)[65 * 4], 10);
+});

@@ -105,7 +105,7 @@ pub struct Navigation {
     pub tree_only: [bool; CELLS],
     bridge_cells: [bool; CELLS],
     pub roads: [u8; CELLS],
-    bridges: [BridgePassage; 65],
+    bridges: [BridgePassage; MAX_BUILDINGS + 1],
     count: usize,
 }
 impl Navigation {
@@ -115,7 +115,7 @@ impl Navigation {
             tree_only: [false; CELLS],
             bridge_cells: [false; CELLS],
             roads: [0; CELLS],
-            bridges: [BridgePassage::EMPTY; 65],
+            bridges: [BridgePassage::EMPTY; MAX_BUILDINGS + 1],
             count: 0,
         }
     }

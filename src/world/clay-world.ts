@@ -11,9 +11,10 @@ import { VertexBuffer } from "@babylonjs/core/Buffers/buffer";
 import { VertexData } from "@babylonjs/core/Meshes/mesh.vertexData";
 import { Color3 } from "@babylonjs/core/Maths/math.color";
 import { ShadowGenerator } from "@babylonjs/core/Lights/Shadows/shadowGenerator";
-import { C, clayMaterial } from "../art/clay";
+import { clayMaterial } from "../art/clay";
 import { height } from "./world";
 import {
+  FoundationIndex,
   buildingSites,
   padLevel,
   localDistance,
@@ -24,6 +25,7 @@ import { Roads } from "./roads";
 import { roadStyle } from "./road-style";
 
 export function createClayWorld(scene: Scene, shadows: ShadowGenerator) {
+  const foundations = new FoundationIndex();
   const ground = MeshBuilder.CreateGround(
     "terrain",
     {
@@ -43,6 +45,8 @@ export function createClayWorld(scene: Scene, shadows: ShadowGenerator) {
     p[i + 1] = height(x, z);
     colors.push(1, 1, 1, 1);
   }
+  const originalHeights = new Float32Array(p.length / 3);
+  for (let i = 0; i < p.length; i += 3) originalHeights[i / 3] = p[i + 1];
   ground.updateVerticesData(VertexBuffer.PositionKind, p);
   VertexData.ComputeNormals(p, ground.getIndices()!, normals);
   ground.updateVerticesData(VertexBuffer.NormalKind, normals);
@@ -50,6 +54,8 @@ export function createClayWorld(scene: Scene, shadows: ShadowGenerator) {
   const earth = clayMaterial(scene).clone("detailed sculpted meadow")!;
   const terrainSurface = new TerrainSurface(scene);
   earth.diffuseTexture = terrainSurface.texture;
+  // Cull distant strips and skip their triangles when picking the ground.
+  ground.subdivide(16);
   ground.material = earth;
   ground.receiveShadows = true;
   const outside = MeshBuilder.CreateGround(
@@ -60,7 +66,8 @@ export function createClayWorld(scene: Scene, shadows: ShadowGenerator) {
   outside.position.y = -3.2;
   const distantEarth = earth.clone("distant meadow clay");
   distantEarth.diffuseTexture = null;
-  distantEarth.diffuseColor = Color3.FromHexString(C.grass);
+  distantEarth.diffuseColor = Color3.FromHexString("#172c30");
+  distantEarth.fogEnabled = false;
   outside.material = distantEarth;
   outside.isPickable = false;
   const river = createClayRiver(scene);
@@ -83,8 +90,13 @@ export function createClayWorld(scene: Scene, shadows: ShadowGenerator) {
   const roads = new Roads();
   let style = roadStyle(0),
     repaintRoads = true;
-  let roadTime = 0,
-    paintedVertices = 0;
+  let roadTime = 0;
+  function countRoadVertices() {
+    let count = 0;
+    for (let i = 0; i < p.length; i += 3)
+      if (roads.strength(p[i], p[i + 2]) > 0.12) count++;
+    return count;
+  }
   return {
     ground,
     roads,
@@ -103,11 +115,14 @@ export function createClayWorld(scene: Scene, shadows: ShadowGenerator) {
       meadowDetails: grass.length,
       style: style.name,
       spread: style.spread,
-      paintedVertices,
+      // Only diagnostics need an exact vertex count. Never scan the whole
+      // map for this counter during a live texture refresh.
+      paintedVertices: countRoadVertices(),
     }),
     updateTraffic: (units: Float32Array) => roads.track(units),
     // Overlays and the placement cursor stay at grade above the excavation.
-    groundAt: (x: number, z: number) => settledGround(x, z, sites, false),
+    groundAt: (x: number, z: number) =>
+      settledGround(x, z, foundations.near(x, z), false),
     updateBuildings: (
       data: Float32Array,
       rotations: Float32Array,
@@ -158,10 +173,17 @@ export function createClayWorld(scene: Scene, shadows: ShadowGenerator) {
           half = rivals[i + 2];
         sites.push({ x, z, half, rotation: 0, level: padLevel(half, x, z, 0) });
       }
+      foundations.rebuild(sites);
       terrainSurface.setSites(sites);
       repaintRoads = true;
-      for (let i = 0; i < p.length; i += 3)
-        p[i + 1] = settledGround(p[i], p[i + 2], sites);
+      for (let i = 0; i < p.length; i += 3) {
+        const x = p[i],
+          z = p[i + 2],
+          nearby = foundations.near(x, z);
+        p[i + 1] = nearby.length
+          ? settledGround(x, z, nearby, true, originalHeights[i / 3])
+          : originalHeights[i / 3];
+      }
       ground.updateVerticesData(VertexBuffer.PositionKind, p, true);
       VertexData.ComputeNormals(p, ground.getIndices()!, normals);
       ground.updateVerticesData(VertexBuffer.NormalKind, normals);
@@ -169,13 +191,13 @@ export function createClayWorld(scene: Scene, shadows: ShadowGenerator) {
         const { x, z } = tuft.position;
         tuft.setEnabled(
           !onBridge(x, z) &&
-            !sites.some(
-              (site) => localDistance(x, z, site) < site.half + 0.8,
-            ) &&
+            !foundations
+              .near(x, z)
+              .some((site) => localDistance(x, z, site) < site.half + 0.8) &&
             !terrainSurface.hidesGrass(x, z),
         );
         tuft.unfreezeWorldMatrix();
-        tuft.position.y = settledGround(x, z, sites);
+        tuft.position.y = settledGround(x, z, foundations.near(x, z));
         tuft.freezeWorldMatrix();
       }
     },
@@ -217,18 +239,15 @@ export function createClayWorld(scene: Scene, shadows: ShadowGenerator) {
       if (repaintRoads || (time - roadTime > 0.7 && roads.consumeDirty())) {
         repaintRoads = false;
         roadTime = time;
-        paintedVertices = 0;
         terrainSurface.paint(roads);
-        for (let i = 0; i < p.length; i += 3)
-          if (roads.strength(p[i], p[i + 2]) > 0.12) paintedVertices++;
         for (const tuft of grass) {
           const { x, z } = tuft.position;
           tuft.setEnabled(
             !onBridge(x, z) &&
               !terrainSurface.hidesGrass(x, z) &&
-              !sites.some(
-                (site) => localDistance(x, z, site) < site.half + 0.8,
-              ),
+              !foundations
+                .near(x, z)
+                .some((site) => localDistance(x, z, site) < site.half + 0.8),
           );
         }
       }

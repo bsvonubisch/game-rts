@@ -106,6 +106,7 @@ pub extern "C" fn work_nearest(id: u32, task: u32) -> i32 {
                 .filter(|(_, r)| {
                     r.kind == (if task >= 5 { task - 2 } else { task - 1 }) as usize
                         && r.remaining > 0.001
+                        && s.vision.known(r.x, r.z)
                 })
                 .map(|(i, r)| ((u.x - r.x).hypot(u.z - r.z), i, r.x, r.z, r.radius))
                 .collect()

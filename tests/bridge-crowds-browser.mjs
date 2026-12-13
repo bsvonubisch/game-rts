@@ -8,13 +8,10 @@ import { browserExecutable } from "./support/browser.mjs";
 import { reportPath } from "./support/output.mjs";
 const original = await fs.readFile("src/sim.worker.ts", "utf8");
 const source = original
-  .replace(
-    "function reset(count: number, layout?: Layout) {",
-    "function reset(count: number, layout?: Layout) { count = 200;",
-  )
+  .replace("  reset(STARTING_WARRIORS);", "  reset(200);")
   .replace(
     "  tick = 0;",
-    `  for(let i=0;i<200;i++)api.move_unit(i,39+(i%7)*1.7,-13+Math.floor(i/7)*1.7,0);\n  tick = 0;`,
+    `  for(let i=0;i<200;i++)api.move_unit(i,62+(i%7)*1.7,-13+Math.floor(i/7)*1.7,0);\n  tick = 0;`,
   );
 const fixture = await build({
   stdin: {
@@ -50,11 +47,11 @@ try {
           fixture.outputFiles[0].text,
       }),
     );
-    await p.goto("http://127.0.0.1:4173/?raids=off");
+    await p.goto("http://127.0.0.1:4173/?raids=off&seed=0");
     await p.waitForFunction(
       () => window.__rts?.ready && window.__rts.units.length === 200,
     );
-    const river = 27 + Math.sin(13 * 0.065) * 5,
+    const river = 27 + Math.sin(13 * 0.065) * 5 + 9 + Math.sin(13 * 0.05) * 1.6,
       b = await p.locator("#minimap").boundingBox();
     await p.mouse.click(...minimapPoint(b, river, 13));
     await p.mouse.move(700, 500);
@@ -64,15 +61,12 @@ try {
       path: `test-results/screenshots/bridge-crowd-${fallback ? "webgl" : "webgpu"}.png`,
     });
     await p.waitForFunction(
-      () =>
-        window.__rts.units.every((u) => u.x > 27 + Math.sin(u.z * 0.065) * 5),
+      () => window.__rts.units.every((u) => u.x > 54),
       null,
       { timeout: 35000 },
     );
     const count = await p.evaluate(
-      () =>
-        window.__rts.units.filter((u) => u.x > 27 + Math.sin(u.z * 0.065) * 5)
-          .length,
+      () => window.__rts.units.filter((u) => u.x > 54).length,
     );
     assert.equal(count, 200);
     assert.deepEqual(errors, []);

@@ -513,6 +513,7 @@ fn next_resource(s: &mut Simulation, id: usize, node: usize) -> bool {
         .filter(|(_, r)| {
             r.kind == kind
                 && r.remaining > 0.001
+                && s.vision.known(r.x, r.z)
                 && (r.x - x).hypot(r.z - z) <= workers::FOLLOW_UP_RADIUS
         })
         .map(|(i, r)| ((r.x - x).hypot(r.z - z), i))
@@ -825,6 +826,7 @@ pub extern "C" fn gather(id: u32, node: u32) -> u32 {
             || (s.units[id].kind != 1 || s.units[id].hp <= 0.0)
             || node >= s.resources.len()
             || s.resources[node].remaining <= 0.001
+            || !s.vision.known(s.resources[node].x, s.resources[node].z)
             || !resource_unlocked(s.resources[node].kind, s.age)
         {
             return 0;
@@ -860,7 +862,7 @@ pub(crate) fn placement(
     rotation: f32,
     span: u32,
 ) -> bool {
-    unlocked(s, kind) && placement_geometry(s, kind, x, z, rotation, span)
+    s.vision.known(x, z) && unlocked(s, kind) && placement_geometry(s, kind, x, z, rotation, span)
 }
 pub(crate) fn placement_geometry(
     s: &Simulation,
@@ -950,7 +952,7 @@ pub(crate) fn site_geometry(s: &Simulation, kind: u32, x: f32, z: f32, rotation:
     if x.abs() + extent >= BUILD_LIMIT || z.abs() + extent >= BUILD_LIMIT {
         return false;
     }
-    for i in 0..CELLS {
+    for i in site_cells(x, z, rotation, h) {
         let p = center(i);
         if (s.terrain[i] || (s.blocked[i] && !s.blocked.tree_only[i]))
             && covers_cell(p, x, z, rotation, h)
@@ -1016,8 +1018,18 @@ fn covers_cell(p: (f32, f32), x: f32, z: f32, rotation: f32, h: f32) -> bool {
         if sn.abs() > 0.5 { sn } else { cs },
     )
 }
+// Restrict both placement and navigation rebuilds to the rotated footprint's
+// bounding square. covers_cell still decides all edge and seam ties.
+fn site_cells(x: f32, z: f32, rotation: f32, h: f32) -> impl Iterator<Item = usize> {
+    let (sn, cs) = rotation.sin_cos();
+    let extent = (h + 0.001) * (cs.abs() + sn.abs());
+    let start = cell(x - extent, z - extent);
+    let end = cell(x + extent, z + extent);
+    (start / GRID..=end / GRID)
+        .flat_map(move |row| (row * GRID + start % GRID)..=(row * GRID + end % GRID))
+}
 pub(crate) fn block_site(grid: &mut Navigation, x: f32, z: f32, rotation: f32, h: f32) {
-    for i in 0..CELLS {
+    for i in site_cells(x, z, rotation, h) {
         let p = center(i);
         if covers_cell(p, x, z, rotation, h) {
             grid.tree_only[i] = false;
@@ -1125,7 +1137,7 @@ pub extern "C" fn build_rotated(
         if !placement(s, kind, x, z, rotation, span) {
             return -4;
         }
-        if s.buildings.iter().filter(|b| b.active).count() >= 64 {
+        if s.buildings.iter().filter(|b| b.active).count() >= MAX_BUILDINGS {
             return -6;
         }
         if kind == 3 {
@@ -1410,7 +1422,7 @@ fn insert_site(
         if kind == 4 && s.buildings.iter().any(|b| b.active && b.kind == 4) {
             return -9;
         }
-        if s.buildings.len() >= 64 {
+        if s.buildings.len() >= MAX_BUILDINGS {
             return -1;
         }
         // A saved foundation can occupy land cleared during the previous match.

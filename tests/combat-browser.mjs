@@ -30,9 +30,12 @@ try {
         (await r.text()),
     });
   });
-  await page.goto(process.env.BASE_URL || "http://127.0.0.1:4173/?raids=off", {
-    waitUntil: "networkidle",
-  });
+  await page.goto(
+    process.env.BASE_URL || "http://127.0.0.1:4173/?raids=off&seed=0&fog=off",
+    {
+      waitUntil: "networkidle",
+    },
+  );
   await page.waitForFunction(
     () => window.__rts.ready && window.__rts.units.length === 8,
   );
@@ -165,7 +168,6 @@ try {
       .rival.some((v, i) => i >= 7 && (i - 7) % 4 === 0 && v === 15),
   );
   await page.keyboard.press("F2");
-  await pan(42, 13);
   const marker = await page.evaluate(
     () =>
       (window.__rts
@@ -174,6 +176,9 @@ try {
         7) /
       4,
   );
+  // Center the practice target so the orders panel cannot intercept the click.
+  const [mx, mz] = (await combat()).enemies.slice(marker * 8);
+  await pan(mx, mz);
   const post = await page.evaluate((id) => {
     const [x, z] = window.__rts.inspectCombat().enemies.slice(id * 8);
     return window.__rts.projectWorld(x, 1.35, z);

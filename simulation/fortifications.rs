@@ -22,7 +22,7 @@ pub extern "C" fn line_piece(kind: u32, x: f32, z: f32, angle: f32, replace: i32
     PLAN.with(|p| {
         let mut plan = p.borrow_mut();
         if let Some(pieces) = plan.as_mut() {
-            if pieces.len() >= 64 {
+            if pieces.len() >= MAX_BUILDINGS {
                 *plan = None;
             } else {
                 pieces.push(Piece {
@@ -128,7 +128,7 @@ fn place(
                 .position(|b| !b.active)
                 .unwrap_or(s.buildings.len())
         };
-        if index >= 64 {
+        if index >= MAX_BUILDINGS {
             return Err(-6);
         }
         if !placement(s, kind, x, z, angle, 0) {

@@ -1,5 +1,6 @@
 import { BUILDINGS } from "../game/buildings";
 import { height } from "./world";
+import { HALF_MAP, MAP_SIZE } from "./map-size";
 export type BuildingSite = {
   x: number;
   z: number;
@@ -52,13 +53,43 @@ export function buildingSites(
   }
   return sites;
 }
+// A vertex can only be affected by foundations within the blend margin.
+// Index the small overlapping set once per layout change, including rotated
+// corners. Preserve site order where two blended edges meet.
+export class FoundationIndex {
+  private size = Math.ceil(MAP_SIZE / 12);
+  private buckets: BuildingSite[][] = Array.from(
+    { length: this.size * this.size },
+    () => [],
+  );
+  private bin(x: number) {
+    return Math.max(
+      0,
+      Math.min(this.size - 1, Math.floor((x + HALF_MAP) / 12)),
+    );
+  }
+  rebuild(sites: BuildingSite[]) {
+    for (const bucket of this.buckets) bucket.length = 0;
+    for (const site of sites) {
+      const r =
+        (site.half + 1.55) *
+        (Math.abs(Math.cos(site.rotation)) + Math.abs(Math.sin(site.rotation)));
+      for (let z = this.bin(site.z - r); z <= this.bin(site.z + r); z++)
+        for (let x = this.bin(site.x - r); x <= this.bin(site.x + r); x++)
+          this.buckets[z * this.size + x].push(site);
+    }
+  }
+  near(x: number, z: number) {
+    return this.buckets[this.bin(z) * this.size + this.bin(x)];
+  }
+}
 export function settledGround(
   x: number,
   z: number,
   sites: BuildingSite[],
   excavate = true,
+  original = height(x, z),
 ) {
-  const original = height(x, z);
   let weight = 0,
     level = original;
   for (const site of sites) {

@@ -115,10 +115,12 @@ import {
 } from "./world/world";
 import { createClayWorld } from "./world/clay-world";
 import { ClayUnits, type ClayRig } from "./art/clay-units";
+import { FogOfWar } from "./render/fog-of-war";
 import { ResourceView, resourceStage } from "./render/resource-view";
 import { EconomyView } from "./render/economy-view";
 import {
   BUILDINGS,
+  MAX_BUILDINGS,
   MINE_LOADS,
   MINE_CARGO,
   WORKPLACE_SIZE,
@@ -191,6 +193,7 @@ let shadows: ShadowGenerator;
 let railView: RailView;
 let economy: EconomyView;
 let resourceView: ResourceView;
+let fog: FogOfWar;
 let growth = new Float32Array(0);
 let training = new Float32Array(0);
 let railReport = new Float32Array(0);
@@ -284,6 +287,11 @@ function setPlacementPoint(p: { x: number; z: number }) {
   rawPlacementPoint = { x: p.x, z: p.z };
   if (placementKind === 3) {
     const row = gridPlacement ? Math.round(p.z) : p.z;
+    if (!fog.sight(p.x, row)) {
+      placementPoint = { x: p.x, z: row };
+      placementSpan = manualSpan || MIN_SPAN;
+      return;
+    }
     const fit = crossing(row, placementRotation, manualSpan);
     placementSpan = fit.span;
     placementPoint =
@@ -406,6 +414,8 @@ function cycleWorker(activity: string) {
 }
 const debug = {
   artStyle: "clay-diorama",
+  mapSeed,
+  inspectSight: (x: number, z: number) => fog.sight(x, z),
   inspectTerrain: () => clayWorld.inspectFoundations(),
   inspectFootprint: () => economy.inspectFootprint(),
   inspectSmoke: () => economy.inspectSmoke(),
@@ -641,6 +651,8 @@ async function setup() {
   }
   engine.setHardwareScalingLevel(Math.max(1, window.devicePixelRatio / 1.5));
   scene = new Scene(engine);
+  // Manual hover picking already handles our world and UI predicates.
+  scene.skipPointerMovePicking = true;
   scene.clearColor = new Color4(0.74, 0.77, 0.64, 1);
   scene.fogMode = Scene.FOGMODE_EXP2;
   scene.fogDensity = 0.0025;
@@ -681,6 +693,7 @@ async function setup() {
   shadows.setDarkness(0.18);
   buildWorld();
   resourceView = new ResourceView(scene, shadows);
+  fog = new FogOfWar(scene);
   buildUnitTemplates();
   economy = new EconomyView(scene, shadows, clayWorld.groundAt);
   const markerMat = material("destination", "#efd291");
@@ -709,6 +722,11 @@ async function setup() {
     else sounds.result(m);
     if (m.type === "state") {
       if (m.tick === 0 && buildingState.length) economy.clear();
+      if (!!fog.mask !== m.fog || m.tick === 0) {
+        $("dev-fog").textContent = m.fog ? "Fog of war on" : "Fog of war off";
+        $("dev-fog").setAttribute("aria-pressed", String(m.fog));
+      }
+      fog.update(m.fog, m.vision);
       previous =
         m.tick !== 0 && current.length === m.state.length ? current : m.state;
       current = m.state;
@@ -757,6 +775,9 @@ async function setup() {
       blocked.set(m.navigation);
       treeCells.set(m.treeCells);
       resourceView.update(remaining, growth);
+      const goodsChanged =
+        stock.length !== m.stock.length ||
+        stock.some((n, i) => n !== m.stock[i]);
       stock = m.stock;
       debug.stock = [...stock];
       const ageChanged = settlementAge !== m.age;
@@ -862,7 +883,17 @@ async function setup() {
         selectedBuilding = null;
         updateSelection();
       }
-      updateEconomyHUD();
+      // Counters need fewer DOM writes than the 30 Hz unit stream. Always
+      // reflect purchases, age changes, queues and paused actions immediately.
+      if (
+        m.tick % 3 === 0 ||
+        goodsChanged ||
+        ageChanged ||
+        queueChanged ||
+        paused ||
+        unitNodes.length !== current.length / 4
+      )
+        updateEconomyHUD();
       if (queueChanged && selectedBuilding) updateTraining();
       lastSnapshot = performance.now();
       if (unitNodes.length !== current.length / 4)
@@ -1007,7 +1038,7 @@ async function setup() {
               "-3": "Not enough wood or stone.",
               "-4": "Invalid site. Bridges must span water with both ends on clear banks.",
               "-5": "Workers cannot reach this site.",
-              "-6": "Building limit reached.",
+              "-6": `All ${MAX_BUILDINGS} structure slots are in use. Demolish a structure to free one.`,
               "-7": "Resume the simulation before building.",
               "-8": "Units need a clear route out of this site. Leave space around it.",
               "-9": "Only one government building is allowed. Your existing hall may still be under construction.",
@@ -1617,7 +1648,7 @@ function updateEconomyInfo() {
       ["Available to spend", Math.floor(stock[kind])],
       ["Workers gathering", workersByActivity(economyInfo).length],
       ["Being carried", Math.floor(carried)],
-      ["Remaining on map", Math.floor(inWorld)],
+      ["Last seen on map", Math.floor(inWorld)],
       ["Working storehouses", completedDepots()],
     ];
     note =
@@ -2169,6 +2200,7 @@ function validPlacement(
   rotation = placementRotation,
   replace = -1,
 ) {
+  if (!fog.sight(x, z)) return false;
   if (movingBuilding !== null) {
     const key = [movingBuilding, x, z, rotation, placementSpan].join(":");
     if (
@@ -2190,6 +2222,7 @@ function validPlacement(
     }
     return !paused && relocationValid;
   }
+  if (replace < 0 && structureCount() >= MAX_BUILDINGS) return false;
   if (kind === 4 && hasGovernment()) return false;
   const b = BUILDINGS[kind],
     length = kind === 3 ? placementSpan / 2 : b.half,
@@ -2354,6 +2387,12 @@ function wallCredit(kind: number) {
     )
   );
 }
+function structureCount() {
+  let count = 0;
+  for (let i = 3; i < buildingState.length; i += 4)
+    if (buildingState[i] >= 0) count++;
+  return count;
+}
 function currentWall() {
   if (!defenseMode() || placementKind === null || !rawPlacementPoint)
     return null;
@@ -2368,7 +2407,8 @@ function currentWall() {
     (x, z) => clayWorld.roads.strength(x, z),
   );
   const { pieces, wood, stone } = plan;
-  const count = buildingState.filter((v, i) => i % 4 === 3 && v >= 0).length;
+  const freeSlots = MAX_BUILDINGS - structureCount();
+  const added = pieces.filter((p) => p.replace < 0).length;
   let problem = plan.problem;
   if (!problem && pieces.length === 0)
     problem = "Drag from here to extend the line";
@@ -2399,12 +2439,12 @@ function currentWall() {
   }
   if (!problem && pieces.some((p) => p.blocked))
     problem = "Blocked site · Adjust the red sections";
-  if (count + pieces.filter((p) => p.replace < 0).length > 64)
-    problem = "Building limit reached";
+  if (added > freeSlots)
+    problem = `Needs ${added} new slots · Shorten the line or demolish structures`;
   if (stock[0] + 0.001 < wood || stock[1] + 0.001 < stone)
     problem = "Not enough resources for the full line";
   if (paused) problem = "Resume to build";
-  return { ...plan, problem, valid: !problem };
+  return { ...plan, freeSlots, added, problem, valid: !problem };
 }
 function refreshPlacement() {
   if (placementKind === null || !placementPoint) return;
@@ -2441,19 +2481,25 @@ function refreshPlacement() {
     );
     const degrees = Math.round((placementRotation * 180) / Math.PI) % 360;
     const { trees, mineral } = info!;
-    const note = mineral
-      ? "Mine the " + mineral.toLowerCase() + " deposit first"
-      : !valid
-        ? "Checking site / blocked"
-        : trees
-          ? "Clears " + trees + " tree" + (trees === 1 ? "" : "s")
-          : "Units move clear";
+    const full = movingBuilding === null && structureCount() >= MAX_BUILDINGS;
+    const note = full
+      ? `All ${MAX_BUILDINGS} slots used · Demolish a structure first`
+      : !fog.sight(x, z)
+        ? "Scout this site first"
+        : mineral
+          ? "Mine the " + mineral.toLowerCase() + " deposit first"
+          : !valid
+            ? "Checking site / blocked"
+            : trees
+              ? "Clears " + trees + " tree" + (trees === 1 ? "" : "s")
+              : "Units move clear";
     if (placementKind === 3) {
-      const label = mineral
-        ? note
-        : valid
-          ? "Both banks clear"
-          : "Span the river with both ends on clear ground";
+      const label =
+        full || !fog.sight(x, z) || mineral
+          ? note
+          : valid
+            ? "Both banks clear"
+            : "Span the river with both ends on clear ground";
       const key = [placementSpan, manualSpan, gridPlacement, valid, label].join(
         "|",
       );
@@ -3363,6 +3409,14 @@ function setupControls() {
       worker.postMessage({ type: "devGrowRival", next });
     };
   }
+  $("dev-fog").onclick = () => {
+    const enabled = !fog.mask;
+    worker.postMessage({ type: "fog", enabled });
+    const url = new URL(location.href);
+    if (enabled) url.searchParams.delete("fog");
+    else url.searchParams.set("fog", "off");
+    history.replaceState(null, "", url);
+  };
   $("dev-raids").onclick = () =>
     worker.postMessage({ type: "raids", enabled: !battle[3] });
   $("dev-enemy").onclick = () =>
@@ -3473,6 +3527,8 @@ function unitSurface(x: number, z: number) {
   }
   return clayWorld.groundAt(x, z);
 }
+let poseFrame = -1;
+const posed = new WeakSet<ClayRig>();
 function render() {
   debug.artStats.meshes = scene.meshes.length;
   debug.artStats.vertices = scene.getTotalVertices();
@@ -3480,6 +3536,12 @@ function render() {
   debug.artStats.drawCalls = totalDrawCalls - previousDrawCalls;
   previousDrawCalls = totalDrawCalls;
   const frameSeconds = engine.getDeltaTime() / 1000;
+  // With a large army reuse the shadow pass for one frame. Movement,
+  // targeting and the UI always run at their usual rates.
+  const shadowMap = shadows.getShadowMap();
+  const cadence = unitNodes.length >= 96 ? 2 : 1;
+  if (shadowMap && shadowMap.refreshRate !== cadence)
+    shadowMap.refreshRate = cadence;
   const dt = Math.min(frameSeconds, 0.06);
   elapsed += dt;
   if (!paused) artTime += dt;
@@ -3535,6 +3597,9 @@ function render() {
     if (keys.has("q")) camera.alpha -= dt * 0.9;
     if (keys.has("e")) camera.alpha += dt * 0.9;
   }
+  const pose = Math.floor(artTime * 24);
+  const newPose = pose !== poseFrame;
+  poseFrame = pose;
   const blend = Math.min(1, (performance.now() - lastSnapshot) / (1000 / 30));
   for (let i = 0; i < unitNodes.length; i++) {
     const n = unitNodes[i],
@@ -3564,17 +3629,21 @@ function render() {
       Math.cos(current[at + 2] - n.rotation.y),
     );
     n.rotation.y += delta * Math.min(1, dt * 14);
-    clayUnits.animate(
-      clayRigs[i],
-      artTime,
-      i,
-      walking,
-      details[i * 5 + 1],
-      details[i * 5 + 2],
-      details[i * 5 + 3],
-      paused,
-    );
-    rings[i].position.set(x, unitSurface(x, z) + 0.06, z);
+    // Clay poses are sampled at 24 Hz, independently of position interpolation.
+    if (newPose || !posed.has(clayRigs[i])) {
+      posed.add(clayRigs[i]);
+      clayUnits.animate(
+        clayRigs[i],
+        artTime,
+        i,
+        walking,
+        details[i * 5 + 1],
+        details[i * 5 + 2],
+        details[i * 5 + 3],
+        paused,
+      );
+    }
+    if (selected.has(i)) rings[i].position.set(x, n.position.y + 0.06, z);
   }
   combatView.update(
     enemies,
@@ -3678,58 +3747,59 @@ function render() {
     settlementAge < AGES.length - 1 &&
     ageHall < 0 &&
     AGES[settlementAge].cost.every((v, i) => stock[i] + 0.001 >= v);
-  worldBadges.update(
-    clayRigs.map((r, id) => ({
-      position:
-        !paused && healing[id] > 0
-          ? combatView.healthAnchor(id)
-          : {
-              x: r.root.position.x,
-              y: r.root.position.y + 2.25,
-              z: r.root.position.z,
-            },
-      task: details[id * 5 + 1],
-      healing: !paused && healing[id] > 0,
-      worker: r.kind === 1,
-      freightName:
-        r.kind === 6 || r.kind === 13 ? unitName(r.kind).toLowerCase() : "",
-      freeCart:
-        (r.kind === 6 || r.kind === 13) &&
-        details[id * 5 + 4] < 0 &&
-        !details[id * 5 + 2],
-      academy: r.kind === 12 ? details[id * 5 + 4] : -1,
-      alive: alive(id),
-      tower: garrison[id * 2 + 1] === 1,
-    })),
-    Array.from({ length: buildingState.length / 4 }, (_, id) => id)
-      .filter(
-        (id) =>
-          (buildingState[id * 4] === 4 || buildingState[id * 4] === 15) &&
-          buildingState[id * 4 + 3] >= 1 &&
-          buildingHealth[id * 2] > 0,
-      )
-      .map((id) => ({
-        id,
-        academy: buildingState[id * 4] === 15,
-        point: {
-          x: buildingState[id * 4 + 1],
-          z: buildingState[id * 4 + 2],
-          y: (economy.healthAnchor(id)?.y || 0) + 0.85,
-        },
+  if (worldBadges.due())
+    worldBadges.update(
+      clayRigs.map((r, id) => ({
+        position:
+          !paused && healing[id] > 0
+            ? combatView.healthAnchor(id)
+            : {
+                x: r.root.position.x,
+                y: r.root.position.y + 2.25,
+                z: r.root.position.z,
+              },
+        task: details[id * 5 + 1],
+        healing: !paused && healing[id] > 0,
+        worker: r.kind === 1,
+        freightName:
+          r.kind === 6 || r.kind === 13 ? unitName(r.kind).toLowerCase() : "",
+        freeCart:
+          (r.kind === 6 || r.kind === 13) &&
+          details[id * 5 + 4] < 0 &&
+          !details[id * 5 + 2],
+        academy: r.kind === 12 ? details[id * 5 + 4] : -1,
+        alive: alive(id),
+        tower: garrison[id * 2 + 1] === 1,
       })),
-    research,
-    paused,
-    nextReady ? AGES[settlementAge + 1].name : null,
-    ageHall >= 0
-      ? {
-          hall: ageHall,
-          progress: ageProgress,
-          name: AGES[settlementAge + 1].name,
-          seconds: AGES[settlementAge].seconds,
-          paused,
-        }
-      : null,
-  );
+      Array.from({ length: buildingState.length / 4 }, (_, id) => id)
+        .filter(
+          (id) =>
+            (buildingState[id * 4] === 4 || buildingState[id * 4] === 15) &&
+            buildingState[id * 4 + 3] >= 1 &&
+            buildingHealth[id * 2] > 0,
+        )
+        .map((id) => ({
+          id,
+          academy: buildingState[id * 4] === 15,
+          point: {
+            x: buildingState[id * 4 + 1],
+            z: buildingState[id * 4 + 2],
+            y: (economy.healthAnchor(id)?.y || 0) + 0.85,
+          },
+        })),
+      research,
+      paused,
+      nextReady ? AGES[settlementAge + 1].name : null,
+      ageHall >= 0
+        ? {
+            hall: ageHall,
+            progress: ageProgress,
+            name: AGES[settlementAge + 1].name,
+            seconds: AGES[settlementAge].seconds,
+            paused,
+          }
+        : null,
+    );
   worldBadges.position(project, overlayLayout);
   frames++;
   fpsTime += frameSeconds;
@@ -3871,6 +3941,7 @@ function render() {
   if ((miniTime > 0.12 || camera.alpha !== miniAngle) && ready) {
     miniAngle = camera.alpha;
     drawMinimap(mini, {
+      fog: fog.mask,
       enemyInfo,
       growth,
       remaining,

@@ -3,11 +3,11 @@ import { Vector3 } from "@babylonjs/core/Maths/math.vector";
 import type { TransformNode } from "@babylonjs/core/Meshes/transformNode";
 import type { Scene } from "@babylonjs/core/scene";
 import { Sprite } from "@babylonjs/core/Sprites/sprite";
+import { MAX_BUILDINGS } from "../game/buildings";
 import { SpriteManager } from "@babylonjs/core/Sprites/spriteManager";
 
 const puffs = 9;
 const lifetime = 3.6;
-const maxBuildings = 64;
 
 function smokeTexture(scene: Scene) {
   const texture = new DynamicTexture("soft hearth smoke", 64, scene, true);
@@ -48,7 +48,7 @@ export class ChimneySmoke {
     this.manager = new SpriteManager(
       "hearth smoke",
       "",
-      maxBuildings * puffs,
+      MAX_BUILDINGS * puffs,
       64,
       scene,
     );

@@ -685,6 +685,7 @@ pub fn advance_combat(s: &mut Simulation, dt: f32) {
         let forced = (u.target >= 0).then_some(u.target as usize).filter(|i| {
             s.battle.enemies.get(*i).is_some_and(|e| {
                 e.hp > 0.0
+                    && s.vision.visible(e.x, e.z)
                     && (!e.on_tower() || matches!(u.kind, 3 | CARRIAGE))
                     && (!siege(u.kind) || enemy_structure(e.kind))
                     && (!u.garrisoned
@@ -708,7 +709,7 @@ pub fn advance_combat(s: &mut Simulation, dt: f32) {
                     if e.on_tower() && !matches!(u.kind, 3 | CARRIAGE) {
                         return false;
                     }
-                    if !e.deployed() && e.task != Task::Marker {
+                    if !s.vision.visible(e.x, e.z) || (!e.deployed() && e.task != Task::Marker) {
                         return false;
                     }
                     if u.garrisoned {
@@ -1125,7 +1126,7 @@ pub extern "C" fn attack_enemy(id: u32, enemy: u32) -> u32 {
             .battle
             .enemies
             .get(enemy as usize)
-            .is_some_and(|e| e.hp > 0.0)
+            .is_some_and(|e| e.hp > 0.0 && s.vision.visible(e.x, e.z))
         {
             return 0;
         }

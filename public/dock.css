@@ -559,6 +559,11 @@
 #attack-notice small { display: block; margin-top: 3px; font-size: 10px; }
 #attack-notice[hidden] { display: none; }
 body:has(#attack-notice:not([hidden])) #toast { top: 182px; }
+body:has(#attack-notice:not([hidden])) #placement-banner { top: 182px; }
+body:has(#placement-banner:not(.hidden)) #toast {
+  top: auto;
+  bottom: 60px;
+}
 .hud .hidden {
   display: none !important;
 }

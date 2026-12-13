@@ -34,8 +34,11 @@ export class Roads {
       Array.from(data, (v, i) => (i % 4 === 3 ? Number(v >= 1) : v)).join(",") +
       "|" +
       Array.from(rotations).join(",");
-    if (key === this.key && !blocked.some((v, i) => v !== this.navigation[i]))
-      return;
+    if (key === this.key) {
+      let i = 0;
+      while (i < blocked.length && blocked[i] === this.navigation[i]) i++;
+      if (i === blocked.length) return;
+    }
     this.navigation.set(blocked);
     this.grid = roadNeighbors(blocked);
     this.key = key;
@@ -97,7 +100,9 @@ export class Roads {
       this.last.set(i, at);
       if (this.wear[at] >= 1) continue;
       this.wear[at] = Math.min(1, this.wear[at] + 0.055);
-      this.dirty = true;
+      // The first two footsteps have no visible trail. Permanent streets
+      // are already paved and never need to be repainted for foot traffic.
+      if (this.wear[at] >= 0.14 && !this.streets.has(at)) this.dirty = true;
     }
   }
   reset() {
@@ -125,7 +130,12 @@ export class Roads {
         0,
         before - Math.min(dt, time - this.lastUsed[i] - 30) / 90,
       );
-      if (Math.floor(before * 30) !== Math.floor(this.wear[i] * 30)) {
+      if (
+        before >= 0.14 &&
+        !this.streets.has(i) &&
+        (this.wear[i] < 0.14 ||
+          Math.floor(before * 30) !== Math.floor(this.wear[i] * 30))
+      ) {
         this.dirty = true;
         this.routingDirty = true;
       }

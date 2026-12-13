@@ -4,6 +4,7 @@ import { fordRows } from "../world/river";
 import { riverX, riverHalfWidth, resources } from "../world/world";
 import { BUILDINGS } from "../game/buildings";
 type MinimapState = {
+  fog: HTMLCanvasElement | null;
   growth: Float32Array;
   remaining: Float32Array;
   enemies: Float32Array;
@@ -101,6 +102,13 @@ export function drawMinimap(mini: HTMLCanvasElement, state: MinimapState) {
     ctx.beginPath();
     ctx.arc(px(o.x), pz(o.z), o.kind === "tree" ? 2.2 : 3, 0, Math.PI * 2);
     ctx.fill();
+  }
+  if (state.fog) {
+    ctx.save();
+    ctx.translate(0, h);
+    ctx.scale(1, -1);
+    ctx.drawImage(state.fog, 0, 0, w, h);
+    ctx.restore();
   }
   for (let i = 0; i < enemies.length; i += 8) {
     if (enemies[i + 3] <= 0) continue;

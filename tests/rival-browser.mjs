@@ -37,7 +37,7 @@ try {
       });
     };
     try {
-      await p.goto("http://127.0.0.1:4173/?raids=off");
+      await p.goto("http://127.0.0.1:4173/?raids=off&seed=0&fog=off");
       await p.waitForFunction(() => window.__rts?.ready);
       const read = () => p.evaluate(() => window.__rts.inspectCombat());
       await p.waitForFunction(

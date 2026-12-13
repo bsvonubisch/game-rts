@@ -298,6 +298,7 @@ export class GameSounds {
         z = s.enemies[i + 1],
         kind = s.enemyInfo[(3 * i) / 8],
         task = taskAt(i / 8);
+      if (s.enemies[i + 3] < 0 || prev.enemies[i + 3] < 0) continue;
       if (s.enemies[i + 3] <= 0) {
         if (prev.enemies[i + 3] > 0)
           this.local(

@@ -6,7 +6,7 @@ fn validate(s: &mut Simulation, id: usize, x: f32, z: f32, a: f32, span: u32) ->
     let Some(b) = s.buildings.get(id).filter(|b| b.active && !b.clearing) else {
         return -1;
     };
-    if !x.is_finite() || !z.is_finite() || !a.is_finite() {
+    if !x.is_finite() || !z.is_finite() || !a.is_finite() || !s.vision.known(x, z) {
         return -2;
     }
     let kind = b.kind;

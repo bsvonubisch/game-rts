@@ -131,7 +131,7 @@ Choose **Grid** or **Free** placement while building. Rotate the preview with Q/
 - **Pull troops out of a fight.** Right-click open ground while fighting to withdraw the whole selection. They follow your route and regroup for two seconds at the destination. Right-click an enemy to attack again immediately.
 - **Manage your army.** Use line, wedge or grid formations. Selected units show their routes and health. A pulsing green plus shows units recovering out of combat. Look for **Repairing** above buildings while workers restore them. Defense towers hold up to four archers that you move into them.
 - **Control recruitment.** Building panels show portraits, costs, health and a five-slot training queue. Click a queued portrait to cancel that specific recruit for a full refund.
-- **Choose a site.** Explore the 288 × 288 valley, including the open eastern plain across the river. Placing or moving buildings clears trees without adding timber to your stock. Mine surface stone, bronze and iron before building over them.
+- **Choose a site.** Your town has 256 structure slots. Walls and rails use one per section. The preview shows how many slots a line leaves free. Upgrading a wall in place reuses its slot. Demolition frees a slot. Explore the 288 × 288 valley, including the open eastern plain across the river. Placing or moving buildings clears trees without adding timber to your stock. Mine surface stone, bronze and iron before building over them.
 - **Rearrange your settlement.** Select a building and choose Move building. Its queue, health, research and workers stay with it; use Grid or Free placement and Q/E to rotate. Occupied bridges must be cleared first.
 - **Check recent events.** Open Activity (≡) in the top bar for completed buildings, new units and losses. It stays closed until you open it.
 - **Explore a richer landscape.** Oak, alder and pine groves surround layered stone and ore outcrops. Flowing water, shallow edges, reeds and gravel give the river a natural bank. Streets curve between buildings, with earth, clay and stone surfaces as your settlement advances.
@@ -152,6 +152,8 @@ Use **Save layout** to keep your town in this browser. **Load layout** starts a 
 
 **Want a developed opponent?** Check **Match rival to my age** when loading a layout. Their towers start with as many defenders per tower as your least staffed completed tower. After two minutes the rival can recruit to fill any gaps. During a match, open **Enemies** and choose **Match my age** or **Advance rival one age**. If the rival is already at your age or ahead, **Complete rival town** finishes its current era without downgrading it. The rival gathers from its side of the map, pays for construction, research and troops, and prepares both guards and a raiding army. Your settlement and raid countdown stay still during catch-up. Your raids setting stays the same. Blocked sites or scarce supplies can leave the town partly developed.
 
+**Explore under fog of war.** Send units out to reveal the dark areas on the battlefield and minimap. Explored land dims when your units leave. Resource deposits stay at their last known amounts until you return. Rival troops and buildings disappear when you lose sight of them. Scouts and staffed towers see farther. You can still send units into darkness. Scout a site before building or gathering there. **Layouts → Fog of war** temporarily reveals the valley for testing.
+
 **Scout both flanks.** Each new valley has a winding river, a central bridge and two wide, pale shallows. Infantry, workers and vehicles can wade across either shallow, even if you demolish the bridge. Raiders look for a lightly defended route and larger expeditions can split. A reserve near town can respond to either flank. Use **Layouts → New valley** to roll another map. Reset replays the current map. Saving a layout also saves its river.
 
 **Build a crossing.** Hover over the river to fit a bridge to the banks. Use **−** and **+** or **[** and **]** to adjust the span. **Auto fit** restores automatic sizing. Press **G** for free placement and **Q/E** to rotate. Both ends need clear land. Select the starting bridge or a new crossing to move, resize or demolish it. Move everyone off the deck before demolishing it. Removing a bridge closes that crossing until you rebuild it.
@@ -160,7 +162,7 @@ Use **Save layout** to keep your town in this browser. **Load layout** starts a 
 
 Use a desktop browser with hardware acceleration enabled. The game prefers WebGPU and falls back to WebGL. Performance depends on your device.
 
-**Only manually saved layouts persist.** Refreshing or closing the page ends the current match. Multiplayer, fog of war and later ages are planned. For a quiet building session, [play with automatic raids disabled](https://bsvonubisch.github.io/game-rts/?raids=off).
+**Only manually saved layouts persist.** Refreshing or closing the page ends the current match. Multiplayer and later ages are planned. For a quiet building session, [play with automatic raids disabled](https://bsvonubisch.github.io/game-rts/?raids=off).
 
 [Full player guide](docs/gameplay.md) · [Age progression](docs/age-progression.md) · [Ideas for future buildings and units](docs/settlement-options.md) · [Age concept artwork](docs/age-art/README.md)
 

@@ -1,5 +1,8 @@
 import type { planLine } from "../game/walls";
-export function describeLine(tool: number, plan: ReturnType<typeof planLine>) {
+export function describeLine(
+  tool: number,
+  plan: ReturnType<typeof planLine> & { freeSlots: number; added: number },
+) {
   const summary = [];
   for (const [kind, label] of [
     [29, "track section"],
@@ -25,5 +28,9 @@ export function describeLine(tool: number, plan: ReturnType<typeof planLine>) {
           : tool === 11
             ? "Drag a gated wall · Click a wall to upgrade"
             : "Drag from open ground or an existing wall, gate or tower");
-  return `<strong>${caption}</strong> <span>${plan.wood} wood · ${plan.stone} stone</span><small>${tip} · Shift to repeat · Esc to cancel</small>`;
+  const slots =
+    plan.added > plan.freeSlots
+      ? `${plan.freeSlots} slots free`
+      : `${plan.freeSlots - plan.added} slots left after placement`;
+  return `<strong>${caption}</strong> <span>${plan.wood} wood · ${plan.stone} stone · ${slots}</span><small>${tip} · Shift to repeat · Esc to cancel</small>`;
 }

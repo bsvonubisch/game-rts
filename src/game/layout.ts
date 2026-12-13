@@ -13,6 +13,7 @@ import { HALF_MAP, EDGE } from "../world/map-size";
 import { AGES } from "./ages";
 import {
   BUILDINGS,
+  MAX_BUILDINGS,
   buildingAge,
   GOODS,
   WORKPLACE_SIZE,
@@ -154,7 +155,7 @@ export function validLayout(value: unknown): value is Layout {
         layout.technologies > availableProjects(layout.age) ||
         (layout.technologies & ~availableProjects(layout.age)) !== 0)) ||
     !Array.isArray(layout.buildings) ||
-    layout.buildings.length > 64
+    layout.buildings.length > MAX_BUILDINGS
   )
     return false;
   const sites = layout.buildings;

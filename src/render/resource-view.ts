@@ -28,16 +28,19 @@ export class ResourceView {
     const rock = new StandardMaterial("quarry fragments", scene);
     rock.diffuseColor = Color3.FromHexString("#a49d99");
     rock.specularColor = Color3.Black();
+    const parts: Mesh[][] = resources.map(() => []);
+    for (const mesh of scene.meshes) {
+      const id = mesh.metadata?.resourceId;
+      if (id !== undefined) parts[id].push(mesh as Mesh);
+    }
     for (let id = 0; id < resources.length; id++) {
       const r = resources[id];
       const origin = new Vector3(r.x, height(r.x, r.z), r.z);
-      const originals = scene.meshes
-        .filter((m) => m.metadata?.resourceId === id)
-        .map((m) => ({
-          mesh: m as Mesh,
-          position: m.position.clone(),
-          scale: m.scaling.clone(),
-        }));
+      const originals = parts[id].map((m) => ({
+        mesh: m as Mesh,
+        position: m.position.clone(),
+        scale: m.scaling.clone(),
+      }));
       const extras: Mesh[] = [];
       if (r.kind !== "tree") {
         for (let k = 0; k < 4; k++) {

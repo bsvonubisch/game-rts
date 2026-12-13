@@ -5,6 +5,9 @@ type Point = { x: number; y: number; z: number };
 export class WorldBadges {
   private badges = new Map<string, { el: HTMLDivElement; point: Point }>();
   private lastUpdate = -1000;
+  due() {
+    return performance.now() - this.lastUpdate >= 200;
+  }
   update(
     units: {
       position: Point;
@@ -30,9 +33,7 @@ export class WorldBadges {
     } | null,
   ) {
     const halls = sites.filter((s) => !s.academy);
-    const now = performance.now();
-    if (now - this.lastUpdate < 200) return;
-    this.lastUpdate = now;
+    this.lastUpdate = performance.now();
     const used = new Set<string>();
     const show = (key: string, point: Point, type: string, title: string) => {
       used.add(key);

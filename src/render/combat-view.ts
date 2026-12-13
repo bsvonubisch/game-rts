@@ -78,44 +78,44 @@ export class CombatView {
         this.rivalModels.get(theirAge) ??
         new ClayUnits(this.scene, this.shadows, theirAge, true);
       this.rivalModels.set(theirAge, this.template);
-      for (const rig of this.enemies) rig.root.dispose();
+      for (const rig of this.enemies) rig?.root.dispose();
       this.enemies.length = 0;
-      for (const b of this.enemyBars) b.setEnabled(false);
+      for (const b of this.enemyBars) b?.setEnabled(false);
     }
-    while (this.enemies.length < enemies.length / 8) {
-      const id = this.enemies.length,
-        r = this.template.create(id, enemyInfo[id * 3] || 0);
-      for (const mesh of r.root.getChildMeshes())
-        mesh.metadata = { enemyId: id };
-      this.enemies.push(r);
-      this.enemyBars[id] ??= this.bars[1].create("raider health");
-    }
-    for (let i = 0; i < this.enemies.length; i++) {
+    // Do not create models or health bars for an entire unseen city.
+    // Leave sparse slots so a rediscovered unit keeps its simulation ID.
+    for (
+      let i = 0, n = Math.max(this.enemies.length, enemies.length / 8);
+      i < n;
+      i++
+    ) {
+      const at = i * 8;
+      if (at >= enemies.length || enemies[at + 3] <= 0) {
+        this.enemies[i]?.root.setEnabled(false);
+        this.enemyBars[i]?.setEnabled(false);
+        this.enemyShots[i] = -1;
+        continue;
+      }
       const kind = enemyInfo[i * 3] || 0;
-      if (this.enemies[i].kind !== kind) {
-        this.enemies[i].root.dispose();
+      if (this.enemies[i]?.kind !== kind) {
+        this.enemies[i]?.root.dispose();
         this.enemies[i] = this.template.create(i, kind);
         for (const mesh of this.enemies[i].root.getChildMeshes())
           mesh.metadata = { enemyId: i };
-        this.enemyShots[i] = 0;
+        this.enemyBars[i] ??= this.bars[1].create("raider health");
       }
-      const r = this.enemies[i],
-        at = i * 8,
-        alive = at < enemies.length && enemies[at + 3] > 0;
-      r.root.setEnabled(alive);
+      if (this.enemyShots[i] === -1) this.enemyShots[i] = enemies[at + 6];
+      const r = this.enemies[i];
+      r.root.setEnabled(true);
       const row = taskAt(i),
         phase = rival[row],
         stationed = kind === 3 && phase === 14 && rival[row + 2] === 4;
       this.enemyBars[i].setEnabled(
-        alive &&
-          !stationed &&
+        !stationed &&
           (!(enemySite(kind) || kind === 1 || kind === 5) ||
             enemies[at + 3] < enemies[at + 4]),
       );
-      if (!alive) {
-        this.enemyShots[i] = 0;
-        continue;
-      }
+
       r.root.position.set(
         enemies[at],
         ground(enemies[at], enemies[at + 1]),
@@ -124,7 +124,9 @@ export class CombatView {
       if (stationed) {
         const base = rival[row + 3] * 8;
         r.root.position.y =
-          ground(enemies[base], enemies[base + 1]) +
+          (enemies[base + 3] > 0
+            ? ground(enemies[base], enemies[base + 1])
+            : ground(enemies[at], enemies[at + 1])) +
           (theirAge >= 4 ? bastionDeck(false) : 4.035);
       }
       r.root.rotation.y = enemies[at + 2];
@@ -222,7 +224,9 @@ export class CombatView {
         const cannon = units[i].kind === 11 || units[i].kind === 16;
         if (lob || cannon) this.swings.set(units[i], 0);
         const target = combat[at + 2],
-          to = this.enemies[target]?.root.position;
+          to = this.enemies[target]?.root.isEnabled()
+            ? this.enemies[target].root.position
+            : null;
         if (to) {
           const mesh =
             this.arrows.length < 64

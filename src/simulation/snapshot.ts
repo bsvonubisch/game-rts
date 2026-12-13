@@ -1,13 +1,21 @@
 import { projects } from "../game/technologies";
 import { WORKPLACE_SIZE } from "../game/buildings";
 import { TOWN_HEADER, TASK_STRIDE } from "../game/rival";
-import { GRID_SIZE } from "../world/map-size";
+import { resources } from "../world/world";
+import { GRID_SIZE, cellIndex } from "../world/map-size";
 import type { API } from "./api";
+// Keep only the last observation of a resource. Distant harvesting must
+// not update the minimap or the totals in the player's economy panel.
+const lastAmount = new Float32Array(resources.length);
+const lastGrowth = new Float32Array(resources.length);
+const resourceCells = resources.map((r) => cellIndex(r.x, r.z));
+
 // Copy WASM memory before transferring buffers; never detach the WASM heap.
 export function sendSnapshot(
   api: API,
   tick: number,
   paused: boolean,
+  fog: boolean,
   forceRoutes = false,
 ) {
   const n = api.unit_count();
@@ -136,8 +144,33 @@ export function sendSnapshot(
     api.rail_report_ptr(),
     api.rail_report_len(),
   ).slice();
+  const vision = new Uint8Array(
+    api.memory.buffer,
+    api.vision_ptr(),
+    GRID_SIZE * GRID_SIZE,
+  ).slice();
+  for (let id = 0; id < remaining.length; id++) {
+    const sight = vision[resourceCells[id]];
+    if (sight === 2) {
+      lastAmount[id] = remaining[id];
+      lastGrowth[id] = growth[id];
+    } else if (fog) {
+      remaining[id] = sight === 0 ? 0 : lastAmount[id];
+      growth[id] = sight === 0 ? -1 : lastGrowth[id];
+    }
+  }
+  if (fog)
+    for (let i = 0; i < enemies.length; i += 8) {
+      if (vision[cellIndex(enemies[i], enemies[i + 1])] !== 2) {
+        // Preserve IDs and distinguish leaving sight from a death.
+        enemies.fill(0, i, i + 8);
+        enemies[i + 3] = -1;
+      }
+    }
   postMessage(
     {
+      fog,
+      vision,
       type: "state",
       railReport,
       rail: new Float32Array(
@@ -208,6 +241,7 @@ export function sendSnapshot(
       tick,
     },
     [
+      vision.buffer,
       railReport.buffer,
       state.buffer,
       rallies.buffer,

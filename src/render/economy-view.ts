@@ -1,6 +1,6 @@
 import { WORKPLACE_SIZE } from "../game/buildings";
 import { bastionDeck } from "../art/gunpowder-buildings";
-import { lineSites, neighbors, type Piece, type Planned } from "../game/walls";
+import { lineSites, neighbors, type Planned } from "../game/walls";
 import { producer, garrisonSite } from "../game/roster";
 import { BUILDINGS } from "../game/buildings";
 import { createClayBuilding } from "../art/clay-buildings";
@@ -164,7 +164,7 @@ export class EconomyView {
     this.placementGrid.setEnabled(true);
   }
   private wallPreview: TransformNode[] = [];
-  private sites: Piece[] = [];
+  private sites: ReturnType<typeof lineSites> = [];
   private hiddenWalls: TransformNode[] = [];
   showDefense(pieces: Planned[], valid: boolean) {
     this.hideGhost();
@@ -392,12 +392,27 @@ export class EconomyView {
     health: Float32Array,
     workplaces: Float32Array,
   ) {
-    this.sites = lineSites(data, rotations);
+    // Only recalculate wall and rail connections after a change to the line.
+    const sites = lineSites(data, rotations);
+    const lineChanged =
+      sites.length !== this.sites.length ||
+      sites.some((site, i) => {
+        const old = this.sites[i];
+        return (
+          site.id !== old.id ||
+          site.kind !== old.kind ||
+          site.x !== old.x ||
+          site.z !== old.z ||
+          site.rotation !== old.rotation
+        );
+      });
+    this.sites = sites;
     if (data.length / 4 < this.buildings.length) this.clear();
     for (let i = 0; i < data.length / 4; i++) {
-      const [kind, x, z, progress] = Array.from(
-        data.subarray(i * 4, i * 4 + 4),
-      );
+      const kind = data[i * 4],
+        x = data[i * 4 + 1],
+        z = data[i * 4 + 2],
+        progress = data[i * 4 + 3];
       let b = this.buildings[i];
       if (progress < 0) {
         if (b) this.gridKey = "";
@@ -407,9 +422,11 @@ export class EconomyView {
         continue;
       }
       const connections =
-        kind === 29 || kind === 10 || kind === 5
-          ? neighbors({ kind, x, z, rotation: rotations[i] }, this.sites)
-          : 0;
+        b && !lineChanged
+          ? b.connections
+          : kind === 29 || kind === 10 || kind === 5
+            ? neighbors({ kind, x, z, rotation: rotations[i] }, this.sites)
+            : 0;
       const span = kind === 3 ? workplaces[i * WORKPLACE_SIZE + 9] || 12 : 0;
       if (
         b &&

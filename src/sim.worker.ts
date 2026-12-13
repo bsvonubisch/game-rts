@@ -20,8 +20,9 @@ let tick = 0;
 const defaultRaids =
   new URL(self.location.href).searchParams.get("raids") !== "off";
 let raidsEnabled = defaultRaids;
+let fog = new URL(self.location.href).searchParams.get("fog") !== "off";
 function snapshot(forceRoutes = false) {
-  sendSnapshot(api, tick, paused, forceRoutes);
+  sendSnapshot(api, tick, paused, fog, forceRoutes);
 }
 function reset(
   count: number,
@@ -104,6 +105,7 @@ function reset(
   if (count === STARTING_WARRIORS) api.enable_raids(Number(raidsEnabled));
   tick = 0;
   const vacant = layout && staffed ? api.dev_staff_layout() : 0;
+  api.set_fog(Number(fog));
   const summary = vacant
     ? " · " + vacant + " unfilled posts"
     : staffed
@@ -129,6 +131,12 @@ onmessage = (e: MessageEvent) => {
   if (!api) return;
   const m = e.data;
   if (m.type === "devGrowRival") return growRival(m.next);
+  if (m.type === "fog") {
+    fog = !!m.enabled;
+    api.set_fog(Number(fog));
+    snapshot();
+    return;
+  }
   if (m.type === "raids") {
     raidsEnabled = m.enabled;
     api.enable_raids(Number(raidsEnabled));
@@ -198,7 +206,9 @@ onmessage = (e: MessageEvent) => {
               : "Bronze mining requires the Bronze Age."
             : m.task === 4
               ? "No reachable damaged buildings to repair."
-              : "No reachable work of this type.",
+              : fog && m.task !== 0
+                ? "No reachable deposit in explored territory. Send a unit to scout."
+                : "No reachable work of this type.",
     });
   }
   if (m.type === "repair") {

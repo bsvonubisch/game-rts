@@ -7,6 +7,8 @@ import {
 import { knows } from "./technologies";
 // Mirrors the worker cargo and per-trip amounts in simulation/workplaces.rs.
 export const WORKPLACE_SIZE = 10;
+// Keep in sync with MAX_BUILDINGS in simulation/lib.rs.
+export const MAX_BUILDINGS = 256;
 export function staffing(kind: number, data: Float32Array, at: number) {
   const capacity =
     kind === 8

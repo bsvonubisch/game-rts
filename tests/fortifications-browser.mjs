@@ -27,20 +27,21 @@ try {
       const buildings = [
         [0, -19, -1],
         [1, -10, -2],
-        [5, 53, 1],
-        [5, 69, 1],
-        [3, 27 + Math.sin(13 * 0.065) * 5, 13],
+        [5, 65, 1],
+        [5, 81, 1],
+        [3, 40.1, 13],
       ].map(([kind, x, z]) => ({
         kind,
         x,
         z,
         rotation: 0,
+        span: kind === 3 ? 34 : undefined,
         progress: 1,
         health: 1,
       }));
       localStorage.setItem(
         "first-dawn.layout.v1",
-        JSON.stringify({ version: 1, age: 2, buildings }),
+        JSON.stringify({ version: 2, seed: 0, age: 2, buildings }),
       );
     });
     await p.route("**/sim.worker.js*", async (route) => {
@@ -89,7 +90,7 @@ try {
         timeout: 6000,
       });
     try {
-      await p.goto("http://127.0.0.1:4173/?raids=off");
+      await p.goto("http://127.0.0.1:4173/?raids=off&seed=0");
       await p.waitForFunction(() => window.__rts?.ready);
       await useTool(p, "#dev-load-layout");
       await p.click("#layout-accept");
@@ -112,15 +113,19 @@ try {
           (r) => r.x === -18 && r.z === 7 && r.remaining === 0,
         ),
       );
-      await pan(60, 4);
+      await pan(72, 4);
       await tool("wall");
-      await aim(53, 1);
+      await aim(65, 1);
       await p.mouse.down();
-      await aim(69, 1);
+      await aim(81, 1);
       assert.deepEqual(
         (await preview()).map((q) => q.x),
-        [57, 61, 65],
+        [69, 73, 77],
       );
+      assert.match(await p.innerText("#placement-banner"), /247 slots left/);
+      const notice = await p.locator("#toast").boundingBox();
+      const previewBox = await p.locator("#placement-banner").boundingBox();
+      assert.ok(!notice || notice.y >= previewBox.y + previewBox.height);
       await shot("linked");
       await p.mouse.up();
       await waitForCount(9);
@@ -149,9 +154,9 @@ try {
         { timeout: 16000 },
       );
       await tool("wall");
-      await aim(53, 1);
+      await aim(65, 1);
       await p.mouse.down();
-      await aim(61, 13);
+      await aim(73, 13);
       const line = await preview();
       assert.equal(line.length, 5);
       await shot("corner");
@@ -179,9 +184,9 @@ try {
       await p.mouse.up();
       await p.waitForFunction(() => window.__rts.buildings[11].kind === 5);
       await tool("gate");
-      await aim(53, -7);
+      await aim(65, -7);
       await p.mouse.down();
-      await aim(69, -7);
+      await aim(81, -7);
       const gated = await preview();
       assert.equal(gated.filter((p) => p.kind === 11).length, 1);
       await p.keyboard.press("Escape");

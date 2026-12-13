@@ -1,6 +1,6 @@
 {
   "name": "first-dawn-rts",
-  "version": "0.50.0",
+  "version": "0.51.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -43,6 +43,8 @@
     "test:recruitment-ui": "node tests/recruitment-ui-browser.mjs",
     "test:terrain-browser": "node tests/terrain-browser.mjs",
     "test:roads": "node tests/roads-browser.mjs",
+    "test:vision": "node tests/vision-browser.mjs",
+    "test:valley-performance": "node tests/valley-performance.mjs",
     "test:performance": "node tests/iron-performance.mjs",
     "check": "npm run typecheck && npm run build && npm test",
     "format": "prettier --write src scripts tests package.json tsconfig.json README.md AGENTS.md docs/architecture.md docs/development.md",
