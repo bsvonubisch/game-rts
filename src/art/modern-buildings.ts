@@ -137,6 +137,20 @@ function civic(s: Sculpt, k: number) {
     const top = block(s, k, 0, -0.8, 6, 4.72, 2);
     s.ball("#b7cfd5", -0.89, top, -0.94, 3.78, 3.82, 3.78, 16);
     s.ring(steel, -0.89, top + 0.2, -0.94, 3.76, 0.18);
+    // A row of photovoltaic panels alongside the observatory.
+    for (const z of [-2.32, -1.27, -0.22, 0.83]) {
+      s.box(steel, 1.94, top + 0.23, z, 1.34, 0.14, 0.95).rotation.x = 0.26;
+      for (const x of [1.64, 2.24])
+        s.box(
+          "#477d9a",
+          x,
+          top + 0.32,
+          z + 0.025,
+          0.55,
+          0.06,
+          0.82,
+        ).rotation.x = 0.26;
+    }
     s.log(steel, [-0.89, top + 1, -0.28], [-0.89, top + 2.01, 0.92], 0.29);
     s.ball(glass, -0.89, top + 2.05, 1, 0.6, 0.51, 0.28);
     for (const sign of sides) {
@@ -254,6 +268,14 @@ function depot(s: Sculpt, k: number) {
       );
   }
   if (factory) {
+    // Vehicle pictogram above the assembly bay.
+    s.box(steel, 0, 3.05, front + 0.12, 2.94, 1.02, 0.16);
+    s.box(amber, 0, 3.02, front + 0.23, 1.99, 0.29, 0.12);
+    s.box(amber, -0.24, 3.26, front + 0.23, 1.09, 0.24, 0.12);
+    for (const x of [-0.61, 0.61]) {
+      s.ball(steel, x, 2.84, front + 0.31, 0.39, 0.39, 0.12);
+      s.ball(ivory, x, 2.84, front + 0.38, 0.21, 0.21, 0.06);
+    }
     for (let i = 0; i < 4; i++) {
       const x = -2.49 + i * 1.66;
       s.box(light, x - 0.67, h + 0.65, z, 0.1, 0.79, depth - 0.08);

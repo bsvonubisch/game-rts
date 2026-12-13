@@ -9,6 +9,7 @@ const {
   buildingAge,
   buildPrice,
   recruits,
+  producerFor,
   retired,
   requiredProject,
   unitLabel,
@@ -92,7 +93,10 @@ export function ageGuide() {
     );
     for (const [k, r] of recruits.entries()) {
       if (age < r.age || retired(k, age)) continue;
-      const need = new Set([requiredProject(k), r.producer === 22 ? 21 : 0]);
+      const need = new Set([
+        requiredProject(k),
+        producerFor(k, age) === 22 ? 21 : 0,
+      ]);
       const tech =
         [...need]
           .filter(Boolean)
@@ -105,7 +109,7 @@ export function ageGuide() {
         "| " +
           unitLabel(k, age) +
           " | " +
-          buildingLabel(r.producer, age) +
+          buildingLabel(producerFor(k, age), age) +
           " | " +
           price +
           " | " +

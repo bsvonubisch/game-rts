@@ -115,9 +115,15 @@ All Academies work together on one project. The table shows base times with one 
 
 **Smelters.** A worker turns 10 iron into 5 metal every 10 seconds. Efficient refining reduces both the smelter and powder mill cycle to 8 seconds. Watch the metal counter or the government hall to see how close you are to the 200 metal requirement for Industrial.
 
-**Modern advancement.** Select the Industrial city hall. Pay 1,800 wood, 1,400 stone, 450 bronze, 650 iron, 350 refined metal and 200 coal. After 150 seconds your existing tractors become freight trucks and keep their assignments. Research Steam power for new factories if you skipped it. The Scout stables become a Scout garage, and mounted scouts become scout cars. The Research institute continues your Academy queue. The Communications center continues to warn you of incoming raids.
+**Modern advancement.** Select the Industrial city hall. Pay 1,800 wood, 1,400 stone, 450 bronze, 650 iron, 350 refined metal and 200 coal. After 150 seconds your existing tractors become freight trucks and keep their assignments. Your Factory becomes a Vehicle plant. Research Steam power if you skipped it. The Institute of technology becomes a Research campus and keeps your research queue. The Communications center continues to warn you of incoming raids.
 
-**Power stations.** Spend 320 wood and 260 stone to speed up vehicle production in factories and construction yards within 22 units. The boost is 25% and never stacks. Grid control increases it to 50% after 300 seconds of base research. The right panel shows how many sites receive power. You still need production workers.
+**Vehicle plants.** Assign up to four machinists. Each contributes 25% of base production speed. Research Armored transport for carriers and Heavy artillery for tanks. Existing armored carriages and heavy artillery upgrade automatically. Orders already paid for finish at the original exit and retain their refund value. Order new tanks at the Vehicle plant. The Artillery works still produces field artillery.
+
+**Armored carriers.** Move a carrier alongside infantry. Rifle infantry, guards, field medics and engineers within 8 units keep up with a moving carrier. The effect is automatic and multiple escorts provide the same speed. Tanks can engage units and buildings within 15 units.
+
+**Survey drones.** The Scout stables become a Scout garage. Each mounted scout upgrades to a scout car paired with a drone. Send the car to explore. The drone travels with it and increases sight from 32 to 42 units without a separate order or housing slot.
+
+**Power stations.** Spend 320 wood and 260 stone to speed up vehicle production in vehicle plants and construction yards within 22 units. The boost is 25% and never stacks. Grid control increases it to 50% after 300 seconds of base research. The right panel shows how many sites receive power. You still need production workers.
 
 **Freight trucks.** Right-click a mine or lodge to collect its output. A truck carries eight loads, ten with either Reinforced wagons or Container shipping, and twelve with both. Container shipping takes 240 seconds of base research. Industrial loading yards hold eight loads and Modern yards hold twelve.
 

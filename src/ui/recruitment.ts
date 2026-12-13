@@ -46,12 +46,16 @@ export function activeCrew(
   }
   return crew;
 }
-export function productionRate(kind: number, staff: number, tech: number) {
+export function productionRate(
+  kind: number,
+  staff: number,
+  tech: number,
+  site = recruits[kind].producer,
+) {
   const r = recruits[kind];
   let rate = trainingRate(tech);
   if (r.fuel) {
-    if (r.producer === 22 || r.producer === 26)
-      rate *= staff / (r.producer === 22 ? 4 : 3);
+    if (site === 22 || site === 26) rate *= staff / (site === 22 ? 4 : 3);
     if (knows(tech, 24)) rate *= 1.3;
   } else if (knows(tech, 32) && [0, 2, 3, 4, 7, 8, 9, 11, 17].includes(kind))
     rate *= 1.25;
@@ -63,11 +67,12 @@ export function queueTime(
   crew: number,
   tech: number,
   power = 1,
+  site?: number,
 ) {
   let next = 0,
     total = 0;
   for (const [i, k] of kinds.entries()) {
-    const rate = productionRate(k, crew, tech) * power;
+    const rate = productionRate(k, crew, tech, site) * power;
     if (!rate) return { next: 0, total: 0 };
     total += Math.max(0, recruits[k].seconds - (i ? 0 : elapsed)) / rate;
     if (!i) next = Math.ceil(total);

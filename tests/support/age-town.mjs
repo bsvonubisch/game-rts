@@ -13,6 +13,7 @@ export async function ageTown(p, mode, age, labelPrefix, speed = 6) {
     );
   // An isolated browser profile with a settled town with a hall, a workshop and a lodge.
   await p.addInitScript((age) => {
+    if (new URL(location.href).searchParams.get("demo") === "modern") return;
     const buildings = [
       [0, -19, -1],
       [1, -10, -2],

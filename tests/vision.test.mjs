@@ -20,6 +20,19 @@ function valley() {
   return { s, sight, walk };
 }
 
+test("An existing scout gains drone sight at Modern without an extra housing slot", () => {
+  const { s, sight } = valley();
+  for (let i = 0; i < 5; i++) s.dev_advance();
+  s.spawn_kind(17, 0, 0);
+  s.set_fog(1);
+  assert.equal(sight(30, 0), 2);
+  assert.equal(sight(38, 0), 0);
+  s.dev_advance();
+  s.step(0);
+  assert.equal(s.unit_count(), 1);
+  assert.equal(sight(38, 0), 2);
+  assert.equal(sight(45, 0), 0);
+});
 test("exploration follows units, remembers ground and resets independently of the dev reveal", () => {
   const { s, sight, walk } = valley();
   const id = s.spawn(0, 0);

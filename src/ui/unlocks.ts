@@ -6,6 +6,7 @@ import {
   productionSummary,
   buildIds,
   unitLocked,
+  producerFor,
   recruits,
   unitLabel,
 } from "../game/roster";
@@ -64,7 +65,7 @@ export function updateUnlocks(
     if (k === 22)
       button.title =
         age >= 6
-          ? "Build freight trucks and armored cars at a staffed Factory."
+          ? "Build freight trucks, armored carriers and tanks at a staffed Vehicle plant."
           : BUILDINGS[k].description;
     if (k === 0)
       button.title = `${name(k)} · Housing for ${homeCapacity(tech)} people`;
@@ -95,7 +96,7 @@ export function updateUnlocks(
       const k = Number(option.value);
       option.hidden = option.disabled =
         age < (id === "dev-enemy-kind" && k === 8 ? 2 : recruits[k].age) ||
-        (id === "dev-unit" && (retired(k, age) || !!unitLocked(k, tech)));
+        (id === "dev-unit" && (retired(k, age) || !!unitLocked(k, tech, age)));
       if (id === "dev-unit") option.textContent = unitLabel(k, age, tech);
       else if (k !== 8)
         option.textContent =
@@ -109,7 +110,7 @@ export function updateUnlocks(
   const next = document.getElementById("age-unlocks")!;
   if (age === 5) {
     next.innerHTML =
-      "<strong>Electric power</strong><p>Build power stations to speed up nearby factories and construction yards. Tractors become freight trucks and mounted scouts switch to scout cars. Existing orders carry over. Research Grid control and Container shipping at the Academy.</p>";
+      "<strong>Electric power</strong><p>Power stations speed up vehicle plants and construction yards. Tractors become freight trucks. Carriers escort infantry, tanks replace heavy artillery and scout cars deploy survey drones. Paid orders carry over. Research Grid control and Container shipping at the Research campus.</p>";
     return;
   }
   if (age === 4) {
@@ -125,7 +126,7 @@ export function updateUnlocks(
   ][age];
   const units = recruits.flatMap((r, k) => (r.age === age + 1 ? [k] : []));
   const producer = (k: number) =>
-    buildingLabel(recruits[k].producer, age + 1, tech);
+    buildingLabel(producerFor(k, age + 1), age + 1, tech);
   next.innerHTML = !buildings
     ? ""
     : `<strong>New buildings</strong><div class="next-sites">${buildings.map((k) => `<span>${hudIcon(buildIds[k])}${buildingLabel(k, age + 1, tech)}</span>`).join("")}</div><strong>New recruits</strong><div class="next-units">${units.map((k) => `<span title="Trained at ${producer(k)}"><img src="${portrait(age + 1, k)}" alt="">${unitLabel(k, age + 1)}<small>${producer(k)}</small></span>`).join("")}</div><p>${age === 0 ? "Build an academy to research forestry, masonry and medicine. Your rider becomes a charioteer. Archers gain reach." : age === 1 ? "Research mining, carts and repairs at the academy. Chariots become Iron cavalry. Workers can gather iron." : age === 3 ? "Crossbows become musketeers. Pikemen replace men-at-arms. Existing and queued trebuchets become cannons. Research Artillery for new cannons. Refine sulfur in a powder mill. Train researchers at the academy to unlock the Trading post, engineers and cannons." : "Academies can improve housing, training and research speed. Spearmen become pikemen. Archers gain crossbows. Light cavalry and trebuchets replace Iron cavalry and rams."}</p>`;

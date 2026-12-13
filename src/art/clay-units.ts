@@ -33,6 +33,7 @@ export type ClayRig = {
   coal?: TransformNode;
   sulfur?: TransformNode;
   wheels: TransformNode[];
+  drone?: TransformNode;
   freight?: TransformNode;
   kind: number;
   workplace?: WorkplaceModel;
@@ -477,6 +478,9 @@ export class ClayUnits {
         for (const part of Object.values(vehicle)) part?.setEnabled(false);
       }
       instance(vehicle.frame, root);
+      const drone = vehicle.drone ? instance(vehicle.drone, root) : undefined;
+      drone?.position.set(-1.16, 3.13, 0.14);
+      const armored = this.age >= 6 && (model === 15 || model === 16);
       const freight = vehicle.cargo ? instance(vehicle.cargo, root) : undefined;
       freight?.setEnabled(false);
       if (vehicle.moving) instance(vehicle.moving, torso);
@@ -485,9 +489,11 @@ export class ClayUnits {
         for (const side of [-1, 1])
           for (const end of model === 11
             ? [0]
-            : model === 13
-              ? [-1, 1, 2]
-              : [-1, 1]) {
+            : armored
+              ? [-1, 0, 1]
+              : model === 13
+                ? [-1, 1, 2]
+                : [-1, 1]) {
             // The authored wheel is already centred on the axle.
             const wheel = instance(vehicle.wheel, root);
             wheel.position.set(
@@ -513,11 +519,21 @@ export class ClayUnits {
               );
               wheel.scaling.setAll(radius / 0.7);
             }
+            if (armored) {
+              const tank = model === 16;
+              wheel.position.set(
+                side * (tank ? 1.18 : 1.04),
+                tank ? 0.53 : 0.5,
+                end * (tank ? 1 : 1.04),
+              );
+              wheel.scaling.setAll(tank ? 0.75 : 0.85);
+            }
             wheels.push(wheel);
           }
       if (car || kind >= 7) {
         const operator =
-          !(this.enemy && enemySite(kind)) && (model === 11 || model === 16)
+          !(this.enemy && enemySite(kind)) &&
+          (model === 11 || (model === 16 && this.age < 6))
             ? attachOperator(
                 root,
                 (this.operator ??= operatorModel(
@@ -529,16 +545,12 @@ export class ClayUnits {
                 instance,
               )
             : undefined;
-        if (operator && this.age >= 6)
-          operator.pivot.position.set(
-            model === 16 ? 1.12 : 1,
-            0,
-            model === 16 ? -2.04 : -1.32,
-          );
+        if (operator && this.age >= 6) operator.pivot.position.set(1, 0, -1.32);
         return {
           root,
           torso,
           operator,
+          drone,
           arms: [],
           legs: [],
           wheels,
@@ -710,6 +722,16 @@ export class ClayUnits {
       for (const wheel of r.wheels)
         wheel.rotation.x =
           t * (r.kind === 7 ? 4.7 : r.kind === 13 ? 7 / wheel.scaling.x : 10);
+    if (r.drone) {
+      const orbit = t * 1.4 + id;
+      r.drone.position.set(
+        -1.16 + 0.21 * Math.cos(orbit),
+        3.13 + 0.16 * Math.sin(orbit * 2),
+        0.14 + 0.57 * Math.sin(orbit),
+      );
+      r.drone.rotation.y = 0.56 * Math.sin(orbit);
+      r.drone.rotation.x = walking ? 0.16 : 0;
+    }
     r.freight?.setEnabled(carry > 0);
     if (r.operator) animateOperator(r.operator, walking, cycle, bob);
     if (!r.horse && !r.arms.length) {

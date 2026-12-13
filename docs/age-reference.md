@@ -184,7 +184,7 @@ Your only Stone Age rider starts on the map. The first trainable mounted unit is
 
 | New research | Effect | Base time |
 | --- | --- | --- |
-| Steam power | Unlock the Factory and its freight vehicles | 240 s |
+| Steam power | Unlock the Factory, which becomes the Modern Vehicle plant | 240 s |
 | Mechanized mining | Mines produce 35% faster | 240 s |
 | Improved metallurgy | Smelters produce 30% more metal | 300 s |
 | Standardized parts | Produce machinery 30% faster | 300 s |
@@ -196,10 +196,10 @@ Your only Stone Age rider starts on the map. The first trainable mounted unit is
 | Modern medicine | Upgrade clinics and healers to hospitals and medics | 300 s |
 | Civil machinery | Unlock construction yards and vehicles | 300 s |
 | Military organization | Train troops 25% faster | 240 s |
-| Armored transport | Train armored vehicles at the Factory with Steam power | 300 s |
+| Armored transport | Unlock armored carriages and their Modern upgrade, armored carriers | 300 s |
 | Advanced fortifications | Defensive structures resist 25% of damage | 300 s |
 | Industrial logistics | Reduce vehicle costs by 10% | 240 s |
-| Heavy artillery | Train heavy artillery at Artillery works | 360 s |
+| Heavy artillery | Unlock heavy artillery and its Modern upgrade, tanks at the Vehicle plant | 360 s |
 
 ## VII · Modern Age
 
@@ -213,13 +213,13 @@ Your only Stone Age rider starts on the map. The first trainable mounted unit is
 | Rifle infantry | City barracks | 30 wood · 20 stone · 10 iron · 5 gunpowder | 8 s | — |
 | City guard | City barracks | 25 wood · 15 stone · 15 iron | 10 s | — |
 | Healer | City clinic | 40 wood · 20 stone · 15 iron | 12 s | — |
-| Civil engineer | Research institute | 45 wood · 20 stone · 20 iron | 12 s | Civil engineering |
+| Civil engineer | Research campus | 45 wood · 20 stone · 20 iron | 12 s | Civil engineering |
 | Field artillery | Artillery works | 140 wood · 70 stone · 65 iron · 20 gunpowder | 26 s | Artillery |
-| Researcher | Research institute | 40 wood · 15 stone · 10 iron | 10 s | — |
-| Freight truck | Factory | 80 wood · 30 refined metal · 10 coal | 18 s | Steam power |
+| Researcher | Research campus | 40 wood · 15 stone · 10 iron | 10 s | — |
+| Freight truck | Vehicle plant | 80 wood · 30 refined metal · 10 coal | 18 s | Steam power |
 | Construction vehicle | Construction yard | 90 wood · 35 refined metal · 12 coal | 18 s | Civil machinery |
-| Armored car | Factory | 120 wood · 60 refined metal · 20 coal | 26 s | Armored transport + Steam power |
-| Heavy artillery | Artillery works | 150 wood · 90 refined metal · 30 coal | 36 s | Heavy artillery |
+| Armored carrier | Vehicle plant | 120 wood · 60 refined metal · 20 coal | 26 s | Armored transport + Steam power |
+| Tank | Vehicle plant | 150 wood · 90 refined metal · 30 coal | 36 s | Heavy artillery + Steam power |
 | Scout car | Scout garage | 55 wood · 20 stone · 20 iron | 12 s | — |
 
 | New research | Effect | Base time |

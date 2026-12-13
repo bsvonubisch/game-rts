@@ -18,7 +18,7 @@ export function rivalUnit(kind: number, age: number) {
   if (kind === 0 && age >= 4) return 4;
   if (kind === 2 && age >= 5) return 17;
   if (kind === 5) return 12;
-  if (kind === 7) return age >= 4 ? 11 : age === 3 ? 9 : 7;
+  if (kind === 7) return age >= 6 ? 16 : age >= 4 ? 11 : age === 3 ? 9 : 7;
   if (kind === 9) return 15;
   return kind;
 }

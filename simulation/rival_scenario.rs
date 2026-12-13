@@ -114,7 +114,7 @@ pub extern "C" fn dev_grow_rival(next: u32, match_crews: u32) -> i32 {
             if s.battle.town.age == target && s.battle.town.recruit.is_none() {
                 if let Some(kind) = missing_role(s) {
                     if order(s, kind) {
-                        s.battle.town.recruit = Some((kind, 0.));
+                        s.battle.town.recruit = Some(ArmyOrder::new(kind, target));
                     }
                 }
             }

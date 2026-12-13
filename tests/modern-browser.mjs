@@ -64,7 +64,12 @@ try {
       await select(8);
       assert.match(await p.innerText("#training-status"), /Power \+25%/);
       assert.match(await p.innerText("#train-tractor"), /Freight truck/);
+      assert.match(await p.innerText("#building-name"), /Vehicle plant/);
+      assert.match(await p.innerText("#train-carriage"), /Armored carrier/);
+      assert.match(await p.innerText("#train-heavy"), /Tank/);
+      await shot("vehicle-plant");
       await select(9);
+      assert.match(await p.innerText("#building-name"), /Research campus/);
       assert.ok(await p.isVisible("#research-37"));
       assert.ok(await p.isVisible("#research-38"));
       await shot("academy");
@@ -84,9 +89,49 @@ try {
         null,
         { timeout: 30000 },
       );
+      // Enter the optional demo in the same profile to catch accidental
+      // overwrites of a real, previously saved settlement.
+      const saved = await p.evaluate(() =>
+        localStorage.getItem("first-dawn.layout.v1"),
+      );
+      await p.goto("http://127.0.0.1:4173/?seed=0&raids=off&demo=modern");
+      await p.waitForFunction(
+        () => window.__rts?.ready && window.__rts.units.length === 400,
+        null,
+        { timeout: 60000 },
+      );
+      const demo = await p.evaluate(() => {
+        const g = window.__rts;
+        const workplace = g.inspectWorkplaces();
+        return {
+          saved: localStorage.getItem("first-dawn.layout.v1"),
+          buildings: g.buildings.length,
+          types: new Set(g.buildings.map((b) => b.kind)).size,
+          roles: new Set(g.units.map((u) => u.kind)).size,
+          guards: g.units.filter((u) => u.inTower).length,
+          workers: g.buildings.reduce(
+            (n, b) =>
+              n +
+              [1, 3, 5, 7].filter((slot) => workplace[b.id * 10 + slot] >= 0)
+                .length,
+            0,
+          ),
+          rival: g.inspectCombat().rival.at(-1),
+        };
+      });
+      assert.deepEqual(demo, {
+        saved,
+        buildings: 256,
+        types: 33,
+        roles: 12,
+        guards: 20,
+        workers: 65,
+        rival: 6,
+      });
+      await shot("city");
       assert.deepEqual(errors, []);
       console.log(
-        "Modern progression, power, research, restore and rival passed",
+        "Modern progression, power, research, restore, rival and 400-unit demo passed",
         mode,
       );
     } catch (e) {

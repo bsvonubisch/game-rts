@@ -129,7 +129,12 @@ try {
     console.log("loaded", info);
     assert.equal(info.renderer, gl ? "WebGL2" : "WebGPU");
     assert.equal(info.kinds, catalog.BUILDINGS.length);
-    assert.ok(info.staffed > 50 && info.garrison >= 4);
+    assert.equal(info.garrison, 20);
+    assert.equal(
+      info.staffed,
+      94,
+      "Expected workers, teacher, garrisons and starting units",
+    );
     await useTool(page, "#dev-all");
     await page.evaluate(
       ([target, mix]) => {

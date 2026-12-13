@@ -13,6 +13,7 @@ const {
   recruits,
   retired,
   unitLocked,
+  producerFor,
   projects,
   knows,
   completedProject,
@@ -64,7 +65,7 @@ test("Rival roles use the same age upgrades with stable snapshot ids", () => {
     [2, [2, 2, 2, 2, 2, 17, 17]],
     [3, [3, 3, 3, 3, 3, 3, 3]],
     [5, [12, 12, 12, 12, 12, 12, 12]],
-    [7, [7, 7, 7, 9, 11, 11, 11]],
+    [7, [7, 7, 7, 9, 11, 11, 16]],
     [9, [15, 15, 15, 15, 15, 15, 15]],
   ])
     assert.deepEqual(
@@ -101,7 +102,8 @@ test("mounted and ranged roles follow the same historical progression through th
   assert.equal(buildingLabel(6, 2), "Cavalry stable");
   assert.equal(buildingLabel(6, 6), "Scout garage");
   assert.equal(unitLabel(17, 6), "Scout car");
-  assert.equal(unitLabel(15, 6), "Armored car");
+  assert.equal(unitLabel(15, 6), "Armored carrier");
+  assert.equal(unitLabel(16, 6), "Tank");
 });
 test("training times include actual staff, partial progress and bonuses", () => {
   const slots = new Float32Array(10).fill(-1),
@@ -239,9 +241,9 @@ for (const [age, units] of expected.entries())
           for (const [k, r] of recruits.entries()) {
             const before = stock(),
               ok =
-                r.producer === site &&
+                producerFor(k, age) === site &&
                 units.includes(k) &&
-                !unitLocked(k, mask);
+                !unitLocked(k, mask, age);
             const label = site + " / " + unitLabel(k, age, mask);
             assert.equal(s.train(b, k), ok ? 1 : -2, label);
             if (ok) {

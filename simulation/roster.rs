@@ -29,8 +29,8 @@ pub const COAL: usize = 7;
 pub const STOCK_COUNT: usize = 8;
 // The raider roster has its own IDs, independent of player recruitment.
 pub const OUTPOST: u32 = 8;
-pub fn siege(kind: u32) -> bool {
-    matches!(kind, RAM | TREBUCHET | CANNON | HEAVY)
+pub fn siege(kind: u32, age: u32) -> bool {
+    matches!(kind, RAM | TREBUCHET | CANNON) || (kind == HEAVY && age < 6)
 }
 
 pub const CLINIC: u32 = 9;
@@ -134,7 +134,10 @@ pub fn unit_age(kind: u32) -> u32 {
         _ => 0,
     }
 }
-pub fn trains(building: u32, kind: u32) -> bool {
+pub fn trains(building: u32, kind: u32, age: u32) -> bool {
+    if kind == HEAVY && age >= 6 {
+        return building == FACTORY;
+    }
     matches!(
         (building, kind),
         (1, 1)
@@ -149,7 +152,19 @@ pub fn trains(building: u32, kind: u32) -> bool {
             | (YARD, BUILDER)
     )
 }
-pub fn speed(kind: u32) -> f32 {
+// Both armies get the same non-stacking escort bonus while marching.
+pub fn march_speed(kind: u32, age: u32, x: f32, z: f32, carriers: &[(f32, f32)]) -> f32 {
+    if age >= 6
+        && matches!(kind, 3 | SPEAR | HEALER | ENGINEER)
+        && carriers
+            .iter()
+            .any(|&(cx, cz)| (cx - x).powi(2) + (cz - z).powi(2) <= 64.)
+    {
+        return speed(CARRIAGE, age);
+    }
+    speed(kind, age)
+}
+fn speed(kind: u32, age: u32) -> f32 {
     match kind {
         2 => 8.0,
         SPEAR => 4.55,
@@ -157,6 +172,7 @@ pub fn speed(kind: u32) -> f32 {
         TRACTOR => 8.,
         BUILDER => 4.,
         CARRIAGE => 5.9,
+        HEAVY if age >= 6 => 5.2,
         HEAVY => 2.7,
         SCOUT => 10.,
         RAM => 2.8,

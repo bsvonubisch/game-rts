@@ -1,5 +1,5 @@
 import { housingHint } from "./action-feedback";
-import { recruits, retired, unitLocked } from "../game/roster";
+import { producerFor, recruits, retired, unitLocked } from "../game/roster";
 import {
   activeCrew,
   productionRate,
@@ -49,8 +49,8 @@ export function showQueue({
     duration = recruits[kind]?.seconds ?? 8;
   const queue = Array.from({ length: count }, (_, i) => training[at + 2 + i]);
   const staff = activeCrew(b.kind, b.id, workplaces, details);
-  const rate = (k: number) => productionRate(k, staff, tech) * power;
-  const estimate = queueTime(queue, time, staff, tech, power);
+  const rate = (k: number) => productionRate(k, staff, tech, b.kind) * power;
+  const estimate = queueTime(queue, time, staff, tech, power, b.kind);
   $("training-status").textContent =
     b.kind === 6 && age === 0
       ? "Mounted recruitment unlocks in the Bronze Age."
@@ -102,7 +102,7 @@ export function showQueue({
   for (const [kind, r] of recruits.entries()) {
     const button = $<HTMLButtonElement>("train-" + r.id);
     const enabled =
-      b.kind === r.producer && age >= r.age && !retired(kind, age);
+      b.kind === producerFor(kind, age) && age >= r.age && !retired(kind, age);
     button.classList.toggle("hidden", !enabled);
     if (enabled)
       updateRecruitButton(
@@ -111,7 +111,7 @@ export function showQueue({
         age,
         unitName(kind),
         stock,
-        reason || unitLocked(kind, tech),
+        reason || unitLocked(kind, tech, age),
         rate(kind),
         tech,
       );

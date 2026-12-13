@@ -42,7 +42,7 @@ export const projects = [
   ],
   [
     "Steam power",
-    "Unlock the Factory and its freight vehicles",
+    "Unlock the Factory, which becomes the Modern Vehicle plant",
     240,
     "factory",
     5,
@@ -84,7 +84,7 @@ export const projects = [
   ["Military organization", "Train troops 25% faster", 240, "training", 5],
   [
     "Armored transport",
-    "Train armored vehicles at the Factory with Steam power",
+    "Unlock armored carriages and their Modern upgrade, armored carriers",
     300,
     "stable",
     5,
@@ -99,7 +99,7 @@ export const projects = [
   ["Industrial logistics", "Reduce vehicle costs by 10%", 240, "store", 5],
   [
     "Heavy artillery",
-    "Train heavy artillery at Artillery works",
+    "Unlock heavy artillery and its Modern upgrade, tanks at the Vehicle plant",
     360,
     "workshop",
     5,

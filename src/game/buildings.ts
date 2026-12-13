@@ -378,7 +378,7 @@ export const BUILDINGS = [
     stone: 260,
     half: 4,
     description:
-      "Powers factories and construction yards within 22 units. Vehicle production is 25% faster. Additional stations do not stack.",
+      "Powers vehicle plants and construction yards within 22 units. Vehicle production is 25% faster. Additional stations do not stack.",
   },
 ];
 // Mirrors building_age  in simulation/roster.rs. Layouts are checked before
@@ -407,7 +407,8 @@ const modernNames: Record<number, string> = {
   19: "Solar streetlight",
   28: "Freight terminal",
   13: "Garrison fort",
-  15: "Research institute",
+  15: "Research campus",
+  22: "Vehicle plant",
   24: "Communications center",
 };
 export function buildingLabel(kind: number, age: number, tech = 0): string {

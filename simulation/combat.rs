@@ -94,7 +94,9 @@ pub fn max_health(kind: u32) -> f32 {
     }
 }
 pub fn attack_range(kind: u32, age: u32) -> f32 {
-    if kind == HEAVY {
+    if kind == HEAVY && age >= 6 {
+        15.
+    } else if kind == HEAVY {
         26.
     } else if kind == CARRIAGE {
         9.
@@ -144,7 +146,9 @@ fn alert(s: &mut Simulation, x: f32, z: f32) {
     s.battle.z = z;
 }
 fn attack_period(kind: u32, age: u32) -> f32 {
-    if matches!(kind, CANNON | HEAVY) {
+    if kind == HEAVY && age >= 6 {
+        1.8
+    } else if matches!(kind, CANNON | HEAVY) {
         3.0
     } else if kind == TREBUCHET {
         3.8
@@ -166,6 +170,7 @@ fn attack_damage(kind: u32, age: u32, target: u32) -> f32 {
         KNIGHT => 27.,
         TREBUCHET => 110.,
         CANNON => 145.,
+        HEAVY if age >= 6 => 78.,
         HEAVY => 205.,
         SCOUT => 13.,
         CARRIAGE => 37.,
@@ -432,9 +437,9 @@ impl RaidTarget {
 }
 
 fn sees_unit(kind: u32, age: u32, from: (f32, f32), u: &Unit) -> bool {
-    let ranged = matches!(kind, 3 | MOTOR);
+    let ranged = matches!(kind, 3 | MOTOR) || (kind == RAM && age >= 6);
     u.hp > 0.
-        && kind != RAM
+        && (kind != RAM || age >= 6)
         && (!u.garrisoned || ranged)
         && (u.x - from.0).hypot(u.z - from.1)
             < if ranged {
@@ -571,6 +576,10 @@ fn raid_target(
 }
 
 fn move_raider(e: &mut Raider, grid: &Navigation, dt: f32, age: u32) {
+    march_raider(e, grid, dt, age, &[]);
+}
+
+fn march_raider(e: &mut Raider, grid: &Navigation, dt: f32, age: u32, escorts: &[(f32, f32)]) {
     let mut travel = dt
         * if e.task == Task::Practice {
             match e.kind {
@@ -579,7 +588,7 @@ fn move_raider(e: &mut Raider, grid: &Navigation, dt: f32, age: u32) {
                 _ => 3.4,
             }
         } else {
-            speed(settlement::roster(e.kind, age))
+            march_speed(settlement::roster(e.kind, age), age, e.x, e.z, escorts)
         };
     while travel > 0.0 && e.cursor < e.path.len() {
         let p = e.path[e.cursor];
@@ -715,7 +724,7 @@ pub fn advance_combat(s: &mut Simulation, dt: f32) {
                 e.hp > 0.0
                     && s.vision.visible(e.x, e.z)
                     && (!e.on_tower() || matches!(u.kind, 3 | CARRIAGE))
-                    && (!siege(u.kind) || enemy_structure(e.kind))
+                    && (!siege(u.kind, s.age) || enemy_structure(e.kind))
                     && (!u.garrisoned
                         || (e.x - u.x).hypot(e.z - u.z) <= attack_range(u.kind, s.age) + 4.0)
             })
@@ -745,7 +754,7 @@ pub fn advance_combat(s: &mut Simulation, dt: f32) {
                             && (e.x - u.x).hypot(e.z - u.z) <= attack_range(u.kind, s.age) + 4.0;
                     }
                     e.hp > 0.0
-                        && (!siege(u.kind) || enemy_structure(e.kind))
+                        && (!siege(u.kind, s.age) || enemy_structure(e.kind))
                         && ((e.x - u.x).hypot(e.z - u.z)
                             < if u.kind == 1 {
                                 1.8
@@ -895,6 +904,16 @@ pub fn advance_combat(s: &mut Simulation, dt: f32) {
     let mut destroyed = false;
     let mut reserved = std::mem::take(&mut s.battle.reserved);
     reserved.clear();
+    let escorts: Vec<_> = if s.battle.town.age >= 6 {
+        s.battle
+            .enemies
+            .iter()
+            .filter(|e| e.kind == MOTOR && e.deployed() && e.cursor < e.path.len())
+            .map(|e| (e.x, e.z))
+            .collect()
+    } else {
+        Vec::new()
+    };
     for id in 0..s.battle.enemies.len() {
         let enemy = &s.battle.enemies[id];
         if !enemy.deployed() && !(s.battle.enabled && enemy.hp > 0. && enemy.on_tower()) {
@@ -917,7 +936,7 @@ pub fn advance_combat(s: &mut Simulation, dt: f32) {
                     .any(|u| sees_unit(e.kind, s.battle.town.age, (ex, ez), u))
             {
                 if e.repath <= 0. {
-                    move_raider(e, &hostile, dt, s.battle.town.age);
+                    march_raider(e, &hostile, dt, s.battle.town.age, &escorts);
                 }
                 continue;
             }
@@ -1002,7 +1021,7 @@ pub fn advance_combat(s: &mut Simulation, dt: f32) {
                 }
             }
         } else {
-            move_raider(e, &hostile, dt, s.battle.town.age);
+            march_raider(e, &hostile, dt, s.battle.town.age, &escorts);
         }
         let e = &s.battle.enemies[id];
         reserved.push(e.path.last().map_or((e.x, e.z), |p| (p.0, p.1)));
@@ -1171,7 +1190,7 @@ pub extern "C" fn attack_enemy(id: u32, enemy: u32) -> u32 {
                     1 | HEALER | CART | TRACTOR | BUILDER | ENGINEER | RESEARCHER
                 )
                 && (!s.battle.enemies[enemy as usize].on_tower() || matches!(u.kind, 3 | CARRIAGE))
-                && (!siege(u.kind) || enemy_structure(s.battle.enemies[enemy as usize].kind))
+                && (!siege(u.kind, s.age) || enemy_structure(s.battle.enemies[enemy as usize].kind))
         }) else {
             return 0;
         };

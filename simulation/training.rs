@@ -210,7 +210,7 @@ pub extern "C" fn train(building: u32, kind: u32) -> i32 {
             return -1;
         };
         if !b.active
-            || !trains(b.kind, kind)
+            || !trains(b.kind, kind, s.age)
             || !academy::unit_unlocked(s, kind)
             || b.progress < 1.0
         {

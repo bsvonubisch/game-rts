@@ -113,5 +113,36 @@ export function scoutCar(scene: Scene, enemy: boolean) {
   for (let i = 0; i < 3; i++)
     wheel.box(graphite, 0, 0, 0, 0.48, 0.06, 0.47).rotation.x =
       (i * Math.PI) / 3;
-  return { frame: s.finish("Scout car"), wheel: wheel.finish("Scout tire") };
+  // One instanced companion, including four propeller discs, per scout.
+  const drone = new Sculpt(scene);
+  drone.ball(cream, 0, 0, 0, 0.63, 0.36, 0.78, 8);
+  drone.box(paint, 0, 0.14, 0, 0.39, 0.11, 0.53);
+  drone.ball(graphite, 0, -0.12, 0.27, 0.39, 0.32, 0.38);
+  drone.ball("#71d3ec", 0, -0.12, 0.43, 0.21, 0.21, 0.08);
+  for (const side of [-1, 1]) {
+    drone.log(
+      graphite,
+      [-0.45, 0, -0.41 * side],
+      [0.45, 0, 0.41 * side],
+      0.062,
+    );
+    for (const end of [-1, 1]) {
+      drone.ring(graphite, 0.45 * side, 0.09, end * 0.41, 0.6, 0.073);
+      drone.ball(paint, 0.45 * side, 0.07, end * 0.41, 0.18, 0.18, 0.18);
+      drone.box(
+        cream,
+        0.45 * side,
+        0.12,
+        end * 0.41,
+        0.49,
+        0.038,
+        0.1,
+      ).rotation.y = side * end * 0.8;
+    }
+  }
+  return {
+    frame: s.finish("Scout car"),
+    wheel: wheel.finish("Scout tire"),
+    drone: drone.finish("Survey drone"),
+  };
 }

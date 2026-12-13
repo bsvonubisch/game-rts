@@ -210,11 +210,14 @@ export const recruits = [
 ];
 export const requiredProject = (k: number) =>
   recruits[k].project || (k === 10 ? 1 : k === 11 ? 2 : 0);
-export const unitLocked = (k: number, tech: number) => {
+// Existing queues stay at the original site. Only new orders switch producers.
+export const producerFor = (k: number, age: number) =>
+  k === 16 && age >= 6 ? 22 : recruits[k].producer;
+export const unitLocked = (k: number, tech: number, age = 0) => {
   const need = requiredProject(k);
   return need && !knows(tech, need)
     ? "Research " + projects[need][0] + " at the academy"
-    : recruits[k].producer === 22 && !knows(tech, 21)
+    : producerFor(k, age) === 22 && !knows(tech, 21)
       ? "Research Steam power"
       : "";
 };
@@ -276,13 +279,13 @@ export const unitLabel = (kind: number, age: number, tech = 0) =>
     "Researcher",
     age >= 6 ? "Freight truck" : "Steam tractor",
     "Construction vehicle",
-    age >= 6 ? "Armored car" : "Armored carriage",
-    "Heavy artillery",
+    age >= 6 ? "Armored carrier" : "Armored carriage",
+    age >= 6 ? "Tank" : "Heavy artillery",
     age >= 6 ? "Scout car" : "Mounted scout",
   ][kind];
 export function productionSummary(site: number, age: number, tech: number) {
   const offers = recruits.flatMap((r, k) =>
-    r.producer === site && age >= r.age && !retired(k, age)
+    producerFor(k, age) === site && age >= r.age && !retired(k, age)
       ? [unitLabel(k, age, tech)]
       : [],
   );
@@ -345,10 +348,15 @@ export const specialistInfo = (
     case 14:
       return "Park within 12 units of a construction site to double build speed.";
     case 15:
+      if (age >= 6)
+        return "Escorts infantry within 8 units at carrier speed · Range 9";
       return unitLabel(kind, age, tech) + " · 275 HP · Range 9";
     case 16:
+      if (age >= 6)
+        return "Mobile armor · Attacks units and buildings · Range 15";
       return "Heavy artillery · One operator · Range 26";
     case 17:
+      if (age >= 6) return "Survey drone · Reveals terrain within 42 units";
       return (
         unitLabel(kind, age, tech) + " · Speed " + (knows(tech, 18) ? 11.5 : 10)
       );

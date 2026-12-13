@@ -334,6 +334,15 @@ pub extern "C" fn step(dt: f32) {
                     .map(|b| b.production.staff)
                     .max()
                     .unwrap_or(0) as f32;
+        let escorts: Vec<_> = if s.age >= 6 {
+            s.units
+                .iter()
+                .filter(|u| u.kind == CARRIAGE && u.hp > 0. && u.cursor < u.path.len())
+                .map(|u| (u.x, u.z))
+                .collect()
+        } else {
+            Vec::new()
+        };
         for (id, u) in s.units.iter_mut().enumerate() {
             if u.hp <= 0.0 || u.garrisoned {
                 continue;
@@ -344,7 +353,7 @@ pub extern "C" fn step(dt: f32) {
                 u.z += az;
             }
             let mut travel = (dt
-                * speed(u.kind)
+                * march_speed(u.kind, s.age, u.x, u.z, &escorts)
                 * s.academy.movement(u.kind)
                 * (if hauler(u.kind) { hauler_speed } else { 1. })
                 - ax.hypot(az))

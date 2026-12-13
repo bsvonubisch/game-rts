@@ -71,6 +71,7 @@ import { CombatView } from "./render/combat-view";
 import { TowerPanel } from "./ui/tower-panel";
 import { BuildingStatus } from "./ui/building-status";
 import { SelectionHealth } from "./ui/selection-health";
+import { isModernDemo } from "./game/modern-demo";
 import { MoveOverlay } from "./render/move-overlay";
 import { RallyView } from "./render/rally-view";
 import { ConstructionView } from "./ui/construction-view";
@@ -673,12 +674,17 @@ async function setup() {
   scene.fogMode = Scene.FOGMODE_EXP2;
   scene.fogDensity = 0.0025;
   scene.fogColor = new Color3(0.74, 0.77, 0.64);
+  const demo = isModernDemo(
+    new URLSearchParams(location.search),
+    mapKind,
+    mapSeed,
+  );
   camera = new ArcRotateCamera(
     "commander",
     -Math.PI / 2 + 0.24,
     0.8,
-    61,
-    new Vector3(homeShift - 2, 0, 4),
+    demo ? 93 : 61,
+    new Vector3(demo ? -48 : homeShift - 2, 0, 4),
     scene,
   );
   camera.minZ = 0.3;
@@ -1365,9 +1371,9 @@ function updateBuildingStats() {
   $("building-status").textContent = status;
   $("building-purpose").textContent =
     b.kind === 32 && knows(research[0], 37)
-      ? "Powers factories and construction yards within 22 units. Grid control increases production speed by 50%. Additional stations do not stack."
+      ? "Powers vehicle plants and construction yards within 22 units. Grid control increases production speed by 50%. Additional stations do not stack."
       : b.kind === 22 && settlementAge >= 6
-        ? "Build freight trucks and armored cars. A power station within 22 units speeds up production."
+        ? "Build freight trucks, armored carriers and tanks. A power station within 22 units speeds up production."
         : [2, 5, 6, 12, 13].includes(b.kind)
           ? productionSummary(b.kind, settlementAge, research[0])
           : b.kind === 19 && settlementAge >= 5
@@ -1450,7 +1456,7 @@ function updateBuildingStats() {
             " powered · +" +
             (knows(research[0], 37) ? 50 : 25) +
             "% vehicle production speed"
-          : "Build a factory or construction yard within " +
+          : "Build a vehicle plant or construction yard within " +
             zone.radius +
             " units to supply power.";
   }
@@ -1467,8 +1473,8 @@ function updateBuildingStats() {
     const modern = settlementAge >= 6;
     $("tractor-instructions").textContent = modern
       ? steam
-        ? "Build freight trucks at a staffed Factory. Right-click a mine or lodge to assign a truck."
-        : "Research Steam power to unlock the Factory, then assign machinists to build freight trucks."
+        ? "Build freight trucks at a staffed Vehicle plant. Right-click a mine or lodge to assign a truck."
+        : "Research Steam power to unlock the Vehicle plant, then assign machinists to build freight trucks."
       : steam
         ? "Steam tractors replace freight carts. " +
           (site >= 0
@@ -1480,7 +1486,7 @@ function updateBuildingStats() {
     open.dataset.site = String(site / 4);
     open.textContent = steam
       ? modern
-        ? "Build trucks at the Factory →"
+        ? "Build trucks at the Vehicle plant →"
         : "Build tractors at the Factory →"
       : "Open Academy →";
   }

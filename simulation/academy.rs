@@ -169,6 +169,7 @@ pub fn can_train(academy: &Academy, age: u32, kind: u32) -> bool {
         TRACTOR => STEAM,
         BUILDER => CIVIL,
         CARRIAGE => STEAM | ARMOR,
+        super::HEAVY if age >= 6 => HEAVY | STEAM,
         super::HEAVY => HEAVY,
         _ => 0,
     };

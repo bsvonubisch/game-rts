@@ -5,6 +5,7 @@ use super::*;
 pub(crate) fn roster(kind: u32, age: u32) -> u32 {
     match kind {
         MOTOR => CARRIAGE,
+        RAM if age >= 6 => HEAVY,
         SCHOLAR => RESEARCHER,
         _ => contemporary(kind, age),
     }
@@ -160,6 +161,7 @@ pub(super) fn project(t: &Town) -> Option<u64> {
         academy::ASSEMBLY,
         academy::METALLURGY,
         academy::GRID_CONTROL,
+        academy::HEAVY,
     ]
     .into_iter()
     .find(|&tech| !t.academy.knows(tech) && academy::available(t.age) & tech != 0)
@@ -255,7 +257,7 @@ pub(super) fn jobs(t: &Town, kind: u32) -> usize {
         }
         METALWORKS if t.stock[METAL] < goal[METAL] && t.stock[3] >= 10. => 3,
         MILL if t.stock[POWDER] < goal[POWDER] && t.stock[SULFUR] >= 10. => 1,
-        PLANT if t.recruit.is_some_and(|(k, _)| k == MOTOR) => 4,
+        PLANT if t.recruit.is_some_and(|r| r.source == PLANT) => 4,
         _ => 0,
     }
 }
@@ -299,8 +301,9 @@ fn industry(s: &mut Simulation, dt: f32) {
 pub(super) fn order(s: &mut Simulation, kind: u32) -> bool {
     let town = &s.battle.town;
     let role = roster(kind, town.age);
-    if !completed(s, recruit_site(kind))
-        || !trains(building_kind(recruit_site(kind)), role)
+    let source = recruit_site(kind, town.age);
+    if !completed(s, source)
+        || !trains(building_kind(source), role, town.age)
         || !academy::can_train(&town.academy, town.age, role)
         || reserved(s) >= beds(s)
     {
@@ -315,7 +318,7 @@ pub(super) fn order(s: &mut Simulation, kind: u32) -> bool {
 }
 
 fn hire(s: &mut Simulation, grid: &Navigation, kind: u32, dt: f32) {
-    let source = recruit_site(kind);
+    let source = recruit_site(kind, s.battle.town.age);
     let Some(origin) = site(s, source).filter(|_| completed(s, source)) else {
         return;
     };
@@ -424,13 +427,16 @@ pub(super) fn train(s: &mut Simulation, grid: &Navigation, dt: f32, ready: usize
             .into_iter()
             .find(|&kind| (kind != MOTOR || vehicle_ready(s)) && order(s, kind))
         {
-            s.battle.town.recruit = Some((kind, 0.));
+            s.battle.town.recruit = Some(ArmyOrder::new(kind, age));
         } else {
             return;
         }
     }
-    let (kind, progress) = s.battle.town.recruit.unwrap();
-    let source = recruit_site(kind);
+    let ArmyOrder {
+        kind,
+        progress,
+        source,
+    } = s.battle.town.recruit.unwrap();
     let Some(origin) = site(s, source).filter(|_| completed(s, source)) else {
         return;
     };
@@ -458,7 +464,11 @@ pub(super) fn train(s: &mut Simulation, grid: &Navigation, dt: f32, ready: usize
         1.
     };
     let progress = (progress + dt * rate * power / duration(role)).min(1.);
-    s.battle.town.recruit = Some((kind, progress));
+    s.battle.town.recruit = Some(ArmyOrder {
+        kind,
+        source,
+        progress,
+    });
     if progress < 1. {
         return;
     }

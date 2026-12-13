@@ -328,7 +328,7 @@ export function equipment(
   kind: number,
   enemy: boolean,
   age = 0,
-): { frame: Mesh; wheel?: Mesh; moving?: Mesh; cargo?: Mesh } {
+): { frame: Mesh; wheel?: Mesh; moving?: Mesh; cargo?: Mesh; drone?: Mesh } {
   if (enemy && (kind >= 10 || kind === 8))
     return { frame: rivalBuilding(scene, kind, age) };
   if (enemy) kind = rivalUnit(kind, age);

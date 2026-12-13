@@ -44,7 +44,7 @@ pub(super) struct Town {
     teaching: Option<f32>,
     planning: f32,
     fort_delay: f32,
-    recruit: Option<(u32, f32)>,
+    recruit: Option<ArmyOrder>,
     pub(super) intruders: Vec<usize>,
     pub output: Vec<f32>,
 }
@@ -202,7 +202,7 @@ pub(super) fn lost(s: &mut Simulation, id: usize) {
         COLLEGE => town.teaching = None,
         METALWORKS => town.processing[0] = [0.; 3],
         MILL => town.processing[1] = [0.; 3],
-        kind if town.recruit.is_some_and(|(k, _)| recruit_site(k) == kind) => town.recruit = None,
+        kind if town.recruit.is_some_and(|r| r.source == kind) => town.recruit = None,
         _ => {}
     }
 }
@@ -484,12 +484,29 @@ fn open_exit(s: &Simulation, grid: &Navigation, id: usize) -> Option<(f32, f32)>
                     .any(|u| u.hp > 0. && (u.x - px).hypot(u.z - pz) < 1.3)
         })
 }
-fn recruit_site(kind: u32) -> u32 {
+// Remember the paid site so advancing an age never relocates an unfinished order.
+#[derive(Clone, Copy)]
+struct ArmyOrder {
+    kind: u32,
+    source: u32,
+    progress: f32,
+}
+impl ArmyOrder {
+    fn new(kind: u32, age: u32) -> Self {
+        Self {
+            kind,
+            source: recruit_site(kind, age),
+            progress: 0.,
+        }
+    }
+}
+fn recruit_site(kind: u32, age: u32) -> u32 {
     match kind {
         MOTOR => PLANT,
         SCHOLAR => COLLEGE,
         1 => OUTPOST,
         2 => STABLE,
+        RAM if age >= 6 => PLANT,
         RAM => WORKSHOP,
         _ => YARD,
     }
@@ -580,7 +597,7 @@ pub(super) fn snapshot(b: &mut Battle) {
         town.stock[1],
         workers as f32,
         ready as f32,
-        town.recruit.map_or(-1., |r| r.0 as f32),
+        town.recruit.map_or(-1., |r| r.kind as f32),
         b.wave as f32,
     ]);
     for (id, e) in b.enemies.iter().enumerate() {
@@ -658,8 +675,8 @@ pub(super) fn snapshot(b: &mut Battle) {
             Task::Site(_) if e.kind == OUTPOST && town.hiring.is_some() => {
                 [12., 0., 0., town.hiring.unwrap()]
             }
-            Task::Site(_) if town.recruit.is_some_and(|(k, _)| e.kind == recruit_site(k)) => {
-                [12., 0., 0., town.recruit.unwrap().1]
+            Task::Site(_) if town.recruit.is_some_and(|r| e.kind == r.source) => {
+                [12., 0., 0., town.recruit.unwrap().progress]
             }
             Task::Forming => [14., 0., 0., 1.],
             Task::Returning => [14., 0., 2., 1.],

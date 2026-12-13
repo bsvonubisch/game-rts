@@ -24,6 +24,66 @@ const staff = (s, site, n, x = 0, z = 5) => {
 const fund = (s) => {
   for (let i = 0; i < 8; i++) s.dev_grant(i, 2000);
 };
+test("The same crew switches from siege duty to a mobile tank on advancement", () => {
+  const s = game();
+  const id = s.spawn_kind(16, 0, 0),
+    opponent = s.spawn_enemy_kind(0, 0, 12);
+  assert.equal(s.attack_enemy(id, opponent), 0);
+  s.dev_advance();
+  assert.equal(s.attack_enemy(id, opponent), 1);
+  run(s, 0.1);
+  const enemy = new Float32Array(s.memory.buffer, s.enemies_ptr(), 8);
+  assert.ok(enemy[3] < enemy[4]);
+});
+test("Paid artillery finishes at the original works while new tanks require a staffed plant", () => {
+  const s = game(2 ** 36 + 2 ** 21);
+  const works = building(s, 12),
+    plant = building(s, 22, 14);
+  building(s, 0, -12);
+  fund(s);
+  assert.equal(s.train(works, 16), 1);
+  assert.equal(s.train(plant, 16), -2);
+  run(s, 18);
+  s.dev_advance();
+  assert.equal(s.train(works, 16), -2);
+  assert.equal(s.train(plant, 16), 1);
+  run(s, 17.8);
+  assert.equal(s.unit_count(), 0);
+  run(s, 0.4);
+  assert.equal(s.unit_count(), 1);
+  assert.equal(new Float32Array(s.memory.buffer, s.details_ptr(), 5)[0], 16);
+  assert.ok(
+    Math.abs(new Float32Array(s.memory.buffer, s.state_ptr(), 2)[0]) < 6,
+  );
+  assert.equal(
+    new Float32Array(s.memory.buffer, s.training_ptr() + 28 * plant, 7)[1],
+    0,
+  );
+  staff(s, plant, 4, 14);
+  run(s, 48);
+  assert.equal(s.unit_count(), 6);
+});
+test("A moving Modern carrier escorts nearby infantry without stacking or affecting workers", () => {
+  function distance(age, kind, nearby, travel = true) {
+    const s = game(0, age);
+    const id = s.spawn_kind(kind, 0, 0);
+    assert.equal(s.move_unit(id, 40, 0, 0), 1);
+    for (const z of nearby) {
+      const car = s.spawn_kind(15, 0, z);
+      if (travel) assert.equal(s.move_unit(car, 40, z, 0), 1);
+    }
+    run(s, 3);
+    return new Float32Array(s.memory.buffer, s.state_ptr(), 2)[0];
+  }
+  const solo = distance(6, 4, []),
+    escorted = distance(6, 4, [4]);
+  assert.ok(escorted > solo + 3);
+  assert.equal(distance(6, 4, [4, -4]), escorted);
+  assert.equal(distance(6, 4, [12]), solo);
+  assert.equal(distance(6, 4, [4], false), solo);
+  assert.equal(distance(5, 4, [4]), solo);
+  assert.equal(distance(6, 1, [4]), distance(6, 1, []));
+});
 test("Modern charges the full city hall bill once and takes 150 seconds", () => {
   const s = game(),
     hall = building(s, 4);

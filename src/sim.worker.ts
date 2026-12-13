@@ -1,4 +1,9 @@
-import { modernCity, cityMix, cityPopulation } from "./game/modern-demo";
+import {
+  modernCity,
+  cityFormation,
+  isModernDemo,
+  cityPopulation,
+} from "./game/modern-demo";
 import {
   field,
   fordRows,
@@ -117,7 +122,7 @@ function reset(
   const vacant = layout && staffed ? api.dev_staff_layout() : 0;
   api.set_fog(Number(fog));
   const summary = vacant
-    ? " · " + vacant + " unfilled posts"
+    ? " · " + vacant + (vacant === 1 ? " unfilled post" : " unfilled posts")
     : staffed
       ? " · Staffed"
       : "";
@@ -514,12 +519,7 @@ try {
   const result = await WebAssembly.instantiate(await response.arrayBuffer());
   api = result.instance.exports as unknown as API;
   const bridge = startingBuildings.find((b) => b.kind === 3);
-  if (
-    bootParams.get("demo") === "modern" &&
-    mapKind === "river" &&
-    mapSeed === 0 &&
-    bridge
-  ) {
+  if (isModernDemo(bootParams, mapKind, mapSeed) && bridge) {
     reset(
       STARTING_WARRIORS,
       modernCity({ ...bridge, progress: 1, health: 1 }),
@@ -528,8 +528,10 @@ try {
     );
     api.dev_grant_all();
     // Batch spawns in the worker, avoiding hundreds of intermediate snapshots.
-    for (let i = api.unit_count(); i < cityPopulation; i++) {
-      if (api.dev_spawn(cityMix[i % cityMix.length], -2, 4) < 0) break;
+    const initial = api.unit_count();
+    for (let i = initial; i < cityPopulation; i++) {
+      const { kind, x, z } = cityFormation(i - initial);
+      if (api.dev_spawn(kind, x, z) < 0) break;
     }
     api.step(0);
     snapshot(true);
