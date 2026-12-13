@@ -65,6 +65,10 @@ export class TerrainDetail {
       this.scene,
     );
     mesh.isPickable = false;
+    // The feathered edge puts this ground patch in the transparent queue.
+    // Draw it before overlays regardless of camera distance, or its opaque
+    // center paints over previews and footprints behind the camera target.
+    mesh.alphaIndex = -1;
     mesh.material = this.material;
     mesh.receiveShadows = true;
     const positions = new Float32Array(3 * (steps + 1) ** 2);

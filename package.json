@@ -36,6 +36,8 @@
     "test:rival": "node tests/rival-browser.mjs",
     "test:alerts": "node tests/alerts-browser.mjs",
     "test:maps": "node tests/maps-browser.mjs",
+    "test:startup": "node tests/startup-browser.mjs",
+    "test:work-cursors": "node tests/work-cursors-browser.mjs",
     "test:minimap": "node tests/minimap-browser.mjs",
     "test:audio": "node tests/audio-browser.mjs",
     "test:fortifications": "node tests/fortifications-browser.mjs",

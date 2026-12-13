@@ -1,3 +1,4 @@
+import { gatherBlock, workCursors } from "./ui/work-cursors";
 import { actionFeedback, missingStock } from "./ui/action-feedback";
 import {
   workplaceActivity,
@@ -420,6 +421,10 @@ const baseBlocked = blocked.slice(),
 const builderIds = () =>
   [...selected].filter((id) => details[id * 5] === 1 || details[id * 5] === 14);
 const workerIds = () => [...selected].filter((id) => details[id * 5] === 1);
+const repairIds = () =>
+  [...selected].filter(
+    (id) => commandable(id) && [1, 10, 14].includes(details[id * 5]),
+  );
 const placesPerHome = () => homeCapacity(research[0]);
 
 const homePlaces = (kind: number) =>
@@ -1572,6 +1577,8 @@ function updateSelection() {
   updateEconomyHUD();
   updateBuildingStats();
   selectionHealth.update(selected, combatState, healing, paused);
+  if (placementCursor.active && !down && ready)
+    showResourceHint(placementCursor.x, placementCursor.y);
 }
 function getBuildingInfo(key: string) {
   const [type, rawId] = key.split(":");
@@ -2961,6 +2968,7 @@ function rotatePlacement(delta: number) {
 }
 function clearActionCursor() {
   canvas.classList.remove("attack-cursor", "enter-cursor", "full-cursor");
+  canvas.style.removeProperty("cursor");
 }
 function hasHauler(site: number) {
   return details.some(
@@ -2990,6 +2998,7 @@ function buildingEntry(id: number, damaged: boolean) {
         }
       : { open: false, text: "Garrison full" };
   }
+  if (damaged && repairIds().length) return;
   if (!damaged && workplace(kind) && has((k) => k === 1)) {
     const { capacity, count } = staffing(kind, workplaces, id * WORKPLACE_SIZE);
     if (count < capacity)
@@ -3057,13 +3066,22 @@ function showResourceHint(x: number, y: number) {
     const id = data.buildingId,
       damaged = buildingHealth[id * 2] < buildingHealth[id * 2 + 1];
     const entry = buildingEntry(id, damaged);
+    const building = buildingState[id * 4 + 3] < 1;
+    let action = entry?.text;
     if (entry)
       canvas.classList.add(entry.open ? "enter-cursor" : "full-cursor");
+    else if (building && builderIds().length) {
+      canvas.style.cursor = workCursors.build;
+      action = "Right-click to build";
+    } else if (!building && damaged && repairIds().length) {
+      canvas.style.cursor = workCursors.repair;
+      action = "Right-click to repair";
+    }
     if (!damaged && selectedBuilding === "built:" + id) {
       hint.hidden = true;
       return;
     }
-    hint.textContent = `${buildingName(buildingState[id * 4])}${buildingStatus.staffing(id)}${damaged ? ` · ${Math.ceil(buildingHealth[id * 2])}/${buildingHealth[id * 2 + 1]} HP · Needs repair` : ""}${entry ? " · " + entry.text : ""}`;
+    hint.textContent = `${buildingName(buildingState[id * 4])}${buildingStatus.staffing(id)}${damaged && !building ? ` · ${Math.ceil(buildingHealth[id * 2])}/${buildingHealth[id * 2 + 1]} HP · Needs repair` : ""}${action ? " · " + action : ""}`;
   } else if (data.enemyId !== undefined) {
     canvas.classList.add("attack-cursor");
     const id = data.enemyId;
@@ -3071,7 +3089,29 @@ function showResourceHint(x: number, y: number) {
   } else if (data.resourceId !== undefined) {
     const id = data.resourceId,
       r = resources[id];
-    hint.textContent = `${resourceName(r.kind)}${r.kind === "coal" && settlementAge < 5 ? " · Requires the Industrial Age" : r.kind === "sulfur" ? (settlementAge < 4 ? " · Requires the Gunpowder Age" : " · Refine at a powder mill") : r.kind === "iron" && settlementAge < 2 ? " · Requires Iron Age workers" : r.kind === "bronze" && !settlementAge ? " · Requires Bronze Age workers" : ""} · ${Math.ceil(remaining[id] ?? 0)} remaining · ${resourceStage(id, remaining[id], growth[id])}${remaining[id] > 0.001 ? " · Right-click with workers" : ""}`;
+    const amount = remaining[id] ?? 0,
+      blocked = gatherBlock(r.kind, settlementAge, amount);
+    const hasWorkers = workerIds().length > 0;
+    if (hasWorkers) {
+      if (blocked) canvas.classList.add("full-cursor");
+      else
+        canvas.style.cursor =
+          r.kind === "tree" ? workCursors.wood : workCursors.mine;
+    }
+    const action = hasWorkers
+      ? r.kind === "tree"
+        ? "Right-click to cut wood"
+        : "Right-click to mine"
+      : "Right-click with workers";
+    hint.textContent = [
+      resourceName(r.kind),
+      Math.ceil(amount) + " remaining",
+      resourceStage(id, amount, growth[id]),
+      !blocked && r.kind === "sulfur" ? "Refine at a powder mill" : "",
+      blocked || action,
+    ]
+      .filter(Boolean)
+      .join(" · ");
   }
   overlayLayout.tooltip(hint, x, y);
 }
@@ -3524,29 +3564,14 @@ function setupCanvas() {
           }
           if (data.resourceId !== undefined) {
             const ids = workerIds();
+            const blocked = gatherBlock(
+              resources[data.resourceId].kind,
+              settlementAge,
+              remaining[data.resourceId],
+            );
             if (!ids.length)
               toast("Only workers can gather. Select workers with F1.");
-            else if (
-              resources[data.resourceId].kind === "sulfur" &&
-              settlementAge < 4
-            )
-              toast("Sulfur mining requires the Gunpowder Age.");
-            else if (
-              (resources[data.resourceId].kind === "bronze" &&
-                settlementAge === 0) ||
-              (resources[data.resourceId].kind === "iron" && settlementAge < 2)
-            )
-              toast(
-                resources[data.resourceId].kind === "iron"
-                  ? "Iron mining requires Iron Age workers. Advance at a government hall."
-                  : "Workers need the Bronze Age to gather copper and tin. Advance at a government hall.",
-              );
-            else if (remaining[data.resourceId] <= 0.001)
-              toast(
-                resources[data.resourceId].kind === "tree"
-                  ? "This tree has been cut. Choose another."
-                  : "This deposit is exhausted. Choose another.",
-              );
+            else if (blocked) toast(blocked);
             else
               worker.postMessage({
                 type: "gather",
@@ -3580,13 +3605,11 @@ function setupCanvas() {
             buildingState[data.buildingId * 4 + 3] >= 1 &&
             buildingHealth[data.buildingId * 2] <
               buildingHealth[data.buildingId * 2 + 1] &&
-            [...selected].some((id) => [1, 10, 14].includes(details[id * 5]))
+            repairIds().length
           ) {
             worker.postMessage({
               type: "repair",
-              ids: [...selected].filter((id) =>
-                [1, 10, 14].includes(details[id * 5]),
-              ),
+              ids: repairIds(),
               building: data.buildingId,
             });
             return;
@@ -4491,6 +4514,7 @@ function render() {
       !airOrders.aiming &&
       (hoveringCarrier ||
         hoveredBuilding !== null ||
+        canvas.style.cursor ||
         canvas.matches(".attack-cursor,.enter-cursor,.full-cursor"))
     )
       showResourceHint(placementCursor.x, placementCursor.y);

@@ -43,9 +43,9 @@ Browser tests use local Edge on Windows when available; otherwise install Playwr
 
 | Command                              | Coverage                                                                                                                                                                   |
 | ------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `npm run test:display-recovery`      | Force a blank WebGPU frame stream and check manual WebGL recovery, restored pixels, camera, city and selection |
-| `npm run test:air`                   | Rail city staffing, empty and occupied towers, entry cursors, flight effects, midair drone bursts and cleanup on both renderers |
-| `npm run test:modern-orders`         | Drone and vehicle orders, visible sniper pixels during concealment, movement and reselection on both renderers |
+| `npm run test:display-recovery`      | Force a blank WebGPU frame stream and check manual WebGL recovery, restored pixels, camera, city and selection                                                             |
+| `npm run test:air`                   | Rail city staffing, empty and occupied towers, entry cursors, flight effects, midair drone bursts and cleanup on both renderers                                            |
+| `npm run test:modern-orders`         | Drone and vehicle orders, visible sniper pixels during concealment, movement and reselection on both renderers                                                             |
 | `npm run test:browser`               | Startup, selection, camera, movement and 200-unit scenario                                                                                                                 |
 | `npm run test:economy-browser`       | Gathering, construction, stock and building details                                                                                                                        |
 | `npm run test:settlement-browser`    | Grid/free placement, demolition, occupied sites, exits and storehouse protection                                                                                           |
@@ -104,6 +104,8 @@ The army is still the heaviest scene. Its 95th-percentile frame times were 33 ms
 - `npm run test:workplaces` exercises the lodge and mine in WebGPU and WebGL2, including assignment, upgrades, mineral delivery, saved layout, relocation and terrain restoration.
 
 ## Generated files
+
+Use `npm run test:startup` to check the map menu with blocked fonts, an empty script response and a failed download. `npm run test:work-cursors` checks worker orders, locked deposits and visible roof pixels on a rotated placement preview in both graphics modes.
 
 Use `npm run test:foundation-materials` for all seven foundation styles, rotated construction, demolition and pixel checks for roads over foundations on both renderers. The fast raider-navigation tests use the real river/resource layout and check that blocked shots cause ranged enemies to continue toward a clear firing position.
 
