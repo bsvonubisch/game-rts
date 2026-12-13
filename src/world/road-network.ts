@@ -189,6 +189,66 @@ function closeBlocks(
     }
   }
 }
+// The cheapest tree connects a gate on only one side. Build a second tree
+// from the bridge road with the gates closed, so a side entrance can also
+// be reached from outside the walls. Interior district gates stay interior.
+function connectOuterGates(
+  grid: number[][],
+  graph: RoadGraph,
+  entrances: Entrance[],
+) {
+  const ramps = entrances.filter((e) => e.bridge);
+  const gates = entrances.filter((e) => e.gate);
+  if (!ramps.length || gates.length < 2) return;
+  const cost = new Int8Array(COUNT);
+  const exits = new Map<number, { gate: number; step: number }>();
+  for (const { id, gate, x, z } of gates) {
+    const step = Math.abs(gate!.dx) > Math.abs(gate!.dz) ? 1 : SIZE;
+    const side = step === 1 ? SIZE : 1;
+    for (const d of [-1, 0, 1])
+      for (const w of [-1, 0, 1]) {
+        const at = id + d * step + w * side,
+          p = point(at);
+        if (Math.abs(p.x - x) < 2 && Math.abs(p.z - z) < 2) cost[at] = -1;
+      }
+    // Leave room to straighten before entering the arch.
+    for (const delta of [step, -step]) {
+      let tip = id;
+      for (let j = 0; j < 3 && grid[tip].includes(tip + delta); j++)
+        tip += delta;
+      if (tip !== id && cost[tip] === 0)
+        exits.set(tip, { gate: id, step: delta });
+    }
+  }
+  const outside = new Set(ramps.map((d) => d.id));
+  for (const id of outside)
+    for (const next of graph.get(id) ?? [])
+      if (cost[next] === 0) outside.add(next);
+  // A small verge keeps long runs clear of the wall and its corners.
+  for (let i = 0; i < COUNT; i++)
+    if (cost[i] === 0 && grid[i].length < 8) cost[i] = 14;
+  const { visited, parent } = search(grid, outside, undefined, cost, true);
+  const joined = new Set<number>();
+  for (const tip of visited) {
+    const exit = exits.get(tip);
+    if (!exit || joined.has(exit.gate)) continue;
+    const path = [];
+    let root = tip;
+    while (parent[root] !== root) {
+      path.push(root);
+      root = parent[root];
+    }
+    const a = point(tip),
+      b = point(root);
+    if (path.length * 2 > 1.6 * (Math.abs(a.x - b.x) + Math.abs(a.z - b.z)) + 8)
+      continue;
+    joined.add(exit.gate);
+    for (let i = exit.gate; i !== tip; i += exit.step)
+      connect(graph, i, i + exit.step);
+    for (const i of path) connect(graph, i, parent[i]);
+  }
+}
+
 export function planStreets(
   grid: number[][],
   entrances: Entrance[],
@@ -223,8 +283,8 @@ export function planStreets(
     if (gate < 0) continue;
     const { parent, end } = search(
       grid,
-      [entry.id],
-      new Set([gate]),
+      [gate],
+      new Set([entry.id]),
       undefined,
       true,
     );
@@ -272,6 +332,7 @@ export function planStreets(
   }
   if (plan === "blocks" || plan === "frontage")
     closeBlocks(grid, graph, plan === "frontage");
+  connectOuterGates(grid, graph, entrances);
   return graph;
 }
 

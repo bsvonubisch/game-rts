@@ -147,8 +147,14 @@ export function rivalNavigation(nav: Uint8Array, sites: Site[]) {
     if (kind !== 11) continue;
     if (result === nav) result = nav.slice();
     const alongX = Math.abs(Math.sin(rotation)) > Math.abs(Math.cos(rotation));
-    for (const d of [-1, 1])
-      result[cell(x + (alongX ? d : -1), z + (alongX ? -1 : d))] = 0;
+    // A tree or deposit just outside one half of the passage can block
+    // the whole street if we always choose the same lane.
+    const lane = (d: number, offset: number) =>
+      cell(x + (alongX ? d : offset), z + (alongX ? offset : d));
+    const clearance = (offset: number) =>
+      Number(!nav[lane(-3, offset)]) + Number(!nav[lane(3, offset)]);
+    const offset = clearance(1) > clearance(-1) ? 1 : -1;
+    for (const d of [-1, 1]) result[lane(d, offset)] = 0;
   }
   return result;
 }

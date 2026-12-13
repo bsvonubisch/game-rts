@@ -107,6 +107,42 @@ test("The Rail City bridge connects straight through the rival gate even with a 
   assert.equal(road.navigation[cell(95, 13)], 1);
   assert.equal(road.navigation[cell(97, 13)], 1);
 });
+test("An exterior road links both side gates to the ramp without passing through the town", () => {
+  const road = new Roads(),
+    nav = new Uint8Array(GRID_SIZE ** 2);
+  const cell = (x, z) =>
+    Math.floor((z + EDGE + 1) / 2) * GRID_SIZE + Math.floor((x + EDGE + 1) / 2);
+  const data = new Float32Array([1, -42, 0, 1, 3, 0, 1, 1]);
+  const sites = [
+    [1, 68, 0, 0],
+    [11, 46, 2, Math.PI / 2],
+    [11, 60, -34, 0],
+    [11, 60, 34, 0],
+  ].map(([kind, x, z, rotation]) => ({ kind, x, z, rotation }));
+  for (let z = -35; z <= 35; z += 2)
+    for (let x = 45; x <= 81; x += 2) {
+      if (x <= 47 || x >= 79 || Math.abs(z) >= 33) nav[cell(x, z)] = 1;
+    }
+  nav[cell(59, -37)] = 1;
+  road.update(data, new Float32Array(2), nav, () => 16, { sites, age: 6 });
+  const graph = road.rivalStreets;
+  const ramp = road.rivalEntrances.find((e) => e.bridge);
+  const seen = new Set([ramp.id]);
+  for (const id of seen)
+    for (const next of graph.get(id) ?? []) if (!nav[next]) seen.add(next);
+  for (const sign of [-1, 1]) {
+    const lane = sign < 0 ? 61 : 59;
+    const outside = cell(lane, sign * 39);
+    assert.ok(seen.has(outside), "exterior connection on side " + sign);
+    for (let z = 39; z > 33; z -= 2)
+      assert.ok(
+        graph.get(cell(lane, sign * z))?.includes(cell(lane, sign * (z - 2))),
+      );
+  }
+  assert.ok(!seen.has(cell(67, 7)));
+  assert.ok(!graph.has(cell(59, -37)));
+  assert.equal(road.navigation[cell(61, -35)], 1);
+});
 test("A bridge landing on an empty bank does not create an unexplained cross-map street", () => {
   const road = new Roads(),
     nav = new Uint8Array(GRID_SIZE ** 2);

@@ -11,6 +11,7 @@ import {
 } from "./street-access";
 import {
   SIZE,
+  point,
   COUNT,
   roadNeighbors,
   streetPreview,
@@ -217,6 +218,23 @@ export class Roads {
       plan: this.plan,
       rivalCells: this.rivalStreets.size,
       rivalAge: this.rivalAge,
+      rivalGates: this.rivalEntrances
+        .filter((e) => e.gate)
+        .map(({ x, z, id, gate }) => {
+          const step = Math.abs(gate!.dx) > Math.abs(gate!.dz) ? 1 : SIZE;
+          const through = [-step, step].every((d) => {
+            let i = id;
+            while (
+              Math.abs(point(i).x - x) < 2 &&
+              Math.abs(point(i).z - z) < 2
+            ) {
+              if (!this.rivalStreets.get(i)?.includes(i + d)) return false;
+              i += d;
+            }
+            return true;
+          });
+          return { x, z, through };
+        }),
       bridgeEnds: [...this.entrances, ...this.rivalEntrances]
         .filter((d) => d.bridge)
         .map(({ x, z, landing }) => ({ x, z, landing })),

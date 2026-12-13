@@ -49,6 +49,11 @@ try {
       await clickMinimap(page, 77, 13);
       await page.mouse.move(712, 408);
       await shot("gate");
+      await clickMinimap(page, 92, -34);
+      await page.mouse.move(716, 402);
+      await page.mouse.wheel(0, 800);
+      await shot("outer");
+      await page.mouse.wheel(0, -800);
       const hub = await page.evaluate(() => {
         const c = window.__rts.inspectCombat();
         const i = c.enemies.findIndex(
@@ -64,6 +69,10 @@ try {
       assert.deepEqual(errors, []);
       const stats = await page.evaluate(() => window.__rts.inspectRoads());
       assert.deepEqual(stats.bridgeEnds, before.bridgeEnds);
+      assert.ok(
+        stats.rivalGates.some((g) => g.z < 0 && g.through),
+        JSON.stringify(stats.rivalGates),
+      );
       console.log(
         gl ? "GL" : "GPU",
         before.rivalCells,
