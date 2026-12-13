@@ -1,4 +1,5 @@
 import { gatherBlock, workCursors } from "./ui/work-cursors";
+import { ageRequirements } from "./ui/age-requirements";
 import { actionFeedback, missingStock } from "./ui/action-feedback";
 import {
   workplaceActivity,
@@ -164,6 +165,10 @@ const countFormat = new Intl.NumberFormat("en-US", {
 const formatCount = (value: number) =>
   countFormat.format(Math.floor(value + 0.001));
 
+const updateRequirements = ageRequirements(
+  document.getElementById("age-requirements") as HTMLTableElement,
+  formatCount,
+);
 decorateHUD();
 setupToolbars(closeEconomyInfo);
 let engine: Engine | WebGPUEngine;
@@ -2300,7 +2305,9 @@ function updateAgeUI() {
   const b = selectedBuilding ? getBuildingInfo(selectedBuilding) : null;
   airOrders?.update(b, battle[5], paused);
   $("government-controls").classList.toggle("hidden", b?.kind !== 4);
+  if (b?.kind === 4) updateRequirements(settlementAge, stock, ageHall >= 0);
   const button = $<HTMLButtonElement>("advance-age");
+  const shortfall = missingStock(age.cost, stock);
   button.disabled =
     !b ||
     b.kind !== 4 ||
@@ -2308,14 +2315,14 @@ function updateAgeUI() {
     latest ||
     ageHall >= 0 ||
     paused ||
-    age.cost.some((cost, i) => stock[i] + 0.001 < cost);
+    !!shortfall;
   button.dataset.blocked = latest
     ? "Modern Age is the latest playable age."
     : ageHall >= 0
       ? "Advancement is already underway."
       : b && b.progress < 1
         ? "Finish building the government hall."
-        : missingStock(age.cost, stock);
+        : shortfall;
   button.textContent = latest
     ? "Modern Age reached"
     : ageHall >= 0
@@ -2330,11 +2337,9 @@ function updateAgeUI() {
         Math.ceil((1 - ageProgress) * age.seconds) +
         "s remaining"
       : b && b.progress < 1
-        ? "Complete the hall to unlock the forester’s lodge."
-        : ageCostLabel(settlementAge) +
-          " · " +
-          age.seconds +
-          " seconds. Upgrades all buildings and units.";
+        ? "Finish construction to advance."
+        : age.seconds + " seconds · Upgrades all buildings and units.";
+  $("age-progress-fill").parentElement!.hidden = ageHall < 0;
   $("age-progress-fill").style.width = (latest ? 100 : ageProgress * 100) + "%";
   $<HTMLButtonElement>("dev-advance").disabled = latest;
   $("dev-advance").textContent = latest ? "Modern ✓" : "Advance age";

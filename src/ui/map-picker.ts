@@ -46,7 +46,7 @@ export function chooseMap(
   );
   town.selectedIndex = 0;
   staff.checked = true;
-  match.checked = false;
+  match.checked = true;
   let plan: Layout | undefined;
   const tiles = new Map<MapKind, HTMLCanvasElement>();
   let selected = initial,

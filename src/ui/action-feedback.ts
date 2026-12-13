@@ -1,17 +1,16 @@
 import { GOODS } from "../game/buildings";
+// Match the simulation's tolerance for fractional resources.
+export const missingAmount = (cost: number, available = 0) =>
+  Math.max(0, Math.ceil(cost - available - 0.001));
+
 export function missingStock(
   cost: readonly number[],
   stock: readonly number[],
 ) {
-  const amounts = cost.flatMap((n, i) =>
-    n > (stock[i] ?? 0) + 0.001
-      ? [
-          Math.ceil(n - (stock[i] ?? 0) - 0.001) +
-            " more " +
-            GOODS[i].toLowerCase(),
-        ]
-      : [],
-  );
+  const amounts = cost.flatMap((n, i) => {
+    const remaining = missingAmount(n, stock[i]);
+    return remaining ? [remaining + " more " + GOODS[i].toLowerCase()] : [];
+  });
   return amounts.length ? "Need " + amounts.join(", ") + "." : "";
 }
 export const housingHint =

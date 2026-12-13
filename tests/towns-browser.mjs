@@ -43,7 +43,7 @@ try {
         const item = "#dev-" + town.preset + "-city";
         await useTool(page, item);
         assert.equal(await page.isChecked("#layout-with-staff"), true);
-        assert.equal(await page.isChecked("#layout-match-rival"), false);
+        assert.equal(await page.isChecked("#layout-match-rival"), true);
         if (age === 4 && !gl)
           await page.screenshot({
             path: "test-results/screenshots/towns-preview.png",
@@ -55,6 +55,10 @@ try {
             window.__rts?.age === age && window.__rts.buildings.length === n,
           [age, town.buildings.length],
           { timeout: 22000 },
+        );
+        assert.equal(
+          await page.evaluate(() => window.__rts.inspectCombat().rival.at(-1)),
+          age,
         );
         const state = await page.evaluate(() => ({
           pop: window.__rts.units.length,
@@ -102,7 +106,7 @@ try {
       await page.click('#map-list [data-map="plains"]');
       assert.ok(await page.isEnabled("#map-start"));
       await page.uncheck("#map-raids");
-      await page.check("#map-match");
+      assert.ok(await page.isChecked("#map-match"));
       if (!gl)
         await page.screenshot({
           path: "test-results/screenshots/towns-start.png",

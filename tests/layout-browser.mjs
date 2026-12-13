@@ -34,6 +34,8 @@ try {
     await p.keyboard.press("Escape");
     await ready();
     await useTool(p, "#dev-town");
+    assert.ok(await p.isChecked("#layout-match-rival"));
+    await p.uncheck("#layout-match-rival");
     await p.click("#layout-accept");
     await town();
     const initial = await sites();
@@ -66,8 +68,7 @@ try {
       () => document.querySelector("#dev-raids").textContent === "Raids on",
     );
     await useTool(p, "#dev-load-layout");
-    assert.ok(!(await p.isChecked("#layout-match-rival")));
-    await p.check("#layout-match-rival");
+    assert.ok(await p.isChecked("#layout-match-rival"));
     await p.screenshot({
       path:
         "test-results/screenshots/layout-match-" +

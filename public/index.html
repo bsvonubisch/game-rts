@@ -428,6 +428,10 @@
           <p id="building-order-hint" class="hidden"></p>
           <div id="government-controls" class="hidden">
             <div class="build-heading">ADVANCEMENT</div>
+            <table id="age-requirements" aria-label="Resources to advance to the next age" hidden>
+              <thead><tr><th scope="col">Resource</th><th scope="col">Stock / Cost</th><th scope="col">Still needed</th></tr></thead>
+              <tbody></tbody>
+            </table>
             <button id="advance-age">Advance to Bronze Age</button>
             <div class="training-progress"><i id="age-progress-fill"></i></div>
             <p id="age-status"></p>
@@ -809,7 +813,7 @@
           <span>Load staffed<small>Fill completed workplaces and towers as housing allows. Each academy gets a researcher.</small></span>
         </label>
         <label id="layout-rival" hidden>
-          <input type="checkbox" id="layout-match-rival" />
+          <input type="checkbox" id="layout-match-rival" checked />
           <span>Match rival to my age<small>Develop their town and army. Their towers start with the same crew per tower as yours.</small></span>
         </label>
         <button value="no" autofocus>Cancel</button>
@@ -844,7 +848,7 @@
             </label>
             <div class="atlas-tools" id="map-town-options" hidden>
               <label><input id="map-staff" type="checkbox" checked />Load staffed</label>
-              <label><input id="map-match" type="checkbox" />Match rival to my age</label>
+              <label><input id="map-match" type="checkbox" checked />Match rival to my age</label>
             </div>
             <div class="atlas-tools">
               <label><input type="checkbox" id="map-raids" checked />Enemy raids</label>

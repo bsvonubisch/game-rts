@@ -77,7 +77,7 @@ function confirmLayout(
   for (const id of ["layout-rival", "layout-staff", "layout-battlefield"])
     node(id).hidden = !loading;
   node<HTMLInputElement>("layout-with-staff").checked = true;
-  node<HTMLInputElement>("layout-match-rival").checked = false;
+  node<HTMLInputElement>("layout-match-rival").checked = true;
   dialog.querySelector("p")!.textContent = message;
   const accept = button("layout-accept");
   accept.textContent = action;

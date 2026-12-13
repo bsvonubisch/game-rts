@@ -71,9 +71,9 @@ Try grouping two training grounds. Click an archer once to queue one at each, th
 
 Select a **construction yard** to see two circles. Within 33 units, buildings repair themselves and construction and repairs run 50% faster. A construction vehicle can drive out to a damaged building within 54 units of its yard, then park back at the yard. Select the vehicle to see its yard’s reach and a blue circle that travels with it. When stopped, it doubles construction speed within 18 units. Park it away from a yard to automatically repair buildings within 18 units and return to the same spot. Place buildings with it or right-click a site to help.
 
-A resource badge such as **Needs sulfur** marks a workplace waiting for supplies. It disappears when enough arrives for the next batch.
+Select your government building to see the stock, cost and remaining amount of each resource for the next age. A resource badge such as **Needs sulfur** marks a workplace waiting for supplies. It disappears when enough arrives for the next batch.
 
-Use **Layouts → Save** before leaving. Refreshing or closing the page ends the match. **Layouts → Load** starts a fresh game with your saved town, age and completed research in this browser. Stockpiles and queues reset. Choose **Load staffed** to fill workplaces and towers within your housing limit, or **Match rival to my age** for a developed opponent.
+Use **Layouts → Save** before leaving. Refreshing or closing the page ends the match. **Layouts → Load** starts a fresh game with your saved town, age and completed research in this browser. Stockpiles and queues reset. Both **Load staffed** and **Match rival to my age** start checked. Clear the first for empty workplaces and towers, or the second to let the rival start small.
 
 If the battlefield goes blank while the menus still work, try **Layouts → Restore 3D view** before refreshing. It keeps the match running.
 

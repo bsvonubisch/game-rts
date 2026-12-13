@@ -51,6 +51,8 @@ try {
       });
       await useTool(p, "#dev-load-layout");
       await p.uncheck("#layout-with-staff");
+      // Exercise manual rival catch-up separately from the loading defaults.
+      await p.uncheck("#layout-match-rival");
       await p.click("#layout-accept");
       await p.waitForFunction(() => window.__rts.age === 5);
       await p.click("#enemy-toggle");
