@@ -18,12 +18,75 @@ try {
       console.log(String(err));
     });
     page.setDefaultTimeout(20000);
+    // Reproduce a casualty in the copied render snapshot without changing
+    // the real simulation or relying on a particular enemy attack.
+    await page.addInitScript(() => {
+      window.Worker = class extends Worker {
+        constructor(...args) {
+          super(...args);
+          this.addEventListener("message", ({ data }) => {
+            if (data.type === "state" && window.lostSniper !== undefined)
+              data.combat[window.lostSniper * 4] = 0;
+          });
+        }
+      };
+    });
     try {
       await page.goto(
         "http://127.0.0.1:4173/?seed=0&map=river&fog=off&demo=rail&raids=off" +
           (gl ? "&renderer=webgl" : ""),
       );
       await page.waitForFunction(() => window.__rts?.units.length > 170);
+      await useTool(page, "#dev-unit", "4");
+      await useTool(page, "#dev-spawn");
+      await page.waitForFunction(() =>
+        window.__rts.units.some(
+          (u) =>
+            u.kind === 4 &&
+            u.alive &&
+            !u.inTower &&
+            u.screenX > 0 &&
+            u.screenX < innerWidth &&
+            u.screenY > 0 &&
+            u.screenY < innerHeight,
+        ),
+      );
+      await page.evaluate(() => {
+        window.lostSniper = window.__rts.units.findIndex(
+          (u) =>
+            u.kind === 4 &&
+            u.alive &&
+            !u.inTower &&
+            u.screenX > 0 &&
+            u.screenX < innerWidth &&
+            u.screenY > 0 &&
+            u.screenY < innerHeight,
+        );
+      });
+      await page.waitForFunction(
+        () => window.__rts.inspectCombat().visuals.falling > 0,
+      );
+      await page.waitForFunction(
+        () =>
+          window.__rts.errors.length ||
+          window.__rts.inspectCombat().visuals.falling === 0,
+      );
+      assert.deepEqual(
+        errors,
+        [],
+        "A sniper death must not interrupt rendering",
+      );
+      assert.deepEqual(
+        await page.evaluate(() => window.__rts.displayRestores),
+        [],
+      );
+      await page.evaluate(() => delete window.lostSniper);
+      await page.waitForFunction(
+        () =>
+          window.__rts.units.filter(
+            (u) => u.kind === 4 && !u.inTower && u.alive,
+          ).length > 0,
+      );
       await page.click("#pause");
       await page.keyboard.press("F1");
       await page.waitForFunction(() => window.__rts.selected.length > 2);
