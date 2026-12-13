@@ -18,6 +18,105 @@ const load = async (file) => {
 const { Roads } = await load("src/world/roads.ts");
 const { bridgeSurface } = await load("src/world/bridge-profile.ts");
 const { height } = await load("src/world/world.ts");
+test("Both ends meet the actual deck at every span, including rotated and demolished bridges", () => {
+  const road = new Roads(),
+    nav = new Uint8Array(GRID_SIZE ** 2);
+  const buildings = new Float32Array([1, -58, 0, 1, 3, 0, 0, 1, 0, 53, -9, 1]);
+  const rotations = new Float32Array(3);
+  for (const angle of [0, 0.42, -0.5]) {
+    rotations[1] = angle;
+    for (const span of [12, 26, 44]) {
+      road.update(buildings, rotations, nav, () => span);
+      const ends = road.entrances.filter((e) => e.bridge);
+      assert.equal(ends.length, 2);
+      for (const e of ends) {
+        assert.ok(Math.abs(Math.hypot(e.x, e.z) - span / 2) < 0.001);
+        assert.ok(
+          Math.abs(e.x * Math.sin(angle) + e.z * Math.cos(angle)) < 0.001,
+        );
+        assert.ok(road.streets.get(e.id)?.length);
+        assert.ok(!e.landing);
+      }
+      for (const id of road.streets.keys())
+        assert.equal(road.navigation[id], 0);
+    }
+  }
+  for (const progress of [0.95, -1]) {
+    buildings[7] = progress;
+    road.update(buildings, rotations, nav, () => 44);
+    assert.equal(road.stats().bridgeEnds.length, 0);
+    assert.deepEqual(road.navigation, nav);
+  }
+});
+test("Rival streets follow sight and age, use their own gates and never open player navigation", () => {
+  const r = new Roads(),
+    nav = new Uint8Array(GRID_SIZE ** 2);
+  const data = new Float32Array([1, -64, 4, 1, 0, -44, 4, 1]);
+  const sites = [
+    { kind: 1, x: 32, z: -5, rotation: 0 },
+    { kind: 0, x: 69, z: -5, rotation: 0 },
+    { kind: 11, x: 50, z: 0, rotation: Math.PI / 2 },
+  ];
+  const pointX = (i) => (i % GRID_SIZE) * 2 - EDGE;
+  for (let i = 0; i < nav.length; i++)
+    if (Math.abs(pointX(i) - 50) <= 1) nav[i] = 1;
+  const run = (age, visible) =>
+    r.update(data, new Float32Array(2), nav, () => 12, {
+      sites: visible ? sites : [],
+      age,
+    });
+  run(0, true);
+  assert.ok(r.rivalStreets.size > 4);
+  assert.ok([...r.streets.keys()].every((id) => pointX(id) < -38));
+  assert.ok([...r.rivalStreets.keys()].every((id) => pointX(id) > 25));
+  const crossing = [...r.rivalStreets.keys()].filter((i) => nav[i]);
+  assert.equal(crossing.length, 2);
+  const preference = r.routingPreferences();
+  for (const id of crossing) assert.equal(preference[id], 0);
+  assert.deepEqual(r.navigation, nav);
+  run(6, true);
+  assert.equal(r.stats().rivalAge, 6);
+  run(6, false);
+  assert.equal(r.stats().rivalCells, 0);
+  assert.equal(r.rivalEntrances.length, 0);
+  run(6, true);
+  r.reset();
+  assert.equal(r.stats().rivalCells, 0);
+});
+test("The Rail City bridge connects straight through the rival gate even with a competing road up the bank", () => {
+  const road = new Roads(),
+    nav = new Uint8Array(GRID_SIZE ** 2);
+  const cell = (x, z) =>
+    Math.floor((z + EDGE + 1) / 2) * GRID_SIZE + Math.floor((x + EDGE + 1) / 2);
+  const data = new Float32Array([1, -10, -2, 1, 3, 40.758, 13, 1]);
+  const sites = [
+    [1, 116, 12, 0],
+    [11, 96, 14, Math.PI / 2],
+    [0, 59, -9, 0],
+    [0, 96, -9, 0],
+    [0, 116, -9, 0],
+  ].map(([kind, x, z, rotation]) => ({ kind, x, z, rotation }));
+  for (let z = -49; z < 47; z += 2)
+    for (const x of [95, 97]) nav[cell(x, z)] = 1;
+  road.update(data, new Float32Array(2), nav, () => 34, { sites, age: 6 });
+  for (let x = 59; x <= 95; x += 2)
+    assert.ok(
+      road.rivalStreets.get(cell(x, 13))?.includes(cell(x + 2, 13)),
+      "street at " + x,
+    );
+  assert.equal(road.navigation[cell(95, 13)], 1);
+  assert.equal(road.navigation[cell(97, 13)], 1);
+});
+test("A bridge landing on an empty bank does not create an unexplained cross-map street", () => {
+  const road = new Roads(),
+    nav = new Uint8Array(GRID_SIZE ** 2);
+  const data = new Float32Array([1, -50, 0, 1, 3, 0, 0, 1]);
+  road.update(data, new Float32Array(2), nav, () => 34);
+  const lone = road.entrances.find((e) => e.landing);
+  assert.ok(lone?.x === 17);
+  assert.deepEqual(road.streets.get(lone.id), []);
+  assert.equal(road.rivalStreets.size, 0);
+});
 test("block roads, driveways and worn paths reserve rail cells without affecting unit navigation", () => {
   for (const vertical of [false, true]) {
     const r = new Roads(),

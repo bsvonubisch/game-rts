@@ -1140,6 +1140,7 @@ function startSimulation() {
         enemies,
         enemyInfo,
         bridgeSpan,
+        rival,
       );
       if (m.routes) moveOverlay.updateRoutes(m.routes, unitSurface, selected);
       clayWorld.updateTraffic(current, details);

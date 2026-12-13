@@ -30,7 +30,7 @@ Prefer a quiet start? Turn off **Enemy raids** when you choose a map. The rival 
 
 ## Seven ages, one settlement
 
-Watch paths form where your workers walk. A timber route that starts with a few trips to the woods can eventually carry freight by rail.
+Watch paths form where your workers walk. Roads connect buildings, gates and bridge ramps. The rival’s streets change as its settlement advances. A timber route that starts with a few trips to the woods can eventually carry freight by rail.
 
 | Age | Something to try |
 | --- | --- |

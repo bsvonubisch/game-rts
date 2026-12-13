@@ -8,7 +8,15 @@ export const point = (id: number) => ({
   z: Math.floor(id / SIZE) * 2 - EDGE,
 });
 export type RoadGraph = Map<number, number[]>;
-export type Entrance = { id: number; x: number; z: number; frontage?: number };
+export type Entrance = {
+  id: number;
+  x: number;
+  z: number;
+  frontage?: number;
+  bridge?: { dx: number; dz: number };
+  gate?: { dx: number; dz: number };
+  landing?: boolean;
+};
 export type StreetPlan = "compact" | "frontage" | "blocks";
 export function streetPreview(value: string | null): StreetPlan | undefined {
   return value === "compact" || value === "frontage" || value === "blocks"
@@ -36,6 +44,7 @@ export function roadNeighbors(blocked: Uint8Array) {
 function connect(graph: RoadGraph, a: number, b: number) {
   if (!graph.has(a)) graph.set(a, []);
   if (!graph.has(b)) graph.set(b, []);
+  if (graph.get(a)!.includes(b)) return;
   graph.get(a)!.push(b);
   graph.get(b)!.push(a);
 }
@@ -190,6 +199,41 @@ export function planStreets(
         ? frontageRuns(grid, entrances, plan === "blocks")
         : new Map(),
     remaining = new Set(entrances.map((e) => e.id));
+  // Lay the approach through a facing gate first. Otherwise a closer
+  // side street can turn the bridge traffic away along the riverbank.
+  for (const entry of entrances) {
+    if (!entry.bridge) continue;
+    let closest = Infinity,
+      gate = -1;
+    for (const door of entrances) {
+      if (!door.gate) continue;
+      const x = door.x - entry.x,
+        z = door.z - entry.z,
+        d = Math.hypot(x, z);
+      if (
+        d >= closest ||
+        d > 64 ||
+        x * entry.bridge.dx + z * entry.bridge.dz < 0.7 * d ||
+        Math.abs(x * door.gate.dx + z * door.gate.dz) < 0.7 * d
+      )
+        continue;
+      closest = d;
+      gate = door.id;
+    }
+    if (gate < 0) continue;
+    const { parent, end } = search(
+      grid,
+      [entry.id],
+      new Set([gate]),
+      undefined,
+      true,
+    );
+    if (end < 0) continue;
+    const run = [];
+    for (let i = end; parent[i] !== i; i = parent[i]) run.push(i);
+    if (run.length * 2 <= closest * 1.6 + 4)
+      for (const id of run) connect(graph, id, parent[id]);
+  }
   // Start a separate network for each reachable region, including across a
   // river before a bridge is built. Duplicate entrances share their street.
   while (remaining.size) {

@@ -1,20 +1,23 @@
-import { HALF_MAP, EDGE } from "./map-size";
-import { BUILDINGS, decoration } from "../game/buildings";
+import { EDGE } from "./map-size";
+import {
+  addDoor,
+  approaches,
+  reserveDeck,
+  rivalNavigation,
+  streets,
+  cell,
+  type RivalStreets,
+  type Bridge,
+} from "./street-access";
 import {
   SIZE,
   COUNT,
-  point,
   roadNeighbors,
-  planStreets,
   streetPreview,
   planTrails,
   type Entrance,
   type RoadGraph,
 } from "./road-network";
-const cell = (x: number, z: number) =>
-  Math.max(0, Math.min(SIZE - 1, Math.floor((z + HALF_MAP) / 2))) * SIZE +
-  Math.max(0, Math.min(SIZE - 1, Math.floor((x + HALF_MAP) / 2)));
-
 export class Roads {
   readonly plan =
     streetPreview(
@@ -26,6 +29,10 @@ export class Roads {
   links = new Float32Array(COUNT);
   wear = new Float32Array(COUNT);
   streets: RoadGraph = new Map();
+  rivalStreets: RoadGraph = new Map();
+  rivalEntrances: Entrance[] = [];
+  rivalAge = 0;
+  private combined: RoadGraph = new Map();
   trails: RoadGraph = new Map();
   entrances: Entrance[] = [];
   private grid = roadNeighbors(this.navigation);
@@ -36,11 +43,26 @@ export class Roads {
   private clock = 0;
   private lastDecay = 0;
   private routingDirty = true;
-  update(data: Float32Array, rotations: Float32Array, blocked: Uint8Array) {
+  update(
+    data: Float32Array,
+    rotations: Float32Array,
+    blocked: Uint8Array,
+    bridgeSpan: (id: number) => number = () => 12,
+    rival: RivalStreets = { sites: [], age: 0 },
+  ) {
     const key =
       Array.from(data, (v, i) => (i % 4 === 3 ? Number(v >= 1) : v)).join(",") +
       "|" +
-      Array.from(rotations).join(",");
+      Array.from(rotations, (v, i) =>
+        data[i * 4] === 3 ? v + "/" + bridgeSpan(i) : String(v),
+      ).join(",") +
+      "|" +
+      rival.age +
+      "|" +
+      rival.sites
+        .map((s) => [s.kind, s.x, s.z, s.rotation].join(","))
+        .join(";");
+
     if (key === this.key) {
       let i = 0;
       while (i < blocked.length && blocked[i] === this.rawNavigation[i]) i++;
@@ -51,7 +73,18 @@ export class Roads {
     this.rawNavigation.set(blocked);
     this.navigation.set(blocked);
     this.tracks.length = 0;
+    const bridges: Bridge[] = [];
     for (let i = 0; i < data.length; i += 4) {
+      if (data[i] === 3 && data[i + 3] >= 1) {
+        const b = {
+          x: data[i + 1],
+          z: data[i + 2],
+          rotation: rotations[i / 4] || 0,
+          span: bridgeSpan(i / 4),
+        };
+        bridges.push(b);
+        reserveDeck(this.navigation, b);
+      }
       if (data[i] !== 29 || data[i + 3] < 0) continue;
       const x = data[i + 1],
         z = data[i + 2];
@@ -63,64 +96,35 @@ export class Roads {
     this.key = key;
     this.links.fill(0);
     this.entrances = [];
-    for (let i = 0; i < data.length; i += 4) {
-      const kind = data[i];
-      if (
-        decoration(kind) ||
-        kind === 5 ||
-        kind === 29 ||
-        kind === 3 ||
-        kind === 10 ||
-        data[i + 3] < 1
-      )
-        continue;
-      // Aim two units beyond the door. When two lanes are equidistant,
-      // favor every other grid line so facing buildings share one street.
-      const a = rotations[i / 4] || 0,
-        h = BUILDINGS[kind].half,
-        sn = Math.sin(a),
-        cs = Math.cos(a),
-        x = data[i + 1] + sn * h,
-        z = data[i + 2] + cs * h;
-      let best = -1,
-        distance = Infinity;
-      for (let j = 0; j < COUNT; j++) {
-        if (this.navigation[j]) continue;
-        const p = point(j),
-          lane = Math.abs(cs) >= Math.abs(sn) ? p.z : p.x,
-          d =
-            (p.x - x - sn * 2) ** 2 +
-            (p.z - z - cs * 2) ** 2 +
-            ((lane - 1) % 4 === 0 ? 0 : 0.01);
-        if (d < distance) {
-          distance = d;
-          best = j;
-        }
-      }
-      if (best < 0) continue;
-      const horizontal = Math.abs(cs) >= Math.abs(sn);
-      const entrance: Entrance = {
-        id: best,
-        x,
-        z,
-        frontage: horizontal ? 1 : SIZE,
-      };
-      // Square off the short driveway where it meets a straight facade.
-      if (Math.min(Math.abs(cs), Math.abs(sn)) < 0.01) {
-        const p = point(best);
-        if (horizontal && Math.abs(p.x - x) < h) entrance.x = p.x;
-        if (!horizontal && Math.abs(p.z - z) < h) entrance.z = p.z;
-      }
-      if (kind === 1) this.entrances.unshift(entrance);
-      else this.entrances.push(entrance);
-    }
-    this.streets = planStreets(this.grid, this.entrances, this.plan);
-    for (const i of this.streets.keys()) this.links[i] = 0.75;
+    this.rivalEntrances = [];
+    this.rivalAge = rival.age;
+    for (let i = 0; i < data.length; i += 4)
+      if (data[i + 3] >= 1)
+        addDoor(this.navigation, this.entrances, {
+          kind: data[i],
+          x: data[i + 1],
+          z: data[i + 2],
+          rotation: rotations[i / 4] || 0,
+        });
+    const theirNav = rivalNavigation(this.navigation, rival.sites);
+    for (const site of rival.sites)
+      addDoor(theirNav, this.rivalEntrances, site);
+    for (const b of bridges)
+      approaches(this.navigation, b, this.entrances, this.rivalEntrances);
+    this.streets = streets(this.grid, this.entrances, this.plan);
+    this.rivalStreets = streets(
+      theirNav === this.navigation ? this.grid : roadNeighbors(theirNav),
+      this.rivalEntrances,
+      this.plan,
+    );
+    this.combined = new Map([...this.streets, ...this.rivalStreets]);
+    for (const i of this.combined.keys())
+      if (!this.navigation[i]) this.links[i] = 0.75;
     this.dirty = true;
     this.routingDirty = true;
   }
   refreshTrails() {
-    this.trails = planTrails(this.grid, this.streets, this.wear);
+    this.trails = planTrails(this.grid, this.combined, this.wear);
     this.routingDirty = true;
   }
   track(units: Float32Array, details?: Float32Array) {
@@ -134,7 +138,7 @@ export class Roads {
       this.wear[at] = Math.min(1, this.wear[at] + 0.055);
       // The first two footsteps have no visible trail. Permanent streets
       // are already paved and never need to be repainted for foot traffic.
-      if (this.wear[at] >= 0.14 && !this.streets.has(at)) this.dirty = true;
+      if (this.wear[at] >= 0.14 && !this.combined.has(at)) this.dirty = true;
     }
   }
   reset() {
@@ -142,6 +146,10 @@ export class Roads {
     this.wear.fill(0);
     this.tracks.length = 0;
     this.streets.clear();
+    this.combined.clear();
+    this.rivalStreets.clear();
+    this.rivalEntrances = [];
+    this.rivalAge = 0;
     this.trails.clear();
     this.entrances = [];
     this.lastUsed.fill(0);
@@ -165,7 +173,7 @@ export class Roads {
       );
       if (
         before >= 0.14 &&
-        !this.streets.has(i) &&
+        !this.combined.has(i) &&
         (this.wear[i] < 0.14 ||
           Math.floor(before * 30) !== Math.floor(this.wear[i] * 30))
       ) {
@@ -207,6 +215,11 @@ export class Roads {
   stats() {
     return {
       plan: this.plan,
+      rivalCells: this.rivalStreets.size,
+      rivalAge: this.rivalAge,
+      bridgeEnds: [...this.entrances, ...this.rivalEntrances]
+        .filter((d) => d.bridge)
+        .map(({ x, z, landing }) => ({ x, z, landing })),
       linkedCells: this.links.filter((x) => x > 0).length,
       wornCells: this.wear.filter((x) => x > 0.1).length,
       trailCells: this.trails.size,

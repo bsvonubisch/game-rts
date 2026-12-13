@@ -35,6 +35,7 @@ export class TerrainSurface {
   private base = canvas(SIZE);
   private grassMask = canvas(SIZE / 4);
   private grassPixels = new Uint8ClampedArray(0);
+  private rivalTile?: { age: number; image: HTMLCanvasElement };
   private streetTile?: { age: number; image: HTMLCanvasElement };
   private age = 0;
   private lastPaintMs = 0;
@@ -351,37 +352,60 @@ export class TerrainSurface {
       roads.links,
       roads.navigation,
       0.1,
-      roads.streets.size ? roads.streets : undefined,
+      roads.streets,
       undefined,
       0,
+      roads.entrances,
+    );
+    const rivalStreets = smoothRoadNodes(
+      roads.links,
+      roads.navigation,
+      0.1,
+      roads.rivalStreets,
+      undefined,
+      0,
+      roads.rivalEntrances,
     );
     const trails = smoothRoadNodes(
       roads.wear,
       roads.navigation,
       0.14,
       roads.trails,
-      streets,
+      rivalStreets.size ? new Map([...streets, ...rivalStreets]) : streets,
     );
-    // Only keep the current age in memory. Draw mortar, ruts and flecks
+    // Cache one pattern per visible age. Draw mortar, ruts and flecks
     // above world-atlas resolution without changing their size in the world.
     if (this.streetTile?.age !== this.age) {
       this.streetTile = { age: this.age, image: this.roadPattern(this.age) };
     }
-    const tile = this.streetTile.image;
+    if (!rivalStreets.size || roads.rivalAge === this.age)
+      this.rivalTile = undefined;
+    else if (this.rivalTile?.age !== roads.rivalAge)
+      this.rivalTile = {
+        age: roads.rivalAge,
+        image: this.roadPattern(roads.rivalAge),
+      };
+    const home = this.streetTile,
+      rival = this.rivalTile ?? home;
     let roadNodes = 0;
     const drawNetwork = (
       c: CanvasRenderingContext2D,
       linked: boolean,
       close = false,
+      enemy = false,
     ) => {
+      const { age, image: tile } = enemy ? rival : home;
       const pattern = c.createPattern(tile, "repeat")!;
       pattern.setTransform(
-        new DOMMatrix().scale(this.age === 6 ? 0.16 : 256 / tile.width),
+        new DOMMatrix().scale(age === 6 ? 0.16 : 256 / tile.width),
       );
-      const nodes = linked ? streets : trails;
-      const modern = this.age === 6 && linked;
+      const nodes = enemy ? rivalStreets : linked ? streets : trails;
+      const modern = age === 6 && linked;
       const dividers = modern ? new Path2D() : null;
-      const doors = new Path2D();
+      const doors = new Path2D(),
+        approaches = new Path2D();
+      const aprons = new Path2D(),
+        shoulders = new Path2D();
       const position = (id: number) => {
         const p = nodes.get(id)!;
         return { x: pixel(p.x), y: pixel(p.z) };
@@ -437,8 +461,8 @@ export class TerrainSurface {
         }
         const width =
           (linked
-            ? [1.85, 2, 2.2, 2.25, 2.3, 2.35, 2.95][this.age]
-            : [1.05, 1.2, 1.35, 1.36, 1.4, 1.46, 1.65][this.age]) * SCALE;
+            ? [1.85, 2, 2.2, 2.25, 2.3, 2.35, 2.95][age]
+            : [1.05, 1.2, 1.35, 1.36, 1.4, 1.46, 1.65][age]) * SCALE;
         shapes.push({ path, width, strength, p, neighbors, id });
         if (!close && (linked || strength > 0.2)) {
           mask.lineWidth = width + 0.8 * SCALE;
@@ -448,10 +472,42 @@ export class TerrainSurface {
       if (linked) {
         // A short, narrower doorstep meets the shared street. Skip doors
         // with no nearby road rather than drawing a spur through an obstacle.
-        for (const entry of roads.entrances) {
+        for (const entry of enemy ? roads.rivalEntrances : roads.entrances) {
+          if (entry.gate) continue;
           const node = nodes.get(entry.id);
           if (!node || Math.hypot(entry.x - node.x, entry.z - node.z) > 4.1)
             continue;
+          if (entry.bridge) {
+            // Carry the full street and kerb up to the ramp. No thin driveway.
+            const x = pixel(entry.x),
+              y = pixel(entry.z),
+              nx = pixel(node.x),
+              ny = pixel(node.z);
+            approaches.moveTo(nx, ny);
+            approaches.lineTo(x, y);
+            if (modern) {
+              // Fan out from a street to the wider deck, including the edge lines.
+              const { dx, dz } = entry.bridge;
+              for (const side of [-1, 1]) {
+                const ex = x - dz * side * 2 * SCALE,
+                  ey = y + dx * side * 2 * SCALE;
+                const sx = nx - dz * side * 1.27 * SCALE,
+                  sy = ny + dx * side * 1.27 * SCALE;
+                aprons.moveTo(nx, ny);
+                aprons.lineTo(sx, sy);
+                aprons.lineTo(ex, ey);
+                aprons.lineTo(x, y);
+                aprons.closePath();
+                shoulders.moveTo(sx, sy);
+                shoulders.lineTo(ex, ey);
+              }
+            }
+            if (dividers && Math.hypot(nx - x, ny - y) > 1.4 * SCALE) {
+              dividers.moveTo(nx * 0.68 + x * 0.32, ny * 0.68 + y * 0.32);
+              dividers.lineTo(nx * 0.32 + x * 0.68, ny * 0.32 + y * 0.68);
+            }
+            continue;
+          }
           doors.moveTo(pixel(node.x), pixel(node.z));
           doors.lineTo(pixel(entry.x), pixel(entry.z));
         }
@@ -469,13 +525,27 @@ export class TerrainSurface {
       if (linked && shapes.length) {
         const path = new Path2D();
         for (const shape of shapes) path.addPath(shape.path);
+        path.addPath(approaches);
+        if (!close) {
+          mask.lineWidth = shapes[0].width + 0.8 * SCALE;
+          mask.stroke(approaches);
+        }
         if (dividers) {
-          this.paintAsphalt(c, pattern, path, shapes[0].width, doors, dividers);
+          this.paintAsphalt(
+            c,
+            pattern,
+            path,
+            shapes[0].width,
+            doors,
+            dividers,
+            aprons,
+            shoulders,
+          );
           return;
         }
         c.globalAlpha = 0.6;
-        c.strokeStyle = this.age === 5 ? "#eee0be" : "#80734b";
-        c.lineWidth = shapes[0].width + (this.age === 5 ? 0.58 : 0.12) * SCALE;
+        c.strokeStyle = age === 5 ? "#eee0be" : "#80734b";
+        c.lineWidth = shapes[0].width + (age === 5 ? 0.58 : 0.12) * SCALE;
         c.stroke(path);
         c.globalAlpha = 1;
         c.strokeStyle = pattern;
@@ -491,25 +561,25 @@ export class TerrainSurface {
       for (const { path, width, strength, p, neighbors, id } of shapes) {
         // Two recessed wheel tracks for Bronze roads. Stone has narrow foot wear;
         // the Iron pattern itself supplies the paving joints and chipped edges.
-        if (this.age < 2 && neighbors.length === 2) {
+        if (age < 2 && neighbors.length === 2) {
           const a = position(neighbors[0]),
             b = position(neighbors[1]),
             dx = b.x - a.x,
             dy = b.y - a.y,
             len = Math.hypot(dx, dy) || 1;
-          const offsets = this.age === 1 ? [-0.53, 0.53] : [-0.25, 0.25];
+          const offsets = age === 1 ? [-0.53, 0.53] : [-0.25, 0.25];
           for (const offset of offsets) {
             const ox = (-dy / len) * offset * SCALE,
               oy = (dx / len) * offset * SCALE;
             c.save();
             c.translate(ox, oy);
-            c.globalAlpha = strength * (this.age === 1 ? 0.28 : 0.12);
+            c.globalAlpha = strength * (age === 1 ? 0.28 : 0.12);
             c.strokeStyle = "#6d5e43";
-            c.lineWidth = (this.age === 1 ? 0.085 : 0.13) * SCALE;
+            c.lineWidth = (age === 1 ? 0.085 : 0.13) * SCALE;
             c.stroke(path);
             c.restore();
           }
-          if (this.age === 0 && id % 2 === 0) {
+          if (age === 0 && id % 2 === 0) {
             c.save();
             c.translate(p.x, p.y);
             c.rotate(Math.atan2(dy, dx));
@@ -568,6 +638,7 @@ export class TerrainSurface {
         c.clip(roadArea, "evenodd");
       }
       drawNetwork(c, false, close);
+      if (rivalStreets.size) drawNetwork(c, true, close, true);
       drawNetwork(c, true, close);
       c.restore();
     };
@@ -600,6 +671,8 @@ export class TerrainSurface {
     width: number,
     doors: Path2D,
     dividers: Path2D,
+    aprons: Path2D,
+    shoulders: Path2D,
   ) {
     // Stroke the entire network in layers. Edges wrap intersections as
     // continuous kerbs and cannot cross through a joining lane.
@@ -617,6 +690,9 @@ export class TerrainSurface {
     stroke(path, pattern, width);
     stroke(path, ROAD_PALETTE.edge, width - 0.28 * SCALE);
     stroke(path, pattern, width - 0.53 * SCALE);
+    c.fillStyle = pattern;
+    c.fill(aprons);
+    stroke(shoulders, ROAD_PALETTE.edge, 0.11 * SCALE);
     stroke(doors, pattern, 1.35 * SCALE);
     c.lineCap = "butt";
     stroke(dividers, ROAD_PALETTE.divider, 0.17 * SCALE);

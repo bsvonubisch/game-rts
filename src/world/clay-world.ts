@@ -2,7 +2,7 @@ import { GROUND_STEPS } from "./terrain-detail";
 import type { ArcRotateCamera } from "@babylonjs/core/Cameras/arcRotateCamera";
 import { MAP_SIZE } from "./map-size";
 import { BUILDINGS } from "../game/buildings";
-import { enemySite, rivalRole } from "../game/rival";
+import { enemySite, rivalRole, taskAt } from "../game/rival";
 import { createClayRiver } from "./clay-river";
 import { createResourceModels } from "./resource-models";
 import { TerrainSurface } from "./terrain-surface";
@@ -136,20 +136,33 @@ export function createClayWorld(
       enemies: Float32Array,
       enemyInfo: Float32Array,
       bridgeSpan: (id: number) => number,
+      rival: Float32Array,
     ) => {
-      roads.update(data, rotations, navigation);
+      const completed = [];
       // Include rival foundations in the terrain without connecting them to
       // the player's road network. Only recompute heights when sites change.
       const rivals: number[] = [];
       for (let id = 0; id < enemies.length / 8; id++) {
         const i = id * 8;
-        if (enemies[i + 3] > 0 && enemySite(enemyInfo[id * 3]))
+        if (enemies[i + 3] > 0 && enemySite(enemyInfo[id * 3])) {
+          if (rival[taskAt(id)] !== 6)
+            completed.push({
+              kind: rivalRole(enemyInfo[id * 3]),
+              x: enemies[i],
+              z: enemies[i + 1],
+              rotation: enemies[i + 2],
+            });
           rivals.push(
             enemies[i],
             enemies[i + 1],
             BUILDINGS[rivalRole(enemyInfo[id * 3])].half,
           );
+        }
       }
+      roads.update(data, rotations, navigation, bridgeSpan, {
+        age: rival.at(-1) || 0,
+        sites: completed,
+      });
       const key =
         Array.from(data, (v, i) => (i % 4 === 3 ? Number(v >= 0) : v)).join(
           ",",

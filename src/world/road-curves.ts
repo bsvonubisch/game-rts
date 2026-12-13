@@ -1,5 +1,5 @@
 import { HALF_MAP, EDGE } from "./map-size";
-import { SIZE, point, type RoadGraph } from "./road-network";
+import { SIZE, point, type Entrance, type RoadGraph } from "./road-network";
 export type RoadNode = { x: number; z: number; neighbors: number[] };
 /** Relax road centerlines across several cells, preserving junctions and ends.
  * Candidates are checked against navigation so bends cannot cut through a site. */
@@ -10,6 +10,7 @@ export function smoothRoadNodes(
   edges?: RoadGraph,
   anchors?: Map<number, RoadNode>,
   passes = 8,
+  doors: Entrance[] = [],
 ) {
   let nodes = new Map<number, RoadNode>();
   if (edges) {
@@ -95,6 +96,43 @@ export function smoothRoadNodes(
       if (segment(a, q) && segment(q, b)) next.set(id, q);
     }
     nodes = next;
+  }
+  // A grid street can turn by one cell immediately at the end of the ramp.
+  // Distribute that offset over the first few cells, leaving junctions intact.
+  for (const entry of doors) {
+    if (!entry.bridge) continue;
+    const start = nodes.get(entry.id);
+    if (start?.neighbors.length !== 1) continue;
+    const run = [start];
+    let last = entry.id;
+    for (let id = start.neighbors[0]; run.length < 5;) {
+      const n = nodes.get(id)!;
+      run.push(n);
+      const next = n.neighbors.find((i) => i !== last);
+      if (n.neighbors.length !== 2 || next === undefined) break;
+      last = id;
+      id = next;
+    }
+    const { dx, dz } = entry.bridge,
+      end = run[run.length - 1];
+    const along = (end.x - entry.x) * dx + (end.z - entry.z) * dz;
+    if (
+      along < 4 ||
+      Math.abs((end.z - entry.z) * dx - (end.x - entry.x) * dz) > 3.2
+    )
+      continue;
+    const offset = (end.z - entry.z) * dx - (end.x - entry.x) * dz;
+    const curve = run.map((v, i) => {
+      const t = (i + 1) / run.length,
+        side = offset * t * t * (3 - 2 * t);
+      return {
+        ...v,
+        x: entry.x + dx * along * t - dz * side,
+        z: entry.z + dz * along * t + dx * side,
+      };
+    });
+    if (curve.every((v, i) => !i || segment(curve[i - 1], v)))
+      run.forEach((v, i) => Object.assign(v, curve[i]));
   }
   return nodes;
 }

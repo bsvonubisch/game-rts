@@ -11,7 +11,7 @@ import { browserExecutable } from "./support/browser.mjs";
 const fixture = (await fs.readFile("src/sim.worker.ts", "utf8"))
   .replaceAll("\r", "")
   .replace(
-    "const positions = spawnPositions(count);",
+    "const positions = convoy ? [] : spawnPositions(count);",
     `
 api.dev_advance();
 api.dev_advance();
@@ -21,7 +21,8 @@ for (const [kind, x, z, rotation = 0] of [
   [5, 21, 7], [5, 21, 19, Math.PI],
   [7, -2, 32], [8, -14, 32],
 ]) api.restore_building(kind, x, z, rotation, 1, 1);
-const positions = spawnPositions(count);`,
+api.restore_mine_level(12,3);
+const positions = convoy ? [] : spawnPositions(count);`,
   )
   .replace(
     "// The benchmark runs without a rival.",
@@ -74,7 +75,7 @@ try {
         body: js.outputFiles[0].text,
       }),
     );
-    await p.goto("http://127.0.0.1:4173/?raids=off");
+    await p.goto("http://127.0.0.1:4173/?map=river&seed=0&raids=off&fog=off");
     await p.waitForFunction(
       () => window.__rts?.ready && window.__rts.buildings.length === 13,
     );
