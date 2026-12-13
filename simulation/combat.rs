@@ -459,7 +459,7 @@ fn spawn_wave(s: &mut Simulation, size: usize) -> u32 {
         let kind = wave_kind(s.age, i);
         let id = spawn_raider(s, kind, x + (i % 4) as f32 * 2.0, z + (i / 4) as f32 * 2.4);
         if id >= 0 {
-            if let Some(&Some(front)) = fronts.get(if size >= 4 && fronts.len() > 1 {
+            if let Some(&front) = fronts.get(if size >= 4 && fronts.len() > 1 {
                 i % 2
             } else {
                 0
@@ -531,9 +531,11 @@ impl RaidTarget {
 }
 
 fn sees_unit(kind: u32, age: u32, from: (f32, f32), u: &Unit) -> bool {
-    let ranged = matches!(kind, 3 | MOTOR)
-        || (kind == RAM && age >= 6)
-        || sniper(settlement::roster(kind, age), age);
+    let marksman = sniper(settlement::roster(kind, age), age);
+    if marksman && !infantry(u.kind) && u.kind != 1 {
+        return false;
+    }
+    let ranged = matches!(kind, 3 | MOTOR) || (kind == RAM && age >= 6) || marksman;
     u.hp > 0.
         && !u.hidden
         && !u.aboard()
@@ -541,7 +543,7 @@ fn sees_unit(kind: u32, age: u32, from: (f32, f32), u: &Unit) -> bool {
         && (!u.elevated() || ranged)
         && (u.x - from.0).hypot(u.z - from.1)
             < if ranged {
-                attack_range(settlement::roster(kind, age), age) + 2.
+                attack_range(settlement::roster(kind, age), age) + if marksman { 0. } else { 2. }
             } else {
                 9.
             }
@@ -1188,6 +1190,12 @@ pub fn advance_combat(s: &mut Simulation, dt: f32) {
             &s.battle.town.intruders,
             &reserved,
         ) else {
+            // A sniper can finish an order without finding a valid target.
+            // Regroup at home rather than occupy an expedition slot forever.
+            if e.task == Task::Raid && sniper(role, s.battle.town.age) && e.path.is_empty() {
+                e.assign(Task::Returning);
+                continue;
+            }
             // Complete the rival's existing march, without pursuing another unit.
             if sniper(role, s.battle.town.age) && !e.path.is_empty() {
                 march_raider(e, &hostile, dt, s.battle.town.age, &escorts);

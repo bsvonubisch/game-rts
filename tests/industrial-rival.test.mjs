@@ -146,7 +146,7 @@ function simulate(playerAge, seconds, coal = true, raids = true) {
           sites.add(kind);
           if (kind === 32) beds += 24;
           if (kind === 10) beds += s.enemy_technologies() & (1 << 10) ? 10 : 8;
-          if ([14, 16, 17, 18].includes(kind)) workshops++;
+          if ([14, 16, 17, 18, 26, 35, 37].includes(kind)) workshops++;
         }
         if (phase === 12) population++;
       } else {
@@ -203,9 +203,9 @@ test("Scout cars reveal stationary snipers for either side only inside their loc
   const n = s.enemy_count(),
     ids = Array.from({ length: n }, (_, i) => i);
   const read = (key, n) => new Float32Array(s.memory.buffer, s[key](), n);
-  const info = read("enemy_info_ptr", 3 * n);
   const enemy = (i) => read("enemies_ptr", 8 * n).slice(8 * i, 8 * i + 8);
-  const kind = (i) => info[3 * i];
+  // New recruits can move the backing array while the scout travels.
+  const kind = (i) => read("enemy_info_ptr", 3 * s.enemy_count())[3 * i];
 
   const phase = (id) => read("details_ptr", 5 * s.unit_count())[5 * id + 1];
   const hidden = ids.find((i) => kind(i) === 0 && enemy(i)[3] === -1);

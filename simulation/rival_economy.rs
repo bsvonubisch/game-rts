@@ -498,8 +498,21 @@ pub(super) fn train(s: &mut Simulation, grid: &Navigation, dt: f32, ready: usize
         let melee = ready_count(0);
         let ranged = ready_count(3);
         // Replace missing roles before buying more of an already full rank.
-        // Leave the opening party on foot, and keep siege to one crew.
-        let preferred = if melee == 0
+        // In Modern, kind 0 now represents a stationary specialist. Keep
+        // mobile troops in the majority, with room for paid replacements.
+        let preferred = if age >= 6 {
+            if ranged < 2 {
+                3
+            } else if ready_count(2) == 0 {
+                2
+            } else if ready_count(RAM) < 1 + ready / 6 {
+                RAM
+            } else if melee == 0 {
+                0
+            } else {
+                3
+            }
+        } else if melee == 0
             || (age == 0 && melee < 2)
             || (s.age == 0 && s.battle.wave < 5 && melee < 3)
         {
@@ -515,10 +528,19 @@ pub(super) fn train(s: &mut Simulation, grid: &Navigation, dt: f32, ready: usize
         } else {
             3
         };
-        if let Some(kind) = [MOTOR, preferred, if melee < ranged { 0 } else { 3 }, 0, 3]
-            .into_iter()
-            .find(|&kind| (kind != MOTOR || vehicle_ready(s)) && order(s, kind))
-        {
+        if let Some(kind) = [
+            MOTOR,
+            preferred,
+            if age < 6 && melee < ranged { 0 } else { 3 },
+            0,
+            3,
+        ]
+        .into_iter()
+        .find(|&kind| {
+            (kind != MOTOR || vehicle_ready(s))
+                && (age < 6 || kind != 0 || melee < 2)
+                && order(s, kind)
+        }) {
             s.battle.town.recruit = Some(ArmyOrder::new(kind, age));
         } else {
             return;

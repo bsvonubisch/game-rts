@@ -23,7 +23,7 @@ impl Raider {
         }
     }
 
-    pub(super) fn assign(&mut self, task: Task) {
+    pub(in crate::combat) fn assign(&mut self, task: Task) {
         self.task = task;
         self.flanking = false;
         self.attacking = false;
@@ -135,6 +135,8 @@ pub(super) fn expedition_size(enemies: &[Raider]) -> usize {
         match e.task {
             Task::Labor(_) => workers += 1,
             Task::Site(1.) if matches!(e.kind, WORKSHOP | METALWORKS | MILL | PLANT) => sites += 1,
+            // The new district supports larger parties only once built.
+            Task::Site(1.) if matches!(e.kind, AIRFIELD | OBSERVATORY | SILO_SITE) => sites += 1,
             _ => {}
         }
     }
@@ -208,83 +210,6 @@ pub extern "C" fn add_front(z: f32, exit_x: f32, exit_z: f32) {
     });
 }
 
-// Compare the western approaches once per expedition. A staffed tower
-// matters far more than an empty structure. Rotate ties after the opener.
-pub(in crate::combat) fn approaches(s: &Simulation) -> Vec<Option<Approach>> {
-    let mut choices = Vec::new();
-    let danger = |x: f32, z: f32| {
-        s.units
-            .iter()
-            .filter(|u| {
-                u.hp > 0.
-                    && u.kind != 1
-                    && !u.aboard()
-                    && (u.x - x).hypot(u.z - z) <= if u.garrisoned { 26. } else { 14. }
-            })
-            .map(|u| if u.garrisoned { 4 } else { 1 })
-            .sum::<u32>()
-    };
-    for &front in &s.fronts {
-        // Check the whole corridor into town, including defenses built
-        // forward of the base. Ties rotate so repeated raids change sides.
-        let risk = (0..=6)
-            .map(|i| {
-                let t = i as f32 / 6.;
-                danger(
-                    front.exit.0 * t,
-                    front.via.1 + (front.exit.1 - front.via.1) * t,
-                )
-            })
-            .sum::<u32>();
-        choices.push((risk, Some(front)));
-    }
-    if let Some(guarded) = s
-        .buildings
-        .iter()
-        .filter(|b| b.active && b.kind == 3 && b.progress >= 1.)
-        .map(|b| danger(b.x - b.span as f32 * 0.5 * b.rotation.cos().abs(), b.z))
-        .min()
-    {
-        choices.push((guarded, None));
-    }
-    for &(west, z) in &s.fords {
-        choices.push((
-            danger(west, z),
-            Some(Approach {
-                via: (west + 10., z),
-                exit: ((west - 27.).min(0.), z),
-            }),
-        ));
-    }
-    if choices.is_empty() {
-        return vec![None];
-    }
-    let n = choices.len();
-    choices.rotate_left(s.battle.wave as usize % n);
-    choices.sort_by_key(|v| v.0);
-    let low = choices[0].0;
-    choices
-        .into_iter()
-        .take_while(|v| v.0 == low)
-        .map(|v| v.1)
-        .collect()
-}
-
-// Finish the flank before attacking. A blocked route falls back to normal targeting.
-pub(in crate::combat) fn flank(e: &mut Raider, grid: &Navigation, front: Approach) {
-    let middle = nearest(grid, front.via.0, front.via.1);
-    let Some(mut path) = route(grid, (e.x, e.z), middle) else {
-        return;
-    };
-    let inland = nearest(grid, front.exit.0, front.exit.1);
-    let Some(exit) = route(grid, middle, inland) else {
-        return;
-    };
-    path.extend(exit);
-    e.path = path;
-    e.flanking = true;
-}
-
 pub(super) fn advance(s: &mut Simulation, grid: &Navigation, home: usize, dt: f32) {
     let base = &s.battle.enemies[home];
     let center = (base.x, base.z);
@@ -296,14 +221,21 @@ pub(super) fn advance(s: &mut Simulation, grid: &Navigation, home: usize, dt: f3
     let mut ready = 0;
     let mut active = 0;
     let mut guards = 0;
+    let mut specialists = 0;
+    let modern = s.battle.town.age >= 6;
     for e in s.battle.enemies.iter().filter(|e| e.hp > 0.) {
         match e.task {
+            Task::Forming if modern && e.kind == 0 => specialists += 1,
             Task::Forming => ready += 1,
             Task::Raid | Task::Returning => active += 1,
             Task::Guard(_) | Task::Sentry(_) => guards += 1,
             _ => {}
         }
     }
+    // Excess marksmen inherited from earlier ages stay in reserve. Don't
+    // fill an entire expedition with troops that cannot attack buildings.
+    let mut sniper_slots = specialists.min(2);
+    ready += sniper_slots;
     // A small replacement pool keeps the next wave viable without buying
     // an entire second expedition while the first is still in the field.
     let budget = posts + capacity + (capacity / 3).max(1);
@@ -337,11 +269,26 @@ pub(super) fn advance(s: &mut Simulation, grid: &Navigation, home: usize, dt: f3
     {
         return;
     }
+    if modern && (ready == sniper_slots || (active > 0 && target < 4)) {
+        return;
+    }
     let routes = approaches(s);
     let count = target.min(ready);
+    // Concentrate most attacks. Occasionally send a smaller group on a
+    // separate approach so the city needs cover on two sides.
+    let divide = count >= 8 && routes.len() > 1 && s.battle.wave % 3 == 1;
+    let mut primary = None;
     for slot in 0..count {
         let preferred = if pressure == 0 && s.battle.town.age > 0 && s.battle.wave < 5 {
             0
+        } else if pressure >= 6 {
+            match slot {
+                0 => MOTOR,
+                1 | 5 | 9 => RAM,
+                2 => 2,
+                4 | 10 => 0,
+                _ => 3,
+            }
         } else if pressure >= 5 && slot == 0 {
             MOTOR
         } else {
@@ -351,28 +298,36 @@ pub(super) fn advance(s: &mut Simulation, grid: &Navigation, home: usize, dt: f3
             .battle
             .enemies
             .iter_mut()
-            .filter(|e| e.waiting())
-            .min_by_key(|e| (e.kind != preferred, e.kind != 0, e.kind != 3))
+            .filter(|e| e.waiting() && (!modern || e.kind != 0 || sniper_slots > 0))
+            .min_by_key(|e| {
+                (
+                    e.kind != preferred,
+                    e.kind != if pressure >= 6 { 3 } else { 0 },
+                    e.kind != 3,
+                )
+            })
         else {
             break;
         };
+        if modern && e.kind == 0 {
+            sniper_slots -= 1;
+        }
         e.assign(Task::Raid);
-        let wing = if count >= (if s.fronts.is_empty() { 6 } else { 4 })
-            && routes.len() > 1
-            && slot % 2 == 1
-        {
-            1
-        } else {
-            0
-        };
-        if let Some(front) = routes[wing] {
-            flank(e, grid, front);
+        let wing = usize::from(divide && slot % 3 == 1);
+        for &front in routes.iter().cycle().skip(wing).take(routes.len()) {
+            if flank(e, grid, front) {
+                if slot == 0 {
+                    primary = Some(front.via.1);
+                }
+                break;
+            }
         }
         // Space out the first small parties as they leave the yard.
         if pressure == 0 && s.battle.wave < 5 {
             e.repath = slot as f32 * 1.3;
         }
     }
+    s.battle.town.last_approaches = [primary, s.battle.town.last_approaches[0]];
     s.battle.wave += 1;
     let interval = [75., 55., 35., 33., 30., 27., 27.][pressure as usize];
     s.battle.timer = interval + next_random(&mut s.battle) * 20.;

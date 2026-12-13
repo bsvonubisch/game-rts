@@ -12,12 +12,15 @@ pub(super) mod forts;
 mod growth;
 #[path = "rival_economy.rs"]
 mod production;
+#[path = "rival_routes.rs"]
+mod routes;
 #[path = "rival_scenario.rs"]
 mod scenario;
-pub(super) use army::{approaches, flank, recall};
+pub(super) use army::recall;
 pub(crate) use production::roster;
 pub(super) use production::scout_flight;
 use production::*;
+pub(super) use routes::{approaches, flank};
 const SCHOLAR: u32 = 5;
 pub(super) const MILL: u32 = 18;
 pub(super) const HALL: u32 = 12;
@@ -50,6 +53,7 @@ pub(super) struct Town {
     pub(super) origin: (f32, f32),
     pub(super) expanded: bool,
     next_expansion: f32,
+    last_approaches: [Option<f32>; 2],
     rebuild: Vec<(u32, (f32, f32))>,
     dev_limit: Option<u32>,
     opening_crew: Option<(u32, f32)>,
