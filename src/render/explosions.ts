@@ -7,7 +7,7 @@ const progress = (age: number, delay: number, duration: number) =>
   Math.min(1, Math.max(0, (age - delay) / duration));
 
 // All simultaneous bursts instance the same six meshes. Allocate them only
-// once a drone has been lost, and release the individual pieces after use.
+// once a vehicle or drone has been lost, and release the individual pieces after use.
 function templates(scene: Scene) {
   const sources = {
     flash: clayPuff(scene, "#fff4c4", "bright"),
@@ -24,8 +24,12 @@ function createBurst(
   scene: Scene,
   sources: ReturnType<typeof templates>,
   airborne: boolean,
+  vehicle: boolean,
 ) {
-  const root = new TransformNode("Drone explosion", scene);
+  const root = new TransformNode(
+    vehicle ? "Vehicle explosion" : "Drone explosion",
+    scene,
+  );
   const batch = (kind: keyof typeof sources, count: number) =>
     Array.from({ length: count }, () => {
       const piece = sources[kind].createInstance("Burst " + kind);
@@ -36,6 +40,7 @@ function createBurst(
   return {
     root,
     airborne,
+    vehicle,
     age: 0,
     flash: batch("flash", 1)[0],
     fire: [...batch("flame", 6), ...batch("core", 4)],
@@ -108,14 +113,27 @@ function pose(b: Burst) {
   });
 }
 
-export class DroneBursts {
+export class Explosions {
   private sources?: ReturnType<typeof templates>;
   private active: Burst[] = [];
-  add(scene: Scene, x: number, y: number, z: number, airborne: boolean) {
-    const b = createBurst(scene, (this.sources ??= templates(scene)), airborne);
+  add(
+    scene: Scene,
+    x: number,
+    y: number,
+    z: number,
+    airborne: boolean,
+    vehicle = false,
+  ) {
+    if (this.active.length >= 20) this.active.shift()!.root.dispose();
+    const b = createBurst(
+      scene,
+      (this.sources ??= templates(scene)),
+      airborne,
+      vehicle,
+    );
     b.root.position.set(x, y, z);
     b.root.rotation.y = x * 0.37 + z * 0.53;
-    if (airborne) b.root.scaling.setAll(0.78);
+    if (airborne || vehicle) b.root.scaling.setAll(vehicle ? 0.73 : 0.78);
     pose(b);
     this.active.push(b);
   }
@@ -133,13 +151,15 @@ export class DroneBursts {
     for (const b of this.active) b.root.dispose();
     this.active.length = 0;
   }
-  inspect() {
-    return this.active.map(({ root, age, airborne }) => ({
-      age,
-      airborne,
-      x: root.position.x,
-      y: root.position.y,
-      z: root.position.z,
-    }));
+  inspect(vehicle = false) {
+    return this.active
+      .filter((b) => b.vehicle === vehicle)
+      .map(({ root, age, airborne }) => ({
+        age,
+        airborne,
+        x: root.position.x,
+        y: root.position.y,
+        z: root.position.z,
+      }));
   }
 }

@@ -84,6 +84,26 @@ test("Air watch audio follows nearby firing, favors the nearest tower and stops 
   assert.equal(heard[2].clip, "cannon");
   assert.ok(heard[2].pan < 0 && heard[2].channel === "combat");
 });
+test("A vehicle loss sounds once and hidden rival vehicles stay quiet", () => {
+  const { state, heard, step } = scenario();
+  state.age = 6;
+  state.details[0] = 16;
+  state.enemies = [1, 0, 0, 12, 100, 0, 0, 0];
+  state.enemyInfo = [7, 0, -1];
+  state.rival = [1, 6];
+  step();
+  heard.length = 0;
+  state.enemies[3] = -1;
+  step();
+  assert.deepEqual(heard, []);
+  state.combat[0] = 0;
+  step();
+  step();
+  assert.deepEqual(
+    heard.map((c) => c.clip),
+    ["cannon"],
+  );
+});
 test("Near drone strikes and interceptions sound once at the last visible position", () => {
   for (const rival of [false, true])
     for (const hit of [0, 1]) {

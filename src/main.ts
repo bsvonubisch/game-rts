@@ -958,10 +958,31 @@ function startSimulation() {
         combatView.casualties.clear();
         airOrders.cancel();
         airEffects.reset();
-      } else
+      } else {
+        for (let i = 0; i < buildingHealth.length; i += 2) {
+          if (
+            buildingHealth[i] > 0 &&
+            m.health[i] === 0 &&
+            buildingState[i * 2 + 3] >= 0
+          ) {
+            const j = i * 2,
+              x = buildingState[j + 1],
+              z = buildingState[j + 2],
+              y = unitSurface(x, z);
+            if (nearView(scene, new Vector3(x, y, z), 12))
+              combatView.casualties.aftermath.collapse(
+                buildingState[j],
+                x,
+                y,
+                z,
+                buildingRotations[i / 2] || 0,
+              );
+          }
+        }
         for (let i = 0; i < m.enemies.length; i += 8)
           if (enemies[i + 3] > 0 && m.enemies[i + 3] === 0)
             combatView.enemyLoss(i / 8, unitSurface, m.enemies[i + 6] > 0);
+      }
       enemies = m.enemies;
       buildingHealth = m.health;
       battle = m.battle;

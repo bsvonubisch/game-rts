@@ -48,6 +48,18 @@ export function spatial(camera: Camera, x: number, z: number) {
     ) * 0.8;
   return { volume, pan };
 }
+function vehicle(kind: number, age: number) {
+  return (
+    kind === 14 ||
+    kind === 15 ||
+    kind === 13 ||
+    kind === 16 ||
+    kind === 7 ||
+    kind === 9 ||
+    kind === 11 ||
+    (age >= 6 && (kind === 17 || kind === 2 || kind === 8))
+  );
+}
 function mounted(kind: number, age: number) {
   return age < 6 && (kind === 2 || kind === 8 || kind === 17);
 }
@@ -366,6 +378,16 @@ export class GameSounds {
       if (s.combat[i] <= 0) {
         if (prev.combat[i] > 0 && airborne(kind))
           this.droneBurst(prev.state[i], prev.state[i + 1]);
+        else if (prev.combat[i] > 0 && vehicle(kind, s.age))
+          this.local(
+            "cannon",
+            prev.state[i],
+            prev.state[i + 1],
+            "vehicleLoss",
+            180,
+            0.93,
+            "combat",
+          );
         else if (prev.combat[i] > 0)
           this.emit(
             { clip: "guard", channel: "combat", volume: 0.67, rate: 0.66 },
@@ -410,6 +432,20 @@ export class GameSounds {
       if (s.enemies[i + 3] <= 0) {
         if (prev.enemies[i + 3] > 0 && kind === 28)
           this.droneBurst(prev.enemies[i], prev.enemies[i + 1]);
+        else if (
+          prev.enemies[i + 3] > 0 &&
+          !enemySite(kind) &&
+          vehicle(rivalUnit(kind, s.rival.at(-1) ?? 0), s.rival.at(-1) ?? 0)
+        )
+          this.local(
+            "cannon",
+            prev.enemies[i],
+            prev.enemies[i + 1],
+            "vehicleLoss",
+            180,
+            0.93,
+            "combat",
+          );
         else if (prev.enemies[i + 3] > 0)
           this.local(
             enemySite(kind) ? "rubble" : "gravel",

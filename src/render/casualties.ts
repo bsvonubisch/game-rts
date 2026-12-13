@@ -1,7 +1,9 @@
 import type { TransformNode } from "@babylonjs/core/Meshes/transformNode";
 import type { ClayRig } from "../art/clay-units";
 
-import { DroneBursts } from "./drone-bursts";
+import { Explosions } from "./explosions";
+import type { Scene } from "@babylonjs/core/scene";
+import { Aftermath } from "./aftermath";
 type Ground = (x: number, z: number) => number;
 function impactHeight(ground: Ground, x: number, z: number, building: boolean) {
   return ground(x, z) + (building ? 5.4 : 0.9);
@@ -36,13 +38,18 @@ type Fall = {
 // Keep just the last rendered pose. Simulation slots can be reused during a fall.
 // Cloned instances share the meshes and materials of the original clay model.
 export class Casualties {
-  readonly bursts = new DroneBursts();
+  readonly bursts = new Explosions();
+  readonly aftermath: Aftermath;
+  constructor(scene: Scene) {
+    this.aftermath = new Aftermath(scene);
+  }
   private falls: Fall[] = [];
   get count() {
     return this.falls.length;
   }
   clear() {
     this.bursts.clear();
+    this.aftermath.clear();
     for (const f of this.falls) f.root.dispose();
     this.falls.length = 0;
   }
@@ -70,6 +77,11 @@ export class Casualties {
     const root = rig.root.clone("Fallen unit", null);
     if (!root) return;
     for (const mesh of root.getChildMeshes()) {
+      if (
+        mesh.material?.name === "Stealth pulse" ||
+        mesh.name.includes("Repair sparks")
+      )
+        mesh.setEnabled(false);
       mesh.isPickable = false;
       mesh.metadata = null;
     }
@@ -81,6 +93,14 @@ export class Casualties {
         : rig.wheels.length || (!rig.legs.length && !rig.arms.length)
           ? "vehicle"
           : "foot";
+    const { x, z } = root.position;
+    if (style === "vehicle")
+      this.bursts.add(root.getScene(), x, start + 0.65, z, false, true);
+    else if (
+      (style === "foot" || style === "mounted") &&
+      Math.abs(start - ground(x, z)) < 1
+    )
+      this.aftermath.mark(x, start, z, root.rotation.y, id % 2 ? -1 : 1);
     this.falls.push({
       root,
       start,
@@ -92,6 +112,7 @@ export class Casualties {
   }
   update(dt: number) {
     this.bursts.update(dt);
+    this.aftermath.update(dt);
     for (let i = this.falls.length - 1; i >= 0; i--) {
       const f = this.falls[i],
         n = f.root;

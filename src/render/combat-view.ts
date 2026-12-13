@@ -4,7 +4,7 @@ import { Casualties, droneHeight } from "./casualties";
 import { nearView } from "./visibility";
 import { COAL_LOAD, MINE_CARGO, WORKPLACE_SIZE } from "../game/buildings";
 import { bastionDeck } from "../art/gunpowder-buildings";
-import { taskAt, enemySite } from "../game/rival";
+import { taskAt, enemySite, rivalRole } from "../game/rival";
 import { Scene } from "@babylonjs/core/scene";
 import { ShadowGenerator } from "@babylonjs/core/Lights/Shadows/shadowGenerator";
 import { Mesh } from "@babylonjs/core/Meshes/mesh";
@@ -46,15 +46,24 @@ export class CombatView {
     burst?: boolean;
     rocket?: boolean;
   }[] = [];
-  readonly casualties = new Casualties();
+  readonly casualties: Casualties;
   enemyLoss(
     id: number,
     ground: (x: number, z: number) => number,
     impact = false,
   ) {
     const rig = this.enemies[id];
-    if (rig && !enemySite(rig.kind))
-      this.casualties.add(rig, id, ground, impact, true);
+    if (!rig?.root.isEnabled()) return;
+    if (enemySite(rig.kind)) {
+      const { x, y, z } = rig.root.position;
+      this.casualties.aftermath.collapse(
+        rivalRole(rig.kind),
+        x,
+        y,
+        z,
+        rig.root.rotation.y,
+      );
+    } else this.casualties.add(rig, id, ground, impact, true);
   }
   private shots: number[] = [];
   private enemyShots: number[] = [];
@@ -63,6 +72,7 @@ export class CombatView {
     private shadows: ShadowGenerator,
     private onWatchFire: (x: number, z: number) => void,
   ) {
+    this.casualties = new Casualties(scene);
     this.template = new ClayUnits(scene, shadows, 0, true);
     this.rivalModels.set(0, this.template);
     this.bars = ["#6f9681", "#ae7562"].map(
@@ -396,6 +406,8 @@ export class CombatView {
       rockets: this.arrows.filter((a) => a.rocket).length,
       falling: this.casualties.count,
       droneBursts: this.casualties.bursts.inspect(),
+      vehicleBursts: this.casualties.bursts.inspect(true),
+      aftermath: this.casualties.aftermath.inspect(),
       friendlyHealthBars: this.friendlyBars.map((bar) => bar.isEnabled()),
       friendlyBarGeometry: this.friendlyBars.map(inspectHealthBar),
       enemyBarGeometry: this.enemyBars.map(inspectHealthBar),
