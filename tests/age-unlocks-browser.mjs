@@ -130,9 +130,10 @@ try {
       return index;
     };
     try {
-      await p.goto("http://127.0.0.1:4173/?raids=off");
+      await p.goto("http://127.0.0.1:4173/?seed=0&raids=off");
       await p.waitForFunction(() => window.__rts?.ready);
       await useTool(p, "#dev-load-layout");
+      await p.uncheck("#layout-with-staff");
       await p.click("#layout-accept");
       await p.waitForFunction(() => window.__rts.buildings.length === 5);
       for (const resource of [
@@ -158,7 +159,7 @@ try {
       await select(hall);
       await shot("hall");
       assert.equal(await p.locator(".next-units img").count(), 4);
-      await p.click("#dev-advance");
+      await useTool(p, "#dev-advance");
       await p.waitForFunction(() => window.__rts.age === 1);
       await workers();
       assert.equal(
@@ -170,7 +171,7 @@ try {
       const stable = await build("stable", 14, 10);
       await train(3, "spear", 4);
       await train(clinic, "healer", 5);
-      await p.click("#dev-advance");
+      await useTool(p, "#dev-advance");
       await p.waitForFunction(() => window.__rts.age === 2);
       await pan(-5, 17);
       await workers();
@@ -217,6 +218,7 @@ try {
       await p.waitForFunction((id) => window.__rts.selected.includes(id), ram, {
         timeout: 3500,
       });
+      await useTool(p, "#dev-fog");
       await useTool(p, "#dev-enemy-kind", "8");
       await useTool(p, "#dev-enemy");
       await p.waitForFunction(() =>
@@ -224,7 +226,6 @@ try {
           .inspectCombat()
           .rival.some((v, i) => i >= 7 && (i - 7) % 4 === 0 && v === 15),
       );
-      await pan(39, 13);
       const marker = await p.evaluate(
         () =>
           (window.__rts
@@ -235,6 +236,12 @@ try {
             7) /
           4,
       );
+      // The destination bank moves with the seed and river width.
+      const [mx, mz] = await p.evaluate(
+        (id) => window.__rts.inspectCombat().enemies.slice(id * 8, id * 8 + 2),
+        marker,
+      );
+      await pan(mx, mz);
       const post = await p.evaluate((id) => {
         const [x, z] = window.__rts.inspectCombat().enemies.slice(id * 8);
         return window.__rts.projectWorld(x, 1.35, z);

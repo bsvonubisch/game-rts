@@ -11,7 +11,12 @@ const ivory = "#f8e6b9",
   sage = "#4a9781",
   red = "#b35033";
 
-export function specialist(scene: Scene, kind: number, age: number) {
+export function specialist(
+  scene: Scene,
+  kind: number,
+  age: number,
+  enemy = false,
+) {
   if (kind === 12) {
     const s = new Sculpt(scene);
     const robe =
@@ -94,13 +99,15 @@ export function specialist(scene: Scene, kind: number, age: number) {
     pike = kind === 4 && age >= 3,
     healer = kind === 5,
     driver = kind === 6 || kind === 17;
-  const cloth = healer
-      ? ivory
-      : kind === 17
-        ? "#897341"
-        : driver
-          ? C.amber
-          : "#1a6c68",
+  const cloth = enemy
+      ? red
+      : healer
+        ? ivory
+        : kind === 17
+          ? "#897341"
+          : driver
+            ? C.amber
+            : "#1a6c68",
     metal = age === 1 ? BRONZE : age >= 3 ? "#a0b1b1" : IRON;
   s.ball(cloth, 0, 1.04, 0, 0.92, 1.05, 0.7);
   s.ball(cloth, 0, 0.74, 0, 1, healer ? 0.93 : 0.55, 0.8);
@@ -168,7 +175,7 @@ export function specialist(scene: Scene, kind: number, age: number) {
       s.ball(C.straw, 0, 2.25, 0, 0.42, 0.23, 0.41);
       for (let i = 0; i < 7; i++)
         s.ball(
-          i % 2 ? "#2d9185" : cloth,
+          i % 2 ? (enemy ? "#ce7044" : "#2d9185") : cloth,
           0,
           2.51 + Math.sin(i * 0.65) * 0.22,
           -i * 0.18,

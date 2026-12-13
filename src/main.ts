@@ -10,6 +10,8 @@ import { AcademyPanel } from "./ui/academy-panel";
 import {
   projects,
   homeCapacity,
+  completedProject,
+  metalYield,
   knows,
   refiningSeconds,
 } from "./game/technologies";
@@ -803,9 +805,7 @@ async function setup() {
       settlementAge = m.age;
       unlocks = m.unlocks;
       if (research.length && m.research[0] > research[0] && m.tick > 0) {
-        const id = projects.findIndex(
-          (_, i) => !(research[0] & (1 << i)) && m.research[0] & (1 << i),
-        );
+        const id = completedProject(research[0], m.research[0]);
         if (id >= 0)
           toast(projects[id][0] + " researched · " + projects[id][1]);
       }
@@ -1733,7 +1733,7 @@ function updateEconomyInfo() {
         ? ["Industrial goal", formatCount(INDUSTRIAL_METAL)]
         : ["Modern cost", formatCount(AGES[5].cost[6])],
     ];
-    note = `Staff a smelter to turn 10 iron into 5 metal every ${refiningSeconds(research[0])}s per worker. You can also trade metal. Industrial costs 200 refined metal and Modern costs 350.`;
+    note = `Staff a smelter to turn 10 iron into ${metalYield(research[0])} metal every ${refiningSeconds(research[0])}s per worker. You can also trade metal. Industrial costs 200 refined metal and Modern costs 350.`;
   } else if (economyInfo === "coal") {
     rows = [
       ["Coal in storage", formatCount(stock[7] || 0)],

@@ -123,7 +123,7 @@ pub(crate) fn footprint(kind: u32) -> f32 {
     half(role).min(clearance(role))
 }
 fn foundation(s: &mut Simulation, kind: u32, at: (f32, f32)) -> Option<usize> {
-    let p = outpost_site(s, kind, at.0, at.1)?;
+    let p = outpost_site(s, kind, at.0, at.1, true)?;
     clear_trees(s, building_kind(kind), p.0, p.1, 0., 0);
     let id = insert_enemy(s, kind, p, Task::Site(0.));
     rebuild_navigation(s);
@@ -649,7 +649,8 @@ pub(super) fn snapshot(b: &mut Battle) {
                 };
                 [
                     phase,
-                    0.,
+                    // Use the idle cargo slot for the exact project, including IDs above 31.
+                    tech.trailing_zeros() as f32,
                     0.,
                     academy::project_progress(&town.academy, tech),
                 ]

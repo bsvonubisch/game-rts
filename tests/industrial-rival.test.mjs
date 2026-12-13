@@ -118,6 +118,15 @@ function simulate(playerAge, seconds, coal = true, raids = true) {
       const kind = kinds[3 * id],
         phase = town[7 + id * 4];
       phases.add(phase);
+      if (
+        kind === 15 &&
+        (phase === 18 || phase === 19 || (phase >= 23 && phase <= 26))
+      ) {
+        const project = town[8 + id * 4];
+        assert.ok(project > 0 && project <= 37);
+        if (phase === 18) assert.equal(project, 21);
+        if (phase === 25) assert.equal(project, 14);
+      }
       if (phase === 27 && town[8 + id * 4] > 0) {
         working.add(kind);
         if (kind === 24) mineLevels.add(town[9 + id * 4]);
@@ -179,6 +188,20 @@ function simulate(playerAge, seconds, coal = true, raids = true) {
     loads,
   };
 }
+test("Practice outposts stay near the requested position even with a fortified rival", () => {
+  const { s } = simulate(2, 0, true, false);
+  assert.equal(s.dev_grow_rival(0), 1);
+  const marker = s.spawn_enemy_kind(8, -48, 32);
+  assert.ok(marker >= 0);
+  s.step(0);
+  const [x, z, , , hp] = new Float32Array(
+    s.memory.buffer,
+    s.enemies_ptr() + marker * 8 * 4,
+    8,
+  );
+  assert.equal(hp, 420);
+  assert.ok(Math.hypot(x + 48, z - 32) < 20);
+});
 test("Match rival builds a working settlement in every era without advancing the player or triggering raids", () => {
   for (let age = 0; age <= 6; age++) {
     const raids = age % 2 === 1;

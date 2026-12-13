@@ -1,4 +1,4 @@
-import { hasBuilding } from "../game/buildings";
+import { buildingLabel, hasBuilding } from "../game/buildings";
 import { rivalUnit } from "../game/rival";
 import { homeCapacity } from "../game/technologies";
 import {
@@ -11,7 +11,7 @@ import {
 } from "../game/roster";
 import { portrait } from "./recruitment";
 import { hudIcon } from "./hud-icons";
-import { AGES, GUNPOWDER_BUILDINGS } from "../game/ages";
+import { AGES } from "../game/ages";
 import { BUILDINGS } from "../game/buildings";
 
 let last = "";
@@ -59,6 +59,7 @@ export function updateUnlocks(
   for (const [k, id] of buildIds.entries()) {
     const button = document.getElementById("build-" + id)!;
     button.classList.toggle("hidden", !hasBuilding(mask, k));
+    if (!hasBuilding(mask, k)) continue;
     button.querySelector("strong")!.textContent = name(k);
     if (k === 22)
       button.title =
@@ -117,17 +118,15 @@ export function updateUnlocks(
     return;
   }
   const buildings = [
-    [6, 5, 9, 15],
+    [6, 5, 9, 15, 19, 20, 21],
     [8, 10, 11, 12],
     [13, 14],
-    [17, 18],
+    [16, 17, 18],
   ][age];
   const units = recruits.flatMap((r, k) => (r.age === age + 1 ? [k] : []));
   const producer = (k: number) =>
-    age === 3
-      ? GUNPOWDER_BUILDINGS[recruits[k].producer]
-      : BUILDINGS[recruits[k].producer].name;
+    buildingLabel(recruits[k].producer, age + 1, tech);
   next.innerHTML = !buildings
     ? ""
-    : `<strong>New buildings</strong><div class="next-sites">${buildings.map((k) => `<span>${hudIcon(buildIds[k])}${BUILDINGS[k].name}</span>`).join("")}</div><strong>New recruits</strong><div class="next-units">${units.map((k) => `<span title="Trained at ${producer(k)}"><img src="${portrait(age + 1, k)}" alt="">${unitLabel(k, age + 1)}<small>${producer(k)}</small></span>`).join("")}</div><p>${age === 0 ? "Build an academy to research forestry, masonry and medicine. Your rider becomes a charioteer. Archers gain reach." : age === 1 ? "Research mining, carts and repairs at the academy. Chariots become Iron cavalry. Workers can gather iron." : age === 3 ? "Crossbows become musketeers. Pikemen replace men-at-arms. Existing and queued trebuchets become cannons. Research Artillery for new cannons. Refine sulfur in a powder mill. Train researchers at the academy to unlock trade, engineers and cannons." : "Academies can improve housing, training and research speed. Spearmen become pikemen. Archers gain crossbows. Light cavalry and trebuchets replace Iron cavalry and rams."}</p>`;
+    : `<strong>New buildings</strong><div class="next-sites">${buildings.map((k) => `<span>${hudIcon(buildIds[k])}${buildingLabel(k, age + 1, tech)}</span>`).join("")}</div><strong>New recruits</strong><div class="next-units">${units.map((k) => `<span title="Trained at ${producer(k)}"><img src="${portrait(age + 1, k)}" alt="">${unitLabel(k, age + 1)}<small>${producer(k)}</small></span>`).join("")}</div><p>${age === 0 ? "Build an academy to research forestry, masonry and medicine. Your rider becomes a charioteer. Archers gain reach." : age === 1 ? "Research mining, carts and repairs at the academy. Chariots become Iron cavalry. Workers can gather iron." : age === 3 ? "Crossbows become musketeers. Pikemen replace men-at-arms. Existing and queued trebuchets become cannons. Research Artillery for new cannons. Refine sulfur in a powder mill. Train researchers at the academy to unlock the Trading post, engineers and cannons." : "Academies can improve housing, training and research speed. Spearmen become pikemen. Archers gain crossbows. Light cavalry and trebuchets replace Iron cavalry and rams."}</p>`;
 }

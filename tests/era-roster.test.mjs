@@ -1,3 +1,4 @@
+import { GRID_SIZE, centerCell } from "./support/map.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile, access } from "node:fs/promises";
@@ -10,6 +11,7 @@ const { outputFiles } = await build({
   stdin: {
     contents: `
  export * from "./src/game/roster";
+ export * from "./src/game/rival";
  export * from "./src/game/technologies";
  export * from "./src/ui/recruitment";
  export * from "./src/game/buildings";
@@ -26,6 +28,11 @@ const {
   recruits,
   retired,
   unitLocked,
+  projects,
+  completedProject,
+  enemyHint,
+  rivalUnit,
+  metalYield,
   availableProjects,
   unitLabel,
   activeCrew,
@@ -34,6 +41,7 @@ const {
   recruitCost,
   portrait,
   BUILDINGS,
+  STATUE_BRONZE,
   buildingAge,
   buildingLabel,
   buildIds,
@@ -47,9 +55,43 @@ test("unlock words keep buildings 0, 31, 32 and 33 independent", () => {
   for (const k of [0, 1, 31, 32, 33, 64])
     assert.equal(hasBuilding(bits, k), k === 31 || k === 32);
 });
-test("mounted and ranged roles follow the same historical progression through the first six ages", () => {
+test("Project completion stays distinct across both 32-bit words", () => {
+  const all = availableProjects(6);
+  assert.equal(completedProject(all, all), -1);
+  assert.equal(metalYield(0), 5);
+  assert.equal(metalYield(all), 6.5);
+  for (const [id] of projects.entries()) {
+    assert.equal(completedProject(0, 2 ** id), id);
+    assert.equal(completedProject(all - 2 ** id, all), id);
+  }
+});
+test("Rival research hints name the actual project instead of defaulting to Artillery", () => {
+  for (const id of [3, 10, 23, 37]) {
+    const hint = enemyHint(
+      0,
+      new Float32Array([15, 0, 0]),
+      new Float32Array([1, 0, 0, 0, 0, 0, 0, 23, id, 0, 0.5, 6]),
+    );
+    assert.ok(hint.includes(projects[id][0] + " 50%"), hint);
+  }
+});
+test("Rival roles use the same age upgrades with stable snapshot ids", () => {
+  for (const [kind, models] of [
+    [0, [0, 0, 0, 0, 4, 4, 4]],
+    [2, [2, 2, 2, 2, 2, 17, 17]],
+    [3, [3, 3, 3, 3, 3, 3, 3]],
+    [5, [12, 12, 12, 12, 12, 12, 12]],
+    [7, [7, 7, 7, 9, 11, 11, 11]],
+    [9, [15, 15, 15, 15, 15, 15, 15]],
+  ])
+    assert.deepEqual(
+      models.map((_, age) => rivalUnit(kind, age)),
+      models,
+    );
+});
+test("mounted and ranged roles follow the same historical progression through the seven ages", () => {
   assert.deepEqual(
-    [0, 1, 2, 3, 4, 5].map((a) => unitLabel(2, a)),
+    [0, 1, 2, 3, 4, 5, 6].map((a) => unitLabel(2, a)),
     [
       "Horse rider",
       "Chariot",
@@ -57,16 +99,18 @@ test("mounted and ranged roles follow the same historical progression through th
       "Light cavalry",
       "Dragoon",
       "Mounted scout",
+      "Mounted scout",
     ],
   );
   assert.deepEqual(
-    [0, 1, 2, 3, 4, 5].map((a) => unitLabel(3, a)),
+    [0, 1, 2, 3, 4, 5, 6].map((a) => unitLabel(3, a)),
     [
       "Archer",
       "Archer",
       "Archer",
       "Crossbow unit",
       "Musketeer",
+      "Rifle infantry",
       "Rifle infantry",
     ],
   );
@@ -95,6 +139,7 @@ const expected = [
   [0, 1, 2, 3, 4, 5, 6, 8, 9, 12],
   [1, 2, 3, 4, 5, 6, 8, 10, 11, 12],
   [1, 3, 4, 5, 10, 11, 12, 13, 14, 15, 16, 17],
+  [1, 3, 4, 5, 10, 11, 12, 13, 14, 15, 16, 17],
 ];
 test("All building unlocks, layout ages and model names agree in every era", () => {
   const gated = [16, 22, 24, 25, 26, 28, 29];
@@ -118,6 +163,34 @@ test("All building unlocks, layout ages and model names agree in every era", () 
       }
     }
   }
+});
+test("Every construction order spends exactly its menu price in each eligible age", () => {
+  for (let age = 0; age <= 6; age++)
+    for (const [k, item] of BUILDINGS.entries()) {
+      if (buildingAge(k) > age) continue;
+      const s = new WebAssembly.Instance(wasm).exports;
+      s.init();
+      for (let i = 0; i < age; i++) s.dev_advance();
+      assert.ok(s.restore_technologies(availableProjects(age)));
+      s.dev_grant_all();
+      if (k === 7 && age === 0) s.add_starting_building(4, 16, 0, 0);
+      if (k === 3)
+        for (let z = 0; z < GRID_SIZE; z++)
+          for (let x = centerCell - 2; x <= centerCell + 1; x++)
+            s.set_blocked(x, z, 1);
+      const worker = s.spawn_worker(-10, 0);
+      const stock = () => Array.from({ length: 8 }, (_, i) => s.stock(i));
+      const before = stock(),
+        label = buildingLabel(k, age) + " in age " + (age + 1);
+      const id = s.build_rotated(worker, k, 0, 0, 0);
+      assert.ok(id >= 0, label + " returned " + id);
+      const cost = [item.wood, item.stone, k === 20 ? STATUE_BRONZE : 0];
+      assert.deepEqual(
+        stock(),
+        before.map((n, i) => n - (cost[i] ?? 0)),
+        label,
+      );
+    }
 });
 const html = await readFile("public/index.html", "utf8");
 test("Every building has a unique menu entry, description, name and unlock bit", () => {
@@ -146,7 +219,13 @@ for (const [age, units] of expected.entries())
         units,
       );
       for (const k of units) await access("public/" + portrait(age, k));
-      for (const mask of new Set([0, availableProjects(age)])) {
+      for (const mask of new Set([
+        0,
+        availableProjects(age),
+        ...projects.flatMap((p, id) =>
+          p[4] <= age ? [2 ** id, availableProjects(age) - 2 ** id] : [],
+        ),
+      ])) {
         const s = new WebAssembly.Instance(wasm).exports;
         s.init();
         for (let i = 0; i < age; i++) s.dev_advance();

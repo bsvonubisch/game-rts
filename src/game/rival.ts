@@ -1,3 +1,4 @@
+import { projects } from "./technologies";
 import { AGES } from "./ages";
 import { buildingLabel, RAW_GOODS } from "./buildings";
 import { unitLabel } from "./roster";
@@ -14,6 +15,8 @@ export const rivalRole = (kind: number) =>
     : [0, 2, 4, 6, 12, 15, 18, 22, 17, 10, 11, 5, 10, 7, 8, 32][kind - 10];
 // Hostile IDs are stable. Age determines the corresponding player model.
 export function rivalUnit(kind: number, age: number) {
+  if (kind === 0 && age >= 4) return 4;
+  if (kind === 2 && age >= 5) return 17;
   if (kind === 5) return 12;
   if (kind === 7) return age >= 4 ? 11 : age === 3 ? 9 : 7;
   if (kind === 9) return 15;
@@ -26,15 +29,9 @@ function rivalLabel(kind: number, age: number) {
   if (kind === 5) return "Rival researcher";
   return "Enemy " + unitLabel(rivalUnit(kind, age), age).toLowerCase();
 }
-const projects = new Map([
+const industry = new Map([
   [17, "Refining metal"],
-  [18, "Steam power"],
-  [19, "Armored transport"],
   [20, "Refining gunpowder"],
-  [23, "Artillery"],
-  [24, "Forestry"],
-  [25, "Trail craft"],
-  [26, "Prospecting"],
 ]);
 export function enemyHint(id: number, info: Float32Array, town: Float32Array) {
   const kind = info[id * 3],
@@ -47,7 +44,11 @@ export function enemyHint(id: number, info: Float32Array, town: Float32Array) {
     return label + " · Abandoned";
   if (enemySite(kind)) {
     label += " · " + AGES[age].name;
-    const project = projects.get(phase);
+    const project =
+      kind === 15 &&
+      (phase === 18 || phase === 19 || (phase >= 23 && phase <= 26))
+        ? projects[town[at + 1]]?.[0]
+        : industry.get(phase);
     if (project) {
       return (
         label + " · " + project + " " + Math.floor(town[at + 3] * 100) + "%"

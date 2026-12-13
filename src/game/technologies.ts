@@ -109,6 +109,10 @@ export const projects = [
 ] as const;
 export const knows = (mask: number, id: number) =>
   Math.floor(mask / 2 ** id) % 2 === 1;
+// Projects above bit 31 must survive JavaScript's signed bitwise conversion.
+export const completedProject = (before: number, after: number) =>
+  projects.findIndex((_, id) => !knows(before, id) && knows(after, id));
+export const metalYield = (mask: number) => (knows(mask, 23) ? 6.5 : 5);
 export function availableProjects(age: number) {
   return projects.reduce(
     (mask, p, id) => (p[4] <= age ? mask + 2 ** id : mask),

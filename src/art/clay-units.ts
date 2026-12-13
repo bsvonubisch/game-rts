@@ -526,13 +526,10 @@ export class ClayUnits {
           kind,
         };
     }
+    const role = this.enemy ? rivalUnit(kind, this.age) : kind;
     let custom = this.specialists.get(kind);
-    if (kind >= 4 && !custom) {
-      custom = specialist(
-        this.scene,
-        this.enemy ? rivalUnit(kind, this.age) : kind,
-        this.age,
-      );
+    if (role >= 4 && !custom) {
+      custom = specialist(this.scene, role, this.age, this.enemy);
       this.specialists.set(kind, custom);
       for (const mesh of [custom.body, ...custom.arms]) mesh.setEnabled(false);
     }

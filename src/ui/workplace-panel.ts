@@ -4,6 +4,7 @@ import {
   sawyerBonus,
   timberRate,
   tradeSeconds,
+  metalYield,
   refiningSeconds,
 } from "../game/technologies";
 import { workplace } from "../game/roster";
@@ -394,7 +395,7 @@ export class WorkplacePanel {
         : colliery
           ? "Extract 10 coal per load for vehicles and freight trains."
           : refinery
-            ? `Each worker refines 10 ${smelter ? "iron" : "sulfur"} into ${smelter && knows(tech, 23) ? 6.5 : 5} ${smelter ? "metal" : "gunpowder"} every ${refiningSeconds(tech)}s. ${Math.floor(stock[input] || 0)} ${smelter ? "iron" : "sulfur"} in storage.`
+            ? `Each worker refines 10 ${smelter ? "iron" : "sulfur"} into ${smelter ? metalYield(tech) : 5} ${smelter ? "metal" : "gunpowder"} every ${refiningSeconds(tech)}s. ${Math.floor(stock[input] || 0)} ${smelter ? "iron" : "sulfur"} in storage.`
             : trade
               ? (orders.length > count
                   ? orders.length - count + " routes waiting for staff. "

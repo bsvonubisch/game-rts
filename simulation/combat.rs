@@ -213,8 +213,15 @@ fn enemy_hp(kind: u32, task: Task, age: u32) -> f32 {
         max_health(settlement::roster(kind, age))
     }
 }
-// Camps occupy two by two navigation cells, clear of units, exits and bridges.
-fn outpost_site(s: &Simulation, kind: u32, x: f32, z: f32) -> Option<(f32, f32)> {
+// Only real settlement buildings belong inside the rival's planned walls.
+// A practice outpost belongs near the requested location on the battlefield.
+fn outpost_site(
+    s: &Simulation,
+    kind: u32,
+    x: f32,
+    z: f32,
+    within_town: bool,
+) -> Option<(f32, f32)> {
     let role = settlement::building_kind(kind);
     let h = half(role);
     let origin = ((x / 2.).round() * 2., (z / 2.).round() * 2.);
@@ -227,7 +234,7 @@ fn outpost_site(s: &Simulation, kind: u32, x: f32, z: f32) -> Option<(f32, f32)>
                         continue;
                     }
                     let (x, z) = (origin.0 + 2. * dx as f32, origin.1 + 2. * dz as f32);
-                    if settlement::forts::clear_of_line(s, x, z, h)
+                    if (!within_town || settlement::forts::clear_of_line(s, x, z, h))
                         && site_geometry(s, role, x, z, 0.)
                         && (clear
                             || !s.resources.iter().any(|r| {
@@ -263,9 +270,10 @@ fn outpost_site(s: &Simulation, kind: u32, x: f32, z: f32) -> Option<(f32, f32)>
 
 fn spawn_raider(s: &mut Simulation, kind: u32, x: f32, z: f32) -> i32 {
     let p = if kind == OUTPOST {
-        let Some(p) = outpost_site(s, kind, x, z) else {
+        let Some(p) = outpost_site(s, kind, x, z, false) else {
             return -1;
         };
+        clear_trees(s, settlement::building_kind(kind), p.0, p.1, 0., 0);
         p
     } else {
         nearest(&s.blocked, x, z)
