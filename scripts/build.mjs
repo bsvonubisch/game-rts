@@ -113,6 +113,15 @@ html = html.replace(
 );
 await writeFile("dist/index.html", html);
 await cp("public/portraits", "dist/portraits", { recursive: true });
+await cp("public/interface", "dist/interface", { recursive: true });
+await build({
+  entryPoints: ["src/interface-study.ts"],
+  bundle: true,
+  outfile: "dist/interface/study.js",
+  format: "esm",
+  minify: true,
+  target: "es2022",
+});
 await cp("public/ages", "dist/ages", { recursive: true });
 await cp("public/audio", "dist/audio", { recursive: true });
 console.log("First Dawn built successfully.");
