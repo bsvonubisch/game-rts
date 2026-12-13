@@ -533,6 +533,7 @@ const debug = {
     battle: Array.from(battle),
     visuals: combatView.inspect(),
     flight: airEffects?.inspect(),
+    watches: economy.watchStates(),
     buildingBars: economy.inspectHealthBars(),
   }),
   inspectArt: (id = 0) => ({
@@ -4083,7 +4084,6 @@ function render() {
   elapsed += dt;
   if (!paused) artTime += dt;
   animateWorld(artTime);
-  economy.animate(artTime, airEffects.opening(battle));
   if (ready && frames % 20 === 0) {
     const preferences = clayWorld.roads.routingPreferences();
     if (preferences)
@@ -4230,6 +4230,7 @@ function render() {
     settlementAge,
     wideView,
   );
+  economy.animate(artTime, airEffects.opening(battle), combatView.enemyAir);
   if (targetMarker?.isEnabled()) {
     const age = elapsed - markerTime;
     if (age > 1.3) targetMarker.setEnabled(false);

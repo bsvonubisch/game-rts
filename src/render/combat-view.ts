@@ -1,3 +1,4 @@
+import type { VisibleAircraft } from "../art/workplaces";
 import { Casualties, droneHeight } from "./casualties";
 import { nearView } from "./visibility";
 import { COAL_LOAD, MINE_CARGO, WORKPLACE_SIZE } from "../game/buildings";
@@ -25,6 +26,8 @@ export class CombatView {
   private work = new Float32Array(WORKPLACE_SIZE);
   private rivalModels = new Map<number, ClayUnits>();
   private enemies: ClayRig[] = [];
+  readonly enemyAir: VisibleAircraft[] = [];
+  private friendlyAir: VisibleAircraft[] = [];
   private friendlyBars: HealthBar[] = [];
   private enemyBars: HealthBar[] = [];
   private bars: HealthBars[];
@@ -112,6 +115,11 @@ export class CombatView {
       this.enemies.length = 0;
       for (const b of this.enemyBars) b?.setEnabled(false);
     }
+    this.enemyAir.length = this.friendlyAir.length = 0;
+    for (const [i, unit] of units.entries()) {
+      if (unit.rotors && combat[4 * i] > 0)
+        this.friendlyAir.push({ root: unit.root, hp: combat[4 * i] });
+    }
     // Do not create models or health bars for an entire unseen city.
     // Leave sparse slots so a rediscovered unit keeps its simulation ID.
     for (
@@ -151,6 +159,7 @@ export class CombatView {
       }
       if (!r.root.position.equalsToFloats(x, y, z))
         r.root.position.set(x, y, z);
+      if (r.rotors) this.enemyAir.push({ root: r.root, hp: enemies[at + 3] });
       // Include a full projectile range so shots entering view are preserved.
       const visible = nearView(this.scene, r.root.position, 32);
       r.root.setEnabled(visible);
@@ -181,7 +190,10 @@ export class CombatView {
         }
         this.work[9] = rival[row + 2];
         r.workplace.update(this.work, 0);
-        if (!paused && phase !== 6) r.workplace.animate?.(time);
+        if (!paused && phase !== 6) {
+          r.workplace.animate?.(time);
+          r.workplace.track?.(time, r.root, this.friendlyAir);
+        }
       }
       const cargo = rival[row + 2];
       this.template.animate(

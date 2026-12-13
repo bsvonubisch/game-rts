@@ -1,3 +1,8 @@
+import { MeshBuilder } from "@babylonjs/core/Meshes/meshBuilder";
+import { TransformNode } from "@babylonjs/core/Meshes/transformNode";
+import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial";
+import { Color3 } from "@babylonjs/core/Maths/math.color";
+import { AIR_COVER } from "../game/influence";
 import type { Scene } from "@babylonjs/core/scene";
 import { Sculpt } from "./clay";
 import { disc } from "./silo";
@@ -57,35 +62,172 @@ export function watchBase(s: Sculpt) {
   disc(s, steel, 3.58, 3.21, 0.17, -0.36);
   s.ring(amber, 0, 3.681, -0.36, 2.73, 0.089);
 }
-export function watchArray(s: Sculpt) {
-  disc(s, slate, 4.07, 0.84, 0.91);
-  s.box(slate, 0, 4.45, 0, 3.67, 0.41, 0.43);
+// The preview and both towns share the same red-and-ivory silhouette.
+const pivotY = 5.12,
+  offset = -0.36;
+function mount(s: Sculpt, y: number, z: number) {
+  disc(s, slate, y - 1.11, 2.96, 0.64, z, 2.38);
+  disc(s, ivory, y - 0.8, 2.36, 0.16, z);
+  s.box(slate, 0, y - 0.17, z, 2.37, 1.31, 1.99);
+  s.box(brick, 0, y + 0.46, z - 0.36, 2.37, 0.43, 1.24);
   for (const side of sides) {
-    const x = side * 1.3;
-    s.box(steel, x, 5.01, 0, 2.41, 1.67, 0.48);
-    s.box("#293e52", x, 5.06, 0.26, 2.21, 1.39, 0.09);
-    for (let i = -2; i <= 2; i++) {
-      s.box("#71919b", x + i * 0.42, 5.04, 0.325, 0.31, 1.17, 0.05);
-      s.box(slate, x + i * 0.42, 5.04, -0.27, 0.17, 1.24, 0.07);
-    }
-    s.box(ivory, x, 5.77, 0.01, 2.42, 0.15, 0.61);
-    s.box(clay, x, 4.3, 0.01, 2.42, 0.19, 0.61);
-    s.ball(amber, side * 2.36, 5.95, 0, 0.22, 0.3, 0.22);
+    const x = side * 1.49;
+    s.box(steel, x, y - 0.14, z, 0.95, 1.46, 2.02);
+    s.box(clay, x, y + 0.59, z, 1.02, 0.25, 2.08);
+    s.box(ivory, x, y + 0.73, z + 0.26, 1.05, 0.06, 0.39);
+    s.log(slate, [x, y, z], [side * 1.72, y, z], 0.48);
+    s.log(amber, [side * 2.0, y, z], [side * 2.05, y, z], 0.24);
+    s.ball(amber, x, y + 0.79, z - 0.73, 0.35, 0.36, 0.35);
   }
+  s.box(slate, 0, y + 0.81, z - 0.74, 1.55, 0.5, 0.74);
+  s.box("#7ae2db", 0, y + 0.84, z - 0.35, 1.18, 0.23, 0.1);
 }
+
+function spinner(s: Sculpt, y: number, z: number, tilt: number) {
+  const point = (r: number, d: number, a = 0): [number, number, number] => [
+    Math.cos(a) * r,
+    y + Math.sin(tilt) * d + Math.cos(tilt) * Math.sin(a) * r,
+    z + Math.cos(tilt) * d - Math.sin(tilt) * Math.sin(a) * r,
+  ];
+  const band = (
+    paint: string,
+    from: number,
+    to: number,
+    size: number,
+    r = 0,
+    a = 0,
+  ) => {
+    const shape = MeshBuilder.CreateCylinder(
+      "Clay band",
+      { height: to - from, diameter: size, tessellation: r ? 8 : 16 },
+      s.scene,
+    );
+    s.add(shape, paint, ...point(r, (from + to) / 2, a)).rotation.x =
+      Math.PI / 2 - tilt;
+  };
+  band(slate, 0, 1.36, 1.65);
+  band(ivory, 1.17, 1.41, 1.69);
+  band(brick, 1.41, 1.67, 1.54);
+  for (let i = 0; i < 6; i++) {
+    const a = (i * Math.PI) / 3;
+    band(i % 2 ? "#253747" : steel, 1.6, 3.98, 0.34, 0.47, a);
+    band("#172631", 3.98, 4.02, 0.23, 0.47, a);
+  }
+  band(slate, 2.26, 2.52, 1.37);
+  band(slate, 3.32, 3.68, 1.48);
+  band(amber, 3.52, 3.67, 1.52);
+}
+
+export function watchArray(s: Sculpt) {
+  mount(s, pivotY, offset);
+  spinner(s, pivotY, offset, 0.65);
+}
+
 export function airWatch(scene: Scene): WorkplaceModel {
   const s = new Sculpt(scene);
   watchBase(s);
   const model = s.finish("Air watch");
-  watchArray(s);
-  const array = s.finish("Scanning panels");
-  array.position.z = -0.36;
+  mount(s, 0, 0);
+  const head = s.finish("Watch turret");
+  head.position.set(0, pivotY, offset);
+  const tilt = new TransformNode("Watch elevation", scene);
+  tilt.parent = head;
+  tilt.rotation.x = -0.65;
+  spinner(s, 0, 0, 0);
+  const rotor = s.finish("Rotating clay cluster");
+  rotor.parent = tilt;
+
+  // One reusable set of light streaks per tower. No meshes spawn during a burst.
+  s.ball("#fff5ac", 0, 0, 0, 1.04, 1.04, 1.56);
+  s.box(amber, 0, 0, 0, 1.71, 0.3, 0.55);
+  const flash = s.finish("Watch flash");
+  s.box("#fff3a7", 0, 0, 0, 0.13, 0.13, 1);
+  const streak = s.finish("Watch streak");
+  for (const part of [flash, streak]) {
+    part.parent = tilt;
+    part.setEnabled(false);
+    part.receiveShadows = false;
+    part.material = glow(scene);
+  }
+  flash.position.z = 4.36;
+  let previousTime = 0,
+    burst = 0,
+    previousHp = 0;
+  let last: TransformNode | undefined;
+
   return {
     model,
-    parts: [array],
+    parts: [head],
     update() {},
-    animate(time) {
-      array.rotation.y = 0.76 * time;
+    watchState: () => ({
+      tracking: !!last,
+      yaw: head.rotation.y,
+      pitch: tilt.rotation.x,
+      burst: streak.isEnabled() || flash.isEnabled(),
+    }),
+    track(time, root, aircraft) {
+      const dt = Math.max(0, Math.min(0.08, time - previousTime));
+      previousTime = time;
+      let target,
+        nearest = AIR_COVER ** 2;
+      for (const craft of aircraft) {
+        const pos = craft.root.position;
+        const d =
+          (pos.x - root.position.x) ** 2 + (pos.z - root.position.z) ** 2;
+        if (d <= nearest) {
+          nearest = d;
+          target = craft;
+        }
+      }
+      const angle = root.rotation.y;
+      let yaw = 0.86 * Math.cos(time * 0.49) + 0.91,
+        pitch = -0.65,
+        length = 0;
+      if (target) {
+        const pos = target.root.position;
+        const dx = pos.x - root.position.x - offset * Math.sin(angle);
+        const dz = pos.z - root.position.z - offset * Math.cos(angle);
+        const dy = pos.y - root.position.y - pivotY;
+        yaw = Math.atan2(dx, dz) - angle;
+        pitch = -Math.atan2(dy, Math.hypot(dx, dz));
+        length = Math.hypot(dx, dy, dz);
+        if (last !== target.root || previousHp > target.hp) burst = time;
+        previousHp = target.hp;
+      }
+      last = target?.root;
+      const delta = yaw - head.rotation.y;
+      const turn = Math.atan2(Math.sin(delta), Math.cos(delta));
+      head.rotation.y += Math.sign(turn) * Math.min(Math.abs(turn), dt * 8);
+      tilt.rotation.x += (pitch - tilt.rotation.x) * Math.min(1, dt * 15);
+      const firing =
+        !!target &&
+        Math.abs(turn) < 0.16 &&
+        Math.abs(tilt.rotation.x - pitch) < 0.11;
+      if (target) rotor.rotation.z += dt * 14;
+      const phase = ((time - burst) % 0.8) / 0.15;
+      const pulse = phase % 1;
+      flash.setEnabled(firing && phase < 3 && pulse < 0.58);
+      streak.setEnabled(firing && phase < 3 && length > 5);
+      if (firing) {
+        rotor.position.z = -0.13 * (1 - pulse);
+        flash.scaling.setAll(1.16 - 0.66 * pulse);
+        const span = length - 4.1,
+          size = Math.min(2.4, span * 0.27);
+        streak.scaling.z = Math.max(0.01, size);
+        streak.position.z = 4.1 + size / 2 + Math.max(0, span - size) * pulse;
+      } else rotor.position.z = 0;
     },
   };
+}
+
+const lights = new WeakMap<Scene, StandardMaterial>();
+function glow(scene: Scene) {
+  let material = lights.get(scene);
+  if (!material) {
+    material = new StandardMaterial("Watch lights", scene);
+    material.disableLighting = true;
+    material.emissiveColor = new Color3(1, 0.83, 0.33);
+    lights.set(scene, material);
+  }
+  return material;
 }

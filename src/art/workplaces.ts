@@ -1,5 +1,6 @@
 import { mineHead, treeNursery } from "./modern-industry";
 import { roofs } from "./roof-colors";
+import type { TransformNode } from "@babylonjs/core/Meshes/transformNode";
 import type { Scene } from "@babylonjs/core/scene";
 import type { Mesh } from "@babylonjs/core/Meshes/mesh";
 import { MeshBuilder } from "@babylonjs/core/Meshes/meshBuilder";
@@ -7,7 +8,19 @@ import { C, Sculpt } from "./clay";
 import { pitchedRoof } from "./medieval-buildings";
 import { tiledRoof } from "./iron-buildings";
 
+export type VisibleAircraft = { root: TransformNode; hp: number };
 export interface WorkplaceModel {
+  track?(
+    time: number,
+    root: TransformNode,
+    aircraft: readonly VisibleAircraft[],
+  ): void;
+  watchState?(): {
+    tracking: boolean;
+    yaw: number;
+    pitch: number;
+    burst: boolean;
+  };
   model: Mesh;
   parts: Mesh[];
   animate?(time: number): void;

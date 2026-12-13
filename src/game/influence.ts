@@ -7,6 +7,7 @@ import {
   workplace,
 } from "./roster";
 
+export const AIR_COVER = 38;
 export type Zone = {
   label: string;
   radius: number;
@@ -60,7 +61,7 @@ export function zones(
   guards?: number[],
 ): Zone[] {
   if (kind === 36)
-    return [{ label: "Air cover", radius: 38, color: "#73ded4" }];
+    return [{ label: "Air cover", radius: AIR_COVER, color: "#73ded4" }];
   if (kind === 32) return grid;
   if (kind === 28) return depot;
   if (kind === 14) return sawmill;

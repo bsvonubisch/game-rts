@@ -1,3 +1,4 @@
+import type { VisibleAircraft } from "../art/workplaces";
 import { WORKPLACE_SIZE } from "../game/buildings";
 import { bastionDeck } from "../art/gunpowder-buildings";
 import { lineSites, neighbors, type Planned } from "../game/walls";
@@ -509,7 +510,14 @@ export class EconomyView {
       b.healthBar.setFraction(hp / max);
     }
   }
-  animate(time: number, opening = 0) {
+  watchStates() {
+    return this.buildings.flatMap((b) =>
+      b?.workplace?.watchState && b.progress === 1 && b.shell.isEnabled()
+        ? [b.workplace.watchState()]
+        : [],
+    );
+  }
+  animate(time: number, opening: number, aircraft: readonly VisibleAircraft[]) {
     this.smoke?.animate(time);
     for (const b of this.buildings) {
       if (!b) continue;
@@ -519,6 +527,7 @@ export class EconomyView {
       b.shell.setEnabled(visible);
       if (visible && b.progress === 1) {
         b.workplace?.animate?.(time);
+        b.workplace?.track?.(time, b.root, aircraft);
         b.workplace?.open?.(opening);
       }
     }
