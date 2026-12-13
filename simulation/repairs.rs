@@ -1,19 +1,141 @@
 use super::*;
 
 const REPAIR_PER_SECOND: f32 = 12.0;
-// Reuse the local follow-up radius. Explicit jobs and combat orders keep priority.
+const YARD_RADIUS: f32 = 22.;
+const DISPATCH_RADIUS: f32 = 36.;
+
+fn yard(b: &Building) -> bool {
+    b.active && b.kind == YARD && b.progress >= 1. && b.hp > 0.
+}
+
+// One bonus per building, even where districts overlap. A yard needs a
+// different yard to cover it. Store the result for construction and the HUD.
+pub(super) fn service(s: &mut Simulation, dt: f32) {
+    let yards: Vec<_> = s
+        .buildings
+        .iter()
+        .enumerate()
+        .filter(|(_, b)| yard(b))
+        .map(|(i, b)| (i, b.x, b.z))
+        .collect();
+    for (i, b) in s.buildings.iter_mut().enumerate() {
+        b.production.yard = b.active
+            && yards.iter().any(|&(id, x, z)| {
+                i != id && (b.x - x).powi(2) + (b.z - z).powi(2) <= YARD_RADIUS * YARD_RADIUS
+            });
+        if b.production.yard && repairable(b) {
+            b.hp = (b.hp + 4. * dt).min(building_health(b.kind));
+        }
+    }
+}
+
+fn local_route(start: (f32, f32), path: &[(f32, f32, bool)]) -> bool {
+    let mut p = start;
+    let mut distance = 0.;
+    for &(x, z, _) in path {
+        distance += (x - p.0).hypot(z - p.1);
+        p = (x, z);
+    }
+    distance <= DISPATCH_RADIUS * 1.6
+}
+
+// A vehicle can join a yard by driving up to it. Its next job is always
+// measured from that yard, never from the previous repair.
+fn dispatch(s: &mut Simulation, id: usize) {
+    let u = &s.units[id];
+    let pos = (u.x, u.z);
+    let home = u
+        .assignment
+        .filter(|&site| s.buildings.get(site).is_some_and(yard))
+        .or_else(|| {
+            s.buildings
+                .iter()
+                .enumerate()
+                .filter(|(_, b)| yard(b) && (pos.0 - b.x).hypot(pos.1 - b.z) <= 12.)
+                .min_by(|(_, a), (_, b)| {
+                    (pos.0 - a.x)
+                        .hypot(pos.1 - a.z)
+                        .total_cmp(&(pos.0 - b.x).hypot(pos.1 - b.z))
+                })
+                .map(|(i, _)| i)
+        });
+    s.units[id].assignment = home;
+    let Some(home) = home else {
+        return;
+    };
+    let base = &s.buildings[home];
+    let (x, z, rotation) = (base.x, base.z, base.rotation);
+    let mut pending: Vec<_> = s
+        .buildings
+        .iter()
+        .enumerate()
+        .filter_map(|(site, b)| {
+            if !repairable(b) {
+                return None;
+            }
+            let d = (b.x - x).hypot(b.z - z);
+            if d > DISPATCH_RADIUS
+                || s.units.iter().any(|v| {
+                    v.kind == BUILDER && v.hp > 0. && matches!(v.job, Job::Repair(j) if j==site)
+                })
+            {
+                return None;
+            }
+            Some(((b.x - pos.0).hypot(b.z - pos.1), site))
+        })
+        .collect();
+    pending.sort_by(|a, b| a.0.total_cmp(&b.0));
+    for (_, site) in pending {
+        let b = &s.buildings[site];
+        if let Some(path) = access_path(s, id, b.x, b.z, half(b.kind) + 0.6) {
+            if local_route(pos, &path) {
+                start_repair(&mut s.units[id], site, path);
+                return;
+            }
+        }
+    }
+    // Leave the central production exit clear and reserve separate bays.
+    let (sn, cs) = rotation.sin_cos();
+    for depth in [5.8, 8.7, 11.6] {
+        for side in [-2.7, 2.7, -5.4, 5.4] {
+            let at = (x + sn * depth + cs * side, z + cs * depth - sn * side);
+            if !free(&s.blocked, at.0, at.1) {
+                continue;
+            }
+            if (at.0 - pos.0).hypot(at.1 - pos.1) < 1.25 {
+                return;
+            }
+            if s.units.iter().enumerate().any(|(i, v)| {
+                let end = v.path.last().map_or((v.x, v.z), |p| (p.0, p.1));
+                i != id && v.on_ground() && (end.0 - at.0).hypot(end.1 - at.1) < 2.4
+            }) {
+                continue;
+            }
+            if let Some(path) = route(&s.blocked, pos, at) {
+                if !local_route(pos, &path) {
+                    continue;
+                }
+                let u = &mut s.units[id];
+                u.path = path;
+                u.cursor = 0;
+                u.phase = 1;
+                return;
+            }
+        }
+    }
+}
+
+// Explicit jobs and combat orders keep priority.
 pub(crate) fn auto_repair(s: &mut Simulation, dt: f32) {
     s.repair_scan = (s.repair_scan - dt).max(0.0);
     if s.repair_scan > 0.0 {
         return;
     }
-    if !s.buildings.iter().any(repairable) {
-        return;
-    }
+    let damaged = s.buildings.iter().any(repairable);
     s.repair_scan = 0.5;
     for id in 0..s.units.len() {
         let u = &s.units[id];
-        if !matches!(u.kind, 1 | ENGINEER)
+        if !matches!(u.kind, 1 | ENGINEER | BUILDER)
             || u.hp <= 0.0
             || u.carrier.is_some()
             || u.suppress_auto_repair
@@ -24,6 +146,13 @@ pub(crate) fn auto_repair(s: &mut Simulation, dt: f32) {
             || u.move_order.is_some()
             || !matches!(u.job, Job::None)
         {
+            continue;
+        }
+        if u.kind == BUILDER {
+            dispatch(s, id);
+            continue;
+        }
+        if !damaged {
             continue;
         }
         let mut candidates: Vec<_> = s
@@ -53,14 +182,24 @@ pub(crate) fn travel_to_repair(s: &mut Simulation, id: usize, building: usize) -
     let Some(path) = access_path(s, id, b.x, b.z, half(b.kind) + 0.6) else {
         return false;
     };
-    let u = &mut s.units[id];
+    start_repair(&mut s.units[id], building, path);
+    true
+}
+fn start_repair(u: &mut Unit, building: usize, path: Vec<(f32, f32, bool)>) {
     u.job = Job::Repair(building);
     u.phase = 8;
     u.path = path;
     u.cursor = 0;
-    true
 }
 pub(crate) fn continue_repair(s: &mut Simulation, id: usize, finished: usize) {
+    if s.units[id].kind == BUILDER {
+        let u = &mut s.units[id];
+        u.job = Job::None;
+        u.phase = 0;
+        u.path.clear();
+        u.cursor = 0;
+        return;
+    }
     let (x, z) = (s.buildings[finished].x, s.buildings[finished].z);
     let mut candidates: Vec<_> = s
         .buildings
@@ -110,7 +249,9 @@ pub(crate) fn advance_repair(s: &mut Simulation, id: usize, building: usize, dt:
     }
     u.phase = 9;
     u.angle = (b.x - u.x).atan2(b.z - u.z);
-    let rate = if u.kind == ENGINEER {
+    let rate = if u.kind == BUILDER {
+        36.
+    } else if u.kind == ENGINEER {
         if matches!(b.kind, 3 | WALL | GATE | TOWER | KEEP) {
             36.
         } else {
@@ -121,7 +262,8 @@ pub(crate) fn advance_repair(s: &mut Simulation, id: usize, building: usize, dt:
     } else {
         REPAIR_PER_SECOND
     };
-    b.hp = (b.hp + dt * rate).min(building_health(b.kind));
+    b.hp =
+        (b.hp + dt * rate * if b.production.yard { 1.5 } else { 1. }).min(building_health(b.kind));
 }
 #[no_mangle]
 pub extern "C" fn assign_repair(id: u32, building: u32) -> u32 {
@@ -131,11 +273,9 @@ pub extern "C" fn assign_repair(id: u32, building: u32) -> u32 {
             return 0;
         };
         let id = id as usize;
-        if !s
-            .units
-            .get(id)
-            .is_some_and(|u| matches!(u.kind, 1 | ENGINEER) && u.hp > 0.0 && !u.garrisoned)
-        {
+        if !s.units.get(id).is_some_and(|u| {
+            matches!(u.kind, 1 | ENGINEER | BUILDER) && u.hp > 0.0 && !u.garrisoned
+        }) {
             return 0;
         }
         if !travel_to_repair(s, id, building as usize) {

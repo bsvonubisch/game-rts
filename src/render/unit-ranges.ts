@@ -4,6 +4,7 @@ import type { LinesMesh } from "@babylonjs/core/Meshes/linesMesh";
 import type { TransformNode } from "@babylonjs/core/Meshes/transformNode";
 import { Color4 } from "@babylonjs/core/Maths/math.color";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector";
+import { BOOST_COLOR, CONSTRUCTION_BOOST } from "../game/influence";
 import { SNIPER_RANGE, SCOUT_REVEAL } from "../game/roster";
 
 type Ring = { id: number; x: number; z: number; radius: number };
@@ -35,15 +36,24 @@ export class UnitRanges {
       changed = false,
       recolor = false;
     this.loaded.clear();
-    if (age >= 6 && selected.size) {
+    if (age >= 5 && selected.size) {
       for (let i = 0; i < transport.length; i += 2)
         if (transport[i + 1] === 1 && details[(i / 2) * 5] === 4)
           this.loaded.add(transport[i]);
       for (const id of selected) {
         const kind = details[id * 5];
-        if (!nodes[id] || (kind !== 4 && kind !== 17 && !this.loaded.has(id)))
+        if (
+          !nodes[id] ||
+          (kind !== 14 &&
+            (age < 6 || (kind !== 4 && kind !== 17 && !this.loaded.has(id))))
+        )
           continue;
-        const radius = kind === 17 ? SCOUT_REVEAL : SNIPER_RANGE;
+        const radius =
+          kind === 14
+            ? CONSTRUCTION_BOOST
+            : kind === 17
+              ? SCOUT_REVEAL
+              : SNIPER_RANGE;
         const { x, z } = nodes[id].position;
         const last = this.rings[count];
         if (last?.radius !== radius) recolor = true;
@@ -73,7 +83,11 @@ export class UnitRanges {
       this.mesh?.dispose();
       const colors = this.rings.map(({ radius }) => {
         const color = Color4.FromHexString(
-          radius === SNIPER_RANGE ? "#92ffc7ff" : "#80ddffff",
+          radius === CONSTRUCTION_BOOST
+            ? BOOST_COLOR + "ff"
+            : radius === SNIPER_RANGE
+              ? "#92ffc7ff"
+              : "#80ddffff",
         );
         return circle.map(() => color);
       });

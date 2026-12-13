@@ -189,6 +189,9 @@ pub fn advance_training(s: &mut Simulation, dt: f32) {
                 .rally
                 .and_then(|target| rally::rally_route(s, (x, z), target, kind));
             let mut recruit = make_unit(kind, x, z, rotation);
+            if kind == BUILDER && path.is_none() {
+                recruit.assignment = Some(index);
+            }
             if let Some(path) = path {
                 recruit.path = path;
                 recruit.phase = 1;

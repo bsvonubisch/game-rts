@@ -44,7 +44,7 @@ Watch paths form where your workers walk. A timber route that starts with a few 
 
 [![Modern Rail City with freight tracks, busy workshops and paved streets](docs/rail-city.jpg)](https://bsvonubisch.github.io/game-rts/?map=river&seed=0&raids=off&demo=rail)
 
-**[Take a tour of Rail City](https://bsvonubisch.github.io/game-rts/?map=river&seed=0&raids=off&demo=rail)** to see two freight trains in action. Four trucks collect ore from the mines beyond the rail pickup areas. The city has 13 apartment blocks, four tanks and four armored carriers near the east gate. Each carrier starts with a sniper, an RPG infantry unit and two machine gunners aboard. Raids start off and your saved layout stays intact.
+**[Take a tour of Rail City](https://bsvonubisch.github.io/game-rts/?map=river&seed=0&raids=off&demo=rail)** to see two freight trains in action. Four trucks collect ore from the mines beyond the rail pickup areas. Each construction yard has a vehicle ready to repair nearby buildings. The city has 13 apartment blocks, four tanks and four armored carriers near the east gate. Each carrier starts with a sniper, an RPG infantry unit and two machine gunners aboard. Raids start off and your saved layout stays intact.
 
 ## Controls worth knowing
 
@@ -64,6 +64,8 @@ Select units or Shift-click several buildings. Press **Shift + 1** to save group
 Try grouping two training grounds. Click an archer once to queue one at each, then right-click the map to give both a rally point. The buttons show how many recruits you can afford and house. Open a building’s tab to review its queue or cancel a recruit for a refund.
 
 ## Keep your town
+
+Select a **construction yard** to see two circles. Within 22 units, buildings repair themselves and construction and repairs run 50% faster. A construction vehicle can drive out to a damaged building within 36 units of its yard, then park back at the yard. Select the vehicle to see its yard’s reach and a blue circle that travels with it. When stopped, it doubles construction speed within 12 units. Place buildings with it or right-click a site to help.
 
 Use **Layouts → Save layout** before leaving. Refreshing or closing the page ends the match. **Load layout** starts a fresh game with your saved town, age and completed research in this browser. Stockpiles and queues reset. Choose **Load staffed** to fill workplaces and towers within your housing limit, or **Match rival to my age** for a developed opponent.
 

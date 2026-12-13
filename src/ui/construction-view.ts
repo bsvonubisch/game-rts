@@ -56,7 +56,7 @@ export class ConstructionView {
         : flags[id] & 2
           ? "Clearing site"
           : working
-            ? `Building · ${working} ${working === 1 ? "worker" : "workers"}`
+            ? `Building · ${working} ${working === 1 ? "builder" : "builders"}${flags[id] & 4 ? " · Yard +50%" : ""}`
             : assigned
               ? "Builders approaching"
               : "Needs builders";

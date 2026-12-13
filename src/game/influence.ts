@@ -7,6 +7,8 @@ export type Zone = {
   radius: number;
   color: string;
   accepts?: (kind: number) => boolean;
+  includeSites?: boolean;
+  beyond?: number;
 };
 
 // Use the same center distances as rail.rs, workplaces.rs and specialists.rs.
@@ -47,6 +49,47 @@ const depot: Zone[] = [
 const sawmill: Zone[] = [
   { label: "Lodges", radius: 20, color: "#8bf5bb", accepts: (k) => k === 7 },
 ];
+export const CONSTRUCTION_BOOST = 12;
+export const BOOST_COLOR = "#72eaff";
+export const yardZones: Zone[] = [
+  {
+    label: "Repair and construction",
+    radius: 22,
+    color: "#8bf5bb",
+    accepts: () => true,
+    includeSites: true,
+    beyond: 0,
+  },
+  {
+    label: "Vehicle dispatch",
+    radius: 36,
+    color: "#ffd66d",
+    accepts: () => true,
+    beyond: 22,
+  },
+];
+
+// A vehicle keeps its dispatch area at its home yard throughout a repair.
+// A detached vehicle only provides the local construction boost.
+export function selectedYard(
+  selected: Set<number>,
+  details: Float32Array,
+  buildings: Float32Array,
+) {
+  let home: number | null = null;
+  for (const id of selected) {
+    if (details[id * 5] !== 14) return null;
+    const site = details[id * 5 + 3];
+    if (
+      buildings[site * 4] !== 26 ||
+      buildings[site * 4 + 3] < 1 ||
+      (home !== null && home !== site)
+    )
+      return null;
+    home = site;
+  }
+  return home;
+}
 const hospital: Zone[] = [{ label: "Healing", radius: 12, color: "#8bf5bb" }];
 export function zones(
   kind: number | null,
@@ -56,6 +99,7 @@ export function zones(
 ): Zone[] {
   if (kind === 36)
     return [{ label: "Air cover", radius: AIR_COVER, color: "#73ded4" }];
+  if (kind === 26) return yardZones;
   if (kind === 32) return grid;
   if (kind === 28) return depot;
   if (kind === 14) return sawmill;
@@ -87,8 +131,13 @@ export function coverage(
   let nearest = Infinity;
   if (zone.accepts) {
     for (let i = 0; i < buildings.length; i += 4) {
-      if (buildings[i + 3] < 1 || !zone.accepts(buildings[i])) continue;
+      if (
+        buildings[i + 3] < (zone.includeSites ? 0 : 1) ||
+        !zone.accepts(buildings[i])
+      )
+        continue;
       const d = Math.hypot(x - buildings[i + 1], z - buildings[i + 2]);
+      if (zone.beyond !== undefined && d <= zone.beyond) continue;
       nearest = Math.min(nearest, d);
       if (d <= zone.radius) ids.push(i / 4);
     }

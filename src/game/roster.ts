@@ -383,7 +383,17 @@ export const specialistInfo = (
           ? "Delivering " + carry / 10 + " loads"
           : "Collecting freight";
     case 14:
-      return "Park within 12 units of a construction site to double build speed.";
+      return phase === 9
+        ? "Repairing · 36 HP/s before yard bonuses"
+        : phase === 8
+          ? "Driving to repair"
+          : phase === 6
+            ? "Building at double speed"
+            : phase === 5
+              ? "Driving to build"
+              : target >= 0
+                ? "Yard service · Auto-repairs within 36 units · Builds at double speed"
+                : "Build or repair with right-click. Park near a yard to join its crew.";
     case 15:
       if (age >= 6) return "Carries 4 infantry · Escort radius 8 · Range 9";
       return unitLabel(kind, age, tech) + " · 275 HP · Range 9";

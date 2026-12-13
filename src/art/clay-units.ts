@@ -13,6 +13,7 @@ import { warriorWeapon, warriorShield } from "./unit-equipment";
 import { createUnitFoot, createWorkerTemplate } from "./worker-models";
 import { workerAppearanceIndex } from "./worker-appearance";
 import { Scene } from "@babylonjs/core/scene";
+import { clayPuff } from "../render/puffs";
 import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial";
 import { clayMaterial } from "./clay";
 import { Mesh } from "@babylonjs/core/Meshes/mesh";
@@ -39,6 +40,7 @@ export type ClayRig = {
   drone?: TransformNode;
   rotors?: TransformNode[];
   freight?: TransformNode;
+  sparks?: TransformNode[];
   kind: number;
   workplace?: WorkplaceModel;
   appearance?: number;
@@ -47,6 +49,7 @@ export type ClayRig = {
   operator?: ReturnType<typeof attachOperator>;
 };
 export class ClayUnits {
+  private serviceLight?: Mesh;
   private shimmer?: StandardMaterial;
   private bodies: Mesh[] = [];
   private specialists = new Map<number, ReturnType<typeof specialist>>();
@@ -605,6 +608,24 @@ export class ClayUnits {
           legs: [],
           wheels,
           freight,
+          sparks:
+            !this.enemy && kind === 14
+              ? Array.from({ length: 9 }, () => {
+                  if (!this.serviceLight) {
+                    this.serviceLight = clayPuff(
+                      this.scene,
+                      "#ffdf69",
+                      "bright",
+                    );
+                    this.serviceLight.setEnabled(false);
+                  }
+                  const m = this.serviceLight.createInstance("Repair sparks");
+                  m.parent = root;
+                  m.isPickable = false;
+                  m.setEnabled(false);
+                  return m;
+                })
+              : undefined,
           kind,
         };
       }
@@ -820,6 +841,21 @@ export class ClayUnits {
       r.drone.rotation.x = walking ? 0.16 : 0;
     }
     r.freight?.setEnabled(carry > 0);
+    r.sparks?.forEach((spark, i) => {
+      const working = !walking && (phase === 9 || phase === 6);
+      spark.setEnabled(working);
+      if (!working) return;
+      const p = (t * 2.7 + i * 0.17) % 1,
+        a = i * 2.4;
+      spark.position.set(
+        Math.sin(a) * p * 1.35,
+        1.7 + Math.sin(p * Math.PI) * (1.05 + (i % 3) * 0.48),
+        1.05 + Math.cos(a) * p * 0.75,
+      );
+      const r = 0.1 + 0.12 * (1 - p);
+      spark.scaling.set(r, r * 2, r);
+      spark.rotation.z = Math.sin(a) * p * 2.3;
+    });
     if (r.operator) animateOperator(r.operator, walking, cycle, bob);
     if (!r.horse && !r.arms.length) {
       if (r.kind === 7 && this.age < 3)

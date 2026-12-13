@@ -596,6 +596,7 @@ fn next_resource(s: &mut Simulation, id: usize, node: usize) -> bool {
 }
 pub fn advance_economy(s: &mut Simulation, dt: f32) {
     workplaces::update_mills(s);
+    repairs::service(s, dt);
     let mut navigation_changed = false;
     // Reserve the site immediately, but only close navigation once occupants have walked out.
     for building in 0..s.buildings.len() {
@@ -758,20 +759,25 @@ pub fn advance_economy(s: &mut Simulation, dt: f32) {
                 s.units[id].phase = 6;
                 s.units[id].angle = (b.x - s.units[id].x).atan2(b.z - s.units[id].z);
                 b.progress = (b.progress
-                    + dt * if s.units.iter().any(|u| {
-                        u.kind == BUILDER
-                            && u.hp > 0.
-                            && u.path.is_empty()
-                            && (u.x - b.x).hypot(u.z - b.z) <= 12.
-                    }) {
-                        2.
-                    } else {
-                        1.
-                    } * if s.academy.knows(academy::MASONRY) {
-                        1.25
-                    } else {
-                        1.
-                    } / construction_time(b.kind))
+                    + dt * if b.production.yard { 1.5 } else { 1. }
+                        * if s.units[id].kind == BUILDER
+                            || s.units.iter().any(|u| {
+                                u.kind == BUILDER
+                                    && u.hp > 0.
+                                    && u.path.is_empty()
+                                    && (u.x - b.x).hypot(u.z - b.z) <= 12.
+                            })
+                        {
+                            2.
+                        } else {
+                            1.
+                        }
+                        * if s.academy.knows(academy::MASONRY) {
+                            1.25
+                        } else {
+                            1.
+                        }
+                        / construction_time(b.kind))
                 .min(1.0);
                 if b.kind == 4 && b.progress >= 1.0 {
                     s.hall_completed = true;
@@ -805,7 +811,13 @@ pub fn snapshot_economy(s: &mut Simulation) {
                 u.phase as f32
             },
             u.carry,
-            u.cargo as f32,
+            // Builders carry no cargo. Keep their home available while the
+            // job target in the next field changes to a damaged building.
+            if u.kind == BUILDER {
+                u.assignment.map_or(-1., |i| i as f32)
+            } else {
+                u.cargo as f32
+            },
             match u.job {
                 Job::None if u.kind == RESEARCHER => {
                     academy::station(s, u).map_or(-1., |i| i as f32)
@@ -835,8 +847,11 @@ pub fn snapshot_economy(s: &mut Simulation) {
     s.training_output.clear();
     s.training_ids.clear();
     for b in &s.buildings {
-        s.building_flags
-            .push((if b.starting { 1 } else { 0 }) | (if b.clearing { 2 } else { 0 }));
+        s.building_flags.push(
+            (if b.starting { 1 } else { 0 })
+                | (if b.clearing { 2 } else { 0 })
+                | (if b.production.yard { 4 } else { 0 }),
+        );
         s.rotation_output.push(b.rotation);
         s.building_output.extend_from_slice(&[
             b.kind as f32,
@@ -1219,7 +1234,8 @@ pub extern "C" fn build_rotated(
         if !unlocked(s, kind) {
             return -1;
         }
-        if id >= s.units.len() || (s.units[id].kind != 1 || s.units[id].hp <= 0.0) {
+        if id >= s.units.len() || !matches!(s.units[id].kind, 1 | BUILDER) || s.units[id].hp <= 0.0
+        {
             return -2;
         }
         if matches!(kind, 4 | ICBM) && s.buildings.iter().any(|b| b.active && b.kind == kind) {
@@ -1357,7 +1373,8 @@ pub extern "C" fn assign_build(id: u32, building: u32) -> u32 {
         };
         let id = id as usize;
         let index = building as usize;
-        if id >= s.units.len() || (s.units[id].kind != 1 || s.units[id].hp <= 0.0) {
+        if id >= s.units.len() || !matches!(s.units[id].kind, 1 | BUILDER) || s.units[id].hp <= 0.0
+        {
             return 0;
         }
         let Some(b) = s.buildings.get(index) else {

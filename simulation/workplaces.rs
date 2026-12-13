@@ -68,6 +68,7 @@ pub(crate) const UPGRADE_COSTS: [[f32; 4]; 4] = [
 
 #[derive(Default)]
 pub struct Production {
+    pub yard: bool,
     pub staff: u8,
     pub station: Option<usize>,
     pub signal: usize,

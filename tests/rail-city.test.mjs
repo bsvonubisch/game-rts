@@ -141,7 +141,7 @@ test("Staffed Rail city sustains two independent trains and full garrisons", asy
     uncovered,
   );
   assert.equal(trucks.length, 4);
-  assert.equal(s.unit_count(), 187);
+  assert.equal(s.unit_count(), 189);
   const carrying = new Set(),
     delivered = new Set();
   const routes = new Set();

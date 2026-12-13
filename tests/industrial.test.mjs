@@ -298,6 +298,88 @@ test("Hospitals, factories, communications, construction yards and warehouses ha
   }
   assert.equal(s.dev_staff_idle(), 0);
 });
+test("Yard coverage works without a crew, never stacks or repairs its own yard", () => {
+  const s = game();
+  const add = (k, x, z) => s.restore_building(k, x, z, 0, 1, 0.5, 0);
+  const yard = add(26, 0, 0),
+    inside = add(0, 14, 0),
+    outside = add(0, 23, 0);
+  building(s, 26, 12, 22);
+  s.step(0);
+  const hp = (i) =>
+    new Float32Array(s.memory.buffer, s.building_health_ptr(), 8)[i * 2];
+  const start = [hp(yard), hp(inside), hp(outside)];
+  run(s, 2);
+  assert.ok(Math.abs(hp(inside) - start[1] - 8) < 0.02);
+  assert.equal(hp(outside), start[2]);
+  assert.equal(hp(yard), start[0]);
+});
+test("A construction vehicle repairs its district and parks back at its own yard", () => {
+  const s = game();
+  const home = building(s, 26);
+  building(s, 25, -14);
+  fund(s);
+  assert.equal(s.train(home, 14), 1);
+  run(s, 22);
+  assert.equal(s.unit_count(), 1);
+  const local = s.restore_building(0, 30, 0, 0, 1, 0.25, 0),
+    remote = s.restore_building(0, 43, 0, 0, 1, 0.25, 0);
+  s.step(0);
+  const hp = (i) =>
+    new Float32Array(s.memory.buffer, s.building_health_ptr(), 8)[2 * i];
+  const before = hp(remote);
+  let working = 0,
+    peak = 0;
+  for (let f = 0; f < 1200; f++) {
+    s.step(1 / 30);
+    const phase = new Float32Array(s.memory.buffer, s.details_ptr(), 5)[1];
+    if (phase === 9) working++;
+    peak = Math.max(
+      peak,
+      new Float32Array(s.memory.buffer, s.state_ptr(), 4)[0],
+    );
+  }
+  assert.ok(peak > 22 && peak < 37, "only leaves the yard for a local job");
+  assert.ok(working > 0);
+  assert.equal(
+    hp(local),
+    new Float32Array(s.memory.buffer, s.building_health_ptr(), 8)[
+      2 * local + 1
+    ],
+  );
+  assert.equal(hp(remote), before, "no chain dispatch to the next building");
+  const [x, z] = new Float32Array(s.memory.buffer, s.state_ptr(), 4);
+  assert.ok(
+    Math.abs(x) > 1.5 && Math.hypot(x, z) < 9,
+    "parked beside the exit",
+  );
+});
+test("A construction vehicle can build independently and benefits from nearby yards", () => {
+  const duration = (kind, yard) => {
+    const s = game();
+    fund(s);
+    if (yard) building(s, 26, -14);
+    const id = kind === 1 ? s.spawn_worker(0, 6) : s.spawn_kind(14, 0, 6);
+    const site = s.build(id, 0, 0, 0);
+    assert.ok(site >= 0);
+    for (let f = 0; f < 1800; f++) {
+      s.step(1 / 30);
+      if (
+        new Float32Array(
+          s.memory.buffer,
+          s.buildings_ptr(),
+          4 * s.building_count(),
+        )[site * 4 + 3] === 1
+      )
+        return f;
+    }
+    assert.fail("construction never completed");
+  };
+  const worker = duration(1, false),
+    vehicle = duration(14, false);
+  assert.ok(vehicle < worker * 0.65);
+  assert.ok(duration(14, true) < vehicle * 0.8);
+});
 test("An apartment fits 24 people and research gates special recruits", () => {
   const s = game();
   building(s, 25);

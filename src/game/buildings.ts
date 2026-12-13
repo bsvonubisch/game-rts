@@ -315,7 +315,7 @@ export const BUILDINGS = [
     stone: 160,
     half: 4,
     description:
-      "Build construction vehicles. A nearby power station speeds up production.",
+      "Automatically repairs nearby buildings and speeds construction and repairs by 50% within 22 units. Vehicles respond within 36 units and return here.",
   },
   {
     name: "Warehouse",

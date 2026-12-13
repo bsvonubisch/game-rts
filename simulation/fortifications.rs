@@ -47,7 +47,11 @@ pub extern "C" fn build_line(worker: u32) -> i32 {
             return -1;
         };
         let id = worker as usize;
-        if !s.units.get(id).is_some_and(|u| u.kind == 1 && u.hp > 0.) {
+        if !s
+            .units
+            .get(id)
+            .is_some_and(|u| matches!(u.kind, 1 | BUILDER) && u.hp > 0.)
+        {
             return -2;
         }
         if plan.is_empty() {

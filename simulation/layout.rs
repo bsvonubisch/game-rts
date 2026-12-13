@@ -107,6 +107,28 @@ pub extern "C" fn dev_staff_layout(rail_city: u32) -> u32 {
             // Resolve actual staffed routes first. A receiving depot alone
             // cannot collect freight, even from a mine right next door.
             rail::refresh(s);
+            for (id, b) in s.buildings.iter().enumerate() {
+                if b.kind != YARD
+                    || !b.active
+                    || b.progress < 1.
+                    || reserved_population(s) >= housing_capacity(s)
+                    || s.units.len() >= MAX_UNITS
+                    || s.units
+                        .iter()
+                        .any(|u| u.kind == BUILDER && u.assignment == Some(id))
+                {
+                    continue;
+                }
+                let (sn, cs) = b.rotation.sin_cos();
+                let (x, z) = nearest(
+                    &s.blocked,
+                    b.x + 5.8 * sn - 2.7 * cs,
+                    b.z + 5.8 * cs + 2.7 * sn,
+                );
+                let mut vehicle = make_unit(BUILDER, x, z, b.rotation);
+                vehicle.assignment = Some(id);
+                s.units.push(vehicle);
+            }
             for site in 0..s.buildings.len() {
                 if reserved_population(s) >= housing_capacity(s) || s.units.len() >= MAX_UNITS {
                     break;

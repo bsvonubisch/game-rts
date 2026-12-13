@@ -68,7 +68,7 @@ import { portrait } from "./ui/recruitment";
 import { ControlGroups, buildingTabs, groupPicture } from "./ui/control-groups";
 import { UnitRanges } from "./render/unit-ranges";
 import { BuildingRange } from "./render/building-range";
-import { coverage, powerFactor, zones } from "./game/influence";
+import { coverage, powerFactor, zones, selectedYard } from "./game/influence";
 import { WorldBadges } from "./ui/world-badges";
 import { AGES, ageCostLabel } from "./game/ages";
 import { droneHeight } from "./render/casualties";
@@ -416,6 +416,8 @@ const placementCursor = { x: 0, y: 0, active: false };
 let placementPoint: { x: number; z: number } | null = null;
 const baseBlocked = blocked.slice(),
   treeCells = new Uint8Array(blocked.length);
+const builderIds = () =>
+  [...selected].filter((id) => details[id * 5] === 1 || details[id * 5] === 14);
 const workerIds = () => [...selected].filter((id) => details[id * 5] === 1);
 const placesPerHome = () => homeCapacity(research[0]);
 
@@ -542,6 +544,7 @@ const debug = {
   inspectArt: (id = 0) => ({
     appearance: clayRigs[id]?.appearance,
     opacity: clayRigs[id]?.cloak?.a ?? 1,
+    repairSparks: clayRigs[id]?.sparks?.some((s) => s.isEnabled()) ?? false,
     position: clayRigs[id]?.root.position.asArray(),
     rigId: clayRigs[id]?.root.uniqueId,
     pick: debug.selectableBuildings.map((b) => {
@@ -1450,10 +1453,24 @@ function updateSelection() {
 
   $("orders-panel").classList.toggle("hidden", combat === 0);
   updateTransport();
-  $("worker-panel").classList.toggle("hidden", workers === 0 || combat > 0);
+  $("worker-panel").classList.toggle(
+    "hidden",
+    !builderIds().length || combat > 0,
+  );
+  $("worker-panel")
+    .querySelector(".task-section")!
+    .classList.toggle("hidden", !workers);
+  $("worker-panel").querySelector(".panel-title span")!.textContent = workers
+    ? "WORKERS"
+    : "CONSTRUCTION";
   const counts = recruits.map(() => 0);
   for (const id of selected) counts[details[id * 5]]++;
   const sameKind = counts.findIndex((n) => n > 0 && n === selected.size);
+  $("yard-ranges").hidden = sameKind !== 14 && building?.kind !== 26;
+  $("boost-range").hidden = sameKind !== 14;
+  $("home-ranges").hidden =
+    building?.kind !== 26 &&
+    selectedYard(selected, details, buildingState) === null;
   const icon = $<HTMLImageElement>("selected-portrait");
   icon.hidden = sameKind < 0;
   if (sameKind >= 0) icon.src = portrait(settlementAge, sameKind);
@@ -1487,11 +1504,13 @@ function updateSelection() {
   $("selection-title").textContent = selected.size
     ? sameKind === 18
       ? "SELECTED AIRCRAFT"
-      : workers === selected.size
-        ? "SELECTED WORKERS"
-        : workers
-          ? "SELECTED UNITS"
-          : "SELECTED WARBAND"
+      : sameKind === 14
+        ? "CONSTRUCTION"
+        : workers === selected.size
+          ? "SELECTED WORKERS"
+          : workers
+            ? "SELECTED UNITS"
+            : "SELECTED WARBAND"
     : "SELECTED UNITS";
   $("unit-dots").innerHTML = Array.from(
     { length: Math.min(selected.size, 30) },
@@ -1502,7 +1521,7 @@ function updateSelection() {
   $<HTMLButtonElement>("focus").disabled = !selected.size && !building;
   for (let i = 0; i < rings.length; i++) rings[i].setEnabled(selected.has(i));
   if (selected.size === 0) setMoveMode(false);
-  if (workers === 0 && placementKind !== null) cancelPlacement();
+  if (!builderIds().length && placementKind !== null) cancelPlacement();
   updateEconomyHUD();
   updateBuildingStats();
   selectionHealth.update(selected, combatState, healing, paused);
@@ -1553,7 +1572,7 @@ function updateBuildingStats() {
   if (!b.starting && b.progress < 1)
     for (let i = 0; i < details.length; i += 5) {
       if (
-        details[i] === 1 &&
+        (details[i] === 1 || details[i] === 14) &&
         details[i + 4] === b.id &&
         (details[i + 1] === 5 || details[i + 1] === 6)
       ) {
@@ -1795,17 +1814,23 @@ function updateBuildingStats() {
   const repairing = Array.from(details).filter(
     (value, i) => i % 5 === 1 && value === 9 && details[i + 3] === b.id,
   ).length;
+  const supported = !!(buildingFlags[b.id] & 4);
+  if (supported && !complete)
+    $("building-health").textContent += " · Yard +50%";
   if (repairing)
     $("building-health").textContent += ` · ${repairing} repairing`;
   const damaged =
     complete && buildingHealth[b.id * 2] < buildingHealth[b.id * 2 + 1];
   $("building-status").classList.toggle("damaged", damaged);
   if (damaged)
-    $("building-status").textContent = repairing
-      ? paused
-        ? "Repair paused"
-        : "Repairing"
-      : "Needs repair";
+    $("building-status").textContent =
+      repairing || supported
+        ? paused
+          ? "Repair paused"
+          : supported
+            ? "Repairing · Yard service"
+            : "Repairing"
+        : "Needs repair";
   $("building-size").textContent =
     b.kind === 3
       ? `${bridgeSpan(b.id)} × 5`
@@ -2147,7 +2172,7 @@ function updateEconomyHUD() {
   $("sulfur-count").textContent = formatCount(stock[5] ?? 0);
   $("metal-count").textContent = formatCount(stock[6] ?? 0);
   $("gunpowder-count").textContent = formatCount(stock[4] ?? 0);
-  const workers = workerIds().length;
+  const workers = builderIds().length;
   $("construction-controls").classList.toggle("hidden", workers === 0);
   for (const [kind, id] of buildIds.entries()) {
     const btn = $<HTMLButtonElement>("build-" + id);
@@ -2436,8 +2461,8 @@ function beginPlacement(kind: number) {
     toast("Your settlement already has a government building.");
     return;
   }
-  if (!workerIds().length) {
-    toast("Select workers first with F1.");
+  if (!builderIds().length) {
+    toast("Select a worker or construction vehicle first.");
     return;
   }
   const b = BUILDINGS[kind];
@@ -2636,7 +2661,7 @@ function validPlacement(
   }
   if (
     paused ||
-    !workerIds().length ||
+    !builderIds().length ||
     (kind === 20 && stock[2] < STATUE_BRONZE) ||
     stock[0] + 0.001 < b.wood - (replace >= 0 ? 5 : 0) ||
     stock[1] + 0.001 < b.stone - (replace >= 0 ? 30 : 0) ||
@@ -3342,7 +3367,7 @@ function setupCanvas() {
           worker.postMessage({
             type: movingBuilding === null ? "build" : "relocate",
             building: movingBuilding,
-            ids: workerIds(),
+            ids: builderIds(),
             kind: placementKind,
             line: wall?.pieces,
             span: placementSpan,
@@ -3508,12 +3533,12 @@ function setupCanvas() {
             buildingState[data.buildingId * 4 + 3] >= 1 &&
             buildingHealth[data.buildingId * 2] <
               buildingHealth[data.buildingId * 2 + 1] &&
-            [...selected].some((id) => [1, 10].includes(details[id * 5]))
+            [...selected].some((id) => [1, 10, 14].includes(details[id * 5]))
           ) {
             worker.postMessage({
               type: "repair",
               ids: [...selected].filter((id) =>
-                [1, 10].includes(details[id * 5]),
+                [1, 10, 14].includes(details[id * 5]),
               ),
               building: data.buildingId,
             });
@@ -3539,7 +3564,7 @@ function setupCanvas() {
           ) {
             worker.postMessage({
               type: "assignBuild",
-              ids: workerIds(),
+              ids: builderIds(),
               building: data.buildingId,
             });
             return;
@@ -3724,7 +3749,7 @@ function setupControls() {
       refreshPlacement();
       return;
     }
-    if (k === "g" && workerIds().length) {
+    if (k === "g" && builderIds().length) {
       e.preventDefault();
       setGridPlacement(!gridPlacement);
     }
@@ -4252,10 +4277,11 @@ function render() {
       );
     else economy.hideExit();
   }
+  const homeYard = selectedYard(selected, details, buildingState);
   const rangeId =
     exitBuilding && zones(exitBuilding.kind, settlementAge, research[0]).length
       ? exitBuilding.id
-      : (hoveredBuilding ?? exitBuilding?.id);
+      : (homeYard ?? hoveredBuilding ?? exitBuilding?.id);
   const rangeKind =
     placementKind ?? (rangeId != null ? buildingState[rangeId * 4] : null);
   const rangeSite =
@@ -4466,6 +4492,9 @@ function render() {
     });
     if (selected.size) {
       const workers = workerIds();
+      if (!$("boost-range").hidden && !$("yard-ranges").hidden)
+        $("home-ranges").hidden =
+          selectedYard(selected, details, buildingState) === null;
       const moving = [...selected].filter((i) => current[i * 4 + 3]).length;
       $("unit-description").textContent = paused
         ? "Simulation paused"
