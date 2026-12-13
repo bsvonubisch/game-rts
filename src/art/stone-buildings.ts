@@ -77,6 +77,7 @@ export function createStoneBuilding(scene: Scene, kind: number) {
     // Raised reed granary: barrel-vault bundles, exposed stilts and an open loading deck.
     for (const x of [-2.7, 0, 2.7])
       for (const z of [-2.3, 1.9]) {
+        if (x === 0 && z > 0) continue;
         s.log(C.wood, [x, 0, z], [x, 2.7, z], 0.18);
         s.rock(C.stone, x, 0.12, z, 0.7, 0.25, 0.6);
       }
@@ -96,8 +97,18 @@ export function createStoneBuilding(scene: Scene, kind: number) {
           0.085,
         );
     }
-    for (const x of [-2.4, -1.7, 1.7, 2.4])
-      s.log(C.wood, [x, 0.6, 2], [x, 2.5, 2], 0.09);
+    // Close the loading end with wattle panels and leave the steps clear.
+    for (const side of [-1, 1]) {
+      const jamb = side * 0.93;
+      s.box(C.wall, side * 1.86, 1.56, 1.9, 1.88, 1.92, 0.19);
+      for (const y of [0.74, 1.02, 2.26])
+        s.log(C.woodLight, [jamb, y, 2], [side * 2.7, y, 2], 0.07);
+      s.log(C.wood, [jamb, 0.6, 2.01], [jamb, 2.5, 2.01], 0.13);
+      for (const y of [0.85, 2.17, 2.26])
+        s.ring(C.straw, jamb, y, 2.01, 0.29, 0.05);
+    }
+    s.box(C.dark, 0, 1.52, 1.79, 1.9, 1.9, 0.14);
+    s.log(C.leather, [-2.85, 2.45, 2], [2.85, 2.45, 2], 0.14);
     for (let i = 0; i < 10; i++)
       s.log(
         C.woodLight,
@@ -128,7 +139,28 @@ export function createStoneBuilding(scene: Scene, kind: number) {
           0.045,
         );
       }
-    s.box(C.dark, 0, 1.4, 1.95, 1.7, 1.75, 0.12);
+    // Shorten the timber courses as the barrel vault curves inwards.
+    for (const z of [-2.35, 1.9]) {
+      for (let i = 0; i < 8; i++) {
+        const y = 2.49 + i * 0.19;
+        const radius = Math.min(
+          2.84,
+          3.15 * Math.sqrt(1 - ((y - 2.35) / 1.6) ** 2),
+        );
+        s.box(i % 2 ? C.woodLight : C.wood, 0, y, z, 2 * radius, 0.2, 0.18);
+      }
+    }
+    // A small ear of grain above the door identifies the storehouse.
+    s.ball(C.leather, 0, 3.12, 2, 1.08, 1.08, 0.18);
+    s.log(C.strawLight, [0, 2.77, 2.12], [0, 3.46, 2.12], 0.036);
+    for (const side of [-1, 1])
+      for (const y of [2.91, 3.12])
+        s.log(
+          C.strawLight,
+          [side * 0.04, y, 2.12],
+          [side * 0.21, y + 0.16, 2.12],
+          0.068,
+        );
     for (let i = 0; i < 4; i++)
       s.log(
         C.woodLight,
