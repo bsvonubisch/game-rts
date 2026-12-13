@@ -1,6 +1,14 @@
 import { knows } from "./technologies";
 import { freightSite, garrisonSite, guardReach, rangedReach } from "./roster";
 
+export const RANGE = {
+  green: "#8bf5bb",
+  amber: "#ffd66d",
+  blue: "#72eaff",
+} as const;
+export const guardColor = (kind: number) =>
+  kind === 4 ? RANGE.green : kind === 3 ? RANGE.amber : RANGE.blue;
+
 export const AIR_COVER = 38;
 export type Zone = {
   label: string;
@@ -17,7 +25,7 @@ const grid: Zone[] = [
   {
     label: "Power",
     radius: 22,
-    color: "#ffd66d",
+    color: RANGE.amber,
     accepts: (k) => k === 22 || k === 26,
   },
 ];
@@ -37,25 +45,26 @@ export function powerFactor(buildings: Float32Array, id: number, tech: number) {
   return 1;
 }
 const depot: Zone[] = [
-  { label: "Track", radius: 10, color: "#85dcff", accepts: (k) => k === 29 },
-  { label: "Pickup", radius: 16, color: "#ffce72", accepts: freightSite },
+  { label: "Track", radius: 10, color: RANGE.blue, accepts: (k) => k === 29 },
+  { label: "Pickup", radius: 16, color: RANGE.amber, accepts: freightSite },
   {
     label: "Storage",
     radius: 18,
-    color: "#8bf5bb",
+    color: RANGE.green,
     accepts: (k) => k === 1 || k === 27,
   },
 ];
 const sawmill: Zone[] = [
-  { label: "Lodges", radius: 20, color: "#8bf5bb", accepts: (k) => k === 7 },
+  { label: "Lodges", radius: 20, color: RANGE.green, accepts: (k) => k === 7 },
 ];
 export const CONSTRUCTION_BOOST = 18;
-export const BOOST_COLOR = "#72eaff";
+export const unitHasZone = (kind: number, age: number) =>
+  (age >= 5 && kind === 14) || (age >= 6 && (kind === 4 || kind === 17));
 export const yardZones: Zone[] = [
   {
     label: "Repair and construction",
     radius: 33,
-    color: "#8bf5bb",
+    color: RANGE.green,
     accepts: () => true,
     includeSites: true,
     beyond: 0,
@@ -63,7 +72,7 @@ export const yardZones: Zone[] = [
   {
     label: "Vehicle dispatch",
     radius: 54,
-    color: "#ffd66d",
+    color: RANGE.amber,
     accepts: () => true,
     beyond: 33,
   },
@@ -90,7 +99,17 @@ export function selectedYard(
   }
   return home;
 }
-const hospital: Zone[] = [{ label: "Healing", radius: 12, color: "#8bf5bb" }];
+const hospital: Zone[] = [{ label: "Healing", radius: 12, color: RANGE.green }];
+const modernGuardZones = [
+  { kind: 4, label: "Sniper" },
+  { kind: 3, label: "Machine gun" },
+  { kind: 19, label: "RPG" },
+].map((role) => ({
+  ...role,
+  color: guardColor(role.kind),
+  radius: guardReach(role.kind, 6),
+}));
+
 export function zones(
   kind: number | null,
   age: number,
@@ -98,25 +117,20 @@ export function zones(
   guards?: number[],
 ): Zone[] {
   if (kind === 36)
-    return [{ label: "Air cover", radius: AIR_COVER, color: "#73ded4" }];
+    return [{ label: "Air cover", radius: AIR_COVER, color: RANGE.blue }];
   if (kind === 26) return yardZones;
   if (kind === 32) return grid;
   if (kind === 28) return depot;
   if (kind === 14) return sawmill;
   if (kind === 9 && knows(tech, 30)) return hospital;
   if (garrisonSite(kind) && age >= 6) {
-    const roles = [
-      { kind: 4, label: "Sniper", color: "#94d7ab" },
-      { kind: 3, label: "Machine gun", color: "#e4bf70" },
-      { kind: 19, label: "RPG", color: "#fb9371" },
-    ];
-    return roles
-      .filter((role) => !guards || guards.includes(role.kind))
-      .map((role) => ({ ...role, radius: guardReach(role.kind, age) }));
+    // An empty tower previews its possible coverage, just like placement.
+    if (!guards?.some((k) => k >= 0)) return modernGuardZones;
+    return modernGuardZones.filter((role) => guards.includes(role.kind));
   }
   if (garrisonSite(kind))
     return [
-      { label: "Defense", radius: rangedReach(age) + 4, color: "#e4bf70" },
+      { label: "Defense", radius: rangedReach(age) + 4, color: RANGE.amber },
     ];
   return [];
 }

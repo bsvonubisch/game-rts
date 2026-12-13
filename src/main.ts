@@ -71,7 +71,13 @@ import { portrait } from "./ui/recruitment";
 import { ControlGroups, buildingTabs, groupPicture } from "./ui/control-groups";
 import { UnitRanges } from "./render/unit-ranges";
 import { BuildingRange } from "./render/building-range";
-import { coverage, powerFactor, zones, selectedYard } from "./game/influence";
+import {
+  coverage,
+  powerFactor,
+  zones,
+  selectedYard,
+  unitHasZone,
+} from "./game/influence";
 import { WorldBadges } from "./ui/world-badges";
 import { AGES, ageCostLabel } from "./game/ages";
 import { droneHeight } from "./render/casualties";
@@ -184,7 +190,7 @@ let selectedBuilding: string | null = null;
 // The active building owns the action panel. Other group members are tabs.
 let selectedSites: number[] = [];
 let hoveredBuilding: number | null = null;
-let hoveringCarrier = false;
+const hoveredUnits = new Set<number>();
 let movingBuilding: number | null = null;
 let relocationKey = "",
   relocationValid = false,
@@ -3043,7 +3049,7 @@ function canLoad() {
 function showResourceHint(x: number, y: number) {
   clearActionCursor();
   hoveredBuilding = null;
-  hoveringCarrier = false;
+  hoveredUnits.clear();
   const hint = $("resource-hint");
   if (
     moveMode ||
@@ -3060,7 +3066,10 @@ function showResourceHint(x: number, y: number) {
     (m) =>
       m.isEnabled() &&
       m.isVisible &&
-      ((m.metadata?.unitId !== undefined && isCarrier(m.metadata.unitId)) ||
+      ((m.metadata?.unitId !== undefined &&
+        commandable(m.metadata.unitId) &&
+        (isCarrier(m.metadata.unitId) ||
+          unitHasZone(details[m.metadata.unitId * 5], settlementAge))) ||
         m.metadata?.resourceId !== undefined ||
         m.metadata?.buildingId !== undefined ||
         m.metadata?.enemyId !== undefined),
@@ -3070,8 +3079,8 @@ function showResourceHint(x: number, y: number) {
     return;
   }
   const data = hit.pickedMesh!.metadata;
+  if (data.unitId !== undefined) hoveredUnits.add(data.unitId);
   if (data.unitId !== undefined && isCarrier(data.unitId)) {
-    hoveringCarrier = true;
     const boarding = canLoad();
     const open = showCarrierHint(
       hint,
@@ -3083,6 +3092,8 @@ function showResourceHint(x: number, y: number) {
     );
     if (boarding)
       canvas.classList.add(open > 0 ? "enter-cursor" : "full-cursor");
+  } else if (data.unitId !== undefined) {
+    hint.textContent = unitName(details[data.unitId * 5]);
   } else if (data.buildingId !== undefined) {
     hoveredBuilding = data.buildingId;
     const id = data.buildingId,
@@ -3328,6 +3339,8 @@ function setupCanvas() {
   canvas.addEventListener("contextmenu", (e) => e.preventDefault());
   canvas.addEventListener("pointerleave", () => {
     placementCursor.active = false;
+    hoveredBuilding = null;
+    hoveredUnits.clear();
     $("resource-hint").hidden = true;
     clearActionCursor();
   });
@@ -3786,10 +3799,6 @@ function setupCanvas() {
     selectedBuilding = null;
     updateSelection();
     toast(`Selected all ${unitName(kind).toLowerCase()} units`);
-  });
-  canvas.addEventListener("pointerleave", () => {
-    hoveredBuilding = null;
-    $("resource-hint").hidden = true;
   });
   canvas.addEventListener(
     "wheel",
@@ -4383,13 +4392,35 @@ function render() {
       );
     else economy.hideExit();
   }
-  const homeYard = selectedYard(selected, details, buildingState);
-  const rangeId =
+  // Placement owns the preview. Outside placement, pin the selected
+  // source until deselection, including a vehicle's home yard.
+  const pinned =
     exitBuilding && zones(exitBuilding.kind, settlementAge, research[0]).length
       ? exitBuilding.id
-      : (homeYard ?? hoveredBuilding ?? exitBuilding?.id);
+      : null;
+  const rangeUnits = unitRanges.show(
+    placementKind !== null || pinned !== null ? null : selected,
+    hoveredUnits,
+    settlementAge,
+    unitNodes,
+    details,
+    transport,
+    unitSurface,
+    repairPosts,
+  );
+  const rangeId =
+    pinned ??
+    (rangeUnits
+      ? selectedYard(rangeUnits, details, buildingState)
+      : hoveredBuilding);
   const rangeKind =
-    placementKind ?? (rangeId != null ? buildingState[rangeId * 4] : null);
+    placementKind !== null
+      ? towerPreview
+        ? 5
+        : placementKind
+      : rangeId != null
+        ? buildingState[rangeId * 4]
+        : null;
   const rangeSite =
     placementKind !== null
       ? (towerPreview ?? placementPoint)
@@ -4399,15 +4430,6 @@ function render() {
             z: buildingState[rangeId * 4 + 2],
           }
         : null;
-  unitRanges.show(
-    selected,
-    settlementAge,
-    unitNodes,
-    details,
-    transport,
-    unitSurface,
-    repairPosts,
-  );
   buildingRange.show(
     rangeSite,
     zones(
@@ -4548,7 +4570,7 @@ function render() {
     if (
       placementCursor.active &&
       !airOrders.aiming &&
-      (hoveringCarrier ||
+      (hoveredUnits.size ||
         hoveredBuilding !== null ||
         canvas.style.cursor ||
         canvas.matches(".attack-cursor,.enter-cursor,.full-cursor"))

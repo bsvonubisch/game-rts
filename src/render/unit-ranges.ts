@@ -5,14 +5,11 @@ import type { LinesMesh } from "@babylonjs/core/Meshes/linesMesh";
 import type { TransformNode } from "@babylonjs/core/Meshes/transformNode";
 import { Color4 } from "@babylonjs/core/Maths/math.color";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector";
-import { BOOST_COLOR, CONSTRUCTION_BOOST } from "../game/influence";
+import { circle, RANGE_HEIGHT } from "./range-style";
+import { RANGE, unitHasZone, CONSTRUCTION_BOOST } from "../game/influence";
 import { SNIPER_RANGE, SCOUT_REVEAL } from "../game/roster";
 
 type Ring = { id: number; x: number; z: number; radius: number };
-const circle = Array.from({ length: 129 }, (_, i) => [
-  Math.cos((i * Math.PI) / 64),
-  Math.sin((i * Math.PI) / 64),
-]);
 
 // Batch the selected units. Keep the vertex buffers while the group moves,
 // and leave stationary rings untouched between simulation updates.
@@ -28,7 +25,8 @@ export class UnitRanges {
     return this.mesh?.isEnabled() ? this.rings : [];
   }
   show(
-    selected: Set<number>,
+    selected: Set<number> | null,
+    hovered: Set<number>,
     age: number,
     nodes: TransformNode[],
     details: Float32Array,
@@ -36,52 +34,67 @@ export class UnitRanges {
     ground: (x: number, z: number) => number,
     repairPosts: Record<number, { x: number; z: number }>,
   ) {
+    // A selected range is pinned. Other selections still allow previews.
+    if (!selected || age < 5 || (!selected.size && !hovered.size)) {
+      this.mesh?.setEnabled(false);
+      return null;
+    }
+    this.loaded.clear();
+    if (age >= 6) {
+      for (let i = 0; i < transport.length; i += 2)
+        if (
+          transport[i + 1] === 1 &&
+          details[transport[i] * 5] === 15 &&
+          details[(i / 2) * 5] === 4
+        )
+          this.loaded.add(transport[i]);
+    }
+    const hasRange = (id: number) =>
+      nodes[id] && (unitHasZone(details[id * 5], age) || this.loaded.has(id));
+    let source = selected;
+    if (hovered.size) {
+      source = hovered;
+      for (const id of selected)
+        if (hasRange(id)) {
+          source = selected;
+          break;
+        }
+    }
     // At 64 segments even the largest radius deviates less than 0.04
     // world units from a circle. Keep full detail for small selections.
-    const stride = selected.size > 20 ? 2 : 1;
+    const stride = source.size > 20 ? 2 : 1;
     const points = 128 / stride + 1;
     let count = 0,
       changed = false,
       recolor = this.stride !== stride;
-    this.loaded.clear();
-    if (age >= 5 && selected.size) {
-      for (let i = 0; i < transport.length; i += 2)
-        if (transport[i + 1] === 1 && details[(i / 2) * 5] === 4)
-          this.loaded.add(transport[i]);
-      for (const id of selected) {
-        const kind = details[id * 5];
-        if (
-          !nodes[id] ||
-          (kind !== 14 &&
-            (age < 6 || (kind !== 4 && kind !== 17 && !this.loaded.has(id))))
-        )
-          continue;
-        const radius =
-          kind === 14
-            ? CONSTRUCTION_BOOST
-            : kind === 17
-              ? SCOUT_REVEAL
-              : SNIPER_RANGE;
-        const { x, z } = repairPosts[id] ?? nodes[id].position;
-        const last = this.rings[count];
-        if (last?.radius !== radius || last?.id !== id) recolor = true;
-        if (
-          !last ||
-          last.x !== x ||
-          last.z !== z ||
-          last.id !== id ||
-          last.radius !== radius
-        ) {
-          this.rings[count] = { id, x, z, radius };
-          changed = true;
-        }
-        count++;
+    for (const id of source) {
+      if (!hasRange(id)) continue;
+      const kind = details[id * 5];
+      const radius =
+        kind === 14
+          ? CONSTRUCTION_BOOST
+          : kind === 17
+            ? SCOUT_REVEAL
+            : SNIPER_RANGE;
+      const { x, z } = repairPosts[id] ?? nodes[id].position;
+      const last = this.rings[count];
+      if (last?.radius !== radius || last?.id !== id) recolor = true;
+      if (
+        !last ||
+        last.x !== x ||
+        last.z !== z ||
+        last.id !== id ||
+        last.radius !== radius
+      ) {
+        this.rings[count] = { id, x, z, radius };
+        changed = true;
       }
+      count++;
     }
     this.mesh?.setEnabled(count > 0);
-    if (!count) return;
+    if (!count) return null;
     const rebuild = recolor || count !== this.rings.length || !this.mesh;
-    if (!changed && !rebuild) return;
+    if (!changed && !rebuild) return source;
     if (rebuild) {
       this.rings.length = count;
       this.stride = stride;
@@ -112,19 +125,15 @@ export class UnitRanges {
         const px = x + axis[0] * radius,
           pz = z + axis[1] * radius;
         p[at] = px;
-        if (heights) p[at + 1] = Math.max(0.1, ground(px, pz)) + 0.18;
+        if (heights) p[at + 1] = Math.max(0.1, ground(px, pz)) + RANGE_HEIGHT;
         p[at + 2] = pz;
       }
     }
     if (rebuild) {
       this.mesh?.dispose();
-      const colors = this.rings.map(({ id, radius }) => {
+      const colors = this.rings.map(({ radius }) => {
         const color = Color4.FromHexString(
-          details[id * 5] === 14
-            ? BOOST_COLOR + "ff"
-            : radius === SNIPER_RANGE
-              ? "#92ffc7ff"
-              : "#80ddffff",
+          (radius === SNIPER_RANGE ? RANGE.green : RANGE.blue) + "ff",
         );
         return Array(points).fill(color);
       });
@@ -143,5 +152,6 @@ export class UnitRanges {
     } else {
       this.mesh?.updateVerticesData(VertexBuffer.PositionKind, p, false);
     }
+    return source;
   }
 }

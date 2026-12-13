@@ -83,7 +83,7 @@ Try grouping two training grounds. Click an archer once to queue one at each, th
 
 ## Keep your town
 
-Construction yards help nearby buildings recover. Select a yard or construction vehicle to see the area it covers.
+**Hover to preview a range. Click to keep it visible.** This works for watchtowers, construction yards, vehicles with a service area and other units or buildings with range circles. Move the pointer away to clear a preview. Empty towers show the possible ranges. Once guards arrive, only their ranges remain.
 
 Select your government building to see the stock, cost and remaining amount of each resource for the next age. A resource badge such as **Needs sulfur** marks a workplace waiting for supplies. It disappears when enough arrives for the next batch.
 

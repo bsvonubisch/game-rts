@@ -1,3 +1,4 @@
+import { guardColor } from "../game/influence";
 import { unitLabel, guardReach } from "../game/roster";
 export class TowerPanel {
   private rows: { label: HTMLElement; button: HTMLButtonElement }[] = [];
@@ -44,11 +45,7 @@ export class TowerPanel {
         return;
       }
 
-      label.style.borderLeft =
-        age >= 6
-          ? "3px solid " +
-            (kind === 4 ? "#94d7ab" : kind === 3 ? "#e4bf70" : "#fb9371")
-          : "";
+      label.style.borderLeft = age >= 6 ? "3px solid " + guardColor(kind) : "";
       label.style.paddingLeft = age >= 6 ? "7px" : "";
       reserved++;
       if (inside) occupied++;
@@ -62,6 +59,7 @@ export class TowerPanel {
     });
     document.getElementById("tower-count")!.textContent =
       `${occupied} / 4${reserved > occupied ? ` · ${reserved - occupied} approaching` : ""}`;
+    document.getElementById("tower-range-preview")!.hidden = occupied > 0;
     const release = document.getElementById(
       "tower-release-all",
     ) as HTMLButtonElement;

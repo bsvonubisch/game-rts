@@ -59,7 +59,14 @@ try {
       await p.mouse.move(720, 580);
       await p.waitForTimeout(600);
       const site = await p.evaluate(() => window.__rts.project(36, 6));
+      // Hover previews the same two radii without opening the selection panel.
+      await p.mouse.move(site.x, site.y - 13);
+      await p.waitForFunction(() => window.__rts.inspectRange().radius === 54);
+      assert.equal(await p.evaluate(() => window.__rts.selectedBuilding), null);
+      await p.mouse.move(110, 30);
+      await p.waitForFunction(() => !window.__rts.inspectRange().visible);
       await p.mouse.click(site.x, site.y - 13);
+      await p.mouse.move(110, 30);
       await p.waitForFunction(
         () => window.__rts.inspectRange().radius === 54,
         null,
@@ -104,11 +111,29 @@ try {
         return { ...g.units[i], visible: g.inspectArt(i).repairSparks };
       });
       assert.ok(u.visible);
+      await p.mouse.move(u.screenX, u.screenY);
+      await p.waitForFunction(() =>
+        window.__rts.inspectUnitRanges().some((r) => r.radius === 18),
+      );
+      assert.equal(
+        await p.evaluate(() => window.__rts.inspectRange().radius),
+        54,
+      );
+      await p.mouse.move(110, 30);
+      await p.waitForFunction(
+        () =>
+          !window.__rts.inspectUnitRanges().length &&
+          !window.__rts.inspectRange().visible,
+      );
       await p.mouse.click(u.screenX, u.screenY);
-      await p.waitForSelector("#construction-controls:visible", {
+      await p.mouse.move(110, 30);
+      await p.waitForSelector("#open-build:visible", {
         timeout: 3000,
       });
-      assert.equal(await p.isVisible(".task-section"), false);
+      assert.equal(await p.isVisible("#task-wood"), false);
+      await p.click("#open-build");
+      await p.waitForSelector("#construction-controls:visible");
+      await p.keyboard.press("Escape");
       await p.waitForSelector("#boost-range:visible");
       await p.waitForSelector("#home-ranges:visible");
       const [yard, vehicle] = await p.evaluate(() => [

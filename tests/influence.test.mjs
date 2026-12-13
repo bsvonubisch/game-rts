@@ -9,10 +9,39 @@ const bundle = await build({
   platform: "node",
   write: false,
 });
-const { coverage, zones } = await import(
+const { coverage, zones, guardColor, unitHasZone, RANGE } = await import(
   "data:text/javascript;base64," +
     Buffer.from(bundle.outputFiles[0].text).toString("base64")
 );
+
+test("Empty towers preview all possible ranges until a guard arrives", () => {
+  for (const kind of [5, 13]) {
+    const preview = zones(kind, 6, 0);
+    assert.equal(preview.length, 3);
+    assert.deepEqual(zones(kind, 6, 0, [-1, -1, -1, -1]), preview);
+    for (const role of [3, 4, 19]) {
+      const actual = zones(kind, 6, 0, [role, role, -1, -1]);
+      assert.equal(actual.length, 1);
+      assert.equal(actual[0].color, guardColor(role));
+      assert.ok(preview.includes(actual[0]));
+    }
+  }
+});
+
+test("Range previews use the shared colors and follow unit roles across ages", () => {
+  for (const kind of [5, 9, 13, 14, 26, 28, 32, 36]) {
+    const areas = zones(kind, 6, 2 ** 30);
+    assert.ok(areas.length);
+    assert.equal(new Set(areas.map((z) => z.color)).size, areas.length);
+    assert.ok(areas.every((z) => Object.values(RANGE).includes(z.color)));
+  }
+  for (const kind of [4, 17]) {
+    assert.equal(unitHasZone(kind, 5), false);
+    assert.equal(unitHasZone(kind, 6), true);
+  }
+  assert.equal(unitHasZone(14, 5), true);
+  assert.equal(unitHasZone(21, 6), false);
+});
 
 test("Sawmill coverage follows completed lodges through placement, relocation and demolition", () => {
   const [mill] = zones(14, 3, 0);

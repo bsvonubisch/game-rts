@@ -1,3 +1,4 @@
+import { circle, RANGE_HEIGHT } from "./range-style";
 import { Scene } from "@babylonjs/core/scene";
 import { MeshBuilder } from "@babylonjs/core/Meshes/meshBuilder";
 import type { LinesMesh } from "@babylonjs/core/Meshes/linesMesh";
@@ -86,32 +87,10 @@ export class BuildingRange {
     };
     for (const { zone, ids } of groups) {
       const tint = Color4.FromHexString(zone.color + "ff");
-      // A contrasting edge keeps the service rings readable over grass,
-      // concrete and busy roads, even at the far camera limit.
-      if (zone.beyond !== undefined) {
-        for (const offset of [-0.16, -0.07, 0.07, 0.16]) {
-          stroke(
-            Array.from({ length: 129 }, (_, i) => {
-              const a = (i * Math.PI) / 64;
-              return point(
-                x + Math.sin(a) * (zone.radius + offset),
-                z + Math.cos(a) * (zone.radius + offset),
-                0.15,
-              );
-            }),
-            Math.abs(offset) > 0.1 ? new Color4(0.06, 0.16, 0.15, 0.8) : tint,
-          );
-        }
-      }
       stroke(
-        Array.from({ length: 129 }, (_, i) => {
-          const a = (i * Math.PI) / 64;
-          return point(
-            x + Math.sin(a) * zone.radius,
-            z + Math.cos(a) * zone.radius,
-            0.15,
-          );
-        }),
+        circle.map(([dx, dz]) =>
+          point(x + dx * zone.radius, z + dz * zone.radius, RANGE_HEIGHT),
+        ),
         tint,
       );
       for (const id of ids) {
