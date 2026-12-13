@@ -64,6 +64,7 @@ struct Unit {
     carrier: Option<usize>,
     unload: bool,
     suppress_auto_repair: bool,
+    repair_post: Option<(f32, f32)>,
     after_construction: Option<Job>,
     route_cursor: usize,
     route_distance: f32,
@@ -202,6 +203,7 @@ fn make_unit(kind: u32, x: f32, z: f32, angle: f32) -> Unit {
         carrier: None,
         unload: false,
         suppress_auto_repair: false,
+        repair_post: None,
         after_construction: None,
         route_cursor: usize::MAX,
         route_distance: f32::MAX,
@@ -287,6 +289,7 @@ pub extern "C" fn move_unit(id: u32, x: f32, z: f32, flags: u32) -> u32 {
             u.carrier = None;
             u.unload = false;
             u.assignment = None;
+            u.repair_post = None;
             u.suppress_auto_repair = false;
             u.interrupted = None;
             u.after_construction = None;
@@ -329,6 +332,7 @@ pub extern "C" fn stop_unit(id: u32) {
             u.carrier = None;
             u.unload = false;
             u.assignment = None;
+            u.repair_post = None;
             u.suppress_auto_repair = true;
             u.interrupted = None;
             u.after_construction = None;

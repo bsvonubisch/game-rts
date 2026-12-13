@@ -30,19 +30,51 @@ pub(super) fn service(s: &mut Simulation, dt: f32) {
     }
 }
 
-fn local_route(start: (f32, f32), path: &[(f32, f32, bool)]) -> bool {
+fn local_route(start: (f32, f32), path: &[(f32, f32, bool)], radius: f32) -> bool {
     let mut p = start;
     let mut distance = 0.;
     for &(x, z, _) in path {
         distance += (x - p.0).hypot(z - p.1);
         p = (x, z);
     }
-    distance <= DISPATCH_RADIUS * 1.6
+    distance <= radius * 1.6
 }
 
-// A vehicle can join a yard by driving up to it. Its next job is always
-// measured from that yard, never from the previous repair.
+// Return to a field post before looking for another job. This prevents
+// chains of nearby damaged buildings from drawing a vehicle across the map.
+fn return_to_post(s: &mut Simulation, id: usize, post: (f32, f32)) {
+    let u = &mut s.units[id];
+    let at = nearest(&s.blocked, post.0, post.1);
+    if (u.x - at.0).hypot(u.z - at.1) < 1.25 {
+        return;
+    }
+    if let Some(path) = route(&s.blocked, (u.x, u.z), at) {
+        if local_route((u.x, u.z), &path, BUILD_BOOST_RADIUS) {
+            u.path = path;
+            u.cursor = 0;
+            u.phase = 1;
+        }
+    }
+}
+
+#[no_mangle]
+pub extern "C" fn repair_post(id: usize, axis: usize) -> f32 {
+    SIM.with(|s| {
+        s.borrow()
+            .as_ref()
+            .and_then(|s| s.units.get(id))
+            .and_then(|u| u.repair_post)
+            .map_or(f32::NAN, |(x, z)| if axis == 0 { x } else { z })
+    })
+}
 fn dispatch(s: &mut Simulation, id: usize) {
+    if let Some(post) = s.units[id].repair_post {
+        return_to_post(s, id, post);
+        if !s.units[id].path.is_empty() {
+            return;
+        }
+        s.units[id].repair_post = None;
+    }
     let u = &s.units[id];
     let pos = (u.x, u.z);
     let home = u
@@ -61,11 +93,10 @@ fn dispatch(s: &mut Simulation, id: usize) {
                 .map(|(i, _)| i)
         });
     s.units[id].assignment = home;
-    let Some(home) = home else {
-        return;
-    };
-    let base = &s.buildings[home];
-    let (x, z, rotation) = (base.x, base.z, base.rotation);
+    let (x, z, radius) = home.map_or((pos.0, pos.1, BUILD_BOOST_RADIUS), |i| {
+        let b = &s.buildings[i];
+        (b.x, b.z, DISPATCH_RADIUS)
+    });
     let mut pending: Vec<_> = s
         .buildings
         .iter()
@@ -75,7 +106,7 @@ fn dispatch(s: &mut Simulation, id: usize) {
                 return None;
             }
             let d = (b.x - x).hypot(b.z - z);
-            if d > DISPATCH_RADIUS
+            if d > radius
                 || s.units.iter().any(|v| {
                     v.kind == BUILDER && v.hp > 0. && matches!(v.job, Job::Repair(j) if j==site)
                 })
@@ -89,14 +120,20 @@ fn dispatch(s: &mut Simulation, id: usize) {
     for (_, site) in pending {
         let b = &s.buildings[site];
         if let Some(path) = access_path(s, id, b.x, b.z, half(b.kind) + 0.6) {
-            if local_route(pos, &path) {
+            if local_route(pos, &path, radius) {
+                if home.is_none() {
+                    s.units[id].repair_post = Some(pos);
+                }
                 start_repair(&mut s.units[id], site, path);
                 return;
             }
         }
     }
     // Leave the central production exit clear and reserve separate bays.
-    let (sn, cs) = rotation.sin_cos();
+    let Some(home) = home else {
+        return;
+    };
+    let (sn, cs) = s.buildings[home].rotation.sin_cos();
     for depth in [5.8, 8.7, 11.6] {
         for side in [-2.7, 2.7, -5.4, 5.4] {
             let at = (x + sn * depth + cs * side, z + cs * depth - sn * side);
@@ -113,7 +150,7 @@ fn dispatch(s: &mut Simulation, id: usize) {
                 continue;
             }
             if let Some(path) = route(&s.blocked, pos, at) {
-                if !local_route(pos, &path) {
+                if !local_route(pos, &path, DISPATCH_RADIUS) {
                     continue;
                 }
                 let u = &mut s.units[id];
@@ -284,6 +321,7 @@ pub extern "C" fn assign_repair(id: u32, building: u32) -> u32 {
         }
         let u = &mut s.units[id];
         u.carrier = None;
+        u.repair_post = None;
         u.suppress_auto_repair = false;
         u.interrupted = None;
         u.after_construction = None;

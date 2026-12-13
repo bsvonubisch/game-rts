@@ -24,13 +24,14 @@ try {
           [0, 20, 7],
           [0, 12, 7],
           [0, -6, 7],
+          [1, -39, 8],
         ].map(([kind, x, z], id) => ({
           kind,
           x,
           z,
           rotation: 0,
           progress: 1,
-          health: id === 3 ? 0.25 : 1,
+          health: id === 3 || id === 7 ? 0.25 : 1,
         }));
         localStorage.setItem(
           "first-dawn.layout.v1",
@@ -131,6 +132,43 @@ try {
           ),
         null,
         { timeout: 28000 },
+      );
+      await p.keyboard.press("Escape");
+      await clickMinimap(p, -52, 10);
+      await p.mouse.move(716, 535);
+      await p.waitForTimeout(500);
+      await useTool(p, "#dev-spawn");
+      const fieldVehicle = () =>
+        p.evaluate(() =>
+          window.__rts.units.find((u) => u.kind === 14 && u.x < 0),
+        );
+      await p.waitForFunction(
+        () =>
+          window.__rts.units.some(
+            (u) => u.kind === 14 && u.x < 0 && u.task === 9,
+          ),
+        null,
+        { timeout: 15000 },
+      );
+      const vehicleAtSite = await fieldVehicle();
+      await p.mouse.click(vehicleAtSite.screenX, vehicleAtSite.screenY);
+      await p.waitForSelector("#boost-range:visible");
+      assert.ok(!(await p.isVisible("#home-ranges")));
+      const post = await p.evaluate(() => window.__rts.inspectUnitRanges()[0]);
+      assert.equal(post.radius, 18);
+      assert.ok(
+        Math.hypot(post.x - vehicleAtSite.x, post.z - vehicleAtSite.z) > 4,
+      );
+      await p.waitForFunction(
+        ({ x, z }) =>
+          window.__rts.units.some(
+            (u) =>
+              u.kind === 14 &&
+              u.task === 0 &&
+              Math.hypot(u.x - x, u.z - z) < 1.3,
+          ),
+        post,
+        { timeout: 22000 },
       );
       assert.deepEqual(errors, []);
       console.log(

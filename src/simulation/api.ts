@@ -142,6 +142,7 @@ export type API = {
   assign_build: (id: number, building: number) => number;
   stock: (kind: number) => number;
   details_ptr: () => number;
+  repair_post: (id: number, axis: number) => number;
   resources_ptr: () => number;
   buildings_ptr: () => number;
   resource_count: () => number;

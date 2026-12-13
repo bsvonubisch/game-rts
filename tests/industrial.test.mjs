@@ -354,6 +354,35 @@ test("A construction vehicle repairs its district and parks back at its own yard
     "parked beside the exit",
   );
 });
+test("A parked vehicle takes local calls without a yard, returns and obeys fresh orders", () => {
+  const s = game();
+  const id = s.spawn_kind(14, 0, 0);
+  const local = s.restore_building(0, 18, 0, 0, 1, 0.25, 0);
+  const far = s.restore_building(0, 27, 0, 0, 1, 0.25, 0);
+  s.step(0);
+  const hp = (i) =>
+    new Float32Array(s.memory.buffer, s.building_health_ptr(), 4)[i * 2];
+  const initial = hp(far);
+  run(s, 1);
+  assert.equal(s.repair_post(id, 0), 0);
+  assert.equal(s.repair_post(id, 1), 0);
+  run(s, 22);
+  assert.ok(hp(local) > initial);
+  assert.equal(hp(far), initial);
+  const position = () => new Float32Array(s.memory.buffer, s.state_ptr(), 4);
+  assert.ok(Math.hypot(position()[0], position()[1]) < 1.3);
+  assert.equal(s.move_unit(id, 13, 9, 0), 1);
+  run(s, 6);
+  assert.ok(Number.isFinite(s.repair_post(id, 0)));
+  s.stop_unit(id);
+  assert.ok(Number.isNaN(s.repair_post(id, 0)));
+  const stopped = hp(far);
+  run(s, 6);
+  assert.equal(hp(far), stopped);
+  assert.equal(s.move_unit(id, 22, 10, 0), 1);
+  run(s, 20);
+  assert.ok(hp(far) > stopped);
+});
 test("A construction vehicle can build independently and benefits from nearby yards", () => {
   const duration = (kind, yard, support = 0) => {
     const s = game();

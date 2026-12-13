@@ -94,6 +94,13 @@ export function sendSnapshot(
     api.details_ptr(),
     n * 5,
   ).slice();
+  // Only detached vehicles on a call need a second position for their range.
+  const repairPosts: Record<number, { x: number; z: number }> = {};
+  for (let id = 0; id < n; id++) {
+    if (details[id * 5] !== 14 || details[id * 5 + 3] !== -1) continue;
+    const x = api.repair_post(id, 0);
+    if (Number.isFinite(x)) repairPosts[id] = { x, z: api.repair_post(id, 1) };
+  }
   const remaining = new Float32Array(
     api.memory.buffer,
     api.resources_ptr(),
@@ -200,6 +207,7 @@ export function sendSnapshot(
       battle,
       state,
       details,
+      repairPosts,
       remaining,
       growth,
       navigation,

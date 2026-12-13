@@ -393,7 +393,7 @@ export const specialistInfo = (
               ? "Driving to build"
               : target >= 0
                 ? "Yard service · Auto-repairs within 54 units · Builds at double speed"
-                : "Build or repair with right-click. Park near a yard to join its crew.";
+                : "Park to auto-repair within 18 units or drive near a yard to join its crew.";
     case 15:
       if (age >= 6) return "Carries 4 infantry · Escort radius 8 · Range 9";
       return unitLabel(kind, age, tech) + " · 275 HP · Range 9";

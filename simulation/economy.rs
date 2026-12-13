@@ -814,7 +814,11 @@ pub fn snapshot_economy(s: &mut Simulation) {
             // Builders carry no cargo. Keep their home available while the
             // job target in the next field changes to a damaged building.
             if u.kind == BUILDER {
-                u.assignment.map_or(-1., |i| i as f32)
+                if u.suppress_auto_repair {
+                    -2.
+                } else {
+                    u.assignment.map_or(-1., |i| i as f32)
+                }
             } else {
                 u.cargo as f32
             },
@@ -1358,6 +1362,7 @@ pub extern "C" fn build_rotated(
         u.path = path;
         u.cursor = 0;
         u.suppress_auto_repair = false;
+        u.repair_post = None;
         u.job = Job::Build(index);
         u.phase = 5;
         u.after_construction = previous_gather;
@@ -1393,6 +1398,7 @@ pub extern "C" fn assign_build(id: u32, building: u32) -> u32 {
             u.target = -1;
             u.grace = 3.0;
             u.suppress_auto_repair = false;
+            u.repair_post = None;
             u.job = Job::Build(index);
             u.phase = 5;
             return 1;
@@ -1411,6 +1417,7 @@ pub extern "C" fn assign_build(id: u32, building: u32) -> u32 {
         u.path = path;
         u.cursor = 0;
         u.suppress_auto_repair = false;
+        u.repair_post = None;
         u.job = Job::Build(index);
         u.phase = 5;
         1

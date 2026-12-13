@@ -31,6 +31,7 @@ export class UnitRanges {
     details: Float32Array,
     transport: Int32Array,
     ground: (x: number, z: number) => number,
+    repairPosts: Record<number, { x: number; z: number }>,
   ) {
     let count = 0,
       changed = false,
@@ -54,7 +55,7 @@ export class UnitRanges {
             : kind === 17
               ? SCOUT_REVEAL
               : SNIPER_RANGE;
-        const { x, z } = nodes[id].position;
+        const { x, z } = repairPosts[id] ?? nodes[id].position;
         const last = this.rings[count];
         if (last?.radius !== radius || last?.id !== id) recolor = true;
         if (

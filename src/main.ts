@@ -288,6 +288,7 @@ let unlocks = [0, 0],
 let animateWorld: (time: number) => void = () => {};
 let artTime = 0;
 let previousDrawCalls = 0;
+let repairPosts: Record<number, { x: number; z: number }> = {};
 let details = new Float32Array(0),
   remaining = new Float32Array(0),
   buildingState = new Float32Array(0);
@@ -999,6 +1000,7 @@ function startSimulation() {
         if (details[(i / 4) * 5] !== m.details[(i / 4) * 5]) changedKind = true;
       }
       details = m.details;
+      repairPosts = m.repairPosts;
       const oldSelected = selected.size;
       selected = new Set([...selected].filter(commandable));
       if (selected.size !== oldSelected) updateSelection();
@@ -4315,6 +4317,7 @@ function render() {
     details,
     transport,
     unitSurface,
+    repairPosts,
   );
   buildingRange.show(
     rangeSite,
@@ -4507,9 +4510,25 @@ function render() {
     });
     if (selected.size) {
       const workers = workerIds();
-      if (!$("boost-range").hidden && !$("yard-ranges").hidden)
-        $("home-ranges").hidden =
+      if (!$("boost-range").hidden && !$("yard-ranges").hidden) {
+        const id = selected.values().next().value;
+        const post = id === undefined ? undefined : repairPosts[id];
+        const mode = id === undefined ? -1 : details[id * 5 + 3];
+        const label =
+          mode === -2
+            ? "18 · Double build speed · Auto-repair stopped"
+            : mode >= 0
+              ? "18 · Double build speed when stopped"
+              : post
+                ? "18 · Auto-repair from parking spot"
+                : "18 · Auto-repair and double build speed when parked";
+        if ($("boost-range").textContent !== label)
+          $("boost-range").textContent = label;
+        const detached =
           selectedYard(selected, details, buildingState) === null;
+        if ($("home-ranges").hidden !== detached)
+          $("home-ranges").hidden = detached;
+      }
       const moving = [...selected].filter((i) => current[i * 4 + 3]).length;
       $("unit-description").textContent = paused
         ? "Simulation paused"
