@@ -338,6 +338,23 @@ test("a rival growing from scratch reaches Modern, builds its airport and keeps 
   assert.equal(s.raid_wave(), 0);
 });
 
+test("mountains rise on blocked ground and leave all three islands' crossings flat", async () => {
+  for (const kind of ["plains", "coast", "river"]) {
+    const m = await generate(2273000652, kind);
+    const { ridges, fronts, fordRows } = m.field;
+    assert.ok(ridges.length > 0);
+    for (const { x, z } of ridges) {
+      assert.ok(m.isBlocked(x, z));
+      assert.ok(m.height(x, z) > 6, kind + " summit near " + x + "," + z);
+    }
+    for (const r of m.resources) assert.ok(m.field.rockDistance(r.x, r.z) > 4);
+    for (const row of [...fronts.map(([z]) => z), ...fordRows]) {
+      for (let x = m.field.homeX; x <= m.field.rivalX; x += 2)
+        assert.ok(m.height(x, row) < 0.5);
+    }
+  }
+});
+
 test("the rival funds an Industrial town and adds a working airport in Modern on every battlefield", async () => {
   for (const kind of ["river", "plains", "coast"]) {
     const m = await generate(17, kind);

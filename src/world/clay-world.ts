@@ -33,28 +33,31 @@ import { roadStyle } from "./road-style";
 function dressFoothills(scene: Scene) {
   for (const range of field.ridges) {
     const s = new Sculpt(scene);
-    for (let i = 0; i < 36; i++) {
-      const a = i * 2.4 + range.z * 0.1;
-      const inset = 1.1 + (i % 5) * 0.48;
+    for (let i = 0; i < 42; i++) {
+      const band = Math.floor(i / 5);
+      const a = band * 2.4 + range.z * 0.1 + (i % 5) * 0.109;
+      const inset = 0.95 + 2.9 * (1 + Math.cos(i * 2.43)) * 0.5;
       const r = spur(a, range) - inset / Math.min(range.w, range.h);
       const x = range.x + range.w * r * Math.cos(a),
         z = range.z + range.h * r * Math.sin(a);
       if (field.distance(x, z) < 3) continue;
       const y = height(x, z);
-      if (i % 3 === 0 || Math.cos(a * 3 + range.x) < -0.64) {
-        s.rock(
-          i % 2 ? "#837864" : "#978e78",
+      if (band % 4 === 0 || i % 7 === 1) {
+        const size = 1.45 + 0.65 * Math.cos(i * 3.86);
+        const stone = s.rock(
+          i % 2 ? "#716859" : "#877c69",
           x,
-          y - 0.23,
+          y - size * 0.35,
           z,
-          1.8,
-          1.25,
-          2.1,
+          size,
+          size * 1.25,
+          size * 1.6,
           i,
         );
+        stone.rotation.z = 0.25;
         continue;
       }
-      const h = 1.65 + (1.6 * (1 + Math.cos(i * 7.3))) / 2;
+      const h = 1.9 + (2.05 * (1 + Math.cos(i * 7.3))) / 2;
       s.log("#644529", [x, y - 0.55, z], [x, y + 0.57 * h, z], 0.105);
       for (let j = 0; j < 3; j++) {
         s.add(

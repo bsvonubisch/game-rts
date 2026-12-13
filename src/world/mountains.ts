@@ -27,15 +27,16 @@ export function elevation(b: Range, x: number, z: number) {
     0.85 * Math.cos(x * 0.4 + z * 0.51);
   const crest =
     1 -
-    0.18 * Math.abs(Math.sin(z * 0.23 + x * 0.08)) -
-    0.1 * Math.abs(Math.cos(x * 0.36 - z * 0.16));
+    0.27 * Math.abs(Math.sin(z * 0.23 + x * 0.08)) -
+    0.14 * Math.abs(Math.cos(x * 0.36 - z * 0.16));
   const size = Math.min(b.w, b.h);
   const bulk = Math.max(0, 1 - Math.abs(spine) / size);
   const shelf = Math.min(1, d / 4);
-  return (
-    shelf * (d * 0.94 * crest + bulk * 3.1 + 1.6) +
-    0.27 * Math.sin(d * 1.7) * shelf
-  );
+  // Small folded ridgelines break up the sides without changing the pass.
+  const ledges =
+    1.3 * Math.abs(Math.sin(x * 0.43 + z * 0.28 + Math.sin(z * 0.63))) +
+    0.64 * Math.abs(Math.cos(z * 0.93 - x * 0.42 + Math.sin(x * 0.5)));
+  return shelf * (d * crest + bulk * 3.5 + 2.45 - ledges);
 }
 export function mountainHeight(ranges: Range[], x: number, z: number) {
   for (const b of ranges) {
@@ -57,29 +58,48 @@ export function paintMountains(
     const w = Math.ceil(b.w * 2.36 * scale),
       h = Math.ceil(b.h * 2.36 * scale);
     const tile = ctx.getImageData(l, top, w, h);
+    const relief = new Float32Array(w * h);
+    for (let i = 0; i < relief.length; i++) {
+      const px = l + (i % w),
+        pz = top + Math.floor(i / w);
+      relief[i] = elevation(
+        b,
+        (px - pixel(0)) / scale,
+        (pz - pixel(0)) / scale,
+      );
+    }
     for (let row = 0; row < h; row++)
       for (let col = 0; col < w; col++) {
         const x = (col + l - pixel(0)) / scale,
           z = (row + top - pixel(0)) / scale;
-        const y = elevation(b, x, z);
+        const at = row * w + col,
+          y = relief[at];
         if (!y) continue;
         const v =
           Math.sin(x * 0.72 + z) +
           0.45 * Math.sin(x * 3 - z * 1.6) +
-          0.18 * Math.cos(z * 5);
-        const frost = y + v * 1.22;
+          0.25 * Math.cos(z * 5 + x * 2.3);
+        // Exposed cliffs shed snow. Lighting the same relief as the ground
+        // mesh keeps the creases visible at the tactical zoom level.
+        const dx = (relief[at + 1] - relief[at - 1]) * scale * 0.5,
+          dz = (relief[at + w] - relief[at - w]) * scale * 0.5;
+        const slope = Math.hypot(dx, dz);
+        const frost = y + v * 1.06 - Math.max(0, slope - 1.25) * 1.6;
         const rgb =
-          frost > 12
+          frost > 10.7
             ? [234, 231, 211]
-            : frost > 9.6
+            : frost > 8.8
               ? [187, 178, 151]
               : frost > 6
-                ? [136, 129, 114]
+                ? [141, 132, 117]
                 : frost > 2.7
-                  ? [114, 105, 90]
+                  ? [107, 100, 87]
                   : [105, 119, 70];
         const shadow =
-          7 * v + 6 * Math.cos(3 * y + x * 0.35) + 4 * Math.sin(z * 12 + x * 9);
+          (33 * (0.6 * dz - 0.8 * dx)) / (1 + slope) +
+          6 * v +
+          5 * Math.cos(y * 3 + x * 0.35) +
+          4 * Math.sin(at * 53.79);
         const a = Math.min(1, y * 0.85);
         for (let j = 0; j < 3; j++) {
           const i = 4 * (row * w + col) + j;
