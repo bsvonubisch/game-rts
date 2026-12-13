@@ -58,7 +58,7 @@ try {
     await page.mouse.click(ore.screenX, ore.screenY, { button: "right" });
     assert.match(
       await page.locator("#toast").innerText(),
-      /Only Bronze Age workers/,
+      /Requires the Bronze Age/,
     );
     assert.equal((await state()).stock[2], 0);
     await pan(-2, 4);
@@ -87,6 +87,7 @@ try {
     assert.ok(await page.locator("#government-controls").isVisible());
     assert.ok(await page.locator("#training-panel").isHidden());
     assert.ok(await page.locator("#advance-age").isEnabled());
+    assert.equal(await page.locator("#age-requirements td.ready").count(), 2);
     const before = (await state()).stock;
     await page.locator("#advance-age").click();
     await page.waitForFunction(() => window.__rts.ageProgress > 0.05);
@@ -97,6 +98,7 @@ try {
       0,
     ]);
     assert.ok(await page.locator("#advance-age").isDisabled());
+    assert.ok(await page.locator("#age-requirements").isHidden());
     await page.locator("#pause").click();
     await page.waitForTimeout(100);
     const progress = (await state()).ageProgress;
