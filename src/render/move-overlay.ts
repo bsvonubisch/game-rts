@@ -2,6 +2,7 @@ import { Scene } from "@babylonjs/core/scene";
 import { MeshBuilder } from "@babylonjs/core/Meshes/meshBuilder";
 import type { LinesMesh } from "@babylonjs/core/Meshes/linesMesh";
 import { Color3 } from "@babylonjs/core/Maths/math.color";
+import { VertexBuffer } from "@babylonjs/core/Buffers/buffer";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector";
 type Point = { x: number; z: number };
 type Segment = [Point, Point];
@@ -9,7 +10,8 @@ type Segment = [Point, Point];
 // Reuse two line buffers instead of allocating meshes for each unit or mouse move.
 class GroundLines {
   private mesh: LinesMesh | null = null;
-  private lines: Vector3[][] = [];
+  private positions = new Float32Array(0);
+  private used = 0;
   constructor(
     private scene: Scene,
     private name: string,
@@ -20,34 +22,46 @@ class GroundLines {
       this.mesh?.setEnabled(false);
       return;
     }
-    const grow = segments.length > this.lines.length;
-    if (grow) {
+    const length = segments.length * 6;
+    if (!this.mesh || length > this.positions.length) {
       this.mesh?.dispose();
       const capacity = 2 ** Math.ceil(Math.log2(Math.max(32, segments.length)));
-      this.lines = Array.from({ length: capacity }, () => [
-        new Vector3(),
-        new Vector3(),
-      ]);
+      this.positions = new Float32Array(capacity * 6);
+      this.used = 0;
+      // Line topology stays fixed. Stream positions without rebuilding bounds
+      // or creating nested arrays on every large formation order.
+      this.mesh = MeshBuilder.CreateLineSystem(
+        this.name,
+        {
+          lines: Array.from({ length: capacity }, () => [
+            new Vector3(),
+            new Vector3(),
+          ]),
+          updatable: true,
+        },
+        this.scene,
+      );
+      this.mesh.color = Color3.FromHexString(this.color);
+      this.mesh.alpha = 0.85;
+      this.mesh.isPickable = false;
+      this.mesh.alwaysSelectAsActiveMesh = true;
     }
-    for (let i = 0; i < this.lines.length; i++)
-      for (let end = 0; end < 2; end++) {
-        const p = segments[i]?.[end];
-        if (p) this.lines[i][end].set(p.x, ground(p.x, p.z) + 0.2, p.z);
-        else this.lines[i][end].setAll(0);
+    const p = this.positions;
+    let at = 0;
+    for (const segment of segments) {
+      for (const point of segment) {
+        p[at] = point.x;
+        p[at + 1] =
+          at >= 3 && p[at - 3] === p[at] && p[at - 1] === Math.fround(point.z)
+            ? p[at - 2]
+            : ground(point.x, point.z) + 0.2;
+        p[at + 2] = point.z;
+        at += 3;
       }
-    this.mesh = MeshBuilder.CreateLineSystem(
-      this.name,
-      {
-        lines: this.lines,
-        updatable: true,
-        ...(!grow && this.mesh ? { instance: this.mesh } : {}),
-      },
-      this.scene,
-    );
-    this.mesh.color = Color3.FromHexString(this.color);
-    this.mesh.alpha = 0.85;
-    this.mesh.isPickable = false;
-    this.mesh.alwaysSelectAsActiveMesh = true;
+    }
+    p.fill(0, length, this.used);
+    this.used = length;
+    this.mesh.updateVerticesData(VertexBuffer.PositionKind, p, false);
     this.mesh.setEnabled(true);
   }
   hide() {
@@ -101,9 +115,12 @@ export class MoveOverlay {
       const id = data[at++],
         count = data[at++],
         points: Point[] = [];
+      if (!selected.has(id)) {
+        at += count * 2;
+        continue;
+      }
       for (let i = 0; i < count; i++)
         points.push({ x: data[at++], z: data[at++] });
-      if (!selected.has(id)) continue;
       for (let i = 1; i < points.length; i++)
         terrainLine(segments, points[i - 1], points[i]);
       if (points.length) circle(segments, points[points.length - 1], 0.45);

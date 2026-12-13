@@ -138,7 +138,8 @@ export class ClayUnits {
             "Medieval ",
             "Gunpowder ",
             "Industrial ",
-          ][Math.min(5, age)] +
+            "Modern ",
+          ][Math.min(6, age)] +
             (kind === 3 ? "clay ranged body" : "clay warrior body"),
         ),
       );
@@ -161,7 +162,14 @@ export class ClayUnits {
       a.ball(C.skin, 0, -0.4, 0.07, 0.27, 0.24, 0.3);
       a.ball(unitCloth(age, 3, enemy), 0, 0.015, 0, 0.32, 0.2, 0.32);
       if (age >= 2) a.ball(C.leather, 0, -0.25, 0.02, 0.32, 0.28, 0.32, 6);
-      if (age >= 4) {
+      if (age >= 6) {
+        a.box("#384956", 0, -0.13, 0, 0.34, 0.44, 0.33);
+        if (side === -1) {
+          a.box("#36454f", 0, -0.22, 0.24, 0.17, 0.22, 1.26).rotation.x = -0.59;
+          a.box("#55716b", 0, -0.47, -0.12, 0.21, 0.27, 0.39).rotation.x =
+            -0.59;
+        }
+      } else if (age >= 4) {
         a.ball("#f1dab0", 0, -0.29, 0.03, 0.35, 0.11, 0.35, 6);
         if (side === -1) {
           a.log(C.wood, [0, -0.69, -0.32], [0, -0.14, 0.42], 0.105);
@@ -480,8 +488,8 @@ export class ClayUnits {
             : model === 13
               ? [-1, 1, 2]
               : [-1, 1]) {
-            const wheel = new TransformNode("axle", this.scene);
-            wheel.parent = root;
+            // The authored wheel is already centred on the axle.
+            const wheel = instance(vehicle.wheel, root);
             wheel.position.set(
               side * (kind === 6 ? 0.95 : 1.04),
               0.59,
@@ -505,33 +513,39 @@ export class ClayUnits {
               );
               wheel.scaling.setAll(radius / 0.7);
             }
-            instance(vehicle.wheel, wheel);
             wheels.push(wheel);
           }
-      if (car || kind >= 7)
+      if (car || kind >= 7) {
+        const operator =
+          !(this.enemy && enemySite(kind)) && (model === 11 || model === 16)
+            ? attachOperator(
+                root,
+                (this.operator ??= operatorModel(
+                  this.scene,
+                  this.age,
+                  this.enemy,
+                )),
+                this.foot,
+                instance,
+              )
+            : undefined;
+        if (operator && this.age >= 6)
+          operator.pivot.position.set(
+            model === 16 ? 1.12 : 1,
+            0,
+            model === 16 ? -2.04 : -1.32,
+          );
         return {
           root,
           torso,
-          // Enemy IDs 10 and 11 denote structures, never human crew.
-          operator:
-            !(this.enemy && enemySite(kind)) && (model === 11 || model === 16)
-              ? attachOperator(
-                  root,
-                  (this.operator ??= operatorModel(
-                    this.scene,
-                    this.age,
-                    this.enemy,
-                  )),
-                  this.foot,
-                  instance,
-                )
-              : undefined,
+          operator,
           arms: [],
           legs: [],
           wheels,
           freight,
           kind,
         };
+      }
     }
     let custom = this.specialists.get(kind);
     if (model >= 4 && !custom) {

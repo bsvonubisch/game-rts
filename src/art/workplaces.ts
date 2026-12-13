@@ -1,3 +1,4 @@
+import { mineHead, treeNursery } from "./modern-industry";
 import { roofs } from "./roof-colors";
 import type { Scene } from "@babylonjs/core/scene";
 import type { Mesh } from "@babylonjs/core/Meshes/mesh";
@@ -17,6 +18,11 @@ export interface WorkplaceModel {
 const stations = [-2.25, 0, 2.25];
 export function createLodge(scene: Scene, age: number): WorkplaceModel {
   const s = new Sculpt(scene);
+  if (age >= 6) treeNursery(s);
+  else lodgeCabin(s, age);
+  return nurseryBeds(scene, s, age);
+}
+function lodgeCabin(s: Sculpt, age: number) {
   const center = -1.24;
   s.box(
     age === 0 ? C.leather : age === 1 ? "#c88c5e" : C.wall,
@@ -111,6 +117,8 @@ export function createLodge(scene: Scene, age: number): WorkplaceModel {
       s.ball("#e8bf80", x, y, -3.25 + row * 0.18, 0.58, 0.57, 0.29);
       s.ball("#c58e57", x, y, -3.39 + row * 0.18, 0.25, 0.25, 0.05);
     }
+}
+function nurseryBeds(scene: Scene, s: Sculpt, age: number): WorkplaceModel {
   // The nursery uses a single cloned mesh for each bed.
   const seed = new Sculpt(scene);
   seed.log(C.wood, [0, 0, 0], [0, 2.38, 0], 0.115);
@@ -140,7 +148,7 @@ export function createLodge(scene: Scene, age: number): WorkplaceModel {
     return part;
   });
   return {
-    model: s.finish("forester’s lodge"),
+    model: s.finish(age >= 6 ? "Tree nursery" : "forester’s lodge"),
     parts,
     update(data, offset) {
       parts.forEach((part, i) => {
@@ -215,6 +223,11 @@ export function createMine(
       [-0.24, -1.91 + j * 0.36, -1.15],
       0.056,
     );
+  if (age >= 6) mineHead(s, coal);
+  else classicHoist(s, age, coal);
+  return mineLift(scene, s, coal, age >= 6);
+}
+function classicHoist(s: Sculpt, age: number, coal: boolean) {
   // Offset wooden headframe leaves the shaft visible from overhead.
   for (const x of [-2.77, 2.77]) {
     s.box("#8d8171", x, 0.36, -0.87, 0.9, 0.72, 0.93);
@@ -287,12 +300,27 @@ export function createMine(
       0.065,
     );
   }
+}
+function mineLift(
+  scene: Scene,
+  s: Sculpt,
+  coal: boolean,
+  modern: boolean,
+): WorkplaceModel {
   const bins = [-0.91, 0.91, -2.73, 2.73, 3.05].map((x, i) => {
     const bin = new Sculpt(scene);
     const z = i === 4 ? 1.27 : i === 1 ? 3.23 : 2.86;
-    bin.box(C.leather, x, 0.33, z, 1.51, 0.55, 1.02);
+    bin.box(modern ? "#34515a" : C.leather, x, 0.33, z, 1.51, 0.55, 1.02);
     for (const sign of [-1, 1]) {
-      bin.box(C.woodLight, x, 0.61, z + sign * 0.47, 1.57, 0.14, 0.14);
+      bin.box(
+        modern ? "#dfaa44" : C.woodLight,
+        x,
+        0.61,
+        z + sign * 0.47,
+        1.57,
+        0.14,
+        0.14,
+      );
       bin.box("#505556", x + sign * 0.54, 0.34, z, 0.111, 0.62, 1.08);
     }
     for (let j = 0; j < 5; j++)
@@ -320,15 +348,26 @@ export function createMine(
           0.45,
           3,
         );
-      bin.log(C.wood, [x, 0, -0.96], [x, 6.1, -0.96], 0.052);
-      bin.box("#f5d13f", x - 0.69, 5.67, -0.96, 1.38, 0.8, 0.079);
-      bin.box("#fff097", x - 0.73, 5.67, -0.96, 0.48, 0.48, 0.097).rotation.z =
-        0.785;
+      if (modern) {
+        bin.box("#f5d13f", x, 1.34, z + 0.38, 0.63, 0.24, 0.1);
+      } else {
+        bin.log(C.wood, [x, 0, -0.96], [x, 6.1, -0.96], 0.052);
+        bin.box("#f5d13f", x - 0.69, 5.67, -0.96, 1.38, 0.8, 0.079);
+        bin.box(
+          "#fff097",
+          x - 0.73,
+          5.67,
+          -0.96,
+          0.48,
+          0.48,
+          0.097,
+        ).rotation.z = 0.785;
+      }
     }
     const mesh = bin.finish(
       ["stone", "bronze", "iron", "sulfur", "coal"][i] + " mine bin",
     );
-    mesh.setEnabled(!i);
+    mesh.setEnabled(coal ? i < 4 : !i);
     return mesh;
   });
   const lift = new Sculpt(scene);
@@ -343,7 +382,7 @@ export function createMine(
       },
       scene,
     ),
-    C.wood,
+    modern ? "#d79233" : C.wood,
     0,
     0,
     0,
@@ -354,7 +393,7 @@ export function createMine(
     lift.log("#484844", [x, 0.25, 0], [0, 0.86, 0], 0.044);
   lift.rock("#758484", 0.08, 0.4, 0, 0.69, 0.34, 0.62);
   const bucket = lift.finish("ore lift");
-  lift.log("#d2a464", [0, 0, 0], [0, 1, 0], 0.042);
+  lift.log(modern ? "#344552" : "#d2a464", [0, 0, 0], [0, 1, 0], 0.042);
   const rope = lift.finish("hoist rope");
   function position(y: number) {
     bucket.position.set(0.71, y, -0.65);
@@ -363,7 +402,7 @@ export function createMine(
   }
   position(1.38);
   return {
-    model: s.finish("deep mine"),
+    model: s.finish(modern ? (coal ? "Coal mine" : "Deep mine") : "deep mine"),
     parts: [bucket, rope, ...bins],
     update(data, offset) {
       // Track one active miner. A smooth round trip ends at the idle height.

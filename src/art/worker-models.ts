@@ -105,6 +105,12 @@ function face(s: Sculpt, p: WorkerAppearance, age: number) {
 
 export function createUnitFoot(scene: Scene, age: number, skin = C.skin) {
   const f = new Sculpt(scene);
+  if (age >= 6) {
+    f.box("#42525c", 0, -0.2, 0, 0.29, 0.45, 0.32);
+    f.ball("#303840", 0, -0.41, 0.074, 0.36, 0.25, 0.52, 6);
+    f.box("#222b32", 0, -0.514, 0.094, 0.31, 0.08, 0.42);
+    return f.finish("Modern boot");
+  }
   f.ball(skin, 0, -0.18, 0, 0.27, 0.45, 0.28);
   f.ball(C.leather, 0, -0.43, 0.09, 0.34, 0.26, 0.48);
   if (age === 1) {
@@ -152,7 +158,10 @@ export function createWorkerTemplate(
     }
   face(s, p, age);
   workerOutfit(s, age, p, engineer);
-  if (engineer) {
+  if (engineer && age >= 6) {
+    s.box("#263944", 0, 1.08, -0.42, 0.71, 0.83, 0.31);
+    s.box("#e6bc4f", 0, 1.11, -0.59, 0.48, 0.13, 0.06);
+  } else if (engineer) {
     for (const x of [-0.21, 0.06]) {
       s.log("#f9eacf", [x, 0.77, -0.44], [x + 0.11, 1.66, -0.44], 0.125);
       s.log(C.cloth, [x + 0.04, 1.1, -0.44], [x + 0.055, 1.21, -0.44], 0.138);
@@ -180,7 +189,12 @@ export function createWorkerTemplate(
       a.ball(cloth, 0, -0.07, 0, 0.34, 0.3, 0.34, 6);
       a.ball(p.trim, 0, -0.18, 0, 0.35, 0.1, 0.34, 6);
     }
-    if (side === 1 && engineer) {
+    if (side === 1 && engineer && age >= 6) {
+      a.box("#243942", 0, -0.36, 0.27, 0.68, 0.78, 0.13);
+      a.box("#79b6bf", 0, -0.36, 0.35, 0.55, 0.65, 0.045);
+      for (const y of [-0.51, -0.39, -0.27])
+        a.box("#fff4d7", 0, y, 0.38, 0.37, 0.039, 0.018);
+    } else if (side === 1 && engineer) {
       a.log(C.wood, [0, -0.55, 0.14], [0, 0.13, 0.25], 0.055);
       a.box("#687676", 0, 0.14, 0.25, 0.5, 0.21, 0.23);
       a.box(C.straw, 0, 0.14, 0.25, 0.12, 0.23, 0.25);

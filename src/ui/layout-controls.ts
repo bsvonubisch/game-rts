@@ -23,6 +23,7 @@ type Apply = (l: Layout, matchRival: boolean, staffed: boolean) => void;
 
 export function changeValley(map: MapKind, seed: number, raids: boolean) {
   const url = new URL(location.href);
+  url.searchParams.delete("demo");
   url.searchParams.set("map", map);
   url.searchParams.set("seed", String(seed));
   url.searchParams.set("raids", raids ? "on" : "off");

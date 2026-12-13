@@ -1,5 +1,8 @@
 import type { Scene } from "@babylonjs/core/scene";
 import { buildingLabel } from "../game/buildings";
+import { securityLine, streetFurniture } from "./modern-streets";
+import { productionSite } from "./modern-industry";
+import { powerStation } from "./modern";
 import { Sculpt } from "./clay";
 import { bastionDeck } from "./gunpowder-buildings";
 import { roofColors } from "./roof-colors";
@@ -12,10 +15,6 @@ const steel = "#354a55",
   brick = "#ae6244",
   amber = "#efa833";
 const sides = [-1, 1];
-const replacements = new Set([
-  0, 1, 2, 4, 5, 6, 9, 13, 15, 16, 22, 24, 25, 26, 27,
-]);
-export const modernSite = (k: number) => replacements.has(k);
 
 // All doors face local +Z. Leave the centre of the apron open for traffic.
 function block(
@@ -433,7 +432,8 @@ function watch(s: Sculpt, k: number) {
   s.box(c[0], 0, h - 0.28, 0, 2 * edge + 0.41, 0.29, 2 * edge + 0.41);
   s.box(c[1], 0, h - 0.07, 0, 2 * edge + 0.26, 0.14, 2 * edge + 0.26);
 }
-export function modernBuilding(scene: Scene, k: number) {
+export function modernBuilding(scene: Scene, k: number, connections: number) {
+  if (k === 32) return powerStation(scene);
   const s = new Sculpt(scene);
   switch (k) {
     case 0:
@@ -455,8 +455,31 @@ export function modernBuilding(scene: Scene, k: number) {
     case 26:
       fieldOffice(s, k);
       break;
-    default:
+    case 1:
+    case 6:
+    case 22:
+    case 27:
       depot(s, k);
+      break;
+    case 10:
+    case 11:
+      securityLine(s, k === 11, connections);
+      break;
+    case 19:
+    case 20:
+    case 21:
+    case 30:
+    case 31:
+      streetFurniture(s, k);
+      break;
+    case 12:
+    case 17:
+    case 18:
+    case 28:
+      productionSite(s, k);
+      break;
+    default:
+      throw new Error("Missing Modern building " + k);
   }
   return s.finish(buildingLabel(k, 6));
 }

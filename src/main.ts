@@ -659,6 +659,16 @@ async function setup() {
   scene = new Scene(engine);
   // Manual hover picking already handles our world and UI predicates.
   scene.skipPointerMovePicking = true;
+  // Avoid Babylon's material and LOD checks for disabled resources, cargo,
+  // construction frames and offscreen armies. Reuse the list across frames.
+  const candidates = { data: [] as Scene["meshes"], length: 0 };
+  scene.getActiveMeshCandidates = () => {
+    let count = 0;
+    for (const mesh of scene.meshes)
+      if (mesh.isEnabled()) candidates.data[count++] = mesh;
+    candidates.data.length = candidates.length = count;
+    return candidates;
+  };
   scene.clearColor = new Color4(0.74, 0.77, 0.64, 1);
   scene.fogMode = Scene.FOGMODE_EXP2;
   scene.fogDensity = 0.0025;
@@ -860,8 +870,9 @@ async function setup() {
           );
       }
       buildingState = m.buildings;
-      railView.update(m.rail, unitSurface);
       buildingRotations = m.rotations;
+      indexCrossings();
+      railView.update(m.rail, unitSurface, settlementAge);
       buildingFlags = m.buildingFlags;
       activityLog.update(
         m.tick,
@@ -1360,9 +1371,11 @@ function updateBuildingStats() {
         : [2, 5, 6, 12, 13].includes(b.kind)
           ? productionSummary(b.kind, settlementAge, research[0])
           : b.kind === 19 && settlementAge >= 5
-            ? "Light the streets with a cast-iron lamp."
+            ? settlementAge >= 6
+              ? "Light the streets with a solar streetlight."
+              : "Light the streets with a cast-iron lamp."
             : b.kind === 21 && settlementAge >= 5
-              ? "A timber bench for a street or plaza."
+              ? "A bench for a street or plaza."
               : b.kind === 9 && knows(research[0], 30)
                 ? "Train field medics. Staff the hospital to heal nearby units."
                 : b.kind === 8
@@ -2740,6 +2753,7 @@ function reset(
   cancelPlacement();
   economy.clear();
   buildingState = new Float32Array(0);
+  crossings.length = 0;
   constructionView.update(
     buildingState,
     details,
@@ -3535,24 +3549,48 @@ function viewGround(x: number, y: number) {
     z: ray.origin.z + ray.direction.z * distance,
   };
 }
-function unitSurface(x: number, z: number) {
+// March routes sample the height thousands of times. Collect the few decks
+// once per snapshot, including relocated, rotated or freshly completed bridges.
+const crossings: {
+  x: number;
+  z: number;
+  angle: number;
+  sin: number;
+  cos: number;
+  span: number;
+}[] = [];
+function indexCrossings() {
+  crossings.length = 0;
   for (let i = 0; i < buildingState.length; i += 4) {
     if (buildingState[i] !== 3 || buildingState[i + 3] < 1) continue;
-    const a = buildingRotations[i / 4] ?? 0,
-      dx = x - buildingState[i + 1],
-      dz = z - buildingState[i + 2],
-      lx = dx * Math.cos(a) - dz * Math.sin(a),
-      lz = dx * Math.sin(a) + dz * Math.cos(a);
-    if (Math.abs(lx) < bridgeSpan(i / 4) / 2 + 0.2 && Math.abs(lz) < 2.75)
+    const angle = buildingRotations[i / 4] ?? 0;
+    crossings.push({
+      x: buildingState[i + 1],
+      z: buildingState[i + 2],
+      angle,
+      sin: Math.sin(angle),
+      cos: Math.cos(angle),
+      span: bridgeSpan(i / 4),
+    });
+  }
+}
+function unitSurface(x: number, z: number) {
+  for (const b of crossings) {
+    const dx = x - b.x,
+      dz = z - b.z,
+      lz = dx * b.sin + dz * b.cos;
+    if (Math.abs(lz) >= 2.75) continue;
+    const lx = dx * b.cos - dz * b.sin;
+    if (Math.abs(lx) < b.span / 2 + 0.2)
       return bridgeSurface(
         lx,
         lz,
-        buildingState[i + 1],
-        buildingState[i + 2],
-        a,
+        b.x,
+        b.z,
+        b.angle,
         settlementAge,
         clayWorld.groundAt,
-        bridgeSpan(i / 4),
+        b.span,
       );
   }
   return clayWorld.groundAt(x, z);

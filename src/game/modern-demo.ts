@@ -1,0 +1,65 @@
+import type { Layout } from "./layout";
+import { availableProjects } from "./technologies";
+
+// Fixed Frontier Valley scenario shared by the browser benchmark and the
+// optional demo. It never writes to the player's saved layout.
+export const cityPopulation = 400;
+export const cityMix = [3, 4, 3, 17, 4, 3, 11, 15, 4, 3, 5, 16, 14, 10, 13, 3];
+
+// Fill all 256 slots, with a working freight line, a staffed downtown,
+// apartments, utilities, a perimeter and the map's own fitted bridge.
+export function modernCity(bridge: Layout["buildings"][number]): Layout {
+  const buildings: Layout["buildings"] = [];
+  function add(kind: number, x: number, z: number, rotation = 0) {
+    buildings.push({
+      kind,
+      x,
+      z,
+      rotation,
+      progress: 1,
+      health: 1,
+      mineLevel: kind === 8 ? 5 : undefined,
+      routes: kind === 16 ? [[0, 1], null, null] : undefined,
+    });
+  }
+  const district = [
+    [0, 25, 0, 25, 0, 25, 0, 25, 0, 25],
+    [5, 0, 25, 0, 25, 9, 25, 19, 25, 5],
+    [2, 25, 0, 25, 0, 25, 0, 12, 2, 6],
+    [14, 7, 0, 25, 0, 25, 0, 15, 24, 13],
+    [8, 7, 25, 18, 23, 17, 14, 7, 1, 4],
+    [23, 8, 7, 0, 25, 0, 25, 27, 22, 32],
+    [0, 25, 0, 25, 0, 25, 0, 16, 26, 9],
+    [25, 0, 25, 0, 25, 0, 25, 20, 30, 31],
+    [5, 25, 0, 25, 0, 25, 0, 25, 0, 5],
+    [0, 25, 0, 25, 0, 25, 0, 25, 0, 25],
+  ];
+  district.forEach((row, j) =>
+    row.forEach((k, i) =>
+      add(
+        k,
+        -112 + 12 * i,
+        j < 5 ? -54 + 12 * j : 16 + 10 * (j - 5),
+        j < 5 ? 0 : Math.PI,
+      ),
+    ),
+  );
+  add(28, -110, 6);
+  for (let x = -104; x <= -16; x += 4) add(29, x, 6);
+  add(28, -10, 6);
+  add(21, -10, 36);
+  add(19, -22, 36);
+  for (let x = -122; x <= 6; x += 4)
+    for (const z of [-64, 64]) add(x === -58 ? 11 : 10, x, z);
+  for (let z = -60; z <= 60; z += 4)
+    for (const x of [-122, 6]) add(z === 12 ? 11 : 10, x, z, Math.PI / 2);
+  buildings.push(bridge);
+  return {
+    version: 2,
+    map: "river",
+    seed: 0,
+    age: 6,
+    technologies: availableProjects(6),
+    buildings,
+  };
+}

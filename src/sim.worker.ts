@@ -1,4 +1,12 @@
-import { field, fordRows, riverX, riverHalfWidth } from "./world/river";
+import { modernCity, cityMix, cityPopulation } from "./game/modern-demo";
+import {
+  field,
+  fordRows,
+  riverX,
+  riverHalfWidth,
+  mapKind,
+  mapSeed,
+} from "./world/river";
 import { GRID_SIZE } from "./world/map-size";
 import { unitLabel } from "./game/roster";
 import type { API } from "./simulation/api";
@@ -17,10 +25,10 @@ import {
 let api: API;
 let paused = false;
 let tick = 0;
-const defaultRaids =
-  new URL(self.location.href).searchParams.get("raids") !== "off";
+const bootParams = new URL(self.location.href).searchParams;
+const defaultRaids = bootParams.get("raids") !== "off";
 let raidsEnabled = defaultRaids;
-let fog = new URL(self.location.href).searchParams.get("fog") !== "off";
+let fog = bootParams.get("fog") !== "off";
 function snapshot(forceRoutes = false) {
   sendSnapshot(api, tick, paused, fog, forceRoutes);
 }
@@ -505,7 +513,27 @@ try {
   if (!response.ok) throw new Error("Simulation could not be loaded");
   const result = await WebAssembly.instantiate(await response.arrayBuffer());
   api = result.instance.exports as unknown as API;
-  reset(STARTING_WARRIORS);
+  const bridge = startingBuildings.find((b) => b.kind === 3);
+  if (
+    bootParams.get("demo") === "modern" &&
+    mapKind === "river" &&
+    mapSeed === 0 &&
+    bridge
+  ) {
+    reset(
+      STARTING_WARRIORS,
+      modernCity({ ...bridge, progress: 1, health: 1 }),
+      true,
+      true,
+    );
+    api.dev_grant_all();
+    // Batch spawns in the worker, avoiding hundreds of intermediate snapshots.
+    for (let i = api.unit_count(); i < cityPopulation; i++) {
+      if (api.dev_spawn(cityMix[i % cityMix.length], -2, 4) < 0) break;
+    }
+    api.step(0);
+    snapshot(true);
+  } else reset(STARTING_WARRIORS);
   postMessage({ type: "ready" });
   setInterval(() => {
     if (!paused) {

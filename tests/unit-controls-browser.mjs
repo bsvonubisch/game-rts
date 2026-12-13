@@ -56,9 +56,12 @@ try {
         (await r.text()),
     });
   });
-  await page.goto(process.env.BASE_URL || "http://127.0.0.1:4173/?raids=off", {
-    waitUntil: "networkidle",
-  });
+  await page.goto(
+    process.env.BASE_URL || "http://127.0.0.1:4173/?seed=0&raids=off",
+    {
+      waitUntil: "networkidle",
+    },
+  );
   await page.waitForFunction(
     () => window.__rts.ready && window.__rts.units.length === 8,
   );
@@ -174,6 +177,7 @@ try {
   }
   console.log("Line, wedge, direction, cancellation and routes passed");
   await page.locator("#reset").click();
+  await page.click("#layout-accept");
   await page.waitForFunction(
     () => window.__rts.units.length === 8 && window.__rts.units[0].z < 10,
   );

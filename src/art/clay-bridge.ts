@@ -1,4 +1,5 @@
 import { Scene } from "@babylonjs/core/scene";
+import { roadBridge } from "./modern-streets";
 import { C, Sculpt } from "./clay";
 import { Mesh } from "@babylonjs/core/Meshes/mesh";
 import { TransformNode } from "@babylonjs/core/Meshes/transformNode";
@@ -43,6 +44,7 @@ export function fitBridge(
   }
 }
 export function createClayBridge(scene: Scene, age = 0, span = 12) {
+  if (age >= 6) return roadBridge(scene, span);
   const half = span / 2;
   const deck = (x: number) => bridgeDeck(x, span);
   const s = new Sculpt(scene);

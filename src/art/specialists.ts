@@ -1,3 +1,4 @@
+import { modernVehicle } from "./modern-vehicles";
 import { freightTruck, scoutCar } from "./modern";
 import { steamTractor } from "./steam-tractor";
 import { createWorkerTemplate } from "./worker-models";
@@ -230,6 +231,15 @@ export function specialist(
         a.box(age >= 6 ? "#348788" : C.leather, 0, -0.5, 0.2, 0.38, 0.49, 0.63);
         for (const angle of [0, Math.PI / 2])
           a.box(ivory, 0, -0.51, 0.53, 0.29, 0.084, 0.06).rotation.z = angle;
+      } else if (age >= 6 && !healer && !driver) {
+        if (side === 1) {
+          a.box("#303941", 0, -0.17, 0.19, 0.14, 0.95, 0.15);
+          a.box(cloth, 0, 0.21, 0.19, 0.16, 0.14, 0.17);
+        } else {
+          a.box("#2b464f", 0, -0.22, 0.21, 0.62, 1.12, 0.15);
+          a.box("#82bace", 0, 0.044, 0.294, 0.48, 0.26, 0.055);
+          a.box(cloth, 0, -0.32, 0.293, 0.51, 0.099, 0.056);
+        }
       } else if (!healer && !driver && side === 1) {
         a.log(C.dark, [0, -0.75, 0.12], [0, 0.52, 0.12], 0.076);
         for (const y of [-0.76, 0.54])
@@ -326,6 +336,11 @@ export function equipment(
     accent = enemy ? red : C.cloth;
   if (kind === 17 && age >= 6) return scoutCar(scene, enemy);
   if (kind === 13) return age >= 6 ? freightTruck(scene) : steamTractor(scene);
+  if (age >= 6 && (kind === 11 || (kind >= 14 && kind <= 16)))
+    return {
+      frame: modernVehicle(scene, kind, accent),
+      wheel: wheel(scene, age),
+    };
   if (kind >= 14 && kind <= 16) {
     const iron = "#39444b",
       gold = "#dea658",
@@ -344,15 +359,6 @@ export function equipment(
       for (const z of [-1, 0, 1])
         s.ball(iron, a * 0.94, 0.98, z, 0.11, 0.14, 0.14, 6);
     }
-    if (age >= 6) {
-      for (const d of [-1, 1]) {
-        s.box(iron, d * 0.81, 0.82, 1.51, 0.39, 0.29, 0.13);
-        s.box(ivory, d * 0.81, 0.84, 1.59, 0.31, 0.16, 0.07);
-        s.box(iron, d * 0.85, 1.31, -0.27, 0.28, 0.21, 2.61);
-      }
-      if (kind === 15)
-        s.box(color, 0, 1.55, 0.84, 1.72, 0.44, 1.24).rotation.x = 0.29;
-    }
     if (kind === 16) {
       s.box("#44555b", 0, 1.59, 0, 1.98, 0.49, 1.61);
       s.log(iron, [0, 1.8, 0.16], [0, 2.09, 2.3], 0.47);
@@ -368,7 +374,7 @@ export function equipment(
       } else s.box(iron, 0, 1.55, 1.01, 1.76, 0.36, 0.83);
     }
     return {
-      frame: s.finish(age >= 6 ? "Modern vehicle" : "Industrial vehicle"),
+      frame: s.finish("Industrial vehicle"),
       wheel: wheel(scene, age),
     };
   }

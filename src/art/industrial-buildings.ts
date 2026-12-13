@@ -4,7 +4,6 @@ import { Sculpt } from "./clay";
 import { pitchedRoof } from "./medieval-buildings";
 import { bastionDeck } from "./gunpowder-buildings";
 import { roofColors } from "./roof-colors";
-import { powerStation } from "./modern";
 import { INDUSTRIAL_BUILDINGS } from "../game/ages";
 
 const iron = "#34434a",
@@ -221,7 +220,6 @@ function scoutStable(s: Sculpt) {
 }
 // Industrial sites share cast iron windows, striped flues and glazed roof lights.
 export function industrialBuilding(scene: Scene, k: number) {
-  if (k === 32) return powerStation(scene);
   const s = new Sculpt(scene),
     colors = roofColors(k),
     name = INDUSTRIAL_BUILDINGS[k];

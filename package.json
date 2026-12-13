@@ -1,6 +1,6 @@
 {
   "name": "first-dawn-rts",
-  "version": "0.62.0",
+  "version": "0.63.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -49,6 +49,7 @@
     "test:terrain-browser": "node tests/terrain-browser.mjs",
     "test:roads": "node tests/roads-browser.mjs",
     "test:vision": "node tests/vision-browser.mjs",
+    "test:modern-performance": "node tests/modern-performance.mjs",
     "test:valley-performance": "node tests/valley-performance.mjs",
     "test:performance": "node tests/iron-performance.mjs",
     "check": "npm run typecheck && npm run build && npm test",

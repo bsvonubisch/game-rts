@@ -2,6 +2,13 @@ import { C, Sculpt } from "./clay";
 import { BRONZE, IRON } from "./unit-outfits";
 
 export function workerTool(s: Sculpt, age: number) {
+  if (age >= 6) {
+    s.box("#353e47", 0, -0.34, 0.19, 0.135, 0.72, 0.15);
+    s.box("#efac35", 0, 0.055, 0.21, 0.33, 0.32, 0.54);
+    s.box("#525f65", 0, 0.06, 0.52, 0.2, 0.2, 0.22);
+    s.box("#364654", 0, -0.69, 0.2, 0.31, 0.16, 0.34);
+    return;
+  }
   s.log(C.wood, [0, -0.6, 0.15], [0, 0.2, 0.15], 0.047);
   if (age === 0) {
     s.rock(C.stone, 0.08, 0.12, 0.15, 0.5, 0.3, 0.2);

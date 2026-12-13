@@ -1,3 +1,4 @@
+import { timberMill, steelVent } from "./modern-industry";
 import { steamSawmill } from "./steam-sawmill";
 import { industrialBuilding, industrialFlue } from "./industrial-buildings";
 import { trackModel } from "./railway";
@@ -22,7 +23,7 @@ import { Scene } from "@babylonjs/core/scene";
 import { TransformNode } from "@babylonjs/core/Meshes/transformNode";
 import { ShadowGenerator } from "@babylonjs/core/Lights/Shadows/shadowGenerator";
 import { C, Sculpt } from "./clay";
-import { modernBuilding, modernSite } from "./modern-buildings";
+import { modernBuilding } from "./modern-buildings";
 import { createClayBridge } from "./clay-bridge";
 import { createLodge, createMine } from "./workplaces";
 
@@ -33,8 +34,8 @@ export function buildingShell(
   age: number,
   connections = 0,
 ) {
-  if (age >= 6 && modernSite(kind)) return modernBuilding(scene, kind);
-  if (kind === 29) return trackModel(scene, connections);
+  if (kind === 29) return trackModel(scene, connections, age);
+  if (age >= 6) return modernBuilding(scene, kind, connections);
   if (kind === 20) return ornament(scene, kind);
   if (age >= 5 && kind !== 10 && kind !== 11)
     return industrialBuilding(scene, kind);
@@ -78,9 +79,11 @@ export function createClayBuilding(
   // Foundations follow the existing collision footprint, without a concrete slab.
   const workplace =
     kind === 14
-      ? age >= 5
-        ? steamSawmill(scene)
-        : createSawmill(scene, age)
+      ? age >= 6
+        ? timberMill(scene)
+        : age >= 5
+          ? steamSawmill(scene)
+          : createSawmill(scene, age)
       : kind === 7
         ? createLodge(scene, age)
         : kind === 8 || kind === 23
@@ -107,8 +110,10 @@ export function createClayBuilding(
   if (decoration(kind)) fm.scaling.y = kind === 21 ? 0.27 : 0.65;
   shadows.addShadowCaster(fm);
   const chimney =
-    age >= 6 && modernSite(kind)
-      ? undefined
+    age >= 6
+      ? kind === 18
+        ? steelVent()
+        : undefined
       : age >= 5
         ? industrialFlue(kind)
         : age >= 4

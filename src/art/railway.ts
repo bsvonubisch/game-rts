@@ -6,7 +6,7 @@ import { Sculpt } from "./clay";
 const iron = "#394650",
   oak = "#755037",
   copper = "#ce914d";
-export function trackModel(scene: Scene, mask: number) {
+export function trackModel(scene: Scene, mask: number, age: number) {
   const s = new Sculpt(scene);
   if (!mask) mask = 5;
   if (!(mask & 5)) mask |= 10;
@@ -16,8 +16,18 @@ export function trackModel(scene: Scene, mask: number) {
     const angle = (i * Math.PI) / 2,
       c = Math.cos(angle),
       v = Math.sin(angle);
+    if (age >= 6)
+      s.box("#798188", c, 0.03, v, 2, 0.08, 2.25).rotation.y = -angle;
     for (const d of [0.35, 1, 1.67])
-      s.box(oak, d * c, 0.055, d * v, 0.27, 0.12, 1.94).rotation.y = -angle;
+      s.box(
+        age >= 6 ? "#c0c5ba" : oak,
+        d * c,
+        age >= 6 ? 0.096 : 0.055,
+        d * v,
+        0.27,
+        0.12,
+        1.94,
+      ).rotation.y = -angle;
     for (const side of [-0.61, 0.61]) {
       const x = c - side * v,
         z = v + side * c;
@@ -25,7 +35,7 @@ export function trackModel(scene: Scene, mask: number) {
       s.box("#9da3a0", x, 0.26, z, 2.035, 0.035, 0.16).rotation.y = -angle;
     }
   }
-  return s.finish("freight track");
+  return s.finish(age >= 6 ? "Concrete sleeper track" : "freight track");
 }
 
 function locomotive(scene: Scene) {
@@ -49,6 +59,40 @@ function locomotive(scene: Scene) {
   const mesh = s.finish("freight train");
   mesh.isPickable = false;
   return mesh;
+}
+
+function modernFreight(scene: Scene) {
+  const s = new Sculpt(scene);
+  s.box(iron, 0, 0.65, 0, 1.9, 0.37, 3.54);
+  s.box("#277b7a", 0, 1.22, 0, 1.81, 0.92, 3.43);
+  s.box("#e2ae44", 0, 1.37, 0, 1.85, 0.17, 3.49);
+  s.box("#528393", 0, 1.96, 0.79, 1.83, 0.64, 1.61);
+  s.box("#f1e7cd", 0, 2.34, 0.77, 1.98, 0.17, 1.83);
+  for (const d of [-1, 1]) {
+    for (const z of [-1.17, -0.41, 0.4, 1.16])
+      s.log(iron, [d * 0.51, 0.51, z], [d * 0.79, 0.51, z], 0.33);
+    s.box(iron, d * 0.81, 1.97, 1.57, 0.14, 0.62, 0.18);
+    s.box("#ffdc7a", d * 0.68, 1.09, 1.76, 0.29, 0.23, 0.1);
+    for (let j = 0; j < 4; j++)
+      s.box(iron, d * 0.92, 1.06, -0.31 - j * 0.31, 0.07, 0.29, 0.17);
+  }
+  s.box(iron, 0, 1.75, -0.87, 1.54, 0.21, 1.26);
+  const engine = s.finish("Modern freight locomotive");
+  const base = new Sculpt(scene),
+    load = new Sculpt(scene);
+  base.box(iron, 0, 0.7, 0, 1.86, 0.24, 3.25);
+  for (const z of [-1.02, 1.02])
+    base.log(iron, [-0.62, 0.49, z], [0.62, 0.49, z], 0.32);
+  for (const d of [-1, 1])
+    base.box("#daa441", 0, 0.89, d * 1.55, 1.81, 0.19, 0.16);
+  load.box("#bb6444", 0, 1.47, 0, 1.69, 1.3, 2.93);
+  for (const d of [-1, 1])
+    for (let i = -3; i <= 3; i++)
+      load.box("#984b35", d * 0.85, 1.48, i * 0.39, 0.057, 1.22, 0.11);
+  const wagon = base.finish("Container flatcar"),
+    cargo = load.finish("Freight container");
+  cargo.parent = wagon;
+  return { engine, wagon, cargo };
 }
 
 function rollingStock(scene: Scene) {
@@ -76,17 +120,29 @@ function rollingStock(scene: Scene) {
   return { engine: locomotive(scene), wagon, cargo };
 }
 export class RailView {
+  private modern = false;
   private trains: ReturnType<typeof rollingStock>[] = [];
   constructor(
     private scene: Scene,
     private shadows: ShadowGenerator,
   ) {}
-  update(rows: Float32Array, surface: (x: number, z: number) => number) {
+  update(
+    rows: Float32Array,
+    surface: (x: number, z: number) => number,
+    age: number,
+  ) {
+    const modern = age >= 6;
+    if (this.modern !== modern) {
+      this.trim(0);
+      this.modern = modern;
+    }
     // Engine pose, loaded lots and wagon pose, in travel order.
     for (let i = 0; i < rows.length; i += 7) {
       const id = i / 7;
       if (!this.trains[id]) {
-        const stock = rollingStock(this.scene);
+        const stock = this.modern
+          ? modernFreight(this.scene)
+          : rollingStock(this.scene);
         this.trains.push(stock);
         this.shadows.addShadowCaster(stock.engine);
         this.shadows.addShadowCaster(stock.wagon);
@@ -102,7 +158,10 @@ export class RailView {
       position(wagon, i + 4);
       cargo.setEnabled(rows[i + 3] > 0);
     }
-    while (this.trains.length > rows.length / 7) {
+    this.trim(rows.length / 7);
+  }
+  private trim(length: number) {
+    while (this.trains.length > length) {
       const { engine, wagon } = this.trains.pop()!;
       for (const m of [engine, wagon]) {
         this.shadows.removeShadowCaster(m);
