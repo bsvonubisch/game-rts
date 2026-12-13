@@ -490,7 +490,7 @@ export class EconomyView {
         );
         this.gridKey = "";
       }
-      b.root.rotation.y = angle;
+      if (b.root.rotation.y !== angle) b.root.rotation.y = angle;
       if (kind === 3)
         fitBridge(b.shell, x, z, b.root.rotation.y, this.age, span);
       if (b.chimney && b.progress < 1 && progress >= 1) {
@@ -498,7 +498,8 @@ export class EconomyView {
         this.smoke.attach(i, b.root, b.chimney);
       }
       b.progress = progress;
-      b.shell.scaling.y = 0.12 + progress * 0.88;
+      const scale = 0.12 + progress * 0.88;
+      if (b.shell.scaling.y !== scale) b.shell.scaling.y = scale;
       b.workplace?.update(workplaces, i * WORKPLACE_SIZE);
       b.scaffold.setEnabled(progress < 1);
       const hp = health[i * 2],

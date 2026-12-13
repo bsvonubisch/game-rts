@@ -78,7 +78,7 @@ function tree(scene: Scene, species: number) {
           r * 0.7,
           0.35,
           0.55,
-          4,
+          2,
         );
         l.rotation.y = -a;
         l.rotation.z = 0.12;
@@ -95,7 +95,7 @@ function tree(scene: Scene, species: number) {
           0.36,
           0.25,
           0.6,
-          4,
+          2,
         );
         l.rotation.set(0.45, a, 0.12);
       }
@@ -124,7 +124,7 @@ function tree(scene: Scene, species: number) {
           species === 0 ? 0.48 : 0.35,
           0.22,
           species === 0 ? 0.72 : 0.55,
-          4,
+          2,
         );
         l.rotation.set(0.25 * Math.sin(a), a, 0.18 * Math.cos(a));
       }
@@ -138,7 +138,7 @@ function tree(scene: Scene, species: number) {
           0.4,
           0.24,
           0.68,
-          4,
+          2,
         );
         l.rotation.set(0.75, a, 0);
       }

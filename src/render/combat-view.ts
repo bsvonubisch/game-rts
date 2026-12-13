@@ -99,6 +99,7 @@ export class CombatView {
     garrison: Float32Array,
     transport: Int32Array,
     age: number,
+    wideView: boolean,
   ) {
     if (!paused) this.casualties.update(dt);
     const theirAge = rival[rival.length - 1] || 0;
@@ -135,22 +136,21 @@ export class CombatView {
       }
       if (this.enemyShots[i] === -1) this.enemyShots[i] = enemies[at + 6];
       const r = this.enemies[i];
-      r.root.position.set(
-        enemies[at],
-        r.rotors
-          ? droneHeight(
-              enemies[at],
-              enemies[at + 1],
-              buildings,
-              enemyInfo[i * 3 + 2],
-              4,
-              1,
-              ground,
-              true,
-            )
-          : ground(enemies[at], enemies[at + 1]),
-        enemies[at + 1],
-      );
+      const row = taskAt(i),
+        phase = rival[row],
+        stationed = kind === 3 && phase === 14 && rival[row + 2] === 4;
+      const x = enemies[at],
+        z = enemies[at + 1];
+      let y = r.rotors
+        ? droneHeight(x, z, buildings, enemyInfo[i * 3 + 2], 4, 1, ground, true)
+        : ground(x, z);
+      if (stationed) {
+        const base = rival[row + 3] * 8;
+        if (enemies[base + 3] > 0) y = ground(enemies[base], enemies[base + 1]);
+        y += theirAge >= 4 ? bastionDeck(false) : 4.035;
+      }
+      if (!r.root.position.equalsToFloats(x, y, z))
+        r.root.position.set(x, y, z);
       // Include a full projectile range so shots entering view are preserved.
       const visible = nearView(this.scene, r.root.position, 32);
       r.root.setEnabled(visible);
@@ -159,26 +159,18 @@ export class CombatView {
         this.enemyShots[i] = enemies[at + 6];
         continue;
       }
-      const row = taskAt(i),
-        phase = rival[row],
-        stationed = kind === 3 && phase === 14 && rival[row + 2] === 4;
       this.enemyBars[i].setEnabled(
         !stationed &&
           (!(enemySite(kind) || kind === 1 || kind === 5) ||
             enemies[at + 3] < enemies[at + 4]),
       );
 
-      if (stationed) {
-        const base = rival[row + 3] * 8;
-        r.root.position.y =
-          (enemies[base + 3] > 0
-            ? ground(enemies[base], enemies[base + 1])
-            : ground(enemies[at], enemies[at + 1])) +
-          (theirAge >= 4 ? bastionDeck(false) : 4.035);
+      if (r.root.rotation.y !== enemies[at + 2])
+        r.root.rotation.y = enemies[at + 2];
+      if (enemySite(kind)) {
+        const scale = phase === 6 ? 0.12 + 0.88 * rival[row + 3] : 1;
+        if (r.root.scaling.y !== scale) r.root.scaling.y = scale;
       }
-      r.root.rotation.y = enemies[at + 2];
-      if (enemySite(kind))
-        r.root.scaling.y = phase === 6 ? 0.12 + 0.88 * rival[row + 3] : 1;
       if (r.workplace) {
         // The rival shares one activity row per site. Use the leading
         // worker's progress to drive the hoist or active nursery beds.
@@ -201,6 +193,7 @@ export class CombatView {
         rival[row + 1],
         cargo >= 6 ? MINE_CARGO + cargo - 6 : cargo === 5 ? COAL_LOAD : cargo,
         paused,
+        wideView,
       );
       const bar = this.enemyBars[i];
       bar.position.copyFrom(r.root.position);

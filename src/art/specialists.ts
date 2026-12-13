@@ -340,9 +340,9 @@ function wheel(scene: Scene, age: number) {
   const s = new Sculpt(scene);
   if (age >= 5) {
     const rubber = age >= 6;
-    s.ball(rubber ? "#252b2e" : IRON, 0, 0, 0, 0.52, 1.18, 1.18, 10);
-    s.ball(rubber ? "#859098" : "#697270", 0, 0, 0, 0.57, 0.79, 0.79, 8);
-    s.ball(IRON, 0, 0, 0, 0.61, 0.38, 0.38, 6);
+    s.ball(rubber ? "#252b2e" : IRON, 0, 0, 0, 0.52, 1.18, 1.18, 6);
+    s.ball(rubber ? "#859098" : "#697270", 0, 0, 0, 0.57, 0.79, 0.79, 4);
+    s.ball(IRON, 0, 0, 0, 0.61, 0.38, 0.38, 4);
     for (let i = 0; i < 4; i++)
       s.box(
         rubber ? "#b6beba" : C.straw,

@@ -10,7 +10,8 @@ export class HealthBar extends TransformNode {
   readonly fill: ReturnType<Mesh["createInstance"]>;
   fraction = 1;
   setEmphasis(selected: boolean) {
-    this.scaling.y = selected ? 1.3 : 1;
+    const scale = selected ? 1.3 : 1;
+    if (this.scaling.y !== scale) this.scaling.y = scale;
   }
   constructor(name: string, scene: Scene, fill: Mesh, background: Mesh) {
     super(name, scene);
@@ -23,6 +24,12 @@ export class HealthBar extends TransformNode {
     this.fill.parent = this;
     this.fill.position.z = -0.015;
     this.fill.isPickable = false;
+    // Both planes follow an already culled unit and never take part in
+    // picking. Avoid transforming two bounding boxes per billboard.
+    for (const plane of [back, this.fill]) {
+      plane.doNotSyncBoundingInfo = true;
+      plane.alwaysSelectAsActiveMesh = true;
+    }
     this.setEnabled(false);
   }
   setFraction(value: number) {

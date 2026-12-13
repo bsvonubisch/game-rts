@@ -47,7 +47,7 @@ import {
   isFort,
 } from "./game/roster";
 import { hasBuilding } from "./game/buildings";
-import { nearView } from "./render/visibility";
+import { nearView, limitSceneWork } from "./render/visibility";
 import { updateUnlocks } from "./ui/unlocks";
 import { trackEdgePan } from "./ui/edge-pan";
 import { Minimap } from "./ui/minimap";
@@ -723,16 +723,6 @@ function createScene() {
   scene = new Scene(engine);
   // Manual hover picking already handles our world and UI predicates.
   scene.skipPointerMovePicking = true;
-  // Avoid Babylon's material and LOD checks for disabled resources, cargo,
-  // construction frames and offscreen armies. Reuse the list across frames.
-  const candidates = { data: [] as Scene["meshes"], length: 0 };
-  scene.getActiveMeshCandidates = () => {
-    let count = 0;
-    for (const mesh of scene.meshes)
-      if (mesh.isEnabled()) candidates.data[count++] = mesh;
-    candidates.data.length = candidates.length = count;
-    return candidates;
-  };
   scene.clearColor = new Color4(0.74, 0.77, 0.64, 1);
   scene.fogMode = Scene.FOGMODE_EXP2;
   scene.fogDensity = 0.0025;
@@ -780,6 +770,7 @@ function createScene() {
   shadows.bias = 0.001;
   shadows.normalBias = 0.025;
   shadows.setDarkness(0.18);
+  limitSceneWork(scene, shadows);
   buildWorld();
   resourceView = new ResourceView(scene, shadows);
   fog = new FogOfWar(scene);
@@ -3976,10 +3967,12 @@ function render() {
   debug.artStats.drawCalls = totalDrawCalls - previousDrawCalls;
   previousDrawCalls = totalDrawCalls;
   const frameSeconds = engine.getDeltaTime() / 1000;
-  // With a large army reuse the shadow pass for one frame. Movement,
-  // targeting and the UI always run at their usual rates.
+  // Reuse shadows for an extra frame in the widest view of a large town.
+  // Keep the normal refresh rate while zoomed in or placing a building.
   const shadowMap = shadows.getShadowMap();
-  const cadence = unitNodes.length >= 96 ? 2 : 1;
+  const wideView = camera.radius >= 68 && unitNodes.length >= 96;
+  const cadence =
+    wideView && placementKind === null ? 3 : unitNodes.length >= 96 ? 2 : 1;
   if (shadowMap && shadowMap.refreshRate !== cadence)
     shadowMap.refreshRate = cadence;
   const dt = Math.min(frameSeconds, 0.06);
@@ -4054,8 +4047,9 @@ function render() {
       z = previous[at + 1] + (current[at + 1] - previous[at + 1]) * blend;
     const walking = current[at + 3] === 1 && !paused;
     const tower = garrison[i * 2 + 1] === 1 ? garrison[i * 2] : -1;
-    n.position.set(
-      tower >= 0 ? current[at] : x,
+    const px = tower >= 0 ? current[at] : x,
+      pz = tower >= 0 ? current[at + 1] : z;
+    const py =
       tower >= 0
         ? economy.garrisonHeight(tower)
         : airborne(details[i * 5])
@@ -4069,9 +4063,8 @@ function render() {
               unitSurface,
               enemySite(enemyInfo[combatState[at + 2] * 3]),
             )
-          : unitSurface(x, z),
-      tower >= 0 ? current[at + 1] : z,
-    );
+          : unitSurface(x, z);
+    if (!n.position.equalsToFloats(px, py, pz)) n.position.set(px, py, pz);
     const visible =
       !aboard(i) && (unitNodes.length < 80 || nearView(scene, n.position, 10));
     n.setEnabled(visible);
@@ -4092,7 +4085,7 @@ function render() {
       Math.sin(current[at + 2] - n.rotation.y),
       Math.cos(current[at + 2] - n.rotation.y),
     );
-    n.rotation.y += delta * Math.min(1, dt * 14);
+    if (Math.abs(delta) > 0.0001) n.rotation.y += delta * Math.min(1, dt * 14);
     // Clay poses are sampled at 24 Hz, independently of position interpolation.
     if (newPose || !posed.has(clayRigs[i])) {
       posed.add(clayRigs[i]);
@@ -4105,6 +4098,7 @@ function render() {
         details[i * 5 + 2],
         details[i * 5 + 3],
         paused,
+        wideView,
       );
     }
     if (selected.has(i))
@@ -4130,6 +4124,7 @@ function render() {
     garrison,
     transport,
     settlementAge,
+    wideView,
   );
   if (targetMarker?.isEnabled()) {
     const age = elapsed - markerTime;

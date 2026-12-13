@@ -42,6 +42,7 @@ export type ClayRig = {
   workplace?: WorkplaceModel;
   appearance?: number;
   cloak?: Color4;
+  resting?: boolean;
   operator?: ReturnType<typeof attachOperator>;
 };
 export class ClayUnits {
@@ -757,18 +758,34 @@ export class ClayUnits {
     carry: number,
     cargoKind: number,
     paused: boolean,
+    wideView = false,
   ) {
     if (r.cloak) {
       // The owner's unit remains legible even at the low point of the pulse.
       r.cloak.a = phase === 27 ? 0.755 + 0.165 * Math.cos(time * 3.9) : 1;
     }
     if (paused) return;
+    // At city scale the idle bob is less than a pixel. Hold just the resting
+    // infantry pose between orders, keeping stealth opacity independent.
+    const resting =
+      wideView &&
+      !walking &&
+      !carry &&
+      r.arms.length > 0 &&
+      !r.horse &&
+      !r.drone &&
+      !r.operator &&
+      (phase === 0 || phase === 10 || phase === 27);
+    if (resting && r.resting) return;
+    r.resting = resting;
     // Snappy, slightly stepped clay motion; distance/commands stay in the authoritative simulation.
     const t = Math.floor(time * 24) / 24,
       cycle = t * (r.kind === 2 ? 11 : 9) + id * 1.7,
       bob = walking
         ? Math.abs(Math.sin(cycle)) * 0.055
-        : Math.sin(t * 2 + id) * 0.012;
+        : resting
+          ? 0
+          : Math.sin(t * 2 + id) * 0.012;
     if (walking)
       for (const wheel of r.wheels)
         wheel.rotation.x =

@@ -3,11 +3,13 @@ import { writeFile } from "node:fs/promises";
 import { chromium } from "playwright";
 import { browserExecutable } from "./support/browser.mjs";
 import { reportPath } from "./support/output.mjs";
+import { clickMinimap } from "./support/map.mjs";
 import { useTool } from "./support/toolbar.mjs";
 import { catalog } from "../scripts/support/roster.mjs";
 
 const population = catalog.cityPopulation;
-const duration = Number(process.env.SAMPLE_SECONDS || 20) * 1000;
+const demo = process.argv.includes("--demo");
+const duration = Number(process.env.SAMPLE_SECONDS || (demo ? 8.7 : 20)) * 1000;
 
 async function measure(page, scenario) {
   const result = await page.evaluate(async (ms) => {
@@ -70,6 +72,36 @@ async function measure(page, scenario) {
   return { scenario, ...result };
 }
 
+// Fixed camera and orders for a repeatable comparison of the public demo.
+// Use fresh pages so the two renderers never share a match or local layout.
+async function measureDemo(page, renderer) {
+  await page.goto(
+    "http://127.0.0.1:4173/?seed=0&raids=off&demo=modern&map=river&fog=off",
+  );
+  await page.waitForFunction(
+    (count) => window.__rts?.units.length === count,
+    population,
+    { timeout: 60000 },
+  );
+  await page.waitForTimeout(3000);
+  const sample = async (label) => {
+    await page.waitForTimeout(900);
+    const result = await measure(page, label);
+    assert.equal(result.renderer, renderer);
+    return result;
+  };
+  const city = await sample("demo city");
+  await page.keyboard.press("F2");
+  await page.mouse.click(1020, 575, { button: "right" });
+  const march = await sample("demo march");
+  assert.ok(march.moving > city.moving, "Army did not start moving");
+  await clickMinimap(page, 98, 18);
+  const away = await sample("demo away");
+  assert.deepEqual(await page.evaluate(() => window.__rts.errors), []);
+  assert.deepEqual(await page.evaluate(() => window.__rts.displayRestores), []);
+  return [city, march, away];
+}
+
 const browser = await chromium.launch({
   executablePath: browserExecutable,
   headless: true,
@@ -89,6 +121,12 @@ try {
       await page.addInitScript(() =>
         Object.defineProperty(navigator, "gpu", { value: undefined }),
       );
+    if (demo) {
+      results.push(...(await measureDemo(page, gl ? "WebGL2" : "WebGPU")));
+      assert.deepEqual(errors, []);
+      await page.close();
+      continue;
+    }
     await page.goto("http://127.0.0.1:4173/?seed=0&raids=off");
     await page.waitForFunction(() => window.__rts?.ready);
     await useTool(page, "#dev-save-layout");
@@ -188,7 +226,9 @@ try {
     await page.close();
   }
   await writeFile(
-    reportPath("modern-performance.json"),
+    reportPath(
+      demo ? "modern-performance-demo.json" : "modern-performance.json",
+    ),
     JSON.stringify(results, null, 2) + "\n",
   );
 } finally {

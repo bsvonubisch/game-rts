@@ -22,7 +22,7 @@ export function createMeadowDetails(scene: Scene) {
           tall ? 0.07 : 0.15,
           tall ? 0.48 + (j % 3) * 0.09 : 0.35,
           tall ? 0.095 : 0.3,
-          5,
+          2,
         );
         m.rotation.z = Math.sin(a) * 0.35;
         m.rotation.x = Math.cos(a) * 0.35;
@@ -38,9 +38,9 @@ export function createMeadowDetails(scene: Scene) {
           0.24,
           0.09,
           0.3,
-          5,
+          2,
         );
-        if (j === 0) sculpt.ball("#c9bd84", 0.1, 0.2, 0.03, 0.09, 0.1, 0.09, 5);
+        if (j === 0) sculpt.ball("#c9bd84", 0.1, 0.2, 0.03, 0.09, 0.1, 0.09, 2);
       }
     else
       for (let j = 0; j < 3; j++)
