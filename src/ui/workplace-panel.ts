@@ -53,7 +53,7 @@ function trainStatus(report: Float32Array, site: number) {
           ? "Receiving · " + loads + " loads inbound"
           : "Receiving depot · Waiting for train";
       case 15:
-        return "Tractors are collecting nearby freight. Release a tractor for rail pickup.";
+        return "Vehicles are collecting nearby freight. Release a vehicle for rail pickup.";
       case 17:
         return (
           "Route interrupted · Crew carrying " +
@@ -320,8 +320,10 @@ export class WorkplacePanel {
                           : mill
                             ? "Sawing"
                             : progress >= 1
-                              ? age === 5
-                                ? "Waiting for tractor"
+                              ? age >= 5
+                                ? age >= 6
+                                  ? "Waiting for truck"
+                                  : "Waiting for tractor"
                                 : "Waiting for cart"
                               : mine
                                 ? "Mining"
@@ -336,7 +338,7 @@ export class WorkplacePanel {
             : colliery
               ? "Coal miner "
               : refinery
-                ? smelter && age === 5
+                ? smelter && age >= 5
                   ? "Steelworker "
                   : "Refiner "
                 : trade
@@ -360,7 +362,7 @@ export class WorkplacePanel {
         : colliery
           ? "Coal miners"
           : refinery
-            ? smelter && age === 5
+            ? smelter && age >= 5
               ? "Steelworkers"
               : "Refiners"
             : trade

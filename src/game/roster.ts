@@ -32,6 +32,7 @@ export const buildIds = [
   "track",
   "fountain",
   "torchbearer",
+  "power",
 ];
 export const recruits = [
   {
@@ -225,7 +226,7 @@ export const retired = (kind: number, age: number) =>
 export const producer = (kind: number | null) =>
   recruits.some((r) => r.producer === kind);
 export const rangedReach = (age: number) =>
-  age === 5 ? 17 : age >= 4 ? 16 : age ? 14 : 12;
+  age >= 5 ? 17 : age >= 4 ? 16 : age ? 14 : 12;
 export const unitLabel = (kind: number, age: number, tech = 0) =>
   [
     [
@@ -235,6 +236,7 @@ export const unitLabel = (kind: number, age: number, tech = 0) =>
       "Man-at-arms",
       "Pikeman",
       "Industrial guard",
+      "City guard",
     ][age],
     "Worker",
     [
@@ -244,24 +246,31 @@ export const unitLabel = (kind: number, age: number, tech = 0) =>
       "Light cavalry",
       "Dragoon",
       "Mounted scout",
+      "Mounted scout",
     ][age],
-    age === 5
+    age >= 5
       ? "Rifle infantry"
       : age >= 4
         ? "Musketeer"
         : age >= 3
           ? "Crossbow unit"
           : "Archer",
-    age === 5 ? "Industrial guard" : age >= 3 ? "Pikeman" : "Spearman",
+    age >= 6
+      ? "City guard"
+      : age >= 5
+        ? "Industrial guard"
+        : age >= 3
+          ? "Pikeman"
+          : "Spearman",
     knows(tech, 30) ? "Field medic" : "Healer",
     age === 4 ? "Freight wagon" : "Freight cart",
     "Ram",
     age >= 4 ? "Cuirassier" : "Knight",
     "Trebuchet",
-    age === 5 ? "Industrial engineer" : "Field engineer",
-    age === 5 ? "Field artillery" : "Field cannon",
+    age >= 5 ? "Industrial engineer" : "Field engineer",
+    age >= 5 ? "Field artillery" : "Field cannon",
     "Researcher",
-    "Steam tractor",
+    age >= 6 ? "Freight truck" : "Steam tractor",
     "Construction vehicle",
     "Armored carriage",
     "Heavy artillery",
@@ -275,7 +284,7 @@ export function productionSummary(site: number, age: number, tech: number) {
   );
   const guard = garrisonSite(site)
     ? "Station up to four " +
-      (age === 5
+      (age >= 5
         ? "rifle infantry"
         : age === 4
           ? "musketeers"
@@ -323,7 +332,8 @@ export const specialistInfo = (
     case 13:
       return target < 0
         ? "Right-click a mine or lodge to transport up to " +
-            (knows(tech, 8) ? 8 : 6) +
+            ((age >= 6 ? (knows(tech, 38) ? 10 : 8) : 6) +
+              (knows(tech, 8) ? 2 : 0)) +
             " loads"
         : carry
           ? "Delivering " + carry / 10 + " loads"
@@ -351,8 +361,8 @@ export const specialistInfo = (
     case 11:
       return "One operator · Targets enemy buildings · Range 23";
     case 4:
-      return age === 5
-        ? "Industrial guard · Strong against mounted raiders"
+      return age >= 5
+        ? unitLabel(kind, age) + " · Strong against mounted raiders"
         : age >= 3
           ? "Pikeman · Extended reach against mounted raiders"
           : "Spearman · Strong against mounted raiders";

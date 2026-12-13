@@ -54,17 +54,22 @@ export function updateUnlocks(
     "dev-coal",
   ])
     document.getElementById(id)!.classList.toggle("hidden", age < 5);
-  document.body.classList.toggle("industrial", age === 5);
+  document.body.classList.toggle("industrial", age >= 5);
   document.body.classList.toggle("trade-age", age >= 4);
   for (const [k, id] of buildIds.entries()) {
     const button = document.getElementById("build-" + id)!;
     button.classList.toggle("hidden", !hasBuilding(mask, k));
     button.querySelector("strong")!.textContent = name(k);
+    if (k === 22)
+      button.title =
+        age >= 6
+          ? "Build freight trucks and armored carriages at a staffed Factory."
+          : BUILDINGS[k].description;
     if (k === 0)
       button.title = `${name(k)} · Housing for ${homeCapacity(tech)} people`;
     if ([2, 5, 6, 12, 13].includes(k))
       button.title = productionSummary(k, age, tech);
-    if (k === 9 && age === 5)
+    if (k === 9 && age >= 5)
       button.title =
         name(9) +
         " · Train " +
@@ -101,6 +106,11 @@ export function updateUnlocks(
       );
   }
   const next = document.getElementById("age-unlocks")!;
+  if (age === 5) {
+    next.innerHTML =
+      "<strong>Electric power</strong><p>Build power stations to speed up nearby factories and construction yards. Tractors become freight trucks and keep their assignments. Research Grid control and Container shipping at the Academy.</p>";
+    return;
+  }
   if (age === 4) {
     next.innerHTML =
       "<strong>Steam &amp; steel</strong><p>Unlock coal mining and 16 Academy projects. Refine iron at a smelter or import metal. Rifle infantry and guards defend the city. Cavalry and cuirassiers become mounted scouts. Freight wagons become tractors. Paid orders convert too. Research Steam power for new tractors. Build new vehicles in the Factory and Construction Yard.</p>";

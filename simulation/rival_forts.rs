@@ -115,11 +115,15 @@ pub(super) fn build(s: &mut Simulation, home: usize) {
     let origin = (base.x, base.z);
     // Keep the west gate and lookouts useful early. Postpone the rest
     // of the perimeter until the next age's stone is accounted for.
-    let reserve = if town.research.is_none() && town.age < town.dev_limit.unwrap_or(LAST_AGE) {
-        age_cost(town.age)[1]
-    } else {
-        0.
-    };
+    // Industrial cities have a long research runway. Finish the perimeter
+    // while metallurgists build the stockpile for electrification.
+    let reserve =
+        if town.age < 5 && town.research.is_none() && town.age < town.dev_limit.unwrap_or(LAST_AGE)
+        {
+            age_cost(town.age)[1]
+        } else {
+            0.
+        };
     for p in perimeter() {
         if matches!(p.kind, MASONRY | CORNER) && town.stock[1] < reserve + cost(WALL)[1] {
             continue;
@@ -166,11 +170,7 @@ pub(super) fn build(s: &mut Simulation, home: usize) {
         let id = insert_enemy(s, p.kind, (x, z), Task::Site(0.));
         s.battle.enemies[id].angle = p.angle;
         spend(&mut s.battle.town, &bill);
-        s.battle.town.fort_delay = if s.battle.town.age == LAST_AGE {
-            10.
-        } else {
-            24.
-        };
+        s.battle.town.fort_delay = if s.battle.town.age >= 5 { 10. } else { 24. };
         rebuild_navigation(s);
         reroute_units(s);
         return;

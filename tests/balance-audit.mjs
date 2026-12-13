@@ -77,7 +77,7 @@ function status(s) {
 
 function peaceful(world) {
   const s = start(world, false),
-    ages = Array(5).fill(null),
+    ages = Array(6).fill(null),
     samples = {};
   for (let t = 1; t <= 5400; t++) {
     second(s);
@@ -85,15 +85,15 @@ function peaceful(world) {
     const age = town.at(-1);
     if (age > 0) ages[age - 1] ??= t;
     if (t % 900 === 0) samples[t] = status(s);
-    if (age === 5) break;
+    if (age === 6) break;
   }
   assert.equal(s.raid_wave(), 0);
   return { ages, samples };
 }
 
-function matchIndustrial(world) {
+function matchTown(world, age) {
   const s = start(world, false);
-  for (let i = 0; i < 5; i++) s.dev_advance();
+  for (let i = 0; i < age; i++) s.dev_advance();
   const ready = s.dev_grow_rival(0, 1);
   s.step(0);
   return { ready, ...status(s) };
@@ -147,7 +147,8 @@ for (const seed of [0, 17, 191]) {
       seed,
       opening: opening(world),
       peaceful: peaceful(world),
-      match: matchIndustrial(world),
+      match: matchTown(world, 5),
+      modern: matchTown(world, 6),
     };
     console.log(
       map,
@@ -156,8 +157,10 @@ for (const seed of [0, 17, 191]) {
       row.peaceful.ages,
       "match",
       row.match.ready === 1 ? "ready" : "incomplete",
+      "Modern match",
+      row.modern.ready,
       "stone at cutoff",
-      row.peaceful.samples[5400]?.stock[1] ?? "reached Industrial",
+      row.peaceful.samples[5400]?.stock[1] ?? "reached Modern",
     );
     report.scenarios.push(row);
   }

@@ -2,11 +2,11 @@
 
 ### [▶ Play First Dawn in your browser](https://bsvonubisch.github.io/game-rts/)
 
-Grow a small Stone Age settlement into an Industrial city in a handcrafted clay diorama world. Gather resources, build homes, train an army and defend your people against raids. No download or account needed.
+Grow a small Stone Age settlement into a Modern city in a handcrafted clay diorama world. Gather resources, build homes, train an army and defend your people against raids. No download or account needed.
 
 ![First Dawn — a clay diorama settlement](docs/preview.png)
 
-**Free browser prototype · Single player · Mouse and keyboard · Stone, Bronze, Iron, Medieval, Gunpowder and Industrial Ages**
+**Free browser prototype · Single player · Mouse and keyboard · Stone, Bronze, Iron, Medieval, Gunpowder, Industrial and Modern Ages**
 
 ## Choose a battlefield
 
@@ -53,7 +53,7 @@ The rival keeps a **home guard** while a separate **raid party** advances toward
 
 The rival builds a staffed forester’s lodge from Bronze and a mine from Iron. Miners carry loads home, and the rival pays for deeper shafts that eventually yield coal. From Bronze, the rival builds two towers facing your side of the map and sends trained archers to man them. From Iron, it pays for a perimeter of walls and three gates. Its troops can use those gates. Your army must open a breach. Tower crews stay home even during raids and hold fire with raids off. Each side of the valley has three additional stone deposits for construction.
 
-## Five ages to explore
+## Seven ages to explore
 
 | Age                | What changes                                                                                                                                                                                            |
 | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -63,6 +63,7 @@ The rival builds a staffed forester’s lodge from Bronze and a mine from Iron. 
 | **Medieval Age**   | Garrison a keep and train knights there. Archers gain crossbows, cavalry become light cavalry, spearmen become pikemen, rams become trebuchets and staffed sawmills speed up nearby forester’s lodges.  |
 | **Gunpowder Age**  | Refine sulfur and research trade, engineering and industrial improvements. Crossbows become musketeers, and cannons take over from trebuchets.                                                          |
 | **Industrial Age** | Mine coal or upgrade a mine to level 5. Research Steam power at the Academy for a staffed Factory. Refine metal and modernize the whole settlement. Try **Advance age** three times from **Iron town**. |
+| **Modern Age** | Power nearby factories and construction yards. Your tractors become freight trucks. Research Grid control and Container shipping at the Academy. |
 
 Select the **government hall** to preview the next age’s buildings, units and training locations. Research upgrades your whole settlement while keeping orders and paid queues.
 
@@ -121,6 +122,12 @@ Research **Trade charter** at the Academy. Build a trading post and choose an ex
 
 A new **musketeer** costs 5 gunpowder at the drill square. A **field cannon** costs 20 at the foundry. Each cannon comes with one operator and uses one housing place. You pay once when you queue the recruit. Your existing ranged units upgrade for free.
 
+### Try the Modern Age
+
+Choose **Iron town** from Layouts, then press **Advance age** four times. To advance through normal play, select the Industrial city hall and set aside **1,800 wood, 1,400 stone, 450 bronze, 650 iron, 350 refined metal and 200 coal**. The transition takes 150 seconds.
+
+Place a **Power station** within 22 units of a staffed factory or construction yard. The gold circle highlights which buildings will benefit. Production runs 25% faster, or 50% faster with **Grid control**. A second station cannot boost the same building twice. Freight trucks carry eight loads, plus two each from Reinforced wagons and Container shipping.
+
 ## Controls
 
 | Action                                | Control                                                                             |
@@ -177,7 +184,7 @@ Use **Save layout** to keep your town in this browser. **Load layout** starts a 
 
 Use a desktop browser with hardware acceleration enabled. The game prefers WebGPU and falls back to WebGL. Performance depends on your device.
 
-**Only manually saved layouts persist.** Refreshing or closing the page ends the current match. Multiplayer and later ages are planned. For a quiet building session, [play with automatic raids disabled](https://bsvonubisch.github.io/game-rts/?raids=off).
+**Only manually saved layouts persist.** Refreshing or closing the page ends the current match. Multiplayer and more Modern units are planned. For a quiet building session, [play with automatic raids disabled](https://bsvonubisch.github.io/game-rts/?raids=off).
 
 [Full player guide](docs/gameplay.md) · [Age progression](docs/age-progression.md) · [Ideas for future buildings and units](docs/settlement-options.md) · [Age concept artwork](docs/age-art/README.md)
 

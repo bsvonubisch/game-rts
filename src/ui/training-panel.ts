@@ -11,6 +11,7 @@ const $ = <T extends HTMLElement = HTMLElement>(id: string) =>
   document.getElementById(id) as T;
 
 interface QueueState {
+  power: number;
   b: { kind: number; id: number; progress: number };
   training: Float32Array;
   trainingIds: Uint32Array;
@@ -26,6 +27,7 @@ interface QueueState {
   unitName: (kind: number) => string;
 }
 export function showQueue({
+  power,
   stock,
   b,
   training,
@@ -47,8 +49,8 @@ export function showQueue({
     duration = recruits[kind]?.seconds ?? 8;
   const queue = Array.from({ length: count }, (_, i) => training[at + 2 + i]);
   const staff = activeCrew(b.kind, b.id, workplaces, details);
-  const rate = (k: number) => productionRate(k, staff, tech);
-  const estimate = queueTime(queue, time, staff, tech);
+  const rate = (k: number) => productionRate(k, staff, tech) * power;
+  const estimate = queueTime(queue, time, staff, tech, power);
   $("training-status").textContent =
     b.kind === 6 && age === 0
       ? "Mounted recruitment unlocks in the Bronze Age."
@@ -63,6 +65,9 @@ export function showQueue({
               : space === 0
                 ? "Housing full · Complete another house"
                 : "Ready to train";
+  if (power > 1)
+    $("training-status").textContent +=
+      " · Power +" + Math.round((power - 1) * 100) + "%";
   $("training-fill").style.width = (count ? (time / duration) * 100 : 0) + "%";
   $("training-fill").parentElement!.setAttribute(
     "aria-valuenow",

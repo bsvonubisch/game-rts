@@ -127,11 +127,13 @@ export function createWorkerTemplate(
   const p = WORKER_APPEARANCES[variant],
     cloth = enemy
       ? ["#aa3526", "#c1492d", "#923524"][variant % 3]
-      : age === 5
-        ? ["#d9b685", "#a7c7c7", "#e1a15e"][variant % 3]
-        : age >= 4
-          ? ["#f3ddb6", "#ded6b7", "#e8c99e"][variant % 3]
-          : p.cloth[age],
+      : age === 6
+        ? ["#2e7183", "#345776", "#28625f"][variant % 3]
+        : age === 5
+          ? ["#d9b685", "#a7c7c7", "#e1a15e"][variant % 3]
+          : age >= 4
+            ? ["#f3ddb6", "#ded6b7", "#e8c99e"][variant % 3]
+            : p.cloth[age],
     s = new Sculpt(scene);
   s.ball(cloth, 0, 1.04, 0, 0.92, 1.06, 0.65, 10);
   if (age === 0)
@@ -157,7 +159,15 @@ export function createWorkerTemplate(
     }
   }
   const body = s.finish(
-    ["Stone", "Bronze", "Iron", "Medieval", "Gunpowder", "Industrial"][age] +
+    [
+      "Stone",
+      "Bronze",
+      "Iron",
+      "Medieval",
+      "Gunpowder",
+      "Industrial",
+      "Modern",
+    ][age] +
       " clay worker body variant " +
       variant,
   );

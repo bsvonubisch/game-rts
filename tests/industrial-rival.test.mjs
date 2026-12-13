@@ -128,7 +128,7 @@ function simulate(playerAge, seconds, coal = true, raids = true) {
       if (kind === 8 || kind >= 10) {
         if (phase !== 6) {
           sites.add(kind);
-          if (kind === 10) beds += 8;
+          if (kind === 10) beds += s.enemy_technologies() & (1 << 10) ? 10 : 8;
           if ([14, 16, 17, 18].includes(kind)) workshops++;
         }
         if (phase === 12) population++;
@@ -180,7 +180,7 @@ function simulate(playerAge, seconds, coal = true, raids = true) {
   };
 }
 test("Match rival builds a working settlement in every era without advancing the player or triggering raids", () => {
-  for (let age = 0; age <= 5; age++) {
+  for (let age = 0; age <= 6; age++) {
     const raids = age % 2 === 1;
     const { s } = simulate(age, 0, true, raids);
     s.dev_grant(0, 500);
@@ -204,12 +204,24 @@ test("Match rival builds a working settlement in every era without advancing the
       kinds = read(s.enemy_info_ptr(), 3 * n).filter((_, i) => i % 3 === 0);
     assert.equal(town[0], raids ? 1 : 2);
     assert.equal(town.at(-1), age);
-    assert.equal(town[3], [7, 10, 14, 17, 20, 22][age]);
+    if (age === 6) {
+      const positions = read(s.enemies_ptr(), 8 * n),
+        f = kinds.indexOf(17) * 8,
+        p = kinds.indexOf(25) * 8;
+      assert.ok(
+        Math.hypot(
+          positions[f] - positions[p],
+          positions[f + 1] - positions[p + 1],
+        ) <= 22,
+        "rival factory in range",
+      );
+    }
+    assert.equal(town[3], [7, 10, 14, 17, 20, 22, 24][age]);
     const roles = [];
     for (const [id, k] of kinds.entries()) {
       if (k === 8 || k >= 10) assert.notEqual(town[7 + id * 4], 6);
       if ([0, 2, 3, 7, 9].includes(k)) roles.push(town[9 + id * 4]);
-      if (k === 24) assert.equal(town[9 + id * 4], [0, 0, 3, 3, 4, 5][age]);
+      if (k === 24) assert.equal(town[9 + id * 4], [0, 0, 3, 3, 4, 5, 5][age]);
     }
     for (const [from, required] of [
       [0, [0, 3, 8, 10, 11, 12]],
@@ -217,6 +229,7 @@ test("Match rival builds a working settlement in every era without advancing the
       [2, [7, 14, 19, 20, 22, 24]],
       [4, [16, 18]],
       [5, [9, 17]],
+      [6, [25]],
     ])
       for (const k of required)
         assert.equal(
@@ -226,7 +239,9 @@ test("Match rival builds a working settlement in every era without advancing the
         );
     assert.equal(roles.filter((v) => v === 4).length, 2 * Math.min(age, 4));
     assert.equal(roles.filter((v) => v === 1).length, age + 2);
-    assert.ok(roles.filter((v) => v === 0).length >= [3, 4, 6, 7, 10, 12][age]);
+    assert.ok(
+      roles.filter((v) => v === 0).length >= [3, 4, 6, 7, 10, 12, 12][age],
+    );
     if (age >= 2)
       assert.equal(kinds.filter((k) => k >= 19 && k <= 22).length, 66);
     assert.equal(s.dev_grow_rival(0), 1);
@@ -235,7 +250,7 @@ test("Match rival builds a working settlement in every era without advancing the
 });
 test("Advance rival grows the same town by one era and matching never downgrades it", () => {
   const { s } = simulate(0, 1, true, false);
-  for (let i = 1; i <= 5; i++) {
+  for (let i = 1; i <= 6; i++) {
     assert.equal(s.dev_grow_rival(1), 1, "advance to " + i);
     s.step(0);
     const town = () =>

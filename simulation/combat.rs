@@ -4,7 +4,7 @@ pub(crate) mod settlement;
 use settlement::{Task, Town};
 const MOTOR: u32 = 9;
 pub(crate) fn enemy_structure(kind: u32) -> bool {
-    matches!(kind, OUTPOST | settlement::HOUSE..=settlement::SHAFT)
+    matches!(kind, OUTPOST | settlement::HOUSE..=settlement::POWER_SITE)
 }
 
 pub struct Raider {
@@ -169,8 +169,8 @@ fn attack_damage(kind: u32, age: u32, target: u32) -> f32 {
         HEAVY => 205.,
         SCOUT => 13.,
         CARRIAGE => 37.,
-        3 if age == 5 => 36.,
-        SPEAR if age == 5 => {
+        3 if age >= 5 => 36.,
+        SPEAR if age >= 5 => {
             if matches!(target, 2 | SCOUT | KNIGHT) {
                 51.
             } else {

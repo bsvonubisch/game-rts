@@ -211,7 +211,7 @@ export function sendSnapshot(
               api.stock(4),
               api.stock(5),
               api.stock(6),
-              ...(api.age() === 5 ? [api.stock(7)] : []),
+              ...(api.age() >= 5 ? [api.stock(7)] : []),
             ]
           : []),
       ],

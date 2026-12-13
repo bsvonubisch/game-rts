@@ -1,5 +1,7 @@
 # First Dawn 0.53 game audit
 
+For the shipped fixes, measurements and follow-up work, see the [0.59 results](audit-results-0.59.md).
+
 13 December 2026 · [Reviewed build 20a6e64](https://github.com/bsvonubisch/game-rts/tree/20a6e64) · Six ages · Four battlefields
 
 **Fix rival progression before increasing raid strength or adding another age.** Nine of twelve peaceful starts failed to reach Industrial within 90 game minutes. Once the rival can reliably pay for its upgrades, measure army pressure again. A stronger early wave would hit the maps with the weakest player starts hardest.

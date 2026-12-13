@@ -72,6 +72,8 @@ const shapes: Record<string, string> = {
   coal: '<path fill="#343340" stroke="#a49e94" d="M2 18 5 8l8-5 8 6 1 8-7 4H6z"/><path fill="#696873" d="m5 8 8-5 8 6-10 4z"/>',
   factory:
     '<path fill="#cb8356" d="M2 21V10l7-5v5l7-5v6h2V2h4v19z"/><path fill="#344350" d="M5 14h4v4H5zm7 0h4v4h-4z"/>',
+  power:
+    '<path fill="#f3bf52" stroke="#fff1bc" d="M14 1 4 14h7l-2 9 11-14h-8z"/>',
   colliery:
     '<path fill="#686668" stroke="#e0b376" stroke-width="2" d="M3 22 8 4h8l5 18M6 11h12M6 17h12"/>',
   sulfur:
@@ -149,7 +151,7 @@ export function decorateHUD() {
   const buildings = document.querySelector(".building-buttons")!;
   for (const [group, kinds] of [
     ["Settlement", [0, 1, 3, 4, 9, 15, 24, 25]],
-    ["Economy", [7, 8, 14, 17, 18, 16, 22, 23, 26, 27]],
+    ["Economy", [7, 8, 14, 17, 18, 16, 22, 23, 26, 27, 32]],
     ["Railway", [28, 29]],
     ["Army", [2, 6, 12, 13]],
     ["Fortifications", [10, 11, 5]],

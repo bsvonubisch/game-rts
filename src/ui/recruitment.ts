@@ -62,11 +62,12 @@ export function queueTime(
   elapsed: number,
   crew: number,
   tech: number,
+  power = 1,
 ) {
   let next = 0,
     total = 0;
   for (const [i, k] of kinds.entries()) {
-    const rate = productionRate(k, crew, tech);
+    const rate = productionRate(k, crew, tech) * power;
     if (!rate) return { next: 0, total: 0 };
     total += Math.max(0, recruits[k].seconds - (i ? 0 : elapsed)) / rate;
     if (!i) next = Math.ceil(total);

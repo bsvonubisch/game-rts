@@ -4,7 +4,7 @@ use super::*;
 
 // Offsets from the storehouse, in the lanes between the rival's buildings.
 // Each age opens one more post. A guard returns to the same post after a fight.
-const POSTS: [(u32, f32, f32); 7] = [
+const POSTS: [(u32, f32, f32); 8] = [
     (3, -6., 3.),
     (0, -6., -1.),
     (3, -6., -10.),
@@ -12,6 +12,7 @@ const POSTS: [(u32, f32, f32); 7] = [
     (2, 5., 7.),
     (3, -6., -22.),
     (0, -6., 25.),
+    (3, 5., -15.),
 ];
 
 impl Raider {
@@ -334,7 +335,7 @@ pub(super) fn advance(s: &mut Simulation, grid: &Navigation, home: usize, dt: f3
     for slot in 0..count {
         let preferred = if pressure == 0 && s.battle.town.age > 0 && s.battle.wave < 5 {
             0
-        } else if pressure == LAST_AGE && slot == 0 {
+        } else if pressure >= 5 && slot == 0 {
             MOTOR
         } else {
             wave_kind(pressure, active + slot)
@@ -366,6 +367,6 @@ pub(super) fn advance(s: &mut Simulation, grid: &Navigation, home: usize, dt: f3
         }
     }
     s.battle.wave += 1;
-    let interval = [75., 55., 35., 33., 30., 27.][pressure as usize];
+    let interval = [75., 55., 35., 33., 30., 27., 27.][pressure as usize];
     s.battle.timer = interval + next_random(&mut s.battle) * 20.;
 }

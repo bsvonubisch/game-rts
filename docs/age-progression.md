@@ -1,6 +1,6 @@
 # First Dawn · Units and buildings through seven ages
 
-**Playable today.** Five ages are playable. Industrial and Modern are proposals for playtesting. See the [player guide](gameplay.md) for costs and controls.
+**Playable today.** Seven ages are playable. Modern is in its first release. See the [player guide](gameplay.md) for costs and controls.
 
 ## What changes in the first match
 
@@ -12,8 +12,8 @@ Keep the current starting party of **3 workers, 2 warriors, 2 bow archers and 1 
 | --- | --- | --- |
 | I · Stone, at the start | Hut, storehouse, training grounds, earthen causeway, government hall | Storehouse → worker. Training grounds → warrior and bow archer. Workers gather wood and stone, build and repair. |
 | I · After completing the hall | Forester’s lodge | Assign up to three existing workers to grow and harvest timber. Wild trees still disappear when cut. |
-| II · Bronze | Stable, defense tower, healer’s house, Academy | Academy → researcher. Stable → armored rider. Training grounds → spearman. Healer’s house → healer. Workers can gather surface bronze. |
-| III · Iron | Deep mine, stone wall, gatehouse, siege workshop | Siege workshop → ram. Stable → freight cart alongside the chariot. Workers can gather surface iron and staff mines. |
+| II · Bronze | Stable, defense tower, healer’s house, Academy | Academy → researcher. Chariot workshop → chariot. Training grounds → spearman. Healer’s house → healer. Workers can gather surface bronze. |
+| III · Iron | Deep mine, stone wall, gatehouse, siege workshop | Siege workshop → ram. Stable → freight cart alongside cavalry. Workers can gather surface iron and staff mines. |
 | IV · Medieval | Keep and sawmill | Keep → knight. Siege workshop → trebuchet. Spearmen upgrade to pikemen. Workers can become sawyers. |
 | V · Gunpowder | Powder mill, smelter and trading post | Academy researchers unlock trade, field engineers, field cannons and mine hoists. Crossbow units upgrade to musketeers. |
 
@@ -27,14 +27,14 @@ Keep the existing single hall, costing **120 wood and 80 stone**. Research Bronz
 
 | Choice | Why build it | Trade-off |
 | --- | --- | --- |
-| Stable and armored riders | Reach threatened workers or the far side of the river quickly. | Riders cost bronze and struggle against spearmen. |
+| Chariot workshop and chariots | Reach threatened workers or the far side of the river quickly. | Riders cost bronze and struggle against spearmen. |
 | Spearmen at the training grounds | Give a smaller force a way to hold a crossing against mounted units. | Slower than warriors and vulnerable to ranged units. |
 | Defense tower | Extend the reach of up to four archers at a busy crossing. | Starts empty. Every archer stationed here leaves the field army and still needs housing. |
 | Healer’s house and healers | A healer follows a group and speeds recovery for one nearby wounded ally at a time between fights. | Takes a housing slot, contributes no damage and cannot stack healing on one ally. |
 
 Build the **Academy** in Bronze to start [research](gameplay.md#academy-research). Bronze projects improve gathering, construction and recovery. Iron adds logistics, repairs and healing. Medieval expands housing, transport, production, training and scholarship. Gunpowder opens advanced units, trading and refining. Earlier projects remain available throughout.
 
-Bow archers become crossbowmen and the original rider becomes an armored rider. The player can spend bronze on specialists now or save **500 wood, 400 stone and 200 bronze** to research Iron over **40 seconds**. No specialist building is mandatory.
+Archers gain range and the opening rider becomes a charioteer. The player can spend bronze on specialists now or save **500 wood, 400 stone and 200 bronze** to research Iron over **40 seconds**. No specialist building is mandatory.
 
 ### III · Iron — hold a larger territory
 
@@ -43,11 +43,11 @@ Bow archers become crossbowmen and the original rider becomes an armored rider. 
 - **Stone walls and gatehouses.** Drag out wall sections and put gates across friendly routes. Show the effect on roads and access before placement. Keep bridge mouths and production exits usable. Gates let friendly traffic through.
 - **Siege workshop and ram.** Escort a ram to a raider outpost across the river. Destroying it buys 35 extra seconds before the next automatic raid. Large Iron Age waves can bring their own rams against the settlement.
 
-Armored riders become chariots automatically. Freight carts occupy a separate slot in the same building. Give the two vehicles distinct silhouettes and portraits.
+Chariots become cavalry automatically. Freight carts occupy a separate slot in the same building.
 
 ### IV · Medieval — support a growing town
 
-Research Medieval in the civic hall for **750 wood, 600 stone, 200 bronze and 300 iron over 60 seconds**. The garrison yard upgrades all spearmen to pikemen. A keep trains knights and can hold four existing crossbow guards at the same time. Knights have more health and move more slowly than chariots. The siege workshop adds trebuchets for long-range attacks on outposts.
+Research Medieval in the civic hall for **750 wood, 600 stone, 200 bronze and 300 iron over 60 seconds**. Archers upgrade to crossbow units. The garrison yard upgrades all spearmen to pikemen. A keep trains knights and can hold four existing crossbow guards at the same time. Knights have more health and move more slowly than light cavalry. The siege workshop adds trebuchets for long-range attacks on outposts.
 
 Staff a wind-powered sawmill to speed up forester’s lodges within 20 units. Each active sawyer adds 20%, up to 60% per lodge. Idle builders stay to fill open jobs at the lodge, mine or sawmill they finish. A cart takes responsibility for new loads while assigned, including when a full yard makes workers wait.
 
@@ -55,20 +55,20 @@ Staff a wind-powered sawmill to speed up forester’s lodges within 20 units. Ea
 
 Research the Gunpowder Age at the town hall for **1,000 wood, 800 stone, 250 bronze and 400 iron over 75 seconds**. The town hall becomes a council palace, the defense tower becomes a bastion, and the siege workshop becomes a foundry. Existing guards keep their posts as musketeers.
 
-Staff a smelter to refine iron into metal. The current Industrial advancement target is **200 metal**. The age itself remains planned.
+Staff a smelter to refine iron into metal. The current Industrial advancement target is **200 metal**.
 
 Gather sulfur from yellow deposits or level 4 mines and refine it at a staffed powder mill. Researchers unlock a trading post that can exchange any pair of resources, including raw sulfur and finished gunpowder. Additional research unlocks engineers, field cannons and faster mining. New musketeers cost 5 gunpowder and field cannons cost 20 in addition to wood, stone and iron.
 
-## Two later ages
+## Industrial and Modern
 
-Continue researching at the government hall. Set costs and research times after testing the previous age’s economy. An arrow marks the building that produces a unit. Where a role continues, its existing units and production building upgrade in place.
+Continue researching at the government hall. An arrow marks the building that produces a unit. Where a role continues, its existing units and production building upgrade in place.
 
 | Age | New or upgraded buildings and units | What the player decides |
 | --- | --- | --- |
 | VI · Industrial | **Factory** → steam tractor, **rail depot** → freight train. Training grounds upgrade the ranged line to rifle infantry. Healer’s house becomes a **clinic** → field medic. | Use flexible road transport or link two fixed depots for large deliveries. Rail pays off over long distances and needs a continuous route. |
-| VII · Modern | **Power station**, **vehicle plant** → troop carrier and tank, **research campus** → survey drone. Factory upgrades tractors to trucks. | Divide limited power between production and scouting. Carriers move infantry, drones reveal terrain and heavy vehicles consume more production capacity. A power shortage slows advanced production while gathering and basic recruitment continue. |
+| VII · Modern | **Power station**, **Factory** → freight truck. Workers gain hard hats and safety vests. The Academy offers Grid control and Container shipping. | Position staffed factories and construction yards inside the 22-unit power radius. Compare truck capacity upgrades with fixed rail routes. |
 
-Keep wood and stone useful for construction. Keep the current bronze cost for Bronze recruits and iron cost for Iron recruits. Let players choose between local refining and trade in Age V. Introduce fuel only if transport needs a running cost, and model power as local capacity. Revisit farming and food separately once housing and recruitment are balanced.
+**Still planned for Modern.** A vehicle plant for carriers and tanks, a research campus and survey drones. A future power budget could divide capacity between production and scouting. This first version provides local production bonuses only.
 
 ## How players discover unlocks
 

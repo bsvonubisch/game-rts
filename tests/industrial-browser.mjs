@@ -37,7 +37,7 @@ try {
       await p.waitForFunction(() => window.__rts.age === 5);
       await pan(-10, 6);
       await select(5);
-      assert.match(await p.innerText("#advance-age"), /Industrial/);
+      assert.match(await p.innerText("#advance-age"), /Modern/);
 
       await p.waitForFunction(() => window.__rts.age === 5);
       await p.keyboard.press("Escape");
@@ -142,7 +142,7 @@ try {
       await p.keyboard.press("Escape");
       await p.waitForTimeout(1900);
       await shot("rail");
-      assert.ok(await p.isDisabled("#dev-advance"));
+      assert.ok(await p.isEnabled("#dev-advance"));
       assert.deepEqual(await p.evaluate(() => window.__rts.errors), []);
       assert.deepEqual(errors, []);
       await p.evaluate(() => {

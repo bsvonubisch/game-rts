@@ -194,6 +194,7 @@ pub(crate) fn cost(kind: u32) -> [f32; 2] {
         GARDEN => return [5., 5.],
         FOUNTAIN => return [10., 40.],
         TORCHBEARER => return [0., 60.],
+        POWER => return [320., 260.],
         _ => {}
     }
     if kind == workplaces::LODGE {

@@ -62,7 +62,7 @@ import { ActivityLog } from "./ui/activity-log";
 import { formationSlots } from "./game/formations";
 import { portrait } from "./ui/recruitment";
 import { BuildingRange } from "./render/building-range";
-import { zones } from "./game/influence";
+import { coverage, powerFactor, zones } from "./game/influence";
 import { WorldBadges } from "./ui/world-badges";
 import { AGES, ageCostLabel } from "./game/ages";
 import { CombatView } from "./render/combat-view";
@@ -251,7 +251,7 @@ const unitTemplates = new Map<number, ClayUnits>();
 const buildingName = (kind: number) =>
   buildingLabel(kind, settlementAge, research[0]);
 const canTrain = (kind: number | null) =>
-  hasRecruits(kind) && !(kind === 13 && settlementAge === 5);
+  hasRecruits(kind) && !(kind === 13 && settlementAge >= 5);
 const showTraining = (kind: number, id: number) =>
   canTrain(kind) || (kind === 13 && !!training[id * 7]);
 let placementKind: number | null = null;
@@ -842,13 +842,15 @@ async function setup() {
         clayRigs = [];
         if (settlementAge)
           toast(
-            settlementAge === 5
-              ? "Industrial Age reached · Steam & steel"
-              : settlementAge === 4
-                ? "Gunpowder Age reached · Refine sulfur at a powder mill"
-                : settlementAge === 3
-                  ? "Medieval Age reached · Spearmen upgraded to pikemen"
-                  : `${ageName()} reached. Workers can now mine ${settlementAge === 2 ? "iron" : "bronze"}.`,
+            settlementAge === 6
+              ? "Modern Age reached · Electric power"
+              : settlementAge >= 5
+                ? "Industrial Age reached · Steam & steel"
+                : settlementAge === 4
+                  ? "Gunpowder Age reached · Refine sulfur at a powder mill"
+                  : settlementAge === 3
+                    ? "Medieval Age reached · Spearmen upgraded to pikemen"
+                    : `${ageName()} reached. Workers can now mine ${settlementAge === 2 ? "iron" : "bronze"}.`,
           );
       }
       buildingState = m.buildings;
@@ -930,7 +932,7 @@ async function setup() {
                 "-2": "Complete the government hall first.",
                 "-3": "Age research is already underway.",
                 "-4": `Advancement needs ${ageCostLabel(settlementAge)}.`,
-                "-5": "Industrial Age is the latest playable age.",
+                "-5": "Modern Age is the latest playable age.",
                 "-6": "Resume before researching.",
               } as Record<string, string>
             )[String(m.result)] || "Already in the latest playable age.",
@@ -1218,7 +1220,7 @@ function updateSelection() {
   $("unit-description").textContent = selected.size
     ? workers
       ? settlementAge
-        ? settlementAge === 5
+        ? settlementAge >= 5
           ? "Gather coal or staff industrial sites."
           : settlementAge >= 4
             ? "Gather resources, including raw sulfur for powder mills."
@@ -1335,46 +1337,52 @@ function updateBuildingStats() {
   );
   $("building-health-meter").setAttribute("aria-valuemax", String(maxHp));
   $("building-status").textContent = status;
-  $("building-purpose").textContent = [2, 5, 6, 12, 13].includes(b.kind)
-    ? productionSummary(b.kind, settlementAge, research[0])
-    : b.kind === 19 && settlementAge === 5
-      ? "Light the streets with a cast-iron lamp."
-      : b.kind === 21 && settlementAge === 5
-        ? "A timber bench for a street or plaza."
-        : b.kind === 9 && knows(research[0], 30)
-          ? "Train field medics. Staff the hospital to heal nearby units."
-          : b.kind === 8
-            ? "Starts with stone and one worker. Upgrade for " +
-              [
-                "",
-                "",
-                "bronze and iron",
-                "bronze and iron",
-                "bronze, iron and sulfur",
-                "bronze, iron, sulfur and coal",
-              ][settlementAge] +
-              "."
-            : b.kind >= 7
-              ? BUILDINGS[b.kind].description
-              : b.kind === 4
-                ? settlementAge < AGES.length - 1
-                  ? "Advance your whole settlement to the " +
-                    AGES[settlementAge + 1].name +
+  $("building-purpose").textContent =
+    b.kind === 32 && knows(research[0], 37)
+      ? "Powers factories and construction yards within 22 units. Grid control increases production speed by 50%. Additional stations do not stack."
+      : b.kind === 22 && settlementAge >= 6
+        ? "Build freight trucks and armored carriages. A power station within 22 units speeds up production."
+        : [2, 5, 6, 12, 13].includes(b.kind)
+          ? productionSummary(b.kind, settlementAge, research[0])
+          : b.kind === 19 && settlementAge >= 5
+            ? "Light the streets with a cast-iron lamp."
+            : b.kind === 21 && settlementAge >= 5
+              ? "A timber bench for a street or plaza."
+              : b.kind === 9 && knows(research[0], 30)
+                ? "Train field medics. Staff the hospital to heal nearby units."
+                : b.kind === 8
+                  ? "Starts with stone and one worker. Upgrade for " +
+                    [
+                      "",
+                      "",
+                      "bronze and iron",
+                      "bronze and iron",
+                      "bronze, iron and sulfur",
+                      "bronze, iron, sulfur and coal",
+                      "bronze, iron, sulfur and coal",
+                    ][settlementAge] +
                     "."
-                  : "Industrial Age reached. The city hall oversees your settlement."
-                : b.kind === 3
-                  ? complete
-                    ? "A " +
-                      buildingName(3).toLowerCase() +
-                      " connecting the river banks."
-                    : "Workers assemble the bridge from the bank. Opens when complete."
-                  : b.kind === 0
-                    ? "Houses up to " +
-                      placesPerHome() +
-                      " people when complete."
-                    : complete
-                      ? "Workers deliver resources here. Train new workers for your settlement."
-                      : "Resource drop-off becomes available when construction is complete.";
+                  : b.kind >= 7
+                    ? BUILDINGS[b.kind].description
+                    : b.kind === 4
+                      ? settlementAge < AGES.length - 1
+                        ? "Advance your whole settlement to the " +
+                          AGES[settlementAge + 1].name +
+                          "."
+                        : "Modern Age reached. The city hall oversees your settlement."
+                      : b.kind === 3
+                        ? complete
+                          ? "A " +
+                            buildingName(3).toLowerCase() +
+                            " connecting the river banks."
+                          : "Workers assemble the bridge from the bank. Opens when complete."
+                        : b.kind === 0
+                          ? "Houses up to " +
+                            placesPerHome() +
+                            " people when complete."
+                          : complete
+                            ? "Workers deliver resources here. Train new workers for your settlement."
+                            : "Resource drop-off becomes available when construction is complete.";
   $("building-origin").textContent = b.starting
     ? "Starting settlement"
     : "Built by your workers";
@@ -1399,11 +1407,28 @@ function updateBuildingStats() {
       : -1,
     railReport,
   );
+  const gridStatus = $("grid-status");
+  gridStatus.hidden = b.kind !== 32;
+  if (b.kind === 32) {
+    const zone = zones(b.kind, settlementAge, research[0])[0];
+    const n = coverage(zone, buildingState, b.x, b.z).ids.length;
+    gridStatus.textContent =
+      b.progress < 1
+        ? "Finish construction to supply electricity."
+        : n
+          ? n +
+            " production " +
+            (n === 1 ? "site" : "sites") +
+            " powered · +" +
+            (knows(research[0], 37) ? 50 : 25) +
+            "% vehicle production speed"
+          : "Build a factory or construction yard within " +
+            zone.radius +
+            " units to supply power.";
+  }
   const railService = railReport[b.id * 4] === 14;
   const freightGuide =
-    settlementAge === 5 &&
-    !railService &&
-    (b.kind === 6 || freightSite(b.kind));
+    settlementAge >= 5 && !railService && (b.kind === 6 || freightSite(b.kind));
   $("tractor-guide").hidden = !freightGuide;
   if (freightGuide) {
     const steam = knows(research[0], 21);
@@ -1411,20 +1436,28 @@ function updateBuildingStats() {
     const site = buildingState.findIndex(
       (kind, i) => i % 4 === 0 && kind === target && buildingState[i + 3] >= 1,
     );
-    $("tractor-instructions").textContent = steam
-      ? "Steam tractors replace freight carts. " +
-        (site >= 0
-          ? "Build them at the Factory with at least one machinist."
-          : "Build a Factory and assign a machinist to produce tractors.")
-      : "For steam tractors, research Steam power at the Academy, then build and staff a Factory.";
+    const modern = settlementAge >= 6;
+    $("tractor-instructions").textContent = modern
+      ? steam
+        ? "Build freight trucks at a staffed Factory. Right-click a mine or lodge to assign a truck."
+        : "Research Steam power to unlock the Factory, then assign machinists to build freight trucks."
+      : steam
+        ? "Steam tractors replace freight carts. " +
+          (site >= 0
+            ? "Build them at the Factory with at least one machinist."
+            : "Build a Factory and assign a machinist to produce tractors.")
+        : "For steam tractors, research Steam power at the Academy, then build and staff a Factory.";
     const open = $<HTMLButtonElement>("tractor-open");
     open.hidden = site < 0;
     open.dataset.site = String(site / 4);
     open.textContent = steam
-      ? "Build tractors at the Factory →"
+      ? modern
+        ? "Build trucks at the Factory →"
+        : "Build tractors at the Factory →"
       : "Open Academy →";
   }
   if (workplace(b.kind, research[0])) {
+    const yardCapacity = settlementAge >= 6 ? 12 : settlementAge === 5 ? 8 : 6;
     const cart = details.some(
       (v, i) =>
         i % 5 === 0 &&
@@ -1446,14 +1479,24 @@ function updateBuildingStats() {
         settlementAge < 2 || !freightSite(b.kind)
           ? ""
           : railService
-            ? "Train collects freight · " + freight[b.id] + " / 6 loads waiting"
+            ? "Train collects freight · " +
+              freight[b.id] +
+              " / " +
+              yardCapacity +
+              " loads waiting"
             : cart
-              ? (settlementAge === 5 ? "Tractor" : "Cart") +
+              ? (settlementAge >= 6
+                  ? "Truck"
+                  : settlementAge >= 5
+                    ? "Tractor"
+                    : "Cart") +
                 " handles deliveries · " +
                 freight[b.id] +
-                " / 6 loads waiting"
+                " / " +
+                yardCapacity +
+                " loads waiting"
               : "Right-click with a " +
-                unitName(settlementAge === 5 ? 13 : 6).toLowerCase() +
+                unitName(settlementAge >= 5 ? 13 : 6).toLowerCase() +
                 " to collect loads.";
   }
   if (garrisonSite(b.kind))
@@ -1686,16 +1729,18 @@ function updateEconomyInfo() {
     rows = [
       ["Metal in storage", formatCount(stock[6] || 0)],
       ["Iron available", formatCount(stock[3] || 0)],
-      ["Industrial goal", formatCount(INDUSTRIAL_METAL)],
+      settlementAge < 5
+        ? ["Industrial goal", formatCount(INDUSTRIAL_METAL)]
+        : ["Modern cost", formatCount(AGES[5].cost[6])],
     ];
-    note = `Staff a smelter to turn 10 iron into 5 metal every ${refiningSeconds(research[0])}s per worker. You can also trade metal. Advancing to Industrial requires 200 refined metal.`;
+    note = `Staff a smelter to turn 10 iron into 5 metal every ${refiningSeconds(research[0])}s per worker. You can also trade metal. Industrial costs 200 refined metal and Modern costs 350.`;
   } else if (economyInfo === "coal") {
     rows = [
       ["Coal in storage", formatCount(stock[7] || 0)],
       ["Coal miners", String(workersByActivity("coal").length)],
     ];
     note =
-      "Mine dark deposits, upgrade a mine to level 5, build a coal mine or import coal. Factories use coal during production.";
+      "Mine dark deposits, upgrade a mine to level 5, build a coal mine or import coal. Factories use coal during production. Save 200 coal to advance to Modern.";
   } else if (economyInfo === "gunpowder" || economyInfo === "sulfur") {
     let posts = 0,
       traders = 0;
@@ -1830,7 +1875,7 @@ function updateEconomyHUD() {
     $<HTMLButtonElement>("cycle-sulfur").disabled = n === 0;
   }
   $("iron-count").textContent = formatCount(stock[3]);
-  if (settlementAge === 5) {
+  if (settlementAge >= 5) {
     const n = workersByActivity("coal").length;
     $("task-coal-count").textContent = String(n);
     $("coal-worker-count").textContent = formatCount(n);
@@ -1899,19 +1944,19 @@ function updateAgeUI() {
     paused ||
     age.cost.some((cost, i) => stock[i] + 0.001 < cost);
   button.dataset.blocked = latest
-    ? "Industrial is the latest playable age."
+    ? "Modern Age is the latest playable age."
     : ageHall >= 0
       ? "Advancement is already underway."
       : b && b.progress < 1
         ? "Finish building the government hall."
         : missingStock(age.cost, stock);
   button.textContent = latest
-    ? "Industrial Age reached"
+    ? "Modern Age reached"
     : ageHall >= 0
       ? "Advancing…"
       : "Advance to " + AGES[settlementAge + 1].name;
   $("age-status").textContent = latest
-    ? "Your settlement has reached the Industrial Age."
+    ? "Your settlement has reached the Modern Age."
     : ageHall >= 0
       ? (paused ? "Paused · " : "") +
         Math.floor(ageProgress * 100) +
@@ -1926,7 +1971,7 @@ function updateAgeUI() {
           " seconds. Upgrades all buildings and units.";
   $("age-progress-fill").style.width = (latest ? 100 : ageProgress * 100) + "%";
   $<HTMLButtonElement>("dev-advance").disabled = latest;
-  $("dev-advance").textContent = latest ? "Industrial ✓" : "Advance age";
+  $("dev-advance").textContent = latest ? "Modern ✓" : "Advance age";
   $<HTMLButtonElement>("task-bronze").disabled = settlementAge === 0;
   $("task-bronze").title = settlementAge
     ? "Gather copper and tin for bronze at the nearest reachable deposit"
@@ -1966,6 +2011,7 @@ function updateTraining() {
   const housing = housingTotals(),
     reserved = population() + queuedPopulation();
   showQueue({
+    power: powerFactor(buildingState, b.id, research[0]),
     stock,
     b,
     training,

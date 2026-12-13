@@ -58,11 +58,11 @@ try {
   let rendered = 0;
   for (
     let age = Number(process.env.FIRST_AGE ?? 0);
-    age <= Number(process.env.LAST_AGE ?? 5);
+    age <= Number(process.env.LAST_AGE ?? 6);
     age++
   )
     for (let kind = 0; kind < 18; kind++) {
-      if (kind === 12 ? age === 0 : kind >= [4, 6, 8, 10, 12, 18][age])
+      if (kind === 12 ? age === 0 : kind >= [4, 6, 8, 10, 12, 18, 18][age])
         continue;
       if (
         process.env.ONLY_UNIT &&

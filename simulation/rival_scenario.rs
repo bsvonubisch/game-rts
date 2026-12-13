@@ -68,7 +68,7 @@ fn established(s: &Simulation) -> bool {
         && troops >= army::expedition_size(&s.battle.enemies)
         && stationed >= 2 * forts::crew(&s.battle.town)
         && defenses >= forts::planned_count(age)
-        && (age < LAST_AGE || vehicle)
+        && (age < 5 || vehicle)
 }
 
 #[no_mangle]

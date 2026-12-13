@@ -111,6 +111,14 @@ pub(crate) fn training_rate(
     }
     rate
 }
+pub(crate) const POWER_RADIUS: f32 = 22.;
+pub(crate) fn grid_bonus(academy: &academy::Academy) -> f32 {
+    if academy.knows(academy::GRID_CONTROL) {
+        1.5
+    } else {
+        1.25
+    }
+}
 pub fn advance_training(s: &mut Simulation, dt: f32) {
     let capacity = housing_capacity(s);
     for index in 0..s.buildings.len() {
@@ -126,7 +134,17 @@ pub fn advance_training(s: &mut Simulation, dt: f32) {
             continue;
         }
         let duration = duration(kind);
-        let rate = training_rate(kind, b.kind, b.production.staff, &s.academy);
+        let mut rate = training_rate(kind, b.kind, b.production.staff, &s.academy);
+        if matches!(b.kind, FACTORY | YARD)
+            && s.buildings.iter().any(|p| {
+                p.active
+                    && p.kind == POWER
+                    && p.progress >= 1.
+                    && (p.x - b.x).hypot(p.z - b.z) <= POWER_RADIUS
+            })
+        {
+            rate *= grid_bonus(&s.academy);
+        }
         s.buildings[index].training = (b.training + dt * rate).min(duration);
         if s.buildings[index].training < duration || living(s) >= MAX_UNITS {
             continue;

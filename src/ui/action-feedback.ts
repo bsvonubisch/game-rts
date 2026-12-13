@@ -21,7 +21,7 @@ const hints: Record<string, string> = {
   "cycle-repair": "No workers are repairing.",
   "cycle-all": "Train workers at a storehouse.",
   "dev-spawn": housingHint,
-  "dev-advance": "Industrial is the last playable age.",
+  "dev-advance": "Modern is the last playable age.",
   "dev-load-layout": "Save a layout first.",
   "tower-release-all": "No units are stationed here.",
   "task-bronze": "Advance to Bronze to gather bronze.",

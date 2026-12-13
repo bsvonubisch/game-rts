@@ -24,6 +24,48 @@ const staff = (s, site, n, x = 0, z = 5) => {
 const fund = (s) => {
   for (let i = 0; i < 8; i++) s.dev_grant(i, 2000);
 };
+test("Modern charges the full city hall bill once and takes 150 seconds", () => {
+  const s = game(),
+    hall = building(s, 4);
+  const bill = [1800, 1400, 450, 650, 0, 0, 350, 200];
+  for (const [i, n] of bill.entries())
+    if (n) s.dev_grant(i, i === 7 ? n - 1 : n);
+  assert.equal(s.advance_age(hall), -4);
+  s.dev_grant(7, 1);
+  assert.equal(s.advance_age(hall), 1);
+  assert.equal(s.advance_age(hall), -3);
+  for (const i of bill.keys()) assert.equal(s.stock(i), 0);
+  run(s, 149);
+  assert.equal(s.age(), 5);
+  assert.equal(s.unlock_word(1), 0);
+  run(s, 1.1);
+  assert.equal(s.age(), 6);
+  assert.equal(s.unlock_word(1), 1);
+  assert.equal(s.advance_age(hall), -5);
+});
+test("Power has a 22-unit radius, never stacks, and Grid control raises the bonus", () => {
+  function rate(distance, grid = false, twice = false) {
+    const s = game(2 ** 37 - 1 + (grid ? 2 ** 37 : 0), 6);
+    const f = building(s, 22);
+    building(s, 25, -14);
+    building(s, 32, distance);
+    if (twice) building(s, 32, 0, -12);
+    fund(s);
+    staff(s, f, 4);
+    run(s, 10);
+    assert.equal(s.train(f, 13), 1);
+    run(s, 1);
+    return new Float32Array(s.memory.buffer, s.training_ptr(), 7)[1];
+  }
+  const base = rate(23);
+  assert.ok(base > 1);
+  for (const [grid, twice, factor] of [
+    [false, false, 1.25],
+    [false, true, 1.25],
+    [true, true, 1.5],
+  ])
+    assert.ok(Math.abs(rate(22, grid, twice) / base - factor) < 0.001);
+});
 test("Bulk grants add 10,000 of each good per click without advancing the age", () => {
   const s = game(0, 0);
   const read = () => Array.from({ length: 8 }, (_, k) => s.stock(k));
@@ -279,6 +321,31 @@ test("Train batches freight, leaves miners at work, delivers once to a warehouse
   assert.equal(s.stock(7), shipment * 10);
   run(s, 0.2);
   for (const id of [source, sink]) assert.equal(report(s, id)[3], shipment);
+});
+test("Freight trucks collect up to twelve loads when both cargo upgrades are researched", () => {
+  for (const [age, tech, limit] of [
+    [5, 2 ** 37 - 1, 8],
+    [6, 0, 8],
+    [6, 2 ** 38, 10],
+    [6, 2 ** 39 - 1, 12],
+  ]) {
+    const s = game(tech, age),
+      mine = building(s, 23, -80);
+    building(s, 1, 80);
+    staff(s, mine, 4, -80, 5);
+    const truck = s.spawn_kind(13, -80, 9);
+    assert.equal(s.assign_support(truck, mine), 1);
+    let largest = 0;
+    for (let i = 0; i < 180; i++) {
+      run(s, 1);
+      largest = Math.max(
+        largest,
+        new Float32Array(s.memory.buffer, s.details_ptr() + truck * 20, 5)[2],
+      );
+    }
+    assert.equal(largest, limit * 10);
+    assert.ok(s.stock(7) > 0);
+  }
 });
 test("A tractor repeatedly unloads at a crowded, rotated warehouse", () => {
   const s = game(),

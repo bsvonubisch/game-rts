@@ -147,12 +147,21 @@ fn freight(s: &mut Simulation, id: usize, dt: f32) {
         }
         return;
     }
-    let capacity = if u.kind == TRACTOR { 6 } else { 4 }
-        + if s.academy.knows(academy::WAGONS) {
-            2
+    let capacity = if u.kind == TRACTOR && s.age >= 6 {
+        if s.academy.knows(academy::CONTAINERS) {
+            10
         } else {
-            0
-        };
+            8
+        }
+    } else if u.kind == TRACTOR {
+        6
+    } else {
+        4
+    } + if s.academy.knows(academy::WAGONS) {
+        2
+    } else {
+        0
+    };
     let loads = b.production.stored.min(capacity);
     let u = &mut s.units[id];
     u.path.clear();
@@ -224,7 +233,7 @@ pub fn advance(s: &mut Simulation, dt: f32) {
             continue;
         }
         match s.units[id].kind {
-            ENGINEER if s.age == 5 => {
+            ENGINEER if s.age >= 5 => {
                 let (x, z) = (s.units[id].x, s.units[id].z);
                 for v in &mut s.units {
                     if machine(v.kind) && v.hp > 0. && (x - v.x).hypot(z - v.z) <= 5. && !v.fighting

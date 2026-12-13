@@ -56,7 +56,8 @@ pub const DEPOT: u32 = 28;
 pub const TRACK: u32 = 29;
 pub const FOUNTAIN: u32 = 30;
 pub const TORCHBEARER: u32 = 31;
-pub const LAST_BUILDING: u32 = TORCHBEARER;
+pub const POWER: u32 = 32;
+pub const LAST_BUILDING: u32 = POWER;
 pub const STATUE_BRONZE: f32 = 30.;
 
 pub const TOWER: u32 = 5;
@@ -78,7 +79,8 @@ pub fn building_age(kind: u32) -> u32 {
         workplaces::MINE | WALL | GATE | WORKSHOP => 2,
         KEEP | SAWMILL => 3,
         TRADING_POST | POWDER_MILL | SMELTER => 4,
-        FACTORY..=LAST_BUILDING => 5,
+        POWER => 6,
+        FACTORY..=TORCHBEARER => 5,
         _ => 0,
     }
 }

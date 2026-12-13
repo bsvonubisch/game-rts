@@ -371,7 +371,7 @@ onmessage = (e: MessageEvent) => {
       type: "devResult",
       message: assigned
         ? m.cart
-          ? unitLabel(api.age() === 5 ? 13 : 6, api.age()) +
+          ? unitLabel(api.age() >= 5 ? 13 : 6, api.age()) +
             " assigned. Stock increases on delivery."
           : unitLabel(5, api.age(), api.research_info(0)) + " following ally."
         : m.cart

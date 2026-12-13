@@ -57,7 +57,7 @@ fn place(s: &mut Simulation, kind: u32, p: (f32, f32)) {
     }
 }
 fn worker_target(age: u32) -> usize {
-    [7, 10, 14, 17, 20, 22][age as usize]
+    [7, 10, 14, 17, 20, 22, 24][age as usize]
 }
 
 const TOWN_PLAN: &[(u32, f32, f32)] = &[
@@ -71,6 +71,7 @@ const TOWN_PLAN: &[(u32, f32, f32)] = &[
     (METALWORKS, -6., -28.),
     (MILL, -14., -22.),
     (PLANT, 6., -28.),
+    (POWER_SITE, 6., -40.),
 ];
 
 pub(super) fn built_up(s: &Simulation) -> bool {
@@ -110,7 +111,16 @@ pub(super) fn develop(s: &mut Simulation, home: usize) {
         {
             continue;
         }
-        place(s, kind, (x + dx, z + dz));
+        // The power station benefits the factory only inside its service radius.
+        let plot = if kind == POWER_SITE {
+            site(s, PLANT).map(|id| {
+                let plant = &s.battle.enemies[id];
+                (plant.x, plant.z)
+            })
+        } else {
+            None
+        };
+        place(s, kind, plot.unwrap_or((x + dx, z + dz)));
         return;
     }
     if completed(s, SHAFT) {
@@ -140,6 +150,7 @@ pub(super) fn project(t: &Town) -> Option<u64> {
         academy::PROSPECTING,
         academy::APPRENTICESHIP,
         academy::HOISTS,
+        academy::FRAMING,
         academy::ARTILLERY,
         academy::REFINING,
         academy::STEAM,
@@ -148,6 +159,7 @@ pub(super) fn project(t: &Town) -> Option<u64> {
         academy::ORGANIZATION,
         academy::ASSEMBLY,
         academy::METALLURGY,
+        academy::GRID_CONTROL,
     ]
     .into_iter()
     .find(|&tech| !t.academy.knows(tech) && academy::available(t.age) & tech != 0)
@@ -171,9 +183,9 @@ fn stock_goal(t: &Town) -> [f32; STOCK_COUNT] {
     if t.age >= 4 {
         goal[POWDER] = 50.;
     }
-    if t.age == LAST_AGE {
-        goal[METAL] = 90.;
-        goal[COAL] = 60.;
+    if t.age >= 5 {
+        goal[METAL] += 90.;
+        goal[COAL] += 60.;
     }
     goal
 }
@@ -231,7 +243,7 @@ pub(super) fn jobs(t: &Town, kind: u32) -> usize {
     match kind {
         // Keep field crews on nearby deposits while the town is expanding.
         FORESTER => {
-            if t.age == LAST_AGE {
+            if t.age >= 5 {
                 3
             } else {
                 1
@@ -239,7 +251,7 @@ pub(super) fn jobs(t: &Town, kind: u32) -> usize {
         }
         SHAFT => {
             let short = t.stock[1] < goal[1] || t.stock[3] < goal[3];
-            (t.mine_level + 1).min(if short || t.age == LAST_AGE { 4 } else { 2 })
+            (t.mine_level + 1).min(if short || t.age >= 5 { 4 } else { 2 })
         }
         METALWORKS if t.stock[METAL] < goal[METAL] && t.stock[3] >= 10. => 3,
         MILL if t.stock[POWDER] < goal[POWDER] && t.stock[SULFUR] >= 10. => 1,
@@ -433,7 +445,19 @@ pub(super) fn train(s: &mut Simulation, grid: &Navigation, dt: f32, ready: usize
         staff(s, source) as u8,
         &t.academy,
     );
-    let progress = (progress + dt * rate / duration(role)).min(1.);
+    let b = &s.battle.enemies[origin];
+    let power = if source == PLANT
+        && s.battle.enemies.iter().any(|e| {
+            e.kind == POWER_SITE
+                && e.hp > 0.
+                && matches!(e.task,Task::Site(p) if p>=1.)
+                && (e.x - b.x).hypot(e.z - b.z) <= POWER_RADIUS
+        }) {
+        grid_bonus(&t.academy)
+    } else {
+        1.
+    };
+    let progress = (progress + dt * rate * power / duration(role)).min(1.);
     s.battle.town.recruit = Some((kind, progress));
     if progress < 1. {
         return;
@@ -454,6 +478,15 @@ pub(super) fn train(s: &mut Simulation, grid: &Navigation, dt: f32, ready: usize
     s.battle.town.recruit = None;
 }
 
+#[no_mangle]
+pub extern "C" fn enemy_technologies() -> f64 {
+    SIM.with(|store| {
+        store
+            .borrow()
+            .as_ref()
+            .map_or(0., |s| s.battle.town.academy.completed as f64)
+    })
+}
 // Expose the same stock lookup as the player's for simulation audits.
 #[no_mangle]
 pub extern "C" fn enemy_stock(kind: u32) -> f32 {

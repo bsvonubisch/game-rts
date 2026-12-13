@@ -96,7 +96,7 @@ export function createClayBridge(scene: Scene, age = 0, span = 12) {
         5,
       );
       for (const z of [-2.4, 2.4]) {
-        if (age === 5) {
+        if (age >= 5) {
           const iron = "#384f55";
           s.box(iron, x, y - 0.08, z, 0.8, 0.44, 0.36);
           s.box(iron, x, y + 1.25, z, 0.8, 0.15, 0.17);

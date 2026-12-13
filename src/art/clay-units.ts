@@ -138,7 +138,8 @@ export class ClayUnits {
             "Medieval ",
             "Gunpowder ",
             "Industrial ",
-          ][age] + (kind === 3 ? "clay ranged body" : "clay warrior body"),
+          ][Math.min(5, age)] +
+            (kind === 3 ? "clay ranged body" : "clay warrior body"),
         ),
       );
       if (kind === 3) continue;
@@ -313,7 +314,7 @@ export class ClayUnits {
       ore.rock(IRON, (j - 1) * 0.19, 0, 0, 0.33, 0.32, 0.3, j);
     this.iron = ore.finish("carried iron");
     this.iron.setEnabled(false);
-    if (age === 5) {
+    if (age >= 5) {
       const coal = new Sculpt(scene);
       for (let i = 0; i < 4; i++)
         coal.rock(
@@ -480,7 +481,14 @@ export class ClayUnits {
               0.59,
               kind === 6 ? -2.14 + end * 0.79 : end * 0.96,
             );
-            if (model === 13) {
+            if (model === 13 && this.age >= 6) {
+              wheel.position.set(
+                side * 0.87,
+                0.51,
+                end === 1 ? 1.09 : end === 2 ? -1.85 : -0.72,
+              );
+              wheel.scaling.setAll(0.51 / 0.7);
+            } else if (model === 13) {
               const rear = end === -1;
               const radius = rear ? 0.69 : 0.43;
               wheel.position.set(

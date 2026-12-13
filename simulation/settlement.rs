@@ -25,6 +25,7 @@ const METALWORKS: u32 = 16;
 pub(super) const PLANT: u32 = 17;
 pub(super) const FORESTER: u32 = 23;
 pub(super) const SHAFT: u32 = 24;
+pub(super) const POWER_SITE: u32 = 25;
 const RAW: usize = 6;
 #[derive(Default)]
 pub(super) struct Town {
@@ -107,6 +108,7 @@ pub(super) fn building_kind(kind: u32) -> u32 {
         COLLEGE => ACADEMY,
         METALWORKS => SMELTER,
         PLANT => FACTORY,
+        POWER_SITE => POWER,
         MILL => POWDER_MILL,
         FORESTER => workplaces::LODGE,
         SHAFT => workplaces::MINE,

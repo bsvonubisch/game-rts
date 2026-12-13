@@ -113,7 +113,13 @@ All Academies work together on one project. The table shows base times with one 
 
 **Powder mills.** Gather raw sulfur from yellow deposits or level 4 mines, then assign workers to a powder mill. Each worker draws 10 sulfur from storage and adds 5 gunpowder when their 10-second batch finishes. Without enough sulfur, production waits. Only finished gunpowder counts toward recruitment.
 
-**Smelters.** A worker turns 10 iron into 5 metal every 10 seconds. Efficient refining reduces both the smelter and powder mill cycle to 8 seconds. Watch the metal counter or the government hall to see how close you are to the provisional 200 metal requirement for Industrial. That age is still in development.
+**Smelters.** A worker turns 10 iron into 5 metal every 10 seconds. Efficient refining reduces both the smelter and powder mill cycle to 8 seconds. Watch the metal counter or the government hall to see how close you are to the 200 metal requirement for Industrial.
+
+**Modern advancement.** Select the Industrial city hall. Pay 1,800 wood, 1,400 stone, 450 bronze, 650 iron, 350 refined metal and 200 coal. After 150 seconds your existing tractors become freight trucks and keep their assignments. Research Steam power for new factories if you skipped it.
+
+**Power stations.** Spend 320 wood and 260 stone to speed up vehicle production in factories and construction yards within 22 units. The boost is 25% and never stacks. Grid control increases it to 50% after 300 seconds of base research. The right panel shows how many sites receive power. You still need production workers.
+
+**Freight trucks.** Right-click a mine or lodge to collect its output. A truck carries eight loads, ten with either Reinforced wagons or Container shipping, and twelve with both. Container shipping takes 240 seconds of base research. Industrial loading yards hold eight loads and Modern yards hold twelve.
 
 **Trading posts.** Choose a route, set an export and an import, then press **Start trade**. Each post saves three independent routes. Traders run them in order, one route per trader. If you have more traders than routes, the extra traders repeat the routes in order. With fewer traders, the last routes wait for workers. Select a route and press **Stop trade** to end it. An exchange takes 12 seconds, or 9 with Merchant guilds. A lot is 20 wood, 15 stone, 10 bronze, 8 iron, 12 sulfur, 5 gunpowder or 4 metal. Insufficient stock pauses that exchange.
 
@@ -171,7 +177,7 @@ Idle builders automatically take open jobs when they complete a lodge, mine, saw
 | Worker | Storehouse | 30 / 0 | 5 / 5 | 8s |
 | Warrior | Training grounds | 20 / 10 | 10 / 10 | 8s |
 | Archer → crossbow unit → musketeer | Training grounds → drill square | 30 / 20 | 10 / 10 | 8s |
-| Armored rider → chariot | Stable | 40 / 20 | 20 / 20 | 14s |
+| Chariot → cavalry | Stable | 40 / 20 | 20 / 20 | 14s |
 | Spearman | Training grounds | 25 / 15 | 15 / 15 | 10s |
 | Healer | Healer’s house | 40 / 20 | 15 / 15 | 12s |
 | Freight cart | Stable | 65 / 20 | — / 15 | 14s |
@@ -184,7 +190,7 @@ Idle builders automatically take open jobs when they complete a lodge, mine, saw
 
 In Age V add **5 gunpowder per new musketeer** and **20 per field cannon** to the prices above. Existing orders keep their paid price and upgrades are free. Each field cannon includes one operator. Select either the operator or the carriage to move them together. The whole unit needs one housing place and targets enemy buildings.
 
-In Stone you can train workers, warriors and archers for wood and stone alone. In Iron, the stable becomes the chariot workshop and the training grounds become the iron barracks. Bronze recruits also cost bronze. Recruits from Iron onward also cost iron. Each producer accepts five queued recruits. Click any occupied queue portrait to cancel that specific recruit and refund its original payment, including metal paid in an earlier age. Training pauses with the game. A finished recruit moves friendly blockers aside before spawning; displaced workers resume their jobs. Placement protects existing production exits, and new units join the army without interrupting existing selections, control groups, or worker jobs. The shared unit limit is 512, including reserved queue slots. Horse riders have distinct mounted models, four animated horse legs, and wider separation. They follow combat-unit selection and movement controls; they defend automatically when enemies approach.
+In Stone you can train workers, warriors and archers for wood and stone alone. In Iron, the chariot workshop becomes the cavalry stable and the training grounds become the iron barracks. Bronze recruits also cost bronze. Recruits from Iron onward also cost iron. Each producer accepts five queued recruits. Click any occupied queue portrait to cancel that specific recruit and refund its original payment, including metal paid in an earlier age. Training pauses with the game. A finished recruit moves friendly blockers aside before spawning; displaced workers resume their jobs. Placement protects existing production exits, and new units join the army without interrupting existing selections, control groups, or worker jobs. The shared unit limit is 512, including reserved queue slots. Horse riders have distinct mounted models, four animated horse legs, and wider separation. They follow combat-unit selection and movement controls; they defend automatically when enemies approach.
 
 ## Specialists and fortifications
 
@@ -201,11 +207,11 @@ In Stone you can train workers, warriors and archers for wood and stone alone. I
 
 ## Combat, roads and worker commands
 
-New games start with **2 melee, 2 ranged, 1 horse rider and 3 workers**, housed in the starting hut. Ranged units use bows in the Stone Age and crossbows in the Bronze Age. Train them at the training grounds for 30 wood + 20 stone. Bows have range **12** and deal 14 damage every 1.25 seconds; crossbows have range **14** and deal 22 damage every 1.6 seconds. Their detection range extends two units beyond firing range. Arrows and bolts have lightweight flight animations; damage resolves on release.
+New games start with **2 melee, 2 ranged, 1 horse rider and 3 workers**, housed in the starting hut. Archers use bows through Iron and upgrade to crossbows in Medieval. Train them at the training grounds. Stone archers have range **12** and deal 14 damage. Bronze and Iron archers and Medieval crossbow units have range **14** and deal 22 damage. Their detection range extends two units beyond firing range. Arrows and bolts have lightweight flight animations; damage resolves on release.
 
 From Bronze onward, defense towers cost **160 wood + 100 stone**, use a compact **6×6 footprint** and have **500 HP**. They start empty, with room for four of your existing archers. Select ground archers and right-click a completed tower to enter; slots are reserved while they walk there. Occupants keep their identity, health and housing usage. The tower panel shows each occupant’s health, incoming archers and release controls. Demolition or destruction releases survivors onto free ground. Enemy archers can shoot and kill occupants; melee raiders attack the tower itself. Empty slots can be refilled. Ground army selection excludes occupants until released.
 
-Garrisoned bows have range **16**, and crossbows **18**—four units more than their ground range. Damage and firing intervals stay unchanged. Elevated arrows can cross ground obstacles. Stone towers use timber platforms and thatch; Bronze towers share the settlement’s rounded adobe, ochre trim, timber supports and woven canopy. Advancing upgrades occupants and the tower together.
+Garrisoned troops gain four units of range. Bronze, Iron and Medieval defenders have range **18**. Damage and firing intervals stay unchanged. Elevated arrows can cross ground obstacles. Stone towers use timber platforms and thatch; Bronze towers share the settlement’s rounded adobe, ochre trim, timber supports and woven canopy. Advancing upgrades occupants and the tower together.
 
 Combat units within **18 world units of a friendly unit actively fighting** join that fight, including helping a worker defend itself. Distant troops stay put; workers keep their tasks unless personally threatened. After combat, idle defenders return near their previous position, using nearby free ground if it has become blocked. Interrupted movement queues and worker jobs resume instead. New player orders override the return order.
 
@@ -219,7 +225,7 @@ The rival pays the same prices for troops, construction and age upgrades. Every 
 
 **Disrupting raids.** Automatic defense targets active raiders and guards. Right-click a building, civilian or mustering soldier to target them explicitly. Destroy the training grounds to cancel its current recruit or destroy houses to limit training. Surviving workers can rebuild after an eight-second delay and must pay the building cost again. Destroying a building adds 35 seconds to the next raid timer. Destroying the rival storehouse ends the settlement's economy and stops all future automatic raids. Troops already in the field continue fighting.
 
-**Two armies.** The home guard starts with two soldiers and adds a post each age, reaching seven in Industrial. Guards respond to intruders near any rival building and return to their posts when the threat passes. They stay home even when a raid is short of recruits. Hover over a soldier in town to see its assignment.
+**Two armies.** The home guard starts with two soldiers and adds a post each age, reaching seven in Industrial and eight in Modern. Guards respond to intruders near any rival building and return to their posts when the threat passes. They stay home even when a raid is short of recruits. Hover over a soldier in town to see its assignment.
 
 **Growing raids.** The first raid can leave after **two minutes**. The first five Stone waves aim for one, two, two, three and three attackers. The rival can field one raider per three workers, rounded up, plus one for each completed siege workshop, smelter, powder mill and Factory. Survivors in the field count toward this total. A fully developed town with 22 workers and all four buildings can field 12 raiders. Shortages, losses and training time can delay a wave or reduce its size.
 

@@ -38,6 +38,13 @@ export const AGES = [
     name: "Industrial Age",
     symbol: "VI",
     subtitle: "STEAM & STEEL",
+    cost: [1800, 1400, 450, 650, 0, 0, 350, 200],
+    seconds: 150,
+  },
+  {
+    name: "Modern Age",
+    symbol: "VII",
+    subtitle: "ELECTRIC POWER",
     cost: [0, 0, 0, 0],
     seconds: 0,
   },
@@ -47,7 +54,7 @@ export const ageCostLabel = (age: number) =>
   AGES[age].cost
     .map((amount, i) =>
       amount
-        ? `${amount} ${["wood", "stone", "bronze", "iron", "gunpowder", "sulfur", "refined metal"][i]}`
+        ? `${amount} ${["wood", "stone", "bronze", "iron", "gunpowder", "sulfur", "refined metal", "coal"][i]}`
         : "",
     )
     .filter(Boolean)

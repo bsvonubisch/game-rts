@@ -1,3 +1,4 @@
+import { freightTruck } from "./modern";
 import { steamTractor } from "./steam-tractor";
 import { createWorkerTemplate } from "./worker-models";
 import { rivalUnit } from "../game/rival";
@@ -110,7 +111,7 @@ export function specialist(scene: Scene, kind: number, age: number) {
     s.ball(C.hair, side * 0.138, 1.79, 0.325, 0.065, 0.09, 0.055, 5);
     s.ball(C.skin, side * 0.336, 1.73, 0, 0.14, 0.22, 0.15, 5);
   }
-  if (age === 5) {
+  if (age >= 5) {
     s.box(
       healer ? ivory : driver ? "#b68b49" : "#294150",
       0,
@@ -197,7 +198,7 @@ export function specialist(scene: Scene, kind: number, age: number) {
     const a = new Sculpt(scene);
     a.ball(cloth, 0, -0.12, 0, 0.34, 0.54, 0.34);
     a.ball(C.skin, 0, -0.41, 0.07, 0.29, 0.27, 0.32);
-    if (age === 5) {
+    if (age >= 5) {
       if (healer && side === 1) {
         a.box(C.leather, 0, -0.5, 0.2, 0.38, 0.49, 0.63);
         for (const angle of [0, Math.PI / 2])
@@ -277,7 +278,7 @@ export function equipment(
   if (enemy) kind = rivalUnit(kind, age);
   const s = new Sculpt(scene),
     accent = enemy ? red : C.cloth;
-  if (kind === 13) return steamTractor(scene);
+  if (kind === 13) return age >= 6 ? freightTruck(scene) : steamTractor(scene);
   if (kind >= 14 && kind <= 16) {
     const iron = "#39444b",
       gold = "#dea658",
@@ -326,7 +327,7 @@ export function equipment(
       s.ball(C.straw, side * 0.71, 1, 0.11, 0.14, 0.3, 0.3);
     }
     barrel.log(
-      age === 5 ? "#4a5458" : "#987047",
+      age >= 5 ? "#4a5458" : "#987047",
       [0, 1.05, -0.56],
       [0, 1.37, 1.27],
       0.38,
@@ -335,7 +336,7 @@ export function equipment(
       const y = 1.15 + z * 0.175;
       barrel.ring(BRONZE, 0, y, z, 0.79, 0.113).rotation.x = 1.4;
     }
-    if (age === 5) {
+    if (age >= 5) {
       for (const side of [-1, 1])
         s.box("#5e7272", side * 0.68, 1.31, 0.5, 0.66, 1.33, 0.16);
     }

@@ -11,7 +11,7 @@ export const projects = [
   ["Prospecting", "Gather surface minerals 25% faster", 120, "stone", 2],
   [
     "Reinforced wagons",
-    "Carts and tractors carry 2 extra loads",
+    "Freight vehicles carry 2 extra loads",
     120,
     "store",
     2,
@@ -22,7 +22,7 @@ export const projects = [
   ["Scholarship", "Research technologies 25% faster", 150, "academy", 3],
   ["Coppicing", "Foresters produce timber 25% faster", 90, "wood", 1],
   ["Trail craft", "Workers move 10% faster", 105, "store", 1],
-  ["Iron axles", "Carts and tractors move 20% faster", 120, "stable", 2],
+  ["Iron axles", "Freight vehicles move 20% faster", 120, "stable", 2],
   ["Field care", "Healers restore 8 HP/s instead of 5", 135, "healer", 2],
   ["Water wheels", "Each sawyer boosts timber by 30%", 135, "sawmill", 3],
   ["Relay stables", "Mounted troops move 15% faster", 150, "stable", 3],
@@ -91,6 +91,20 @@ export const projects = [
     360,
     "workshop",
     5,
+  ],
+  [
+    "Grid control",
+    "Boost powered vehicle production by 50% instead of 25%",
+    300,
+    "power",
+    6,
+  ],
+  [
+    "Container shipping",
+    "Freight trucks carry two additional loads",
+    240,
+    "store",
+    6,
   ],
 ] as const;
 export const knows = (mask: number, id: number) =>

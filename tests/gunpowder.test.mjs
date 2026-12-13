@@ -52,6 +52,8 @@ test("Gunpowder research gates sites and stock, refunds on demolition and preser
   assert.equal(s.unlocks(), ((1 << 22) - 1) ^ (1 << 16));
   assert.equal(s.advance_age(hall), -4);
   s.dev_advance();
+  assert.equal(s.advance_age(hall), -4);
+  s.dev_advance();
   assert.equal(s.advance_age(hall), -5);
   assert.equal(s.dev_advance(), 0);
   assert.equal(s.cancel_training(yard), 1);
@@ -299,7 +301,8 @@ test("Industrial advancement requires refined metal and takes two minutes", () =
   assert.equal(s.age(), 4);
   run(s, 1.1);
   assert.equal(s.age(), 5);
-  assert.equal(s.dev_advance(), 0);
+  assert.equal(s.dev_advance(), 1);
+  assert.equal(s.age(), 6);
 });
 test("Decoration prices and ages are enforced at placement, including the bronze casting", () => {
   const s = game(0);

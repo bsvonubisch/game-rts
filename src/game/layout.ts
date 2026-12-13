@@ -306,12 +306,12 @@ export function validLayout(value: unknown): value is Layout {
           (b.kind === 8 &&
             Number.isInteger(b.mineLevel) &&
             b.mineLevel >= 1 &&
-            b.mineLevel <= (layout.age === 5 ? 5 : layout.age >= 4 ? 4 : 3))) &&
+            b.mineLevel <= (layout.age >= 5 ? 5 : layout.age >= 4 ? 4 : 3))) &&
         (b.trade === undefined ||
           (b.kind === 16 &&
             b.routes === undefined &&
             validRoute(b.trade) &&
-            (layout.age === 5 || Math.max(...b.trade) < 7))) &&
+            (layout.age >= 5 || Math.max(...b.trade) < 7))) &&
         (b.routes === undefined ||
           (b.kind === 16 &&
             Array.isArray(b.routes) &&
@@ -319,7 +319,7 @@ export function validLayout(value: unknown): value is Layout {
             b.routes.every(
               (r) =>
                 r === null ||
-                (validRoute(r) && (layout.age === 5 || Math.max(...r) < 7)),
+                (validRoute(r) && (layout.age >= 5 || Math.max(...r) < 7)),
             ) &&
             new Set(b.routes.filter(Boolean).map(String)).size ===
               b.routes.filter(Boolean).length)) &&

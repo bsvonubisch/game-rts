@@ -9,7 +9,7 @@ const WORK_SHIRT = "#708b8b";
 
 export function unitCloth(age: number, kind: number, enemy: boolean) {
   return kind === 1
-    ? [C.amber, LINEN, WORK_SHIRT, "#dd9637", LINEN, "#44708a"][age]
+    ? [C.amber, LINEN, WORK_SHIRT, "#dd9637", LINEN, "#44708a", "#516b65"][age]
     : enemy
       ? "#b74f40"
       : C.cloth;
@@ -52,6 +52,20 @@ export function workerOutfit(
   p: WorkerAppearance = WORKER_APPEARANCES[0],
   engineer = false,
 ) {
+  if (age >= 6) {
+    const safety = engineer ? "#f7f0dc" : p.alternate ? "#f5be3f" : "#ed902e";
+    s.ball(safety, 0, 2.11, 0, 0.96, 0.53, 0.9, 10);
+    disc(s, safety, 2.06, 1.03, 0.095).scaling.z = 1.08;
+    disc(s, "#324053", 0.76, 0.94, 0.46).scaling.z = 0.79;
+    belt(s, "#24333c");
+    for (const d of [-1, 1]) {
+      s.box(safety, d * 0.2, 1.19, 0.32, 0.32, 0.53, 0.13);
+      s.box("#faf1bf", d * 0.2, 1.13, 0.397, 0.32, 0.096, 0.04);
+    }
+    s.box(safety, 0, 1.2, -0.31, 0.69, 0.52, 0.13);
+    s.box("#faf1bf", 0, 1.14, -0.38, 0.67, 0.092, 0.04);
+    return;
+  }
   if (age === 5) {
     const denim = engineer ? "#295b55" : p.alternate ? "#3b5f80" : "#374958";
     disc(s, denim, 0.85, 0.98, 0.53, 0.88).scaling.z = 0.75;
@@ -235,7 +249,7 @@ export function workerOutfit(
 }
 
 function combatOutfit(s: Sculpt, age: number, ranged: boolean, team: string) {
-  if (age === 5) {
+  if (age >= 5) {
     const navy = "#293c4b";
     disc(s, team, 0.76, 1, 0.52, 0.83).scaling.z = 0.76;
     belt(s, C.leather);

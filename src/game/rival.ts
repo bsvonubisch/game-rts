@@ -7,11 +7,11 @@ export const TOWN_HEADER = 7,
   TASK_STRIDE = 4;
 export const taskAt = (id: number) => TOWN_HEADER + id * TASK_STRIDE;
 export const enemySite = (kind: number) =>
-  kind === 8 || (kind >= 10 && kind <= 24);
+  kind === 8 || (kind >= 10 && kind <= 25);
 export const rivalRole = (kind: number) =>
   kind === 8
     ? 1
-    : [0, 2, 4, 6, 12, 15, 18, 22, 17, 10, 11, 5, 10, 7, 8][kind - 10];
+    : [0, 2, 4, 6, 12, 15, 18, 22, 17, 10, 11, 5, 10, 7, 8, 32][kind - 10];
 // Hostile IDs are stable. Age determines the corresponding player model.
 export function rivalUnit(kind: number, age: number) {
   if (kind === 5) return 12;

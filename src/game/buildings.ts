@@ -99,7 +99,7 @@ export function workplaceActivity(
       return stock[5] >= 10 ? "Refining sulfur" : "Waiting for sulfur";
     case 18:
       return stock[3] >= 10
-        ? age === 5
+        ? age >= 5
           ? "Steelworker · Refining iron"
           : "Smelting iron"
         : "Waiting for iron";
@@ -370,10 +370,19 @@ export const BUILDINGS = [
     half: 1,
     description: "A carved stone figure holding a gilded torch.",
   },
+  {
+    name: "Power station",
+    wood: 320,
+    stone: 260,
+    half: 4,
+    description:
+      "Powers factories and construction yards within 22 units. Vehicle production is 25% faster. Additional stations do not stack.",
+  },
 ];
-// Mirrors building_age in simulation/roster.rs. Layouts are checked before
+// Mirrors building_age  in simulation/roster.rs. Layouts are checked before
 // replacing an active game, including IDs from older versions.
 export function buildingAge(kind: number) {
+  if (kind === 32) return 6;
   if (kind >= 22) return 5;
   if ([5, 6, 9, 15, 19, 20, 21].includes(kind)) return 1;
   if ([8, 10, 11, 12].includes(kind)) return 2;
@@ -383,7 +392,8 @@ export function buildingAge(kind: number) {
 }
 // Both towns use the same names for their current buildings.
 export function buildingLabel(kind: number, age: number, tech = 0): string {
-  if (age === 5)
+  if (kind === 32) return BUILDINGS[kind].name;
+  if (age >= 5)
     return kind === 9 && knows(tech, 30)
       ? "Hospital"
       : INDUSTRIAL_BUILDINGS[kind];

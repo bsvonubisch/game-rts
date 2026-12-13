@@ -98,7 +98,7 @@ const expected = [
 ];
 test("All building unlocks, layout ages and model names agree in every era", () => {
   const gated = [16, 22, 24, 25, 26, 28, 29];
-  for (let age = 0; age <= 5; age++) {
+  for (let age = 0; age <= 6; age++) {
     for (const mask of [0, availableProjects(age)]) {
       const s = new WebAssembly.Instance(wasm).exports;
       s.init();
@@ -120,15 +120,15 @@ test("All building unlocks, layout ages and model names agree in every era", () 
   }
 });
 const html = await readFile("public/index.html", "utf8");
-test("Every Industrial building has a unique menu entry, description, name and unlock bit", () => {
-  assert.equal(BUILDINGS.length, 32);
-  assert.equal(INDUSTRIAL_BUILDINGS.length, BUILDINGS.length);
+test("Every building has a unique menu entry, description, name and unlock bit", () => {
+  assert.equal(BUILDINGS.length, 33);
+  assert.equal(INDUSTRIAL_BUILDINGS.length, 32);
   assert.equal(new Set(buildIds).size, BUILDINGS.length);
   for (const [k, id] of buildIds.entries()) {
     assert.ok(
       html.includes('id="build-' + id + '"') &&
         BUILDINGS[k].description &&
-        INDUSTRIAL_BUILDINGS[k],
+        buildingLabel(k, 6),
       id,
     );
   }
