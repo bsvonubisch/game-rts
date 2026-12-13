@@ -68,7 +68,11 @@ try {
         "mute silences the output",
       );
       await page.click("#sound-mute");
-      await pan(31, 13);
+      // River bends change with the seed. Listen from the actual crossing.
+      const bridge = await page.evaluate(() =>
+        window.__rts.buildings.find((b) => b.kind === 3),
+      );
+      await pan(bridge.x, bridge.z);
       await page.waitForFunction(
         () => window.__rts.inspectAudio().water > 0.85,
       );

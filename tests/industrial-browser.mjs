@@ -19,7 +19,7 @@ try {
       12,
     );
     try {
-      await p.goto("http://127.0.0.1:4173/?raids=off");
+      await p.goto("http://127.0.0.1:4173/?seed=0&raids=off");
       await p.waitForFunction(() => window.__rts?.ready);
       await p.evaluate(() => {
         const key = "first-dawn.layout.v1";
@@ -31,6 +31,8 @@ try {
         localStorage.setItem(key, JSON.stringify(town));
       });
       await useTool(p, "#dev-load-layout");
+      // This fixture trains and assigns its own staff from the opening roster.
+      await p.uncheck("#layout-with-staff");
       await p.click("#layout-accept");
       await p.waitForFunction(() => window.__rts.age === 5);
       await pan(-10, 6);

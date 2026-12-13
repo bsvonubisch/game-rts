@@ -80,6 +80,8 @@ try {
     };
     const load = async (age) => {
       await useTool(p, "#dev-load-layout");
+      // This fixture trains and assigns its own staff from the opening roster.
+      await p.uncheck("#layout-with-staff");
       await p.click("#layout-accept");
       await p.waitForFunction(
         (a) =>
@@ -95,7 +97,7 @@ try {
       await p.waitForFunction((a) => window.__rts.age === a, age);
     };
     try {
-      await p.goto("http://127.0.0.1:4173/?raids=off");
+      await p.goto("http://127.0.0.1:4173/?seed=0&raids=off");
       await p.waitForFunction(() => window.__rts?.ready);
       await load(1);
       for (const r of ["wood", "stone", "bronze", "iron"])

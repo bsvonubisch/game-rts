@@ -23,6 +23,10 @@ If no compiler exists, builds use the committed `public/simulation.wasm` for fro
 
 `npm run typecheck` includes unused-code checks. `npm test` discovers every `tests/*.test.mjs` file automatically. `npm run format` / `npm run format:check` use the pinned project formatter. Run `rustfmt --edition 2021 simulation/lib.rs` for Rust.
 
+## Balance audit
+
+Run `npm run audit:balance` after `npm run check`. It replays three seeds on all four maps with normal resources, then repeats the scenarios with double surface stone in memory. Allow several minutes. Compare `test-results/balance-audit.json` and `test-results/balance-audit-double-stone.json`. These diagnostics do not change game data or saves. The [0.53 audit](audit-0.53.md) explains the scenarios, results and limits.
+
 ## Browser checks
 
 Start the preview first. Browser tests use local Edge on Windows when available; otherwise install Playwright Chromium with `npx playwright install chromium`. Set `BROWSER_EXECUTABLE` for another Chromium binary and `BASE_URL` for another deployment.
