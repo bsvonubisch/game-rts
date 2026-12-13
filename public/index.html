@@ -199,14 +199,19 @@
         <kbd>F2</kbd>
         <p>Select your warriors separately</p>
       </div>
+      <div>
+        <kbd>Ctrl + 1–0</kbd>
+        <p>Save units or buildings. Shift + number also works.</p>
+      </div>
       <p class="guide-note">
         Drag to select. Double-click selects all units of that type. Shift adds
-        to your selection.<br />Hold right-click and drag to aim a formation.
+        to your selection. Press a group number to recall, twice to focus. Right-click a group to clear.<br />Hold right-click and drag to aim a formation.
         Routes stay visible until arrival.<br />Pan with WASD or the screen edges · Q/E rotates · Scroll
         zooms.<br />Storehouses shorten workers' delivery trips.
       </p>
       <button id="begin" class="accent-button">Begin your settlement</button>
     </aside>
+    <nav id="control-groups" hidden aria-label="Control groups"></nav>
     <div id="toast" role="status" aria-live="polite"></div>
     <button id="attack-notice" hidden aria-live="assertive" aria-label="Under attack. Focus the fight."><strong>Under attack</strong><small>Click to focus the fight</small></button>
     <div id="recovery-notice" hidden role="status"></div>
@@ -251,8 +256,10 @@
           <span id="selection-title">SELECTED UNITS</span
           ><span id="selection-count">0 SELECTED</span>
         </div>
+        <div id="building-tabs" hidden role="group" aria-label="Selected buildings"></div>
         <div id="unit-summary" class="army-body">
           <div class="unit-emblem">
+            <span id="selected-squad" class="group-picture" aria-hidden="true" hidden></span>
             <img id="selected-portrait" alt="" hidden />
             <svg viewBox="0 0 64 72" aria-hidden="true">
               <path

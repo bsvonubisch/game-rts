@@ -98,6 +98,9 @@ const shapes: Record<string, string> = {
 export function hudIcon(kind: string) {
   return `<svg class="hud-icon icon-${kind}" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${shapes[kind] || ""}</svg>`;
 }
+export function buildingIcon(kind: number) {
+  return hudIcon(kind === 0 ? "house" : kind === 1 ? "store" : buildIds[kind]);
+}
 export function decorateHUD() {
   const secondary = document.getElementById("building-secondary")!;
   document
@@ -170,11 +173,10 @@ export function decorateHUD() {
     buildings.append(heading);
     for (const kind of kinds) {
       const id = buildIds[kind],
-        icon = kind === 0 ? "house" : kind === 1 ? "store" : id,
         { wood, stone } = BUILDINGS[kind];
       const button = document.getElementById("build-" + id)!;
       button.querySelector(".building-icon")?.remove();
-      button.insertAdjacentHTML("afterbegin", hudIcon(icon));
+      button.insertAdjacentHTML("afterbegin", buildingIcon(kind));
       button.querySelector("small")!.innerHTML = [
         ["wood", wood],
         ["stone", stone],

@@ -65,6 +65,7 @@ import { OverlayLayout } from "./ui/overlay-layout";
 import { ActivityLog } from "./ui/activity-log";
 import { formationSlots } from "./game/formations";
 import { portrait } from "./ui/recruitment";
+import { ControlGroups, buildingTabs, groupPicture } from "./ui/control-groups";
 import { BuildingRange } from "./render/building-range";
 import { coverage, powerFactor, zones } from "./game/influence";
 import { WorldBadges } from "./ui/world-badges";
@@ -169,6 +170,8 @@ let camera: ArcRotateCamera;
 let worker: Worker;
 let selected = new Set<number>();
 let selectedBuilding: string | null = null;
+// The active building owns the action panel. Other group members are tabs.
+let selectedSites: number[] = [];
 let hoveredBuilding: number | null = null;
 let hoveringCarrier = false;
 let movingBuilding: number | null = null;
@@ -207,7 +210,7 @@ let markerTime = -10;
 let toastTimer: ReturnType<typeof setTimeout>;
 const keys = new Set<string>();
 const edgePan = trackEdgePan(() => canvas);
-const groups = new Map<string, number[]>();
+
 let ground: Mesh;
 let ringTemplate: Mesh;
 let shadows: ShadowGenerator;
@@ -294,6 +297,44 @@ const ageName = () => AGES[settlementAge].name;
 const unitTemplates = new Map<number, ClayUnits>();
 const buildingName = (kind: number) =>
   buildingLabel(kind, settlementAge, research[0]);
+const siteKind = (id: number) =>
+  buildingState[id * 4 + 3] >= 0 ? buildingState[id * 4] : undefined;
+const groups = new ControlGroups($("control-groups"), {
+  selection: () =>
+    selectedBuilding
+      ? { type: "buildings", ids: [...selectedSites] }
+      : { type: "units", ids: [...selected] },
+  recall: ({ type, ids }) => {
+    if (!ready) return false;
+    const available =
+      type === "units"
+        ? ids.filter(commandable)
+        : ids.filter((id) => siteKind(id) !== undefined);
+    if (!available.length) {
+      toast("Group unavailable · Troops are inside a building or vehicle");
+      return false;
+    }
+    airOrders.cancel();
+    airEffects.stopFollowing();
+    cancelRally();
+    cancelPlacement();
+    setMoveMode(false);
+    if (type === "buildings")
+      selectBuilding("built:" + available[0], available);
+    else {
+      selected = new Set(available);
+      updateSelection();
+    }
+    return true;
+  },
+  focus: focusSelection,
+  notify: toast,
+  age: () => settlementAge,
+  unit: (id) => (alive(id) ? details[id * 5] : undefined),
+  building: siteKind,
+  unitName,
+  buildingName,
+});
 const canTrain = (kind: number | null) =>
   hasRecruits(kind) && !(kind === 13 && settlementAge >= 5);
 const showTraining = (kind: number, id: number) =>
@@ -934,7 +975,6 @@ function startSimulation() {
       details = m.details;
       const oldSelected = selected.size;
       selected = new Set([...selected].filter(commandable));
-      for (const [key, ids] of groups) groups.set(key, ids.filter(commandable));
       if (selected.size !== oldSelected) updateSelection();
       else if (selected.size === 1) updateTransport();
       $("attack-alert").hidden = battle[0] <= 0;
@@ -976,6 +1016,7 @@ function startSimulation() {
           research[2] !== m.research[2] ||
           researchQueue.length !== m.researchQueue.length ||
           researchQueue.some((item, index) => item !== m.researchQueue[index]));
+      const techChanged = research[0] !== m.research[0];
       research = m.research;
       researchQueue = m.researchQueue;
       freight = m.freight;
@@ -1059,10 +1100,17 @@ function startSimulation() {
         buildingHealth,
         workplaces,
       );
-      if (selectedBuilding && !getBuildingInfo(selectedBuilding)) {
-        selectedBuilding = null;
+      groups.sync(ageChanged || techChanged || changedKind);
+      if (selectedSites.some((id) => siteKind(id) === undefined)) {
+        selectedSites = selectedSites.filter(
+          (id) => siteKind(id) !== undefined,
+        );
+        if (selectedBuilding && !getBuildingInfo(selectedBuilding))
+          selectedBuilding = selectedSites.length
+            ? "built:" + selectedSites[0]
+            : null;
         updateSelection();
-      }
+      } else if (techChanged && selectedSites.length > 1) updateSelection();
       // Counters need fewer DOM writes than the 30 Hz unit stream. Always
       // reflect purchases, age changes, queues and paused actions immediately.
       if (
@@ -1323,6 +1371,15 @@ function updateSelection() {
     cancelRally();
   const building = selectedBuilding ? getBuildingInfo(selectedBuilding) : null;
   if (selectedBuilding && !building) selectedBuilding = null;
+  if (!building) selectedSites = [];
+  buildingTabs(
+    $("building-tabs"),
+    selectedSites,
+    building?.id ?? -1,
+    (id) => getBuildingInfo("built:" + id)!,
+    (id) => selectBuilding("built:" + id, selectedSites),
+  );
+  groups.mark();
   debug.selected = [...selected];
   debug.selectedBuilding = selectedBuilding;
   sounds.select(
@@ -1380,6 +1437,9 @@ function updateSelection() {
   const icon = $<HTMLImageElement>("selected-portrait");
   icon.hidden = sameKind < 0;
   if (sameKind >= 0) icon.src = portrait(settlementAge, sameKind);
+  const squad = $("selected-squad");
+  squad.hidden = sameKind >= 0 || !selected.size;
+  squad.innerHTML = squad.hidden ? "" : groupPicture(counts, settlementAge);
   $("unit-title").textContent =
     selected.size === 1
       ? unitName(details[[...selected][0] * 5])
@@ -1454,9 +1514,11 @@ function getBuildingInfo(key: string) {
   }
   return null;
 }
-function selectBuilding(key: string) {
-  if (!getBuildingInfo(key)) return;
+function selectBuilding(key: string, sites?: number[]) {
+  const b = getBuildingInfo(key);
+  if (!b) return;
   selected.clear();
+  selectedSites = sites ?? [b.id];
   selectedBuilding = key;
   setMoveMode(false);
   cancelPlacement();
@@ -1492,8 +1554,9 @@ function updateBuildingStats() {
           : assigned
             ? "Workers approaching"
             : "Awaiting workers";
-  $("selection-title").textContent = "SELECTED BUILDING";
-  $("selection-count").textContent = "1 SELECTED";
+  $("selection-title").textContent =
+    selectedSites.length > 1 ? "SELECTED BUILDINGS" : "SELECTED BUILDING";
+  $("selection-count").textContent = `${selectedSites.length} SELECTED`;
   $("building-name").textContent = b.name;
   $("building-origin").classList.add("hidden");
   $("building-status").classList.toggle(
@@ -3462,7 +3525,18 @@ function setupCanvas() {
               m.metadata?.unitId !== undefined),
         );
         if (hit?.hit && hit.pickedMesh?.metadata?.buildingKey !== undefined) {
-          selectBuilding(hit.pickedMesh.metadata.buildingKey);
+          const key = hit.pickedMesh.metadata.buildingKey;
+          const site = getBuildingInfo(key);
+          if (e.shiftKey && selectedBuilding && site) {
+            if (selectedSites.includes(site.id)) {
+              selectedSites = selectedSites.filter((id) => id !== site.id);
+              if (selectedBuilding === key)
+                selectedBuilding = selectedSites.length
+                  ? "built:" + selectedSites[0]
+                  : null;
+              updateSelection();
+            } else selectBuilding(key, [...selectedSites, site.id]);
+          } else selectBuilding(key);
           return;
         }
       }
@@ -3579,6 +3653,7 @@ function setupControls() {
       e.target instanceof HTMLInputElement
     )
       return;
+    if (groups.handle(e, placementKind === 3)) return;
     const k = e.key.toLowerCase();
     if (k === "escape" || k === " ") airEffects.stopFollowing();
     if (k === "escape" && airOrders.aiming) {
@@ -3655,18 +3730,6 @@ function setupControls() {
     if (k === "p") pause();
     if (placementKind !== null && (k === "q" || k === "e")) e.preventDefault();
     if (k === "h") $("guide").classList.toggle("hidden");
-    if (/^[1-9]$/.test(k)) {
-      if (e.ctrlKey || e.metaKey) {
-        e.preventDefault();
-        groups.set(k, [...selected]);
-        toast(`Group ${k} saved · ${selected.size} units`);
-      } else if (groups.has(k)) {
-        selectedBuilding = null;
-        selected = new Set(groups.get(k));
-        updateSelection();
-        toast(`Group ${k} selected`);
-      }
-    }
   });
   window.addEventListener("keyup", (e) => keys.delete(e.key.toLowerCase()));
   window.addEventListener("blur", () => {
