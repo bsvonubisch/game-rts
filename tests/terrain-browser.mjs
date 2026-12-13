@@ -39,6 +39,10 @@ try {
     await p.waitForTimeout(1000);
     const initial = await p.evaluate(() => window.__rts.inspectRoads());
     assert.equal(initial.textureResolution, 2048);
+    assert.ok(
+      initial.detailScale > 2,
+      "sharp streets at the normal camera height",
+    );
     assert.ok(initial.meadowDetails > 1500);
     assert.ok(initial.detailedRoadNodes > 0);
     await testHouse(p);
@@ -68,13 +72,23 @@ try {
     await p.mouse.wheel(0, -550);
     await p.waitForTimeout(1000);
     const ages = [];
-    for (let age = 0; age < 3; age++) {
+    for (let age = 0; age < 7; age++) {
       if (age) {
         await p.locator("#dev-advance").click();
         await p.waitForFunction((age) => window.__rts.age === age, age);
         await p.waitForTimeout(800);
       }
+      // Compare a close view with the middle of the playable zoom range.
+      await p.mouse.move(650, 500);
+      if (age) await p.mouse.wheel(0, -620);
+      await p.waitForFunction(
+        () => window.__rts.inspectRoads().detailScale > 4,
+      );
+      await p.mouse.wheel(0, 620);
+      await p.waitForFunction(() => window.__rts.camera.radius > 60);
+      await p.waitForTimeout(200);
       const roads = await p.evaluate(() => window.__rts.inspectRoads());
+      assert.ok(roads.detailScale > 2, "mid-zoom road detail at age " + age);
       assert.ok(roads.linkedCells > initial.linkedCells);
       assert.ok(roads.paintedVertices > 0);
       assert.equal(
@@ -83,6 +97,10 @@ try {
           "Foot-worn earth",
           "Compacted clay with wheel ruts",
           "Irregular stone paving",
+          "Cobbled stone",
+          "Dressed stone",
+          "Granite setts and sidewalks",
+          "Asphalt with painted lanes",
         ][age],
       );
       const foundation = await p.evaluate(() => window.__rts.inspectTerrain());
@@ -93,6 +111,11 @@ try {
       });
       ages.push(roads);
     }
+    await p.mouse.wheel(0, 1300);
+    await p.waitForFunction(() => window.__rts.camera.radius > 110);
+    assert.ok(
+      await p.evaluate(() => window.__rts.inspectRoads().detailScale > 1),
+    );
     await useTool(p, "#benchmark");
     await p.waitForFunction(() => window.__rts.units.length === 200);
     await p.locator("#dev-advance").click();

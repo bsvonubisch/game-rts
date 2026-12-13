@@ -9,25 +9,32 @@ import { Color3 } from "@babylonjs/core/Maths/math.color";
 import { MAP_SIZE, HALF_MAP } from "./map-size";
 
 export const GROUND_STEPS = Math.ceil(MAP_SIZE / 0.7);
-const TILE_STEPS = 52;
+// Select a larger patch as the camera pulls back. Keep the same GPU
+// texture through every zoom level, including the widest tactical view.
+const levels = [
+  { radius: 25, steps: 52 },
+  { radius: 44, steps: 96 },
+  { radius: 68, steps: 144 },
+  { radius: 91, steps: 196 },
+  { radius: Infinity, steps: 248 },
+];
 const SIDE = 2048;
 const spacing = MAP_SIZE / GROUND_STEPS;
-const span = TILE_STEPS * spacing;
 type SurfaceData = ArrayLike<number>;
 
 // A single high-resolution window on the same triangles as the terrain.
 // Redraw only on a surface change or after the camera leaves the inner square.
 export class TerrainDetail {
-  private mesh;
   private tile;
-  private positions = new Float32Array(3 * (TILE_STEPS + 1) ** 2);
-  private normals = new Float32Array(this.positions.length);
+  private material;
+  private patch?: ReturnType<TerrainDetail["createPatch"]>;
+  private level = 0;
   private left = -1;
   private top = -1;
   private revision = -1;
-  constructor(scene: Scene) {
+  constructor(private scene: Scene) {
     this.tile = new DynamicTexture(
-      "Close-up street atlas",
+      "Street atlas",
       SIDE,
       scene,
       true,
@@ -36,26 +43,44 @@ export class TerrainDetail {
     this.tile.wrapU = this.tile.wrapV = Texture.CLAMP_ADDRESSMODE;
     this.tile.anisotropicFilteringLevel = 8;
     this.tile.hasAlpha = true;
-    const material = new StandardMaterial("Close-up terrain", scene);
+    const material = (this.material = new StandardMaterial(
+      "Street detail",
+      scene,
+    ));
     material.diffuseTexture = this.tile;
     material.useAlphaFromDiffuseTexture = true;
     material.specularColor = Color3.Black();
     material.zOffset = -1;
-    this.mesh = MeshBuilder.CreateGround(
+  }
+  private createPatch(steps: number) {
+    const span = steps * spacing;
+    const mesh = MeshBuilder.CreateGround(
       "Street detail",
-      { width: span, height: span, subdivisions: TILE_STEPS, updatable: true },
-      scene,
+      {
+        width: span,
+        height: span,
+        subdivisions: steps,
+        updatable: true,
+      },
+      this.scene,
     );
-    this.mesh.isPickable = false;
-    this.mesh.material = material;
-    this.mesh.receiveShadows = true;
-    this.mesh.setEnabled(false);
+    mesh.isPickable = false;
+    mesh.material = this.material;
+    mesh.receiveShadows = true;
+    const positions = new Float32Array(3 * (steps + 1) ** 2);
+    return {
+      mesh,
+      steps,
+      span,
+      positions,
+      normals: new Float32Array(positions.length),
+    };
   }
   hide() {
-    this.mesh.setEnabled(false);
+    this.patch?.mesh.setEnabled(false);
   }
   get scale() {
-    return this.mesh.isEnabled() ? MAP_SIZE / span : 1;
+    return this.patch?.mesh.isEnabled() ? MAP_SIZE / this.patch.span : 1;
   }
   update(
     camera: ArcRotateCamera,
@@ -69,44 +94,46 @@ export class TerrainDetail {
       scale: number,
     ) => void,
   ) {
+    // The overlap prevents tiny wheel motions from swapping patches every frame.
+    while (camera.radius > levels[this.level].radius + 2) this.level++;
+    while (this.level > 0 && camera.radius < levels[this.level - 1].radius - 2)
+      this.level--;
+    const steps = levels[this.level].steps;
+    if (this.patch?.steps !== steps) {
+      this.patch?.mesh.dispose();
+      this.patch = this.createPatch(steps);
+      this.revision = -1;
+    }
+    const { mesh, span, positions: vertices, normals: lighting } = this.patch;
+    const margin = Math.ceil(steps * 0.11);
     const center = (v: number) =>
-      Math.round((v + HALF_MAP) / spacing - TILE_STEPS / 2);
+      Math.round((v + HALF_MAP) / spacing - steps / 2);
     const left = center(camera.target.x),
       top = center(-camera.target.z);
-    const clamp = (v: number) =>
-      Math.min(GROUND_STEPS - TILE_STEPS, Math.max(0, v));
-    this.mesh.setEnabled(true);
+    const clamp = (v: number) => Math.min(GROUND_STEPS - steps, Math.max(0, v));
+    mesh.setEnabled(true);
     if (
       this.revision === revision &&
-      Math.abs(clamp(left) - this.left) < 8 &&
-      Math.abs(clamp(top) - this.top) < 8
+      Math.abs(clamp(left) - this.left) < margin &&
+      Math.abs(clamp(top) - this.top) < margin
     )
       return;
     this.left = clamp(left);
     this.top = clamp(top);
     this.revision = revision;
-    const row = (TILE_STEPS + 1) * 3;
-    for (let i = 0; i <= TILE_STEPS; i++) {
+    const row = (steps + 1) * 3;
+    for (let i = 0; i <= steps; i++) {
       const src = 3 * ((this.top + i) * (GROUND_STEPS + 1) + this.left);
       for (let j = 0; j < row; j++) {
-        this.positions[i * row + j] = positions[src + j];
-        this.normals[i * row + j] = normals[src + j];
+        vertices[i * row + j] = positions[src + j];
+        lighting[i * row + j] = normals[src + j];
       }
     }
-    this.mesh.updateVerticesData(
-      VertexBuffer.PositionKind,
-      this.positions,
-      true,
-    );
-    this.mesh.updateVerticesData(VertexBuffer.NormalKind, this.normals);
+    mesh.updateVerticesData(VertexBuffer.PositionKind, vertices, true);
+    mesh.updateVerticesData(VertexBuffer.NormalKind, lighting);
     const c = this.tile.getContext() as CanvasRenderingContext2D;
     c.save();
-    draw(
-      c,
-      this.positions[0],
-      this.positions[this.positions.length - 1],
-      SIDE / span,
-    );
+    draw(c, vertices[0], vertices[vertices.length - 1], SIDE / span);
     c.restore();
     // Fade down to the normal map at the outer edge of the window.
     c.save();
@@ -114,8 +141,8 @@ export class TerrainDetail {
     for (const axis of [0, 1]) {
       const fade = c.createLinearGradient(0, 0, SIDE * axis, SIDE * (1 - axis));
       fade.addColorStop(0, "transparent");
-      fade.addColorStop(0.1, "black");
-      fade.addColorStop(0.9, "black");
+      fade.addColorStop(0.05, "black");
+      fade.addColorStop(0.95, "black");
       fade.addColorStop(1, "transparent");
       c.fillStyle = fade;
       c.fillRect(0, 0, SIDE, SIDE);

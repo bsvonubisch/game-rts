@@ -35,7 +35,7 @@ export class TerrainSurface {
   private base = canvas(SIZE);
   private grassMask = canvas(SIZE / 4);
   private grassPixels = new Uint8ClampedArray(0);
-  private patterns: HTMLCanvasElement[] = [];
+  private streetTile?: { age: number; image: HTMLCanvasElement };
   private age = 0;
   private lastPaintMs = 0;
   private roadNodes = 0;
@@ -54,7 +54,6 @@ export class TerrainSurface {
     normals: ArrayLike<number>,
   ) {
     if (
-      camera.radius > 42 ||
       !this.renderClose ||
       scene.getEngine().getCaps().maxTextureSize < 2048
     ) {
@@ -83,11 +82,9 @@ export class TerrainSurface {
     this.texture.anisotropicFilteringLevel = 8;
     this.texture.wrapU = this.texture.wrapV = Texture.CLAMP_ADDRESSMODE;
     this.paintMeadow();
-    for (let age = 0; age < ROAD_STYLES.length; age++)
-      this.patterns.push(this.roadPattern(age));
   }
   setAge(age: number) {
-    this.age = Math.min(this.patterns.length - 1, age);
+    this.age = Math.min(ROAD_STYLES.length - 1, age);
   }
   setSites(sites: readonly BuildingSite[]) {
     this.sites = sites;
@@ -222,9 +219,10 @@ export class TerrainSurface {
     }
   }
   private roadPattern(age: number) {
-    const tile = canvas(256),
+    const tile = canvas(256 * (age === 6 ? 1 : 4)),
       c = tile.getContext("2d")!,
       rand = random(471 + age);
+    c.scale(tile.width / 256, tile.width / 256);
     c.fillStyle = [
       "#b49a70",
       "#b6a080",
@@ -244,8 +242,8 @@ export class TerrainSurface {
       return tile;
     }
     if (age === 5) {
-      for (let y = 0; y < tile.height; y += 4)
-        for (let x = y % 8 ? -4 : 0; x < tile.width; x += 8) {
+      for (let y = 0; y < 256; y += 4)
+        for (let x = y % 8 ? -4 : 0; x < 256; x += 8) {
           c.fillStyle = ["#919698", "#848a89", "#9d9e99", "#8b908e"][
             Math.floor(rand() * 4)
           ];
@@ -364,15 +362,22 @@ export class TerrainSurface {
       roads.trails,
       streets,
     );
+    // Only keep the current age in memory. Draw mortar, ruts and flecks
+    // above world-atlas resolution without changing their size in the world.
+    if (this.streetTile?.age !== this.age) {
+      this.streetTile = { age: this.age, image: this.roadPattern(this.age) };
+    }
+    const tile = this.streetTile.image;
     let roadNodes = 0;
     const drawNetwork = (
       c: CanvasRenderingContext2D,
       linked: boolean,
       close = false,
     ) => {
-      const pattern = c.createPattern(this.patterns[this.age], "repeat")!;
-      if (this.age === 6 && close)
-        pattern.setTransform(new DOMMatrix().scale(0.16));
+      const pattern = c.createPattern(tile, "repeat")!;
+      pattern.setTransform(
+        new DOMMatrix().scale(this.age === 6 ? 0.16 : 256 / tile.width),
+      );
       const nodes = linked ? streets : trails;
       const modern = this.age === 6 && linked;
       const dividers = modern ? new Path2D() : null;
