@@ -56,18 +56,19 @@ pub(in crate::combat) fn scout_flight(s: &mut Simulation) -> Option<(f32, f32)> 
     if reserved(s) >= beds(s) || s.battle.enemies.iter().any(|e| e.hp > 0. && e.airborne()) {
         return None;
     }
-    let scout = s
+    if !s
         .battle
         .enemies
         .iter()
-        .find(|e| e.hp > 0. && e.kind == 2 && e.task == Task::Raid)?;
-    let at =
-        site(s, AIRFIELD)
-            .filter(|_| completed(s, AIRFIELD))
-            .map_or((scout.x, scout.z), |id| {
-                let field = &s.battle.enemies[id];
-                (field.x, field.z)
-            });
+        .any(|e| e.hp > 0. && e.kind == 2 && e.task == Task::Raid)
+    {
+        return None;
+    }
+    let field = &s.battle.enemies[site(s, AIRFIELD)?];
+    if field.task != Task::Site(1.) {
+        return None;
+    }
+    let at = (field.x, field.z);
     let town = &mut s.battle.town;
     let bill = recruit_price(DRONE, town.age, &town.academy);
     if !afford(town, &bill) {
@@ -90,7 +91,7 @@ pub(super) fn place(s: &mut Simulation, kind: u32, p: (f32, f32)) -> bool {
     spend(&mut s.battle.town, &bill);
     true
 }
-fn worker_target(age: u32) -> usize {
+pub(super) fn worker_target(age: u32) -> usize {
     [7, 10, 14, 17, 20, 22, 24][age as usize]
 }
 
@@ -104,15 +105,17 @@ const TOWN_PLAN: &[(u32, f32, f32)] = &[
     (SHAFT, -14., -42.),
     (METALWORKS, -6., -28.),
     (MILL, -14., -22.),
+    (STORAGE, -14., -54.),
     (PLANT, 6., -28.),
+    (AIRFIELD, -2., forts::OUTER_WALL as f32 - 12.),
     (POWER_SITE, 6., -40.),
-    (AIR_GUARD, -4., -12.),
-    (SILO_SITE, 10., -54.),
+    (AIR_GUARD, 0., 44.),
+    (SILO_SITE, 12., 68.),
 ];
 
 pub(super) fn built_up(s: &Simulation) -> bool {
     let t = &s.battle.town;
-    count(s, 1) >= worker_target(t.age)
+    count(s, 1) >= worker_target(t.age) + growth::extra_crew(s)
         && TOWN_PLAN.iter().all(|&(kind, _, _)| {
             (kind == FORESTER && t.age == 0)
                 || building_age(building_kind(kind)) > t.age
@@ -152,6 +155,9 @@ pub(super) fn develop(s: &mut Simulation, home: usize) {
         );
         return;
     }
+    if age == LAST_AGE {
+        growth::open_district(s);
+    }
     for &(kind, dx, dz) in TOWN_PLAN {
         if (kind == FORESTER && age == 0)
             || completed(s, kind)
@@ -161,7 +167,12 @@ pub(super) fn develop(s: &mut Simulation, home: usize) {
             continue;
         }
         // The power station benefits the factory only inside its service radius.
-        let plot = if kind == POWER_SITE {
+        let plot = if kind == STORAGE {
+            site(s, SHAFT).map(|id| {
+                let mine = &s.battle.enemies[id];
+                (mine.x, mine.z - 10.)
+            })
+        } else if kind == POWER_SITE {
             site(s, PLANT).map(|id| {
                 let plant = &s.battle.enemies[id];
                 (plant.x, plant.z)
@@ -184,7 +195,6 @@ pub(super) fn develop(s: &mut Simulation, home: usize) {
             }
         }
     }
-    let building_defenses = forts::build(s, home);
     let town = &mut s.battle.town;
     if age < town.dev_limit.unwrap_or(LAST_AGE) && town.research.is_none() {
         let bill = age_cost(age);
@@ -193,8 +203,8 @@ pub(super) fn develop(s: &mut Simulation, home: usize) {
             town.research = Some(0.);
         }
     }
-    if !building_defenses {
-        growth::expand(s);
+    if !growth::expand(s) {
+        forts::build(s, home);
     }
 }
 
@@ -213,6 +223,9 @@ pub(super) fn project(t: &Town) -> Option<u64> {
         academy::REFINING,
         academy::STEAM,
         academy::ARMOR,
+        academy::CHARTER,
+        academy::URBAN,
+        academy::TELEGRAPH,
         academy::MECHANIZED,
         academy::ORGANIZATION,
         academy::ASSEMBLY,
@@ -222,16 +235,9 @@ pub(super) fn project(t: &Town) -> Option<u64> {
     ]
     .into_iter()
     .chain(
-        [
-            academy::CHARTER,
-            academy::URBAN,
-            academy::MEDICINE,
-            academy::TELEGRAPH,
-            academy::WHEELS,
-            academy::GUILDS,
-        ]
-        .into_iter()
-        .filter(|_| t.dev_limit.is_none()),
+        [academy::MEDICINE, academy::WHEELS, academy::GUILDS]
+            .into_iter()
+            .filter(|_| t.dev_limit.is_none()),
     )
     .find(|&tech| !t.academy.knows(tech) && academy::available(t.age) & tech != 0)
 }
@@ -240,15 +246,20 @@ pub(super) fn stock_goal(t: &Town) -> [f32; STOCK_COUNT] {
     let mut goal = if t.research.is_none() {
         age_cost(t.age)
     } else {
-        [0.; STOCK_COUNT]
+        // While the hall advances, use spare hands to prepare the next material bill.
+        age_cost(t.age + 1).map(|amount| amount * 0.5)
     };
     // Hold working capital above the next age bill for housing and recruits.
     goal[0] += 320.;
     goal[1] += if t.expanded { 480. } else { 240. };
+    if t.age == 5 && t.research.is_some() {
+        goal[0] += cost(AIRPORT)[0];
+        goal[1] += cost(AIRPORT)[1];
+    }
     if t.age >= 6 {
         let bill = cost(ICBM);
         goal[0] += bill[0];
-        goal[1] += bill[1];
+        goal[1] += bill[1] + cost(AIRPORT)[1];
     }
     if t.age == 1 {
         goal[2] += 100.;
@@ -257,10 +268,10 @@ pub(super) fn stock_goal(t: &Town) -> [f32; STOCK_COUNT] {
         goal[3] += 160.;
     }
     if t.age >= 4 {
-        goal[POWDER] = 50.;
+        goal[POWDER] = if t.age == LAST_AGE { 200. } else { 50. };
     }
     if t.age >= 5 {
-        goal[METAL] += 90.;
+        goal[METAL] += if t.age == LAST_AGE { 400. } else { 90. };
         goal[COAL] += 60.;
     }
     goal

@@ -298,7 +298,13 @@ fn outpost_site(
     let h = footprint_size(role);
     let origin = ((x / 2.).round() * 2., (z / 2.).round() * 2.);
     // Prefer open land. A full town can clear timber inside its walls just like a player.
+    // In the outer district, clear trees on the reserved plot before
+    // displacing a workplace into the path of a later building.
+    let reserved = within_town && s.battle.town.expanded && z > s.battle.town.origin.1 + 34.;
     for clear in [false, true] {
+        if reserved && !clear {
+            continue;
+        }
         for r in 0i32..=22 {
             for dx in -r..=r {
                 for dz in -r..=r {

@@ -44,6 +44,7 @@ fn established(s: &Simulation) -> bool {
         || t.teaching.is_some()
         || project(t).is_some()
         || !production::built_up(s)
+        || !growth::established(s)
         || missing_role(s).is_some()
     {
         return false;
@@ -105,13 +106,13 @@ pub extern "C" fn dev_grow_rival(next: u32, match_crews: u32) -> i32 {
         };
         t.opening_crew = opening;
         t.dev_limit = Some(target);
-        s.battle.town.dev_deposits = forts::blocked_plots(s);
+        s.battle.town.blocked_deposits = forts::blocked_plots(s);
         let raids = s.battle.enabled;
         s.battle.enabled = false;
         // Bound the work on custom maps where a player may have occupied
         // a required plot or cut the town off from the remaining deposits.
         const DT: f32 = 0.1;
-        for _ in 0..4200 {
+        for _ in 0..5600 {
             if established(s) {
                 break;
             }
@@ -131,7 +132,6 @@ pub extern "C" fn dev_grow_rival(next: u32, match_crews: u32) -> i32 {
         }
         let ready = established(s);
         s.battle.town.dev_limit = None;
-        s.battle.town.dev_deposits.clear();
         s.battle.enabled = raids;
         i32::from(ready)
     })

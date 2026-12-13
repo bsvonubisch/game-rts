@@ -132,14 +132,19 @@ test("matched towns respect housing and start with equally staffed towers outsid
     const hp = read(s, "building_health_ptr", s.building_count() * 2);
     for (let i = 0; i < hp.length; i += 2) assert.equal(hp[i], hp[i + 1]);
     for (const i of ids.filter((i) =>
-      [8, 10, 11, 12, 13, 14, 15, 16, 17, 18, 23, 24, 25, 26, 27].includes(
-        info[3 * i],
-      ),
+      [
+        8, 10, 11, 12, 13, 14, 15, 16, 17, 18, 23, 24, 25, 26, 27, 29, 30, 31,
+        32, 33, 34, 35, 36, 37,
+      ].includes(info[3 * i]),
     )) {
       const x = e[i * 8],
         z = e[i * 8 + 1];
       assert.ok(
-        x > (z > 2 && z < 26 ? 96 : 92) && x < 136 && z > -50 && z < 46,
+        x > (z > 2 && z < 26 ? 96 : 92) &&
+          x < 136 &&
+          z > -50 &&
+          z !== 46 &&
+          z < 118,
         "site outside the wall",
       );
     }
@@ -300,7 +305,40 @@ test("cross-map placement shifts the entire town inland and refuses impossible f
   assert.ok(world.validLayout(layout));
 });
 
-test("the rival can fund an Industrial town and staff it on every battlefield", async () => {
+test("a rival growing from scratch reaches Modern, builds its airport and keeps its workers busy with raids off", () => {
+  const s = valley(6);
+  s.enable_raids(0);
+  let modern,
+    airport,
+    idle = 0,
+    workers = 0;
+  for (let second = 10; second <= 4800; second += 10) {
+    for (let i = 0; i < 100; i++) s.step(0.1);
+    const n = s.enemy_count();
+    const town = read(s, "enemy_town_ptr", 8 + 4 * n);
+    if (town.at(-1) !== 6) continue;
+    modern ??= second;
+    const kinds = read(s, "enemy_info_ptr", 3 * n);
+    for (let i = 0; i < n; i++) {
+      if (kinds[3 * i] === 35 && town[7 + 4 * i] !== 6) airport ??= second;
+      if (second > 4500 && kinds[3 * i] === 1) {
+        workers++;
+        if (town[7 + 4 * i] === 0) idle++;
+      }
+    }
+  }
+  assert.ok(
+    airport - modern <= 180,
+    "airport completed within three minutes of reaching Modern",
+  );
+  assert.ok(
+    workers > 0 && idle / workers < 0.2,
+    "fewer than one in five workers idle on average",
+  );
+  assert.equal(s.raid_wave(), 0);
+});
+
+test("the rival funds an Industrial town and adds a working airport in Modern on every battlefield", async () => {
   for (const kind of ["river", "plains", "coast", "lake"]) {
     const m = await generate(17, kind);
     const s = valley(5, m);
@@ -310,7 +348,19 @@ test("the rival can fund an Industrial town and staff it on every battlefield", 
     s.step(0);
     const town = read(s, "enemy_town_ptr", 8 + 4 * s.enemy_count());
     assert.equal(town.at(-1), 5, kind);
-    assert.equal(town[3], 22);
+    assert.equal(town[3], 25);
+    const complete = (kind) => {
+      const n = s.enemy_count();
+      const sites = read(s, "enemy_info_ptr", 3 * n);
+      const state = read(s, "enemy_town_ptr", 8 + 4 * n);
+      return sites.some(
+        (k, i) => i % 3 === 0 && k === kind && state[7 + 4 * (i / 3)] !== 6,
+      );
+    };
+    assert.ok(complete(33) && complete(37) && !complete(35), kind);
+    assert.equal(s.dev_grow_rival(1, 1), 1, kind);
+    s.step(0);
+    assert.ok(complete(35), kind);
     assert.equal(s.raid_wave(), 0);
   }
 });

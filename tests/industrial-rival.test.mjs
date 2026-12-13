@@ -131,8 +131,15 @@ function simulate(playerAge, seconds, coal = true, raids = true) {
         working.add(kind);
         if (kind === 24) mineLevels.add(town[9 + id * 4]);
       }
-      if (kind === 1 && phase === 4 && town[8 + id * 4] > 0)
-        loads.add(town[9 + id * 4]);
+      if (kind === 1 && phase === 4 && town[8 + id * 4] > 0) {
+        const cargo = town[9 + id * 4];
+        if (!coal && cargo === 5)
+          assert.ok(
+            sites.has(31),
+            "coal needs a completed colliery without surface deposits",
+          );
+        loads.add(cargo);
+      }
       if (kind === 12 && phase === 16) hallActive = true;
       if (kind === 8 || kind >= 10) {
         if (phase !== 6) {
@@ -215,14 +222,19 @@ test("A matched rival expands beyond the original walls, staffs the second distr
   s.step(0.1);
   const start = read(),
     home = start.plots.find((b) => b.kind === 8);
-  assert.equal(start.workers, 24);
+  assert.equal(start.workers, 25);
+  for (const kind of [25, 26, 27, 29, 30, 31, 32, 33, 34, 35, 36, 37])
+    assert.ok(
+      start.plots.some((b) => b.kind === kind),
+      "missing completed building on load " + kind,
+    );
   for (let second = 0; second < 1050; second++) {
     for (let frame = 0; frame < 10; frame++) s.step(0.1);
     if (second % 10 === 0) read();
   }
   const { plots, workers } = read();
   assert.equal(s.raid_wave(), 0);
-  assert.equal(workers, 36);
+  assert.equal(workers, start.workers);
   for (const kind of [29, 30, 31, 32, 33, 34, 35, 36, 37])
     assert.ok(
       plots.some((b) => b.kind === kind),
@@ -293,7 +305,7 @@ test("Match rival builds a working settlement in every era without advancing the
         "rival factory in range",
       );
     }
-    assert.equal(town[3], [7, 10, 14, 17, 20, 22, 24][age]);
+    assert.equal(town[3], [7, 10, 14, 20, 23, 25, 25][age]);
     const roles = [];
     for (const [id, k] of kinds.entries()) {
       if (k === 8 || k >= 10) assert.notEqual(town[7 + id * 4], 6);
@@ -306,7 +318,7 @@ test("Match rival builds a working settlement in every era without advancing the
       [2, [7, 14, 19, 20, 22, 24]],
       [4, [16, 18]],
       [5, [9, 17]],
-      [6, [25, 26, 27]],
+      [6, [25, 26, 27, 35]],
     ])
       for (const k of required)
         assert.equal(
@@ -319,8 +331,16 @@ test("Match rival builds a working settlement in every era without advancing the
     assert.ok(
       roles.filter((v) => v === 0).length >= [3, 4, 6, 7, 10, 12, 12][age],
     );
-    if (age >= 2)
-      assert.equal(kinds.filter((k) => k >= 19 && k <= 22).length, 72);
+    if (age >= 2) {
+      const positions = read(s.enemies_ptr(), 8 * n);
+      const outerDistrict = positions[kinds.indexOf(8) * 8 + 1] + 34;
+      assert.equal(
+        kinds.filter(
+          (k, i) => k >= 19 && k <= 22 && positions[8 * i + 1] <= outerDistrict,
+        ).length,
+        72,
+      );
+    }
     assert.equal(s.dev_grow_rival(0), 1);
     assert.equal(s.enemy_count(), n, "no duplicate population on repeat");
   }
@@ -385,7 +405,8 @@ test("Raids off from launch still pays for an Industrial city and vehicle withou
   assert.ok(firstVehicle > ages.get(5));
 });
 test("A paid Industrial raid crosses the river while the home guard fights independently and returns to post", () => {
-  const { s } = simulate(5, 3200, true, false);
+  // Start before the rival advances out of the Industrial Age.
+  const { s } = simulate(5, 3050, true, false);
   const run = (seconds) => {
     for (let i = 0; i < seconds * 30; i++) s.step(1 / 30);
   };
@@ -496,6 +517,9 @@ test("A staffed rival lodge and upgraded mine supply industry even without surfa
   assert.ok(working.has(23) && working.has(24));
   assert.ok(mineLevels.has(5));
   assert.ok(loads.has(10), "a miner carries coal in a deep mine load");
-  assert.ok(!loads.has(5), "no surface coal gathered");
+  assert.ok(
+    sites.has(31) && loads.has(5),
+    "the separate coal mine also supplies the town",
+  );
   assert.ok(firstVehicle > 0);
 });

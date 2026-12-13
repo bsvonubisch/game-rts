@@ -47,13 +47,13 @@ pub(super) struct Town {
     pub(super) home: Option<usize>,
     pub(super) defeated: bool,
     // Keep the defenses anchored even if a replacement needs a different plot.
-    origin: (f32, f32),
-    expanded: bool,
+    pub(super) origin: (f32, f32),
+    pub(super) expanded: bool,
     next_expansion: f32,
     rebuild: Vec<(u32, (f32, f32))>,
     dev_limit: Option<u32>,
     opening_crew: Option<(u32, f32)>,
-    dev_deposits: Vec<usize>,
+    blocked_deposits: Vec<usize>,
     stock: [f32; STOCK_COUNT],
     processing: [[f32; 3]; 2],
     mine_level: usize,
@@ -313,12 +313,20 @@ fn choose_job(s: &mut Simulation, grid: &Navigation, id: usize, home: usize) -> 
         .position(|e| e.hp > 0. && matches!(e.task,Task::Site(v) if v<1.))
     {
         let goal = JobSite::Construction(i);
-        let staffed = s
+        let crew = s
             .battle
             .enemies
             .iter()
-            .any(|e| e.hp > 0. && matches!(e.task,Task::Labor(w) if w.goal==Some(goal)));
-        if !staffed && travel(s, grid, id, home, goal) {
+            .filter(|e| e.hp > 0. && matches!(e.task,Task::Labor(w) if w.goal==Some(goal)))
+            .count();
+        let limit = if s.battle.enemies[i].kind == AIRFIELD {
+            4
+        } else if s.battle.town.age >= 3 && !forts::is_defense(s.battle.enemies[i].kind) {
+            2
+        } else {
+            1
+        };
+        if crew < limit && travel(s, grid, id, home, goal) {
             return Some(goal);
         }
     }
@@ -401,7 +409,7 @@ fn choose_job(s: &mut Simulation, grid: &Navigation, id: usize, home: usize) -> 
             {
                 d *= 0.25;
             }
-            Some((if clearing {-0.25} else {-needs[r.kind]}, d, i))
+            Some((if clearing {-2.0} else {-needs[r.kind]}, d, i))
         })
         .collect();
     candidates.sort_by(|a, b| a.0.total_cmp(&b.0).then_with(|| a.1.total_cmp(&b.1)));
@@ -411,11 +419,14 @@ fn choose_job(s: &mut Simulation, grid: &Navigation, id: usize, home: usize) -> 
             return Some(goal);
         }
     }
-    if s.battle.town.dev_limit == Some(age) && age >= 2 {
-        for j in 0..s.battle.town.dev_deposits.len() {
-            let i = s.battle.town.dev_deposits[j];
+    if age >= 2 && (s.battle.town.dev_limit == Some(age) || s.battle.town.expanded) {
+        for j in 0..s.battle.town.blocked_deposits.len() {
+            let i = s.battle.town.blocked_deposits[j];
             let goal = JobSite::Resource(i);
-            if resource_unlocked(s.resources[i].kind, age) && travel(s, grid, id, home, goal) {
+            if s.resources[i].remaining > 0.001
+                && resource_unlocked(s.resources[i].kind, age)
+                && travel(s, grid, id, home, goal)
+            {
                 return Some(goal);
             }
         }
