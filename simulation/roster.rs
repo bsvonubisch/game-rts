@@ -106,11 +106,19 @@ pub fn unlocked(s: &Simulation, kind: u32) -> bool {
 }
 #[no_mangle]
 pub extern "C" fn unlocks() -> u32 {
+    unlock_word(0)
+}
+#[no_mangle]
+pub extern "C" fn unlock_word(word: u32) -> u32 {
+    if word > LAST_BUILDING / 32 {
+        return 0;
+    }
+    let start = word * 32;
     SIM.with(|store| {
         store.borrow().as_ref().map_or(0, |s| {
-            (0..=LAST_BUILDING)
+            (start..=LAST_BUILDING.min(start + 31))
                 .filter(|k| unlocked(s, *k))
-                .fold(0, |mask, k| mask | (1 << k))
+                .fold(0, |mask, k| mask | (1 << (k % 32)))
         })
     })
 }

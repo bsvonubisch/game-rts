@@ -5,6 +5,9 @@ import {
   GUNPOWDER_BUILDINGS,
 } from "./ages";
 import { knows } from "./technologies";
+export function hasBuilding(words: readonly number[], kind: number) {
+  return ((words[kind >>> 5] ?? 0) & (1 << (kind & 31))) !== 0;
+}
 // Mirrors the worker cargo and per-trip amounts in simulation/workplaces.rs.
 export const WORKPLACE_SIZE = 10;
 // Keep in sync with MAX_BUILDINGS in simulation/lib.rs.

@@ -217,7 +217,7 @@ export function sendSnapshot(
       ],
       age: api.age(),
       recovery: api.recovery_state(),
-      unlocks: api.unlocks(),
+      unlocks: [api.unlocks() >>> 0, api.unlock_word(1) >>> 0],
       research:
         api.age() >= 1
           ? Array.from({ length: projects.length + 3 }, (_, i) =>

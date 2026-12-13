@@ -1,5 +1,6 @@
 import {
   crossing,
+  field,
   EAST_SHIFT,
   FRONTIER_SHIFT,
   mapSeed,
@@ -28,7 +29,8 @@ import {
   type TradeRoute,
 } from "./buildings";
 import { isFort } from "./roster";
-import { generateObstacles, startingBuildings } from "../world/world";
+import { generateObstacles, startingSites } from "../world/scenario";
+const startingBuildings = startingSites(field);
 
 function validRoute(route: unknown): route is TradeRoute {
   return (
@@ -274,10 +276,12 @@ export function validLayout(value: unknown): value is Layout {
     !Number.isInteger(layout.age) ||
     !AGES[layout.age] ||
     (layout.technologies !== undefined &&
-      (!Number.isInteger(layout.technologies) ||
+      (!Number.isSafeInteger(layout.technologies) ||
         layout.technologies < 0 ||
         layout.technologies > availableProjects(layout.age) ||
-        (layout.technologies & ~availableProjects(layout.age)) !== 0)) ||
+        (BigInt(layout.technologies) &
+          ~BigInt(availableProjects(layout.age))) !==
+          0n)) ||
     !Array.isArray(layout.buildings) ||
     layout.buildings.length > MAX_BUILDINGS
   )

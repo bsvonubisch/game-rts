@@ -384,49 +384,7 @@ pub extern "C" fn step(dt: f32) {
             }
         }
         if dt > 0.0 {
-            for i in 0..s.units.len() {
-                for j in i + 1..s.units.len() {
-                    let (a, b) = s.units.split_at_mut(j);
-                    let u = &mut a[i];
-                    let v = &mut b[0];
-                    if u.hp <= 0.0 || v.hp <= 0.0 || u.garrisoned || v.garrisoned {
-                        continue;
-                    }
-                    let separation = traffic::spacing(u.kind, v.kind);
-                    if u.fighting || v.fighting {
-                        traffic::separate(
-                            &s.blocked,
-                            (&mut u.x, &mut u.z),
-                            (&mut v.x, &mut v.z),
-                            separation + 0.27,
-                            i * 13 + j,
-                        );
-                        continue;
-                    }
-                    let mut dx = u.x - v.x;
-                    let dz = u.z - v.z;
-                    let mut d = (dx * dx + dz * dz).sqrt();
-                    if d < separation {
-                        if d < 0.001 {
-                            dx = 0.01;
-                            d = 0.01;
-                        }
-                        let push = (separation - d) * 0.45;
-                        let px = dx / d * push;
-                        let pz = dz / d * push;
-                        if valid_step(&s.blocked, (u.x, u.z), (u.x + px, u.z + pz)) {
-                            u.x += px;
-                            u.z += pz;
-                        }
-                        if valid_step(&s.blocked, (v.x, v.z), (v.x - px, v.z - pz)) {
-                            v.x -= px;
-                            v.z -= pz;
-                        }
-                    }
-                }
-            }
-        }
-        if dt > 0.0 {
+            traffic::separate_units(s);
             advance_research(s, dt);
             repairs::auto_repair(s, dt);
             advance_economy(s, dt);

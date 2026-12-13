@@ -1,5 +1,4 @@
 import {
-  crossing,
   homeShift,
   field,
   fordDistance,
@@ -7,10 +6,7 @@ import {
   riverX,
 } from "./river";
 export { riverX, riverHalfWidth };
-import type { Battlefield } from "./battlefields";
-import { frontierResources } from "./frontier-resources";
-import { valleyResources } from "./valley-resources";
-import { placeResourcesOnDryLand } from "./resource-placement";
+import { startingSites, generateObstacles } from "./scenario";
 import { GRID_SIZE, EDGE, BUILD_LIMIT, cellIndex } from "./map-size";
 export { MAP_SIZE, GRID_SIZE } from "./map-size";
 export type Obstacle = {
@@ -31,32 +27,6 @@ export function height(x: number, z: number) {
   return bed + (h - bed) * bank * bank * (3 - 2 * bank);
 }
 export const STARTING_WARRIORS = 5;
-export function startingSites(terrain: Battlefield) {
-  return [
-    { kind: 0, x: terrain.homeX - 9, z: -1, rotation: 0 },
-    { kind: 1, x: terrain.homeX, z: -2, rotation: 0 },
-    ...(terrain.kind === "river"
-      ? [{ kind: 3, ...crossing(13, 0, 0, terrain), rotation: 0 }]
-      : []),
-  ] as {
-    kind: number;
-    x: number;
-    z: number;
-    rotation: number;
-    span?: number;
-  }[];
-}
-export function generateObstacles(terrain: Battlefield) {
-  if (terrain.kind !== "river") return frontierResources(terrain);
-  const nodes = valleyResources();
-  placeResourcesOnDryLand(
-    nodes,
-    terrain.center,
-    startingSites(terrain),
-    terrain.width,
-  );
-  return nodes;
-}
 export const startingBuildings = startingSites(field);
 export const obstacles = generateObstacles(field);
 

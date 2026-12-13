@@ -1030,7 +1030,7 @@ fn covers_cell(p: (f32, f32), x: f32, z: f32, rotation: f32, h: f32) -> bool {
 }
 // Restrict both placement and navigation rebuilds to the rotated footprint's
 // bounding square. covers_cell still decides all edge and seam ties.
-fn site_cells(x: f32, z: f32, rotation: f32, h: f32) -> impl Iterator<Item = usize> {
+pub(crate) fn site_cells(x: f32, z: f32, rotation: f32, h: f32) -> impl Iterator<Item = usize> {
     let (sn, cs) = rotation.sin_cos();
     let extent = (h + 0.001) * (cs.abs() + sn.abs());
     let start = cell(x - extent, z - extent);
@@ -1663,11 +1663,13 @@ pub extern "C" fn dev_spawn(kind: u32, x: f32, z: f32) -> i32 {
                 continue;
             }
             let p = center(i);
-            if s.units.iter().any(|u| (u.x - p.0).hypot(u.z - p.1) < 1.6) {
-                continue;
-            }
             let d = (x - p.0).hypot(z - p.1);
-            if d < distance {
+            if d < distance
+                && !s
+                    .units
+                    .iter()
+                    .any(|u| u.hp > 0. && !u.garrisoned && (u.x - p.0).hypot(u.z - p.1) < 1.6)
+            {
                 distance = d;
                 best = Some(p);
             }

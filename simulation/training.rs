@@ -137,7 +137,7 @@ pub fn advance_training(s: &mut Simulation, dt: f32) {
         let exit = building_exit(b.x, b.z, b.rotation);
         let spawn = std::iter::once(exit)
             .chain(
-                (0..CELLS)
+                site_cells(exit.0, exit.1, 0., 2.5)
                     .filter(|&i| {
                         let p = center(i);
                         free(&s.blocked, p.0, p.1)
@@ -151,7 +151,10 @@ pub fn advance_training(s: &mut Simulation, dt: f32) {
                     && (p.0 - exit.0).hypot(p.1 - exit.1) <= 2.5
                     && clear_segment(&s.blocked, exit, *p)
                     && free(&s.blocked, exit.0, exit.1)
-                    && !s.units.iter().any(|u| (u.x - p.0).hypot(u.z - p.1) < 1.8)
+                    && !s
+                        .units
+                        .iter()
+                        .any(|u| u.hp > 0. && !u.garrisoned && (u.x - p.0).hypot(u.z - p.1) < 1.8)
             })
             .min_by(|a, bp| {
                 (a.0 - exit.0)

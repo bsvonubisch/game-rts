@@ -41,7 +41,10 @@ async function measure(page, scenario) {
       units: game.units.length,
     };
   });
-  assert.ok(stats.fps > 0);
+  assert.ok(
+    stats.fps >= 15 && stats.p95 <= 200,
+    scenario + " severe slowdown " + JSON.stringify(stats),
+  );
   console.log(scenario, JSON.stringify(stats));
   return { scenario, ...stats };
 }
@@ -124,6 +127,23 @@ try {
       ),
       256,
     );
+    // Exercise crowd separation and fog while keeping the full town in view.
+    await p.evaluate(() => {
+      document.querySelector("#dev-unit").value = "3";
+      const spawn = document.querySelector("#dev-spawn");
+      for (let i = window.__rts.units.length; i < 200; i++) spawn.click();
+    });
+    await p.waitForFunction(() => window.__rts.units.length >= 200);
+    await useTool(p, "#dev-raids");
+    await useTool(p, "#dev-raid");
+    await p.focus("#battlefield");
+    await p.keyboard.press("F2");
+    const goal = await p.evaluate(() => window.__rts.project(-36, 13));
+    await p.mouse.click(goal.x, goal.y, { button: "right" });
+    await p.waitForFunction(
+      () => window.__rts.units.filter((u) => u.moving).length > 80,
+    );
+    results.push(await measure(p, "crowded town with raids"));
     assert.deepEqual(errors, []);
     await p.close();
   }

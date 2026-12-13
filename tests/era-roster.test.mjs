@@ -22,6 +22,7 @@ const { outputFiles } = await build({
   write: false,
 });
 const {
+  hasBuilding,
   recruits,
   retired,
   unitLocked,
@@ -41,6 +42,11 @@ const {
   "data:text/javascript;base64," +
     Buffer.from(outputFiles[0].text).toString("base64")
 );
+test("unlock words keep buildings 0, 31, 32 and 33 independent", () => {
+  const bits = [0x80000000, 1];
+  for (const k of [0, 1, 31, 32, 33, 64])
+    assert.equal(hasBuilding(bits, k), k === 31 || k === 32);
+});
 test("mounted and ranged roles follow the same historical progression through the first six ages", () => {
   assert.deepEqual(
     [0, 1, 2, 3, 4, 5].map((a) => unitLabel(2, a)),
@@ -101,7 +107,7 @@ test("All building unlocks, layout ages and model names agree in every era", () 
       s.add_starting_building(4, 0, 20, 0);
       for (const [k, id] of buildIds.entries()) {
         const available = buildingAge(k) <= age;
-        const enabled = !!(s.unlocks() & (1 << k));
+        const enabled = hasBuilding([s.unlocks(), s.unlock_word(1)], k);
         assert.equal(
           enabled,
           available && (!gated.includes(k) || mask !== 0),
@@ -150,7 +156,7 @@ for (const [age, units] of expected.entries())
         const stock = () => Array.from({ length: 8 }, (_, i) => s.stock(i));
         let x = -42;
         for (const site of new Set(recruits.map((r) => r.producer))) {
-          if (!(s.unlocks() & (1 << site))) continue;
+          if (!hasBuilding([s.unlocks(), s.unlock_word(1)], site)) continue;
           const b = s.add_starting_building(site, x, 0, 0);
           x += 10;
           assert.ok(b >= 0, site);

@@ -6,6 +6,13 @@
 
 Player commands travel in the opposite direction: controls → worker message → Rust exported function → updated snapshot. Rust is authoritative for spending, placement, movement, jobs, housing, training, advancement and combat. UI checks are helpful previews; they do not authorize actions.
 
+## Where to make changes
+
+- `src/world/scenario.ts` defines the starting sites and resource distribution for a supplied battlefield. Both live map creation and layout migration use it. Keep mutable road and obstacle state in `src/world/world.ts`.
+- `simulation/roster.rs` controls age and technology gates. Snapshots carry two 32-bit unlock words. Use `hasBuilding` for IDs 0–63 and `BigInt` for whole research masks. The numeric research transport must stay within the safe integer range.
+- `src/ui/training-panel.ts` handles queue presentation. `src/ui/recruitment.ts` computes prices and time estimates. Check both against the simulation when changing production.
+- `simulation/traffic.rs` handles clearing exits and separating nearby units. Crowds use six-unit buckets with ascending ID resolution for reproducibility. Run `npm run test:valley-performance` on a quiet machine to compare both rendering modes.
+
 ## Sound
 
 `src/audio/events.ts` compares consecutive worker snapshots, groups repeated actions and places local sounds relative to the camera. `src/audio/mixer.ts` loads the bundled MP3s on first interaction, keeps two ambient loops and limits concurrent effects. `src/ui/sound-controls.ts` saves the mix locally. Add credits to [sounds.md](sounds.md) for new recordings.

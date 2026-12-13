@@ -1,3 +1,4 @@
+import { hasBuilding } from "../game/buildings";
 import { rivalUnit } from "../game/rival";
 import { homeCapacity } from "../game/technologies";
 import {
@@ -16,7 +17,7 @@ import { BUILDINGS } from "../game/buildings";
 let last = "";
 export function updateUnlocks(
   age: number,
-  mask: number,
+  mask: readonly number[],
   name: (k: number) => string,
   tech: number,
   rivalAge: number,
@@ -57,7 +58,7 @@ export function updateUnlocks(
   document.body.classList.toggle("trade-age", age >= 4);
   for (const [k, id] of buildIds.entries()) {
     const button = document.getElementById("build-" + id)!;
-    button.classList.toggle("hidden", !(mask & (1 << k)));
+    button.classList.toggle("hidden", !hasBuilding(mask, k));
     button.querySelector("strong")!.textContent = name(k);
     if (k === 0)
       button.title = `${name(k)} · Housing for ${homeCapacity(tech)} people`;
@@ -77,7 +78,9 @@ export function updateUnlocks(
     heading.classList.toggle(
       "hidden",
       age === 0 ||
-        !heading.dataset.group!.split(",").some((k) => mask & (1 << Number(k))),
+        !heading.dataset
+          .group!.split(",")
+          .some((k) => hasBuilding(mask, Number(k))),
     );
   }
   for (const id of ["dev-unit", "dev-enemy-kind"]) {

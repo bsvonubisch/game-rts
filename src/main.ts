@@ -42,6 +42,8 @@ import {
   garrisonSite,
   isFort,
 } from "./game/roster";
+import { hasBuilding } from "./game/buildings";
+import { nearView } from "./render/visibility";
 import { updateUnlocks } from "./ui/unlocks";
 import { trackEdgePan } from "./ui/edge-pan";
 import { Minimap } from "./ui/minimap";
@@ -232,7 +234,7 @@ const commandable = (id: number) => alive(id) && garrison[id * 2 + 1] !== 1;
 const population = () =>
   Array.from(combatState).filter((hp, i) => i % 4 === 0 && hp > 0).length;
 const unitName = (kind: number) => unitLabel(kind, settlementAge, research[0]);
-let unlocks = 0,
+let unlocks = [0, 0],
   freight: number[] = [];
 let animateWorld: (time: number) => void = () => {};
 let artTime = 0;
@@ -1850,7 +1852,7 @@ function updateEconomyHUD() {
           ? "Bridges require a river."
           : kind === 4 && hasGovernment()
             ? "Your settlement already has a government hall."
-            : !(unlocks & (1 << kind))
+            : !hasBuilding(unlocks, kind)
               ? "This building is locked."
               : paused
                 ? "Resume to build."
@@ -1869,7 +1871,7 @@ function updateEconomyHUD() {
 function updateAgeUI() {
   updateUnlocks(
     settlementAge,
-    mapKind === "river" ? unlocks : unlocks & ~(1 << 3),
+    mapKind === "river" ? unlocks : [unlocks[0] & ~(1 << 3), unlocks[1]],
     buildingName,
     research[0] || 0,
     rival[rival.length - 1] || 0,
@@ -2064,7 +2066,7 @@ function hasGovernment() {
   );
 }
 function beginPlacement(kind: number) {
-  if (!(unlocks & (1 << kind))) return;
+  if (!hasBuilding(unlocks, kind)) return;
   canvas.classList.remove("attack-cursor");
   movingBuilding = null;
   if (kind === 4 && hasGovernment()) {
@@ -3571,7 +3573,7 @@ function render() {
   for (let i = 0; i < unitNodes.length; i++) {
     const n = unitNodes[i],
       at = i * 4;
-    n.setEnabled(alive(i));
+    if (!alive(i)) n.setEnabled(false);
     rings[i].setEnabled(alive(i) && selected.has(i));
     if (!alive(i)) continue;
     const x = previous[at] + (current[at] - previous[at]) * blend,
@@ -3583,6 +3585,13 @@ function render() {
       tower >= 0 ? economy.garrisonHeight(tower) : unitSurface(x, z),
       tower >= 0 ? current[at + 1] : z,
     );
+    const visible = unitNodes.length < 80 || nearView(scene, n.position, 10);
+    n.setEnabled(visible);
+    if (!visible) {
+      posed.delete(clayRigs[i]);
+      if (selected.has(i)) rings[i].position.set(x, n.position.y + 0.06, z);
+      continue;
+    }
     if (n.metadata?.tower !== tower) {
       n.metadata = { tower };
       for (const mesh of n.getChildMeshes())

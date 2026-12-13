@@ -18,6 +18,7 @@ import { foundationLevel } from "../world/building-ground";
 import { HealthBars, inspectHealthBar, type HealthBar } from "./health-bars";
 import { ChimneySmoke } from "./chimney-smoke";
 import type { WorkplaceModel } from "../art/workplaces";
+import { nearView } from "./visibility";
 export class EconomyView {
   private age = 0;
   private smoke?: ChimneySmoke;
@@ -502,8 +503,14 @@ export class EconomyView {
   }
   animate(time: number) {
     this.smoke?.animate(time);
-    for (const b of this.buildings)
-      if (b?.progress === 1) b.workplace?.animate?.(time);
+    for (const b of this.buildings) {
+      if (!b) continue;
+      const visible =
+        this.buildings.length < 48 ||
+        nearView(this.scene, b.root.position, Math.max(18, b.span / 2 + 8));
+      b.shell.setEnabled(visible);
+      if (visible && b.progress === 1) b.workplace?.animate?.(time);
+    }
   }
   inspectSmoke() {
     return this.smoke?.inspect() ?? [];

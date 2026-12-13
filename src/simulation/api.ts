@@ -10,6 +10,7 @@ export type API = {
   age: () => number;
   recovery_state: () => number;
   unlocks: () => number;
+  unlock_word: (word: number) => number;
   buffered_loads: (building: number) => number;
   assign_support: (unit: number, target: number) => number;
   age_progress: () => number;

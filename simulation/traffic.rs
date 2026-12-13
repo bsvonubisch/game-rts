@@ -1,5 +1,101 @@
 use super::*;
 
+// Separate in ascending unit ID order even when a group straddles several cells.
+// Each bucket is six world units wide, well beyond the largest push distance.
+const SIDE: usize = GRID / 3;
+const WORDS: usize = (MAX_UNITS + 63) / 64;
+fn bucket(u: &Unit) -> usize {
+    let c = cell(u.x, u.z);
+    c / GRID / 3 * SIDE + (c % GRID) / 3
+}
+pub fn separate_units(s: &mut Simulation) {
+    let count = s.units.len();
+    if count < 48 {
+        for i in 0..count {
+            for j in i + 1..count {
+                resolve_pair(s, i, j);
+            }
+        }
+        return;
+    }
+    let mut heads = [usize::MAX; SIDE * SIDE];
+    let mut next = [usize::MAX; MAX_UNITS];
+    for (id, u) in s.units.iter().enumerate() {
+        if u.hp > 0. && !u.garrisoned {
+            let bin = bucket(u);
+            next[id] = heads[bin];
+            heads[bin] = id;
+        }
+    }
+    for i in 0..count {
+        let u = &s.units[i];
+        if u.hp <= 0. || u.garrisoned {
+            continue;
+        }
+        let key = bucket(u);
+        let (x, z) = (key % SIDE, key / SIDE);
+        let mut nearby = [0u64; WORDS];
+        for row in z.saturating_sub(1)..=(z + 1).min(SIDE - 1) {
+            for col in x.saturating_sub(1)..=(x + 1).min(SIDE - 1) {
+                let mut j = heads[row * SIDE + col];
+                while j != usize::MAX && j > i {
+                    nearby[j / 64] |= 1 << (j % 64);
+                    j = next[j];
+                }
+            }
+        }
+        for (word, mut bits) in nearby.into_iter().enumerate() {
+            while bits != 0 {
+                let j = word * 64 + bits.trailing_zeros() as usize;
+                resolve_pair(s, i, j);
+                bits &= bits - 1;
+            }
+        }
+    }
+}
+fn resolve_pair(s: &mut Simulation, i: usize, j: usize) {
+    let (a, b) = s.units.split_at_mut(j);
+    let u = &mut a[i];
+    let v = &mut b[0];
+    if u.hp <= 0.0 || v.hp <= 0.0 || u.garrisoned || v.garrisoned {
+        return;
+    }
+    if (u.x - v.x).abs() >= 2.0 || (u.z - v.z).abs() >= 2.0 {
+        return;
+    }
+    let separation = traffic::spacing(u.kind, v.kind);
+    if u.fighting || v.fighting {
+        traffic::separate(
+            &s.blocked,
+            (&mut u.x, &mut u.z),
+            (&mut v.x, &mut v.z),
+            separation + 0.27,
+            i * 13 + j,
+        );
+        return;
+    }
+    let mut dx = u.x - v.x;
+    let dz = u.z - v.z;
+    let mut d = (dx * dx + dz * dz).sqrt();
+    if d < separation {
+        if d < 0.001 {
+            dx = 0.01;
+            d = 0.01;
+        }
+        let push = (separation - d) * 0.45;
+        let px = dx / d * push;
+        let pz = dz / d * push;
+        if valid_step(&s.blocked, (u.x, u.z), (u.x + px, u.z + pz)) {
+            u.x += px;
+            u.z += pz;
+        }
+        if valid_step(&s.blocked, (v.x, v.z), (v.x - px, v.z - pz)) {
+            v.x -= px;
+            v.z -= pz;
+        }
+    }
+}
+
 pub fn clear_exit(s: &mut Simulation, building: usize) {
     let b = &s.buildings[building];
     let exit = building_exit(b.x, b.z, b.rotation);
@@ -20,7 +116,7 @@ pub fn clear_exit(s: &mut Simulation, building: usize) {
         {
             continue;
         }
-        let mut candidates: Vec<_> = (0..CELLS)
+        let mut candidates: Vec<_> = site_cells(exit.0, exit.1, 0., 7.)
             .filter(|i| !s.blocked[*i])
             .map(center)
             .filter(|p| {
@@ -28,7 +124,7 @@ pub fn clear_exit(s: &mut Simulation, building: usize) {
                 d > 3.8
                     && d < 7.0
                     && !s.units.iter().enumerate().any(|(i, v)| {
-                        i != id && {
+                        i != id && v.hp > 0. && !v.garrisoned && {
                             let goal = v.path.last().map_or((v.x, v.z), |p| (p.0, p.1));
                             (goal.0 - p.0).hypot(goal.1 - p.1) < 1.8
                         }
