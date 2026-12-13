@@ -4229,6 +4229,7 @@ function render() {
     transport,
     settlementAge,
     wideView,
+    airEffects,
   );
   economy.animate(artTime, airEffects.opening(battle), combatView.enemyAir);
   if (targetMarker?.isEnabled()) {

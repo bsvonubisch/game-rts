@@ -1,3 +1,4 @@
+import type { AirEffects } from "./air-effects";
 import type { VisibleAircraft } from "../art/workplaces";
 import { Casualties, droneHeight } from "./casualties";
 import { nearView } from "./visibility";
@@ -103,6 +104,7 @@ export class CombatView {
     transport: Int32Array,
     age: number,
     wideView: boolean,
+    flights: AirEffects,
   ) {
     if (!paused) this.casualties.update(dt);
     const theirAge = rival[rival.length - 1] || 0;
@@ -116,6 +118,7 @@ export class CombatView {
       for (const b of this.enemyBars) b?.setEnabled(false);
     }
     this.enemyAir.length = this.friendlyAir.length = 0;
+    flights.appendInterceptions(this.friendlyAir, this.enemyAir);
     for (const [i, unit] of units.entries()) {
       if (unit.rotors && combat[4 * i] > 0)
         this.friendlyAir.push({ root: unit.root, hp: combat[4 * i] });

@@ -8,7 +8,11 @@ import { C, Sculpt } from "./clay";
 import { pitchedRoof } from "./medieval-buildings";
 import { tiledRoof } from "./iron-buildings";
 
-export type VisibleAircraft = { root: TransformNode; hp: number };
+export type VisibleAircraft = {
+  root: TransformNode;
+  hp: number;
+  intercept?: boolean;
+};
 export interface WorkplaceModel {
   track?(
     time: number,

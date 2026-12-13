@@ -1,3 +1,4 @@
+import type { VisibleAircraft } from "../art/workplaces";
 import type { ArcRotateCamera } from "@babylonjs/core/Cameras/arcRotateCamera";
 import { Flight } from "./flight";
 import type { Scene } from "@babylonjs/core/scene";
@@ -5,6 +6,12 @@ import { MeshBuilder } from "@babylonjs/core/Meshes/meshBuilder";
 import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial";
 import { Color3 } from "@babylonjs/core/Maths/math.color";
 
+// The outcome is only known at the end of the simulation countdown.
+// Reserve the last part of the animation for a continuous descent or sky burst.
+const DESCENT = 0.81;
+const BURST = 0.87;
+const BLOCK_TIME = 0.72;
+const LAND_TIME = 0.24;
 type Ground = (x: number, z: number) => number;
 function marker(scene: Scene, hex: string) {
   const ring = MeshBuilder.CreateTorus(
@@ -36,6 +43,7 @@ function marker(scene: Scene, hex: string) {
     age: 3,
     fx: null as Flight | null,
     time: 0,
+    intercept: { root: light, hp: 1, intercept: true },
   };
 }
 function show(m: ReturnType<typeof marker>, visible: boolean) {
@@ -53,7 +61,20 @@ export class AirEffects {
     return {
       following: !!this.savedRadius,
       active: this.flights.some((f) => f.ring.isEnabled()),
+      blocks: this.flights
+        .filter((f) => f.outcome < 0 && f.ring.isEnabled())
+        .map((f) => ({
+          firing: f.age < BLOCK_TIME,
+          height: f.light.position.y,
+          ringHeight: f.ring.position.y,
+        })),
     };
+  }
+  appendInterceptions(friendly: VisibleAircraft[], enemy: VisibleAircraft[]) {
+    for (const [side, f] of this.flights.entries()) {
+      if (f.outcome < 0 && f.age < BLOCK_TIME)
+        (side ? enemy : friendly).push(f.intercept);
+    }
   }
   stopFollowing() {
     if (!this.savedRadius) return;
@@ -135,41 +156,56 @@ export class AirEffects {
         );
       }
       if (result) f.age += dt;
-      const visible = remaining > 0 || f.age < 2.4;
+      const blocked = result < 0;
+      const duration = blocked ? BLOCK_TIME : LAND_TIME;
+      const aftermath = f.age - duration;
+      const visible = remaining > 0 || aftermath < 2.4;
       show(f, visible);
       if (!visible) {
-        if (f.fx && f.age - dt < 2.5) f.fx.hide();
+        if (f.fx && aftermath - dt < 2.5) f.fx.hide();
         continue;
       }
       f.fx ??= new Flight(this.scene);
       const h = ground(x, z);
       f.ring.position.set(x, h + 0.42, z);
+      const startX = data[at + 2],
+        startZ = data[at + 3];
+      const fly = (t: number) =>
+        f.fx!.fly(t, startX, startZ, x, z, ground(startX, startZ), h);
       if (remaining > 0) {
         f.time = Math.max(
           6 - remaining,
           Math.min(6 - remaining + 0.03, f.time + dt),
         );
-        const startX = data[at + 2],
-          startZ = data[at + 3];
-        f.fx.fly(f.time / 6, startX, startZ, x, z, ground(startX, startZ), h);
+        fly((DESCENT * f.time) / 6);
         f.light.position.set(x, h + 0.5, z);
         f.light.scaling.setAll(0.7);
         f.ring.scaling.setAll(1);
         f.material.alpha = 0.82 + 0.18 * Math.cos(remaining * 8);
+      } else if (aftermath < 0) {
+        fly(DESCENT + (((blocked ? BURST : 1) - DESCENT) * f.age) / duration);
+        f.light.position.copyFrom(f.fx.position);
+        f.light.scaling.setAll(0.001);
+        f.ring.scaling.setAll(0.001);
+        f.material.alpha = 0;
       } else {
-        const t = Math.min(1, f.age / 1.3);
-        f.fx.impact(x, h, z, f.age, result < 0);
-        f.light.position.set(x, h + (result < 0 ? 8 : 1) + t * 3, z);
+        const t = Math.min(1, aftermath / 1.3);
+        // Sample the exact last pose even on a slow frame or when resuming.
+        if (blocked && aftermath <= dt) fly(BURST);
+        const y = blocked ? f.fx.position.y : h;
+        f.fx.impact(x, y, z, aftermath, blocked);
+        f.light.position.set(x, y + (blocked ? 0 : 1 + t * 3), z);
         f.light.scaling.setAll(
-          (result < 0 ? 3 : 9) * Math.sin(Math.PI * Math.sqrt(t)),
+          (blocked ? 2 : 9) * Math.sin(Math.PI * Math.sqrt(t)),
         );
+        if (blocked) f.ring.position.y = y;
         f.ring.scaling.setAll(Math.sqrt(t));
-        f.material.alpha = (1 - t) * (1 - t);
+        f.material.alpha = blocked ? 1 - t : (1 - t) * (1 - t);
       }
       if (!side && this.savedRadius) {
         this.camera.target.copyFrom(f.fx.focus);
-        if (result && f.age > 1.3) {
-          const p = Math.min(1, (f.age - 1.3) / 0.88);
+        if (result && aftermath > 1.3) {
+          const p = Math.min(1, (aftermath - 1.3) / 0.88);
           this.camera.radius =
             46 + (this.savedRadius - 46) * p * p * (3 - 2 * p);
           if (p >= 1) this.stopFollowing();

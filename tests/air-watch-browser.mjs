@@ -17,6 +17,16 @@ try {
     page.on("pageerror", (err) => errors.push(err.message));
     try {
       await page.addInitScript(() => {
+        // Replay a blocked incoming flight without depending on the random outcome.
+        window.Worker = class extends window.Worker {
+          constructor(...args) {
+            super(...args);
+            this.addEventListener("message", ({ data }) => {
+              if (window.blocked && data.type === "state" && data.battle)
+                data.battle.set([0, 0, 85, 24, 50, 13, -1, 941], 13);
+            });
+          }
+        };
         const buildings = [
           [0, -93, -1],
           [1, -84, -2],
@@ -87,10 +97,48 @@ try {
         null,
         { timeout: 6000 },
       );
+      await page.mouse.wheel(0, 420);
+      await page.waitForTimeout(500);
+      await page.evaluate(() => (window.blocked = true));
+      await page.waitForFunction(
+        () => {
+          const c = window.__rts.inspectCombat();
+          return (
+            c.flight.blocks[0]?.firing &&
+            c.watches[0].burst &&
+            c.flight.blocks[0].height > 10
+          );
+        },
+        null,
+        { timeout: 3500 },
+      );
+      const capture = async (phase) =>
+        page.screenshot({
+          style: "body > :not(#battlefield) { visibility: hidden !important }",
+          path: "test-results/screenshots/blocked-" + phase + "-" + gl + ".png",
+          clip: { x: 190, y: 118, width: 1060, height: 738 },
+        });
+      await capture("fire");
+      await page.waitForFunction(
+        () => {
+          const b = window.__rts.inspectCombat().flight.blocks[0];
+          return b && !b.firing && b.height > 10 && b.ringHeight === b.height;
+        },
+        null,
+        { timeout: 3000 },
+      );
+      await page.waitForTimeout(270);
+      await capture("burst");
+      await page.waitForFunction(
+        () => !window.__rts.inspectCombat().flight.active,
+        null,
+        { timeout: 5000 },
+      );
+      assert.equal((await watch()).tracking, false);
       assert.deepEqual(errors, []);
       console.log(
         gl ? "WebGL2" : "WebGPU",
-        "tower acquired drone, turned, flashed and returned to idle",
+        "tower tracked a drone, flashed, showed a blocked flight bursting in midair and returned to idle",
       );
     } catch (error) {
       console.log(

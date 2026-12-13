@@ -66,7 +66,9 @@ export class Flight {
     h1: number,
   ) {
     const rise = clamp((t - 0.09) / 0.91);
-    const p = rise * rise * (3 - 2 * rise);
+    // Finish the horizontal arc early so the final descent and burst stay over the marker.
+    const across = clamp(rise / 0.77);
+    const p = across * across * (3 - 2 * across);
     const lift = clamp((t - 0.09) * 9);
     out.set(
       x0 + (x1 - x0) * p,
@@ -110,44 +112,51 @@ export class Flight {
     });
     this.focus.set(pos.x, Math.max(0, pos.y) * 0.72, pos.z);
   }
+  get position() {
+    return this.rocket.position;
+  }
   impact(x: number, y: number, z: number, age: number, blocked: boolean) {
     this.root.setEnabled(true);
     this.rocket.setEnabled(false);
     for (const v of this.smoke) v.setEnabled(false);
     this.debris.setEnabled(true);
-    this.debris.position.set(x, y + (blocked ? 8 : 0), z);
-    this.debris.scaling.setAll(blocked ? 0.34 : 1);
-    this.focus.set(x, 0, z);
+    this.debris.position.set(x, y, z);
+    this.debris.scaling.setAll(blocked ? 0.82 : 1);
+    this.focus.set(x, blocked ? y * 0.72 : 0, z);
     this.sparks.forEach((v, i) => {
       const p = clamp(age / (0.82 + (i % 3) * 0.17)),
         a = i * 2.4,
         r = p * (7 + 3 * (i % 3));
       v.position.set(
         Math.cos(a) * r,
-        0.9 + Math.sin(p * Math.PI) * (3 + (i % 5)),
+        blocked
+          ? p * ((i % 7) - 3) * 2.7 - 3 * p * p
+          : 0.9 + Math.sin(p * Math.PI) * (3 + (i % 5)),
         Math.sin(a) * r,
       );
-      v.scaling.setAll(0.78 * (1 - p) + 0.001);
+      v.scaling.setAll((blocked ? 1.14 : 0.78) * (1 - p) + 0.001);
     });
     this.fire.forEach((v, i) => {
       const p = clamp((age - (i % 3) * 0.04) / 1.21),
         r = 5 * Math.sqrt(p),
         a = i * 2.4;
-      v.position.set(Math.cos(a) * r, 1 + p * (5 + (i % 4)), Math.sin(a) * r);
-      v.scaling.setAll(
-        blocked
-          ? 0.001
-          : 0.01 + Math.sin(Math.PI * Math.sqrt(p)) * (6 + (i % 4)),
+      v.position.set(
+        Math.cos(a) * r,
+        blocked ? ((i % 3) - 1) * 4 * p : 1 + p * (5 + (i % 4)),
+        Math.sin(a) * r,
       );
+      v.scaling.setAll(0.01 + Math.sin(Math.PI * Math.sqrt(p)) * (6 + (i % 4)));
     });
     this.core.forEach((v, i) => {
       const p = clamp((age - (i % 3) * 0.045) / 0.88),
-        r = 2 + 5 * Math.sqrt(p),
+        r = blocked ? 4 * p : 2 + 5 * Math.sqrt(p),
         a = i * 2.4;
-      v.position.set(Math.cos(a) * r, 1 + p * (7 + (i % 5)), Math.sin(a) * r);
-      v.scaling.setAll(
-        blocked ? 0.001 : 0.01 + Math.sin(Math.PI * p) * (3 + (i % 3)),
+      v.position.set(
+        Math.cos(a) * r,
+        blocked ? 2 * Math.cos(i * 3.1) : 1 + p * (7 + (i % 5)),
+        Math.sin(a) * r,
       );
+      v.scaling.setAll(0.01 + Math.sin(Math.PI * p) * (3 + (i % 3)));
     });
     this.clouds.forEach((v, i) => {
       const p = clamp((age - 0.14 - (i % 4) * 0.066) / 2.0),
@@ -155,7 +164,7 @@ export class Flight {
       const r = i % 2 ? Math.sqrt(p) * 13 : Math.sqrt(p) * 4;
       v.position.set(
         Math.cos(a) * r,
-        0.4 + p * (i % 2 ? 4 : 14 + (i % 3)),
+        blocked ? p * ((i % 5) - 1) * 2 : 0.4 + p * (i % 2 ? 4 : 14 + (i % 3)),
         Math.sin(a) * r,
       );
       v.scaling.setAll(0.01 + Math.sin(Math.PI * p) * (5 + (i % 4)));

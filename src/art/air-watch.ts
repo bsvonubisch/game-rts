@@ -177,6 +177,7 @@ export function airWatch(scene: Scene): WorkplaceModel {
         if (d <= nearest) {
           nearest = d;
           target = craft;
+          if (craft.intercept) break;
         }
       }
       const angle = root.rotation.y;
@@ -197,22 +198,27 @@ export function airWatch(scene: Scene): WorkplaceModel {
       last = target?.root;
       const delta = yaw - head.rotation.y;
       const turn = Math.atan2(Math.sin(delta), Math.cos(delta));
-      head.rotation.y += Math.sign(turn) * Math.min(Math.abs(turn), dt * 8);
+      head.rotation.y +=
+        Math.sign(turn) *
+        Math.min(Math.abs(turn), dt * (target?.intercept ? 16 : 8));
       tilt.rotation.x += (pitch - tilt.rotation.x) * Math.min(1, dt * 15);
       const firing =
         !!target &&
         Math.abs(turn) < 0.16 &&
         Math.abs(tilt.rotation.x - pitch) < 0.11;
       if (target) rotor.rotation.z += dt * 14;
-      const phase = ((time - burst) % 0.8) / 0.15;
+      const phase = target?.intercept
+        ? ((time - burst) % 0.18) / 0.18
+        : ((time - burst) % 0.8) / 0.15;
       const pulse = phase % 1;
       flash.setEnabled(firing && phase < 3 && pulse < 0.58);
       streak.setEnabled(firing && phase < 3 && length > 5);
-      if (firing) {
+      if (firing && target) {
         rotor.position.z = -0.13 * (1 - pulse);
         flash.scaling.setAll(1.16 - 0.66 * pulse);
         const span = length - 4.1,
-          size = Math.min(2.4, span * 0.27);
+          size = target.intercept ? span * 0.46 : Math.min(2.4, span * 0.27);
+        streak.scaling.x = streak.scaling.y = target.intercept ? 2.3 : 1;
         streak.scaling.z = Math.max(0.01, size);
         streak.position.z = 4.1 + size / 2 + Math.max(0, span - size) * pulse;
       } else rotor.position.z = 0;
