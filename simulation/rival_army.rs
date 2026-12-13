@@ -177,9 +177,31 @@ fn regroup(s: &mut Simulation, grid: &Navigation, center: (f32, f32), dt: f32) {
     }
 }
 
+// Open maps have wide corridors independent of fords. Register these once
+// per match without modifying the terrain or construction mask.
+#[no_mangle]
+pub extern "C" fn set_rival_start(x: f32) {
+    SIM.with(|store| {
+        if let Some(s) = store.borrow_mut().as_mut() {
+            s.rival_x = x;
+        }
+    });
+}
+#[no_mangle]
+pub extern "C" fn add_front(z: f32, exit_x: f32, exit_z: f32) {
+    SIM.with(|store| {
+        if let Some(s) = store.borrow_mut().as_mut() {
+            s.fronts.push(Approach {
+                via: (0., z),
+                exit: (exit_x, exit_z),
+            });
+        }
+    });
+}
+
 // Compare the western approaches once per expedition. A staffed tower
 // matters far more than an empty structure. Rotate ties after the opener.
-fn approaches(s: &Simulation) -> Vec<Option<(f32, f32)>> {
+pub(in crate::combat) fn approaches(s: &Simulation) -> Vec<Option<Approach>> {
     let mut choices = Vec::new();
     let danger = |x: f32, z: f32| {
         s.units
@@ -192,6 +214,20 @@ fn approaches(s: &Simulation) -> Vec<Option<(f32, f32)>> {
             .map(|u| if u.garrisoned { 4 } else { 1 })
             .sum::<u32>()
     };
+    for &front in &s.fronts {
+        // Check the whole corridor into town, including defenses built
+        // forward of the base. Ties rotate so repeated raids change sides.
+        let risk = (0..=6)
+            .map(|i| {
+                let t = i as f32 / 6.;
+                danger(
+                    front.exit.0 * t,
+                    front.via.1 + (front.exit.1 - front.via.1) * t,
+                )
+            })
+            .sum::<u32>();
+        choices.push((risk, Some(front)));
+    }
     if let Some(guarded) = s
         .buildings
         .iter()
@@ -202,7 +238,13 @@ fn approaches(s: &Simulation) -> Vec<Option<(f32, f32)>> {
         choices.push((guarded, None));
     }
     for &(west, z) in &s.fords {
-        choices.push((danger(west, z), Some((west, z))));
+        choices.push((
+            danger(west, z),
+            Some(Approach {
+                via: (west + 10., z),
+                exit: ((west - 27.).min(0.), z),
+            }),
+        ));
     }
     if choices.is_empty() {
         return vec![None];
@@ -218,14 +260,13 @@ fn approaches(s: &Simulation) -> Vec<Option<(f32, f32)>> {
         .collect()
 }
 
-// Route through the shallows first, then turn inland before approaching
-// the town. If a route is cut, ordinary raid pathfinding takes over.
-fn flank(e: &mut Raider, grid: &Navigation, west: f32, z: f32) {
-    let middle = (west + 10., z);
+// Finish the flank before attacking. A blocked route falls back to normal targeting.
+pub(in crate::combat) fn flank(e: &mut Raider, grid: &Navigation, front: Approach) {
+    let middle = nearest(grid, front.via.0, front.via.1);
     let Some(mut path) = route(grid, (e.x, e.z), middle) else {
         return;
     };
-    let inland = nearest(grid, (west - 27.).min(0.), z);
+    let inland = nearest(grid, front.exit.0, front.exit.1);
     let Some(exit) = route(grid, middle, inland) else {
         return;
     };
@@ -306,13 +347,16 @@ pub(super) fn advance(s: &mut Simulation, grid: &Navigation, home: usize, dt: f3
             break;
         };
         e.assign(Task::Raid);
-        let wing = if count >= 6 && routes.len() > 1 && slot % 2 == 1 {
+        let wing = if count >= (if s.fronts.is_empty() { 6 } else { 4 })
+            && routes.len() > 1
+            && slot % 2 == 1
+        {
             1
         } else {
             0
         };
-        if let Some((west, z)) = routes[wing] {
-            flank(e, grid, west, z);
+        if let Some(front) = routes[wing] {
+            flank(e, grid, front);
         }
         // Space out the first small parties as they leave the yard.
         if pressure == 0 && s.battle.wave < 5 {

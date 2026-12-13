@@ -141,7 +141,7 @@ Click any building to see its purpose, construction progress, cost, builders, bu
 
 The top bar shows total people / completed housing capacity. Click Housing for housed, unhoused, and vacant-place counts; there is no separate shortage line in the counter. Every recruit uses one place, including carts and rams. The starting hut provides eight places for all eight starting people. Each completed new hut adds eight places; foundations add none. Select a hut to see its assigned residents, capacity, and available places. Residents are assigned to completed huts in order. Housing is required for recruitment and dev spawning. Queued recruits reserve places immediately across all production buildings; cancelling a recruit releases its place. If houses are demolished, existing people remain and training waits for housing before producing more units. Incomplete houses provide no capacity. People do not physically move inside houses.
 
-The 232 × 232 valley has a wider river and a larger eastern plain. The rival reserves space for its walls before placing buildings. Placing or moving a building clears trees at its site, with no timber payout. Cancel a preview to leave the trees untouched. Stone, bronze and iron deposits must be mined out first.
+The four 288 × 288 battlefields offer open ground, a coast, a lake or a river. **Layouts → Load layout** lets you try a saved town on any of them. The rival reserves space for its walls before placing buildings. Placing or moving a building clears trees at its site, with no timber payout. Cancel a preview to leave the trees untouched. Stone, bronze and iron deposits must be mined out first.
 
 Each wild tree holds 300 wood and each stone deposit holds 800 stone. Trees lose foliage while harvested and deposits shrink. When exhausted, all wild trees and surface deposits disappear permanently. Their footprints become open ground.
 
@@ -215,7 +215,7 @@ The selected-unit panel shows current and maximum health, a health meter, and th
 
 The rival pays the same prices for troops, construction and age upgrades. Every recruit needs a free bed. Each side can build one government hall and advance at its own pace. The rival can hire up to 22 workers and two researchers. Its workers start gathering bronze in Bronze, iron in Iron, sulfur in Gunpowder and coal in Industrial. They staff the smelter, powder mill and Factory. The Academy researches Artillery, Steam power and Armored transport.
 
-**Raids off** recalls deployed troops, stops the guards engaging and suspends the next wave countdown. The settlement continues to develop. Re-enable raids to resume the countdown. The earlier of the two ages sets the recovery time between raids. The minimap shows active raiders in red.
+**Raids off** recalls deployed troops, stops the guards engaging and suspends the next wave countdown. The settlement continues to develop. Re-enable raids to resume the countdown. The earlier of the two ages sets the recovery time between raids. The minimap shows visible raiders in red. A pulsing red marker remains over recent attacks even under fog. Click the marker to jump to the fight. The recent losses feed groups repeated losses for 15 seconds and opens the full activity log when clicked.
 
 **Disrupting raids.** Automatic defense targets active raiders and guards. Right-click a building, civilian or mustering soldier to target them explicitly. Destroy the training grounds to cancel its current recruit or destroy houses to limit training. Surviving workers can rebuild after an eight-second delay and must pay the building cost again. Destroying a building adds 35 seconds to the next raid timer. Destroying the rival storehouse ends the settlement's economy and stops all future automatic raids. Troops already in the field continue fighting.
 
@@ -248,7 +248,7 @@ Only one government hall may exist, including foundations. Its research progress
 
 ## Road lifecycle and attack warnings
 
-All bridges, including the initial river crossing, are selectable buildings. Their panel shows health, age-specific name, footprint and demolition. Demolition is blocked while living people or raiders occupy the deck. Removing a bridge also removes its navigation crossing and minimap marker; the site can be rebuilt.
+Bridges are available in Frontier Valley. All bridges, including the initial river crossing, are selectable buildings. Their panel shows health, age-specific name, footprint and demolition. Demolition is blocked while living people or raiders occupy the deck. Removing a bridge also removes its navigation crossing and minimap marker; the site can be rebuilt.
 
 Foundations appear when construction starts and follow the rotated footprint. Stone Age uses packed dirt, Bronze Age uses compacted clay, and Iron Age uses gravel and irregular stone. Medieval yards use sandy limestone. Gunpowder towns have terracotta gravel yards and dressed stone streets. Foundations take precedence over generated roads. Demolition removes the foundation and reveals the terrain or road still underneath; the irregular edges stay flush so they do not obstruct entrances.
 

@@ -18,8 +18,24 @@ export function setupMinimapDrag() {
   const dock = document.querySelector<HTMLElement>(".hud")!;
   const top = document.querySelector<HTMLElement>(".topbar")!;
   const bottom = document.querySelector<HTMLElement>(".dev-bar")!;
+  const feed = document.getElementById("loss-feed")!;
   let preferred = savedPosition();
   let grab: (Position & { id: number }) | null = null;
+
+  // A minimap parked in the lower left must stay clickable during a raid.
+  function fitLossFeed() {
+    if (feed.hidden) return;
+    const map = panel.getBoundingClientRect();
+    const overlap =
+      map.left < feed.offsetWidth + 34 &&
+      map.bottom > innerHeight - 70 - feed.offsetHeight;
+    const above =
+      map.top > top.getBoundingClientRect().bottom + feed.offsetHeight + 20;
+    feed.style.left = overlap && !above ? map.right + 10 + "px" : "";
+    feed.style.bottom =
+      overlap && above ? innerHeight - map.top + 10 + "px" : "";
+  }
+  new ResizeObserver(fitLossFeed).observe(feed);
 
   function place(p: Position) {
     const right =
@@ -32,10 +48,12 @@ export function setupMinimapDrag() {
     const y = Math.max(minY, Math.min(p.y, maxY));
     panel.style.left = x + "px";
     panel.style.top = y + "px";
+    fitLossFeed();
     return { x, y };
   }
   function fit() {
     if (preferred) place(preferred);
+    else fitLossFeed();
   }
   function save(p: Position | null) {
     preferred = p;
@@ -48,6 +66,7 @@ export function setupMinimapDrag() {
   }
   function reset() {
     panel.style.left = panel.style.top = "";
+    fitLossFeed();
     save(null);
   }
   handle.addEventListener("pointerdown", (e) => {

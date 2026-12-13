@@ -1,34 +1,172 @@
-import { mapSeed } from "../world/river";
+import {
+  battlefield,
+  maps,
+  mapKinds,
+  type MapKind,
+} from "../world/battlefields";
+import { mapSeed, mapKind } from "../world/river";
 import { AGES } from "../game/ages";
-import { ironTown, validLayout, type Layout } from "../game/layout";
+import { paintBattlefield } from "./map-preview";
+import {
+  ironTown,
+  layoutOnMap,
+  validLayout,
+  type Layout,
+} from "../game/layout";
 
 const key = "first-dawn.layout.v1";
 const describe = (layout: Layout) =>
-  `${AGES[layout.age].name} · ${layout.buildings.length} structures`;
+  `${maps[layout.map ?? "river"].name} · ${AGES[layout.age].name} · ${layout.buildings.length} structures`;
 
 const pending = "first-dawn.pending-valley";
 type Apply = (l: Layout, matchRival: boolean, staffed: boolean) => void;
 
-function changeValley(seed: number, raids?: boolean) {
+export function changeValley(map: MapKind, seed: number, raids: boolean) {
   const url = new URL(location.href);
+  url.searchParams.set("map", map);
   url.searchParams.set("seed", String(seed));
-  if (raids !== undefined) url.searchParams.set("raids", raids ? "on" : "off");
+  url.searchParams.set("raids", raids ? "on" : "off");
   location.replace(url);
 }
 
 // Terrain meshes are built once at startup. Carry an explicitly confirmed
-// load across the reload when the saved river belongs to another valley.
+// load across the reload when the saved town belongs to another battlefield.
 export function restoreValley(apply: Apply) {
   try {
     const data = sessionStorage.getItem(pending);
     if (!data) return;
     sessionStorage.removeItem(pending);
     const { layout, match, staff } = JSON.parse(data);
-    if (validLayout(layout) && (layout.seed ?? 0) === mapSeed)
+    if (
+      validLayout(layout) &&
+      (layout.seed ?? 0) === mapSeed &&
+      (layout.map ?? "river") === mapKind
+    )
       apply(layout, match, staff);
   } catch {
     /* Standard play still works without browser storage. */
   }
+}
+
+export function readLayout() {
+  try {
+    const data = JSON.parse(localStorage.getItem(key) ?? "null");
+    if (validLayout(data)) return data;
+  } catch {
+    /* Storage can be disabled or contain an invalid older save. */
+  }
+}
+
+const node = <T extends HTMLElement = HTMLElement>(id: string) =>
+  document.getElementById(id) as T;
+const button = (id: string) => node<HTMLButtonElement>(id);
+
+function confirmLayout(
+  message: string,
+  action: string,
+  run: () => void,
+  loading = false,
+) {
+  const dialog = node<HTMLDialogElement>("layout-confirm");
+  node("layout-heading").textContent = loading
+    ? "Load settlement"
+    : "Replace saved layout?";
+  for (const id of ["layout-rival", "layout-staff", "layout-battlefield"])
+    node(id).hidden = !loading;
+  node<HTMLInputElement>("layout-with-staff").checked = true;
+  node<HTMLInputElement>("layout-match-rival").checked = false;
+  dialog.querySelector("p")!.textContent = message;
+  const accept = button("layout-accept");
+  accept.textContent = action;
+  accept.disabled = false;
+  dialog.returnValue = "";
+  dialog.onclose = () => {
+    if (dialog.returnValue === "yes") run();
+  };
+  dialog.showModal();
+}
+
+// The same load controls work before the game starts and during a match.
+// Only an explicit save can replace the original layout in local storage.
+export function loadTown(
+  saved: Layout,
+  raids: boolean,
+  apply?: Apply,
+  preview?: { kind: MapKind; seed: number },
+) {
+  const original = saved.map ?? "river";
+  const list = node("layout-maps"),
+    note = node("layout-note");
+  let layout: Layout | undefined;
+  function select(kind: MapKind) {
+    for (const item of Array.from(list.querySelectorAll("button")))
+      item.setAttribute("aria-pressed", String(item.dataset.map === kind));
+    layout = layoutOnMap(saved, terrain(kind));
+    button("layout-accept").disabled = !layout;
+    note.classList.toggle("warning", !layout);
+    note.textContent = !layout
+      ? "This town won’t fit on dry land here. Choose another map or its saved terrain."
+      : kind === original
+        ? "Original terrain and rally points. Supplies and queues reset."
+        : "Loads a copy. " +
+          (kind === "river"
+            ? "Includes the valley’s starting bridge."
+            : "Bridges stay behind.") +
+          " Your save is unchanged.";
+  }
+  function terrain(kind: MapKind) {
+    const seed =
+      kind === original
+        ? (saved.seed ?? 0)
+        : (preview?.seed ?? (kind === mapKind ? mapSeed : (saved.seed ?? 0)));
+    return battlefield(kind, seed);
+  }
+  list.replaceChildren();
+  for (const kind of mapKinds) {
+    const tile = document.createElement("button");
+    tile.type = "button";
+    tile.dataset.map = kind;
+    tile.innerHTML =
+      '<canvas aria-hidden="true" width="172" height="172"></canvas><strong>' +
+      maps[kind].name +
+      "</strong><small>" +
+      (kind === original ? "Saved map" : maps[kind].type) +
+      "</small>";
+    tile.onclick = () => select(kind);
+    list.append(tile);
+    paintBattlefield(tile.querySelector("canvas")!, terrain(kind), false);
+  }
+  confirmLayout(
+    AGES[saved.age].name +
+      " · " +
+      saved.buildings.length +
+      " structures" +
+      (apply ? " · Replaces this match" : ""),
+    "Load layout",
+    () => {
+      if (!layout) return;
+      const match = node<HTMLInputElement>("layout-match-rival").checked;
+      const staff = node<HTMLInputElement>("layout-with-staff").checked;
+      const seed = layout.seed ?? 0,
+        map = layout.map ?? "river";
+      if (apply && seed === mapSeed && map === mapKind)
+        return apply(layout, match, staff);
+      try {
+        sessionStorage.setItem(
+          pending,
+          JSON.stringify({ layout, match, staff }),
+        );
+        changeValley(map, seed, raids);
+      } catch {
+        node<HTMLDialogElement>("layout-confirm").showModal();
+        note.textContent =
+          "Enable browser storage to load a different battlefield.";
+        note.classList.add("warning");
+      }
+    },
+    true,
+  );
+  select(preview?.kind ?? original);
 }
 
 export function setupLayoutControls(
@@ -37,47 +175,14 @@ export function setupLayoutControls(
   raids: () => boolean,
   toast: (message: string) => void,
 ) {
-  const button = (id: string) =>
-    document.getElementById(id) as HTMLButtonElement;
   const save = button("dev-save-layout"),
     load = button("dev-load-layout");
-  const read = () => {
-    try {
-      const data = JSON.parse(localStorage.getItem(key) ?? "null");
-      if (validLayout(data)) return data;
-    } catch {
-      /* Storage can be disabled or contain an invalid older save. */
-    }
-  };
   function refresh() {
-    const layout = read();
+    const layout = readLayout();
     load.disabled = !layout;
     load.title = layout
       ? describe(layout)
       : "Save a layout in this browser first";
-  }
-  const dialog = document.querySelector<HTMLDialogElement>("#layout-confirm")!;
-  const match = document.querySelector<HTMLInputElement>(
-    "#layout-match-rival",
-  )!;
-  const staff = document.querySelector<HTMLInputElement>("#layout-with-staff")!;
-  function confirm(
-    message: string,
-    action: string,
-    run: () => void,
-    loading = false,
-  ) {
-    document.getElementById("layout-rival")!.hidden = !loading;
-    document.getElementById("layout-staff")!.hidden = !loading;
-    staff.checked = true;
-    match.checked = false;
-    dialog.querySelector("p")!.textContent = message;
-    button("layout-accept").textContent = action;
-    dialog.returnValue = "";
-    dialog.onclose = () => {
-      if (dialog.returnValue === "yes") run();
-    };
-    dialog.showModal();
   }
   save.onclick = () => {
     const layout = capture();
@@ -94,59 +199,24 @@ export function setupLayoutControls(
         toast("This browser could not save the layout. Check site storage.");
       }
     };
-    const old = read();
+    const old = readLayout();
     if (old)
-      confirm(
+      confirmLayout(
         `Replace your saved layout (${describe(old)}) with this town (${describe(layout)})?`,
         "Replace layout",
         store,
       );
     else store();
   };
-  function start(layout: Layout) {
-    confirm(
-      `${describe(layout)}. Replace this match? Keeps buildings, progress, health and rally points. Supplies and queues reset.`,
-      "Load layout",
-      () => {
-        const seed = layout.seed ?? 0;
-        if (seed === mapSeed)
-          return apply(layout, match.checked, staff.checked);
-        try {
-          sessionStorage.setItem(
-            pending,
-            JSON.stringify({
-              layout,
-              match: match.checked,
-              staff: staff.checked,
-            }),
-          );
-          changeValley(seed, raids());
-        } catch {
-          toast("Enable browser storage to load a different valley.");
-        }
-      },
-      true,
-    );
-  }
   load.onclick = () => {
-    const layout = read();
-    if (layout) start(layout);
+    const layout = readLayout();
+    if (layout) loadTown(layout, raids(), apply);
     else {
       refresh();
       toast("No compatible layout found in this browser.");
     }
   };
-  button("dev-valley").onclick = () =>
-    confirm(
-      "Start over with a new river and two new shallows? Your saved layout will stay available.",
-      "New valley",
-      () =>
-        changeValley(
-          crypto.getRandomValues(new Uint32Array(1))[0] || 1,
-          raids(),
-        ),
-    );
-  button("dev-town").onclick = () => start(ironTown);
+  button("dev-town").onclick = () => loadTown(ironTown, raids(), apply);
   window.addEventListener("storage", refresh);
   refresh();
 }

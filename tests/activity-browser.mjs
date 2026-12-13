@@ -1,5 +1,5 @@
 import { useTool } from "./support/toolbar.mjs";
-import { minimapPoint } from "./support/map.mjs";
+import { clickMinimap } from "./support/map.mjs";
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
 import { browserExecutable } from "./support/browser.mjs";
@@ -21,7 +21,7 @@ try {
         (await r.text()),
     });
   });
-  await p.goto("http://127.0.0.1:4173/?raids=off");
+  await p.goto("http://127.0.0.1:4173/?seed=17&raids=off");
   await p.waitForFunction(() => window.__rts?.ready);
   assert.equal(await p.locator("#activity-log").isVisible(), false);
   assert.equal(await p.locator("#activity-unread").isVisible(), false);
@@ -63,14 +63,28 @@ try {
   );
   await p.screenshot({ path: "test-results/screenshots/activity-log.png" });
   await p.locator("#activity-close").click();
+  // The rival owns the first enemy slots. Wait for the spawned raider
+  // itself to enter the bridge's line of sight before testing its cursor.
+  const index = await p.evaluate(
+    () => window.__rts.inspectCombat().enemies.length,
+  );
   await useTool(p, "#dev-enemy");
-  const b = await p.locator("#minimap").boundingBox();
-  await p.mouse.click(...minimapPoint(b, 43, 13));
-  await p.waitForTimeout(800);
-  const enemy = await p.evaluate(() => {
-    const e = window.__rts.inspectCombat().enemies;
-    return window.__rts.projectWorld(e[0], 1.3, e[1]);
-  });
+  await p.waitForFunction(
+    (i) => window.__rts.inspectCombat().enemies[i + 3] > 0,
+    index,
+  );
+  await p.click("#pause");
+  await p.waitForSelector("#paused-banner:visible");
+  const [x, z] = await p.evaluate(
+    (i) => window.__rts.inspectCombat().enemies.slice(i),
+    index,
+  );
+  await clickMinimap(p, x, z);
+  await p.waitForTimeout(350);
+  const enemy = await p.evaluate(
+    ([x, z]) => window.__rts.projectWorld(x, 1.3, z),
+    [x, z],
+  );
   await p.mouse.move(enemy.x, enemy.y);
   await p.waitForFunction(() =>
     document.querySelector("#battlefield").classList.contains("attack-cursor"),

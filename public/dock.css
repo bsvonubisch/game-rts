@@ -558,6 +558,31 @@
 #attack-notice strong { display: block; font-size: 15px; }
 #attack-notice small { display: block; margin-top: 3px; font-size: 10px; }
 #attack-notice[hidden] { display: none; }
+#attack-notice:not([hidden]) {
+  padding-left: 54px;
+  border-color: #ff996c;
+  background: #8e3024f5;
+  box-shadow: 0 0 0 4px #90271855, 0 5px 16px #2c130856;
+}
+#attack-notice::before {
+  content: "!";
+  position: absolute;
+  left: 16px;
+  top: calc(50% - 13px);
+  width: 25px;
+  height: 25px;
+  border-radius: 50%;
+  background: #ffe2af;
+  color: #882e23;
+  font: bold 19px/25px system-ui;
+}
+@media (prefers-reduced-motion: no-preference) {
+  #attack-notice:not([hidden]) { animation: attack-pulse 1.35s ease-out infinite; }
+  @keyframes attack-pulse {
+    from { box-shadow: 0 0 0 0 #ff6d40ce, 0 5px 16px #2c130856; }
+    to { box-shadow: 0 0 0 13px #ff6d4000, 0 5px 16px #2c130856; }
+  }
+}
 body:has(#attack-notice:not([hidden])) #toast { top: 182px; }
 body:has(#attack-notice:not([hidden])) #placement-banner { top: 182px; }
 body:has(#placement-banner:not(.hidden)) #toast {

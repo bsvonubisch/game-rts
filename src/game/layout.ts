@@ -3,11 +3,18 @@ import {
   EAST_SHIFT,
   FRONTIER_SHIFT,
   mapSeed,
-  riverX,
+  mapKind,
+  homeShift,
   oldRiverX,
   MIN_SPAN,
   MAX_SPAN,
 } from "../world/river";
+import {
+  battlefield,
+  isMapKind,
+  type Battlefield,
+  type MapKind,
+} from "../world/battlefields";
 import { availableProjects } from "./technologies";
 import { HALF_MAP, EDGE } from "../world/map-size";
 import { AGES } from "./ages";
@@ -48,14 +55,16 @@ export type Layout = {
   technologies?: number;
   version: 1 | 2;
   seed?: number;
+  map?: MapKind;
   age: number;
   buildings: Site[];
 };
 
-// A ready-made version of the riverside town, available before the first save.
+// A ready-made town relative to this map's starting storehouse.
 export const ironTown: Layout = {
   version: 2,
   seed: mapSeed,
+  map: mapKind,
   age: 2,
   buildings: [
     ...startingBuildings,
@@ -67,7 +76,12 @@ export const ironTown: Layout = {
     { kind: 6, x: 0, z: 12, rotation: Math.PI },
     { kind: 5, x: 21, z: 7, rotation: 0 },
     { kind: 5, x: 21, z: 19, rotation: Math.PI },
-  ].map((b) => ({ ...b, progress: 1, health: 1 })),
+  ].map((b, i) => ({
+    ...b,
+    x: b.x + (i < startingBuildings.length ? 0 : homeShift),
+    progress: 1,
+    health: 1,
+  })),
 };
 
 export function captureLayout(
@@ -102,6 +116,7 @@ export function captureLayout(
   return {
     version: 2,
     seed: mapSeed,
+    map: mapKind,
     age,
     buildings,
     technologies: age >= 1 ? technologies : undefined,
@@ -112,9 +127,10 @@ export function captureLayout(
 export function adaptLayout(layout: Layout): Layout {
   if (layout.seed !== undefined) return layout;
   const legacy = layout.version === 1;
+  const valley = battlefield("river", 0);
   const shift = (x: number, z: number) =>
     x +
-    (x > (legacy ? oldRiverX(z) : riverX(z))
+    (x > (legacy ? oldRiverX(z) : valley.center(z))
       ? legacy
         ? EAST_SHIFT
         : FRONTIER_SHIFT
@@ -122,13 +138,14 @@ export function adaptLayout(layout: Layout): Layout {
   return {
     ...layout,
     version: 2,
-    seed: mapSeed,
+    seed: 0,
+    map: "river",
     buildings: layout.buildings.map((b) => {
       if (b.kind === 3) {
         if (!legacy) return b;
         // A very oblique old bridge may no longer fit between the new banks.
         const angle = Math.abs(Math.cos(b.rotation)) < 0.92 ? 0 : b.rotation;
-        return { ...b, ...crossing(b.z, angle), rotation: angle };
+        return { ...b, ...crossing(b.z, angle, 0, valley), rotation: angle };
       }
       return {
         ...b,
@@ -139,6 +156,92 @@ export function adaptLayout(layout: Layout): Layout {
   };
 }
 
+// Move a copy as a single town. Keep walls, entrances, and adjacent buildings
+// together and on the same grid parity. Never drop a land building to make it fit.
+export function layoutOnMap(
+  saved: Layout,
+  target: Battlefield,
+): Layout | undefined {
+  const layout = adaptLayout(saved);
+  const source = layout.map ?? "river";
+  if (source === target.kind && layout.seed === target.seed) return layout;
+
+  const sites = layout.buildings.filter((b) => b.kind !== 3);
+  const home = battlefield(source, layout.seed ?? 0).homeX;
+  const bridge = target.kind === "river" ? crossing(13, 0, 0, target) : null;
+  const bounds = sites.map((b) => ({
+    x: b.x,
+    z: b.z,
+    half:
+      BUILDINGS[b.kind].half *
+      (Math.abs(Math.cos(b.rotation)) + Math.abs(Math.sin(b.rotation))),
+  }));
+  function fits(dx: number, dz: number) {
+    for (const b of bounds) {
+      const x = b.x + dx,
+        z = b.z + dz,
+        r = b.half;
+      if (Math.max(Math.abs(x), Math.abs(z)) + r > HALF_MAP - 2) return false;
+      if (
+        bridge &&
+        Math.abs(z - bridge.z) < r + 3 &&
+        Math.abs(x - bridge.x) < r + bridge.span / 2
+      )
+        return false;
+      if (!target.hasWater) continue;
+      // Sample the extent across the shoreline, including narrow lake tips.
+      for (let i = 0; i <= Math.ceil(r * 2); i++) {
+        const d = Math.min(i - r, r);
+        const distance = target.coast
+          ? target.distance(x + d, z)
+          : target.distance(x, z + d);
+        if (distance < r + 0.5) return false;
+      }
+    }
+    return true;
+  }
+  const shift = target.homeX - home;
+  // Search near the normal start first, allowing large towns to clear the
+  // western map edge, beaches or bends without rearranging individual sites.
+  for (let radius = 0; radius <= 80; radius += 2)
+    for (let x = -radius; x <= radius; x += 2) {
+      const z = radius - Math.abs(x);
+      for (const dz of z ? [z, -z] : [0]) {
+        const dx = shift + x;
+        if (!fits(dx, dz)) continue;
+        const buildings = sites.map((b): Site => {
+          const site = { ...b, x: b.x + dx, z: b.z + dz };
+          if (b.rally) {
+            const rx = b.rally[0] + dx,
+              rz = b.rally[1] + dz;
+            site.rally =
+              Math.max(Math.abs(rx), Math.abs(rz)) <= EDGE &&
+              target.distance(rx, rz) >= 0
+                ? [rx, rz]
+                : undefined;
+          }
+          return site;
+        });
+        if (bridge)
+          buildings.push({
+            kind: 3,
+            ...bridge,
+            rotation: 0,
+            progress: 1,
+            health: 1,
+          });
+        const copy = {
+          ...layout,
+          map: target.kind,
+          seed: target.seed,
+          buildings,
+        };
+        if (validLayout(copy)) return copy;
+      }
+    }
+  return undefined;
+}
+
 export function validLayout(value: unknown): value is Layout {
   const layout = value as Layout;
   const within = (n: number, limit: number) =>
@@ -147,6 +250,8 @@ export function validLayout(value: unknown): value is Layout {
     (layout?.version !== 1 && layout?.version !== 2) ||
     (layout.seed !== undefined &&
       (layout.version !== 2 || layout.seed !== layout.seed >>> 0)) ||
+    (layout.map !== undefined &&
+      (!isMapKind(layout.map) || layout.seed === undefined)) ||
     !Number.isInteger(layout.age) ||
     !AGES[layout.age] ||
     (layout.technologies !== undefined &&
@@ -165,6 +270,7 @@ export function validLayout(value: unknown): value is Layout {
         b &&
         Number.isInteger(b.kind) &&
         BUILDINGS[b.kind] &&
+        (b.kind !== 3 || (layout.map ?? "river") === "river") &&
         layout.age >= buildingAge(b.kind) &&
         (b.span === undefined
           ? b.kind !== 3 || layout.version === 1

@@ -1,5 +1,6 @@
 import type { Cue, Clip, Channel } from "./mixer";
 import { rivalUnit, enemySite, taskAt } from "../game/rival";
+import { field } from "../world/river";
 import { resources, riverHalfWidth, riverX } from "../world/world";
 
 type Snapshot = {
@@ -48,7 +49,11 @@ function mounted(kind: number) {
   return kind === 2 || kind === 8 || kind === 17;
 }
 function crossing(s: Snapshot, x: number, z: number) {
-  if (Math.abs(x - riverX(z)) > riverHalfWidth(z) + 6.4) return false;
+  if (
+    field.kind !== "river" ||
+    Math.abs(x - riverX(z)) > riverHalfWidth(z) + 6.4
+  )
+    return false;
   for (let i = 0; i < s.buildings.length; i += 4) {
     if (s.buildings[i] !== 3 || s.buildings[i + 3] < 1) continue;
     const a = s.rotations[i / 4],
@@ -221,20 +226,14 @@ export class GameSounds {
     this.camera = camera;
     this.roads = roads;
     this.output.pause(paused);
-    const river = riverX(camera.target.z);
+    const { x, z } = camera.target;
+    const source = field.point(
+      field.center(field.coast ? x : z),
+      field.coast ? x : z,
+    );
     this.output.water(
-      Math.max(
-        0,
-        1 -
-          Math.max(
-            0,
-            Math.abs(river - camera.target.x) -
-              riverHalfWidth(camera.target.z) +
-              3.6,
-          ) /
-            20,
-      ) ** 1.5,
-      spatial(camera, river, camera.target.z).pan,
+      Math.max(0, 1 - Math.max(0, field.distance(x, z) + 3.6) / 20) ** 1.5,
+      spatial(camera, source.x, source.z).pan,
     );
     if (!prev || s.tick < prev.tick || s.tick === 0) {
       this.next.clear();

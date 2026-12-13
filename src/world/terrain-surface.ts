@@ -4,6 +4,8 @@ import { Scene } from "@babylonjs/core/scene";
 import { DynamicTexture } from "@babylonjs/core/Materials/Textures/dynamicTexture";
 import { Texture } from "@babylonjs/core/Materials/Textures/texture";
 import { Roads } from "./roads";
+import { field } from "./river";
+import { traceWater } from "./shoreline";
 import { riverX, riverHalfWidth, resources } from "./world";
 import { FoundationSurface, FOUNDATION_STYLES } from "./foundation-surface";
 import type { BuildingSite } from "./building-ground";
@@ -86,47 +88,36 @@ export class TerrainSurface {
       c.fillStyle = g;
       c.fillRect(x - r, y - r, r * 2, r * 2);
     }
-    // Broken silt shoulders follow the same river centerline as the water.
-    for (const [width, color] of [
-      [4.5, "#92916a"],
-      [4.12, "#b4a17b"],
-      [3.72, "#817d65"],
-    ] as const) {
-      c.beginPath();
-      for (const side of [-1, 1])
-        for (let i = 0; i <= MAP_SIZE / 0.4; i++) {
-          const z = side === -1 ? -HALF_MAP + i * 0.4 : HALF_MAP - i * 0.4;
-          const edge =
-            riverHalfWidth(z) -
-            3.6 +
-            width +
-            0.13 * Math.sin(z * 1.6) +
-            0.11 * Math.sin(z * 3.1 + side);
-          const x = pixel(riverX(z) + side * edge),
-            y = pixel(z);
-          if (side === -1 && i === 0) c.moveTo(x, y);
-          else c.lineTo(x, y);
-        }
-      c.closePath();
-      c.fillStyle = color;
-      c.fill();
-    }
-    for (let i = 0; i < 6500; i++) {
-      const z = rand() * MAP_SIZE - HALF_MAP,
-        side = rand() < 0.5 ? -1 : 1,
-        x = riverX(z) + side * (riverHalfWidth(z) - 0.08 + rand() * 0.95);
-      c.fillStyle = ["#ded1aa60", "#6d725240", "#bbaa7f60"][i % 3];
-      c.beginPath();
-      c.ellipse(
-        pixel(x),
-        pixel(z),
-        0.5 + rand() * 2,
-        0.4 + rand(),
-        rand() * 3,
-        0,
-        Math.PI * 2,
-      );
-      c.fill();
+    if (field.hasWater) {
+      for (const [width, color] of [
+        [4.5, "#92916a"],
+        [4.12, "#b4a17b"],
+        [3.72, "#817d65"],
+      ] as const) {
+        traceWater(c, field, pixel, pixel, width - 3.6);
+        c.fillStyle = color;
+        c.fill();
+      }
+      for (let i = 0; i < 6500; i++) {
+        const along = field.min + rand() * (field.max - field.min),
+          side = field.coast || rand() < 0.5 ? -1 : 1;
+        const { x, z } = field.point(
+          riverX(along) + side * (riverHalfWidth(along) - 0.08 + rand() * 0.95),
+          along,
+        );
+        c.fillStyle = ["#ded1aa60", "#6d725240", "#bbaa7f60"][i % 3];
+        c.beginPath();
+        c.ellipse(
+          pixel(x),
+          pixel(z),
+          0.5 + rand() * 2,
+          0.4 + rand(),
+          rand() * 3,
+          0,
+          Math.PI * 2,
+        );
+        c.fill();
+      }
     }
     for (const node of resources) {
       const x = pixel(node.x),
@@ -172,7 +163,7 @@ export class TerrainSurface {
         y = rand() * SIZE,
         wx = x / SCALE - HALF_MAP,
         wz = y / SCALE - HALF_MAP;
-      if (Math.abs(wx - riverX(wz)) < riverHalfWidth(wz) + 0.4) continue;
+      if (field.distance(wx, wz) < 0.4) continue;
       c.strokeStyle = ["#637d3b55", "#b3bb7955", "#d0c28a44", "#71864144"][
         i % 4
       ];

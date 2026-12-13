@@ -1,0 +1,159 @@
+import type { Battlefield } from "../world/battlefields";
+import { frontierResources } from "../world/frontier-resources";
+import { valleyResources } from "../world/valley-resources";
+import { placeResourcesOnDryLand } from "../world/resource-placement";
+import { HALF_MAP, MAP_SIZE } from "../world/map-size";
+
+// Render once per selection. All thumbnails use the same seed as the battle.
+export function paintBattlefield(
+  canvas: HTMLCanvasElement,
+  field: Battlefield,
+  detail: boolean,
+) {
+  const ctx = canvas.getContext("2d")!,
+    size = canvas.width,
+    scale = size / MAP_SIZE;
+  const pixels = ctx.createImageData(size, size);
+  const px = (x: number) => HALF_MAP + x,
+    py = (z: number) => HALF_MAP - z;
+  let seed = field.seed;
+  const rand = () =>
+    (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
+  // A stippled relief with sandy beaches, shelves and darker open water.
+  for (let row = 0; row < size; row++) {
+    const z = HALF_MAP - row / scale;
+    for (let col = 0; col < size; col++) {
+      const x = col / scale - HALF_MAP;
+      const d = field.distance(x, z);
+      const noise = (rand() - 0.5) * 16;
+      const wave =
+        Math.sin(x * 0.066 + Math.cos(z * 0.1)) +
+        Math.cos(z * 0.075 + 0.6 * Math.sin(x * 0.14)) +
+        Math.sin(x * 0.21 + z * 0.13) * 0.38;
+      const h = wave * 6 + noise;
+      const ring = Math.min(27, Math.abs(d));
+      const shore = d < 1.6 && d > -0.7;
+      const shallow = field.fordDistance(z) < 4;
+      const light =
+        (shallow ? 56 : 40 - ring * 1.35) + noise * 0.45 + wave * 2.7;
+      let rgb = shore
+        ? [204 + h, 181 + h, 121 + h]
+        : d < 0
+          ? [40 + light, 98 + light, 110 + light]
+          : [139 + h, 151 + h * 0.85, 89 + h * 0.65];
+      const edge = Math.max(Math.abs(x), Math.abs(z)) / HALF_MAP;
+      const shade = 1 - 0.19 * edge ** 4;
+      const i = 4 * (row * size + col);
+      for (let j = 0; j < 3; j++) pixels.data[i + j] = rgb[j] * shade;
+      pixels.data[i + 3] = 255;
+    }
+  }
+  ctx.putImageData(pixels, 0, 0);
+  ctx.save();
+  ctx.scale(scale, scale);
+  const dot = (x: number, y: number, r: number, fill: string) => {
+    ctx.fillStyle = fill;
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fill();
+  };
+  if (field.hasWater) {
+    ctx.fillStyle = "#c6eee55c";
+    for (let i = 0; i < 1650; i++) {
+      const x = rand() * MAP_SIZE - HALF_MAP,
+        z = rand() * MAP_SIZE - HALF_MAP;
+      if (field.distance(x, z) < -3)
+        ctx.fillRect(px(x), py(z), 1 + rand() * 2.2, 0.36);
+    }
+  }
+  const river = field.kind === "river";
+  const sites = river ? valleyResources() : frontierResources(field);
+  if (river) {
+    const x = field.center(13),
+      w = field.width(13) + 2;
+    placeResourcesOnDryLand(
+      sites,
+      field.center,
+      [
+        { kind: 3, x, z: 13, span: w * 2 },
+        { kind: 1, x: -10, z: -2 },
+        { kind: 0, x: -19, z: -1 },
+      ],
+      field.width,
+    );
+    ctx.fillStyle = "#493e29";
+    ctx.fillRect(px(x) - w, py(13) - 3, w * 2, 6);
+    ctx.fillStyle = "#ebc481";
+    for (let i = 0; i < w * 2; i += 1.75)
+      ctx.fillRect(px(x) - w + i, py(13) - 2.4, 1.5, 4.8);
+  }
+  for (const node of sites.sort((a, b) => b.z - a.z)) {
+    const x = px(node.x),
+      y = py(node.z);
+    if (node.kind === "tree") {
+      const r = 1.6 + rand() * 1.25;
+      dot(x + 0.5, y + 0.9, r + 0.5, "#273c2888");
+      dot(x, y, r, "#324f34");
+      dot(x - 0.3, y - 0.6, r * 0.78, rand() > 0.45 ? "#597442" : "#466635");
+      dot(x - 0.65, y - 1, r * 0.48, "#769044");
+    } else {
+      dot(x + 0.4, y + 0.7, 2.4, "#4f4b3277");
+      dot(x, y, 1.9, "#594e30");
+      dot(x, y, 1.36, "#ffda81");
+    }
+  }
+  if (detail) {
+    ctx.strokeStyle = "#f1e7b626";
+    ctx.lineWidth = 0.35;
+    for (let i = 1; i < 8; i++) {
+      ctx.beginPath();
+      ctx.moveTo(i * 36, 0);
+      ctx.lineTo(i * 36, 288);
+      ctx.moveTo(0, i * 36);
+      ctx.lineTo(288, i * 36);
+      ctx.stroke();
+    }
+    ctx.save();
+    ctx.translate(262, 26);
+    dot(0, 0, 10, "#142c29b0");
+    ctx.fillStyle = "#fff0bd";
+    ctx.textAlign = "center";
+    ctx.font = "bold 8px Georgia";
+    ctx.fillText("N", 0, -12);
+    ctx.beginPath();
+    ctx.moveTo(0, -8);
+    ctx.lineTo(4, 5);
+    ctx.lineTo(0, 2);
+    ctx.lineTo(-4, 5);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+  function base(x: number, z: number, color: string) {
+    ctx.save();
+    ctx.translate(px(x), py(z));
+    ctx.rotate(Math.PI / 4);
+    if (!detail) ctx.scale(1.7, 1.7);
+    ctx.shadowColor = "#11291c99";
+    ctx.shadowBlur = 5;
+    ctx.fillStyle = "#132823";
+    ctx.fillRect(-8, -8, 16, 16);
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = color;
+    ctx.fillRect(-6.6, -6.6, 13.2, 13.2);
+    ctx.rotate(-Math.PI / 4);
+    ctx.fillStyle = "#142c29";
+    ctx.fillRect(-3.2, -1.4, 6.4, 4.6);
+    ctx.beginPath();
+    ctx.moveTo(-4.6, -1);
+    ctx.lineTo(0, -5);
+    ctx.lineTo(4.6, -1);
+    ctx.fill();
+    ctx.fillStyle = color;
+    ctx.fillRect(-0.85, 0.1, 1.7, 3.3);
+    ctx.restore();
+  }
+  base(field.homeX, -2, "#54decb");
+  base(field.rivalX, 12, "#fb8662");
+  ctx.restore();
+}

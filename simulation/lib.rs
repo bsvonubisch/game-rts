@@ -65,7 +65,15 @@ struct Unit {
     assignment: Option<usize>,
     wait_load: f32,
 }
+#[derive(Clone, Copy)]
+struct Approach {
+    via: (f32, f32),
+    exit: (f32, f32),
+}
+
 struct Simulation {
+    rival_x: f32,
+    fronts: Vec<Approach>,
     rail: rail::Railway,
     vision: vision::Vision,
     terrain: [bool; CELLS],
@@ -106,6 +114,8 @@ thread_local! { static SIM: RefCell<Option<Simulation>> = const { RefCell::new(N
 pub extern "C" fn init() {
     SIM.with(|store| {
         *store.borrow_mut() = Some(Simulation {
+            rival_x: HALF_MAP - 28.,
+            fronts: Vec::new(),
             rail: Default::default(),
             vision: Default::default(),
             terrain: [false; CELLS],

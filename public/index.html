@@ -13,6 +13,7 @@
     <link rel="stylesheet" href="./dock.css" />
     <link rel="stylesheet" href="./recruitment.css" />
     <link rel="stylesheet" href="./toolbars.css" />
+    <link rel="stylesheet" href="./battlefields.css" />
   </head>
   <body>
     <canvas
@@ -208,6 +209,7 @@
     </aside>
     <div id="toast" role="status" aria-live="polite"></div>
     <button id="attack-notice" hidden aria-live="assertive" aria-label="Under attack. Focus the fight."><strong>Under attack</strong><small>Click to focus the fight</small></button>
+    <button id="loss-feed" hidden aria-live="polite" aria-atomic="true" aria-controls="activity-log" title="Open the activity log"></button>
     <div id="resource-hint" hidden></div>
     <div id="selected-building-label" class="building-label" hidden></div>
     <div id="placement-banner" class="hidden"></div>
@@ -218,7 +220,7 @@
       <button type="button" class="panel-title" id="minimap-handle"
         title="Drag to move the minimap · Double-click to reset"
         aria-label="Move minimap with the arrow keys. Press Home to reset.">
-        <span>FRONTIER VALLEY</span><span class="north" aria-hidden="true">N <span id="north-pointer">↑</span></span>
+        <span id="map-name">FRONTIER VALLEY</span><span class="north" aria-hidden="true">N <span id="north-pointer">↑</span></span>
       </button>
       <canvas
         id="minimap"
@@ -667,8 +669,8 @@
       <section id="layout-menu" class="toolbar-menu" popover aria-label="Layouts">
         <h3>Settlement layouts</h3>
         <button id="dev-fog" aria-pressed="true" title="Toggle fog of war without changing explored terrain">Fog of war on</button>
-        <button id="dev-valley" title="Start a match with a different river and shallows">New valley</button>
-        <button id="dev-town" title="Start with the Iron Age riverside settlement and two watchtowers">Iron town</button>
+        <button id="dev-valley" title="Choose a battlefield for a new match">Choose map</button>
+        <button id="dev-town" title="Start with an Iron Age town and two watchtowers">Iron town</button>
       <button id="dev-save-layout" title="Save buildings and age in this browser">Save layout</button>
       <button id="dev-load-layout" disabled>Load layout</button>
         <button id="benchmark" title="Reset the battlefield with 200 warriors">
@@ -735,12 +737,16 @@
       </section>
       <button id="dev-raids" title="Turn raids off to recall attackers. The rival keeps gathering, building, training and researching.">Raids on</button
       >
-      <span class="prototype">PROTOTYPE 0.52</span>
+      <span class="prototype">PROTOTYPE 0.53</span>
     </div>
     <dialog id="layout-confirm" aria-labelledby="layout-heading">
       <form method="dialog">
         <strong id="layout-heading">Settlement layout</strong>
         <p></p>
+        <div id="layout-battlefield" hidden>
+          <div id="layout-maps" role="group" aria-label="Choose a battlefield"></div>
+          <div id="layout-note" aria-live="polite"></div>
+        </div>
         <label id="layout-staff" hidden>
           <input type="checkbox" id="layout-with-staff" checked />
           <span>Load staffed<small>Fill completed workplaces and towers as housing allows. Each academy gets a researcher.</small></span>
@@ -752,6 +758,43 @@
         <button value="no" autofocus>Cancel</button>
         <button id="layout-accept" value="yes">Load layout</button>
       </form>
+    </dialog>
+    <dialog id="map-picker" aria-labelledby="map-heading">
+      <div class="atlas">
+        <header class="atlas-top">
+          <div class="atlas-brand">
+            <svg viewBox="0 0 42 42" aria-hidden="true">
+              <path d="M8 31a15 15 0 0 1 26 0M21 3v7M4 13l6 5M38 13l-6 5M2 32h38M21 15v17M15 22l6-7 6 7"/>
+            </svg>First Dawn
+          </div>
+          <span>Skirmish &nbsp; / &nbsp; 1 vs AI</span>
+        </header>
+        <div class="atlas-body">
+          <section class="atlas-sheet" aria-label="Battlefield preview">
+            <div class="atlas-frame">
+              <canvas id="map-preview" width="864" height="864" role="img"></canvas>
+            </div>
+            <div class="atlas-legend">
+              <span>Your town</span><span>Rival</span><span>Deposits</span>
+            </div>
+          </section>
+          <section class="atlas-options">
+            <h1 id="map-heading">Choose a battlefield</h1>
+            <div id="map-list" role="group" aria-label="Battlefields"></div>
+            <p id="map-brief" aria-live="polite"></p>
+            <div class="atlas-tools">
+              <label><input type="checkbox" id="map-raids" checked />Enemy raids</label>
+              <button id="map-reroll" title="Generate a fresh variation of these maps">⟳ &nbsp;Shuffle terrain</button>
+            </div>
+            <p id="map-warning">Starting a new match ends this one. Saved layouts are kept.</p>
+            <div class="atlas-actions">
+              <button id="map-back">Resume</button>
+              <button id="map-load" hidden>Load layout</button>
+              <button id="map-start">Start match <span aria-hidden="true">→</span></button>
+            </div>
+          </section>
+        </div>
+      </div>
     </dialog>
     <script type="module" src="./main.js"></script>
   </body>

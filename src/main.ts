@@ -51,6 +51,8 @@ import {
 import { updateUnlocks } from "./ui/unlocks";
 import { trackEdgePan } from "./ui/edge-pan";
 import { Minimap } from "./ui/minimap";
+import { chooseMap, needsMapChoice } from "./ui/map-picker";
+import { maps } from "./world/battlefields";
 import { setupLayoutControls, restoreValley } from "./ui/layout-controls";
 import { captureLayout, type Layout } from "./game/layout";
 import { WorkplacePanel } from "./ui/workplace-panel";
@@ -75,6 +77,8 @@ import { RallyView } from "./render/rally-view";
 import { ConstructionView } from "./ui/construction-view";
 import {
   mapSeed,
+  mapKind,
+  homeShift,
   fordDistance,
   crossing,
   riverHalfWidth,
@@ -416,6 +420,7 @@ function cycleWorker(activity: string) {
 const debug = {
   artStyle: "clay-diorama",
   mapSeed,
+  mapKind,
   inspectSight: (x: number, z: number) => fog.sight(x, z),
   inspectTerrain: () => clayWorld.inspectFoundations(),
   inspectFootprint: () => economy.inspectFootprint(),
@@ -663,7 +668,7 @@ async function setup() {
     -Math.PI / 2 + 0.24,
     0.8,
     61,
-    new Vector3(-2, 0, 4),
+    new Vector3(homeShift - 2, 0, 4),
     scene,
   );
   camera.minZ = 0.3;
@@ -743,6 +748,7 @@ async function setup() {
       enemies = m.enemies;
       buildingHealth = m.health;
       battle = m.battle;
+      minimap.updateAttack(m.tick, battle);
       for (let i = 0; i < current.length; i += 4)
         if (oldCombat[i] <= 0 && combatState[i] > 0)
           previous.set(current.subarray(i, i + 4), i);
@@ -1830,20 +1836,22 @@ function updateEconomyHUD() {
     const reason =
       workers === 0
         ? "Select a worker first."
-        : kind === 4 && hasGovernment()
-          ? "Your settlement already has a government hall."
-          : !(unlocks & (1 << kind))
-            ? "This building is locked."
-            : paused
-              ? "Resume to build."
-              : missingStock(
-                  [
-                    BUILDINGS[kind].wood - (credit ? 5 : 0),
-                    BUILDINGS[kind].stone - (credit ? 30 : 0),
-                    kind === 20 ? STATUE_BRONZE : 0,
-                  ],
-                  stock,
-                );
+        : kind === 3 && mapKind !== "river"
+          ? "Bridges require a river."
+          : kind === 4 && hasGovernment()
+            ? "Your settlement already has a government hall."
+            : !(unlocks & (1 << kind))
+              ? "This building is locked."
+              : paused
+                ? "Resume to build."
+                : missingStock(
+                    [
+                      BUILDINGS[kind].wood - (credit ? 5 : 0),
+                      BUILDINGS[kind].stone - (credit ? 30 : 0),
+                      kind === 20 ? STATUE_BRONZE : 0,
+                    ],
+                    stock,
+                  );
     btn.disabled = !!reason;
     if (btn.dataset.blocked !== reason) btn.dataset.blocked = reason;
   }
@@ -1851,7 +1859,7 @@ function updateEconomyHUD() {
 function updateAgeUI() {
   updateUnlocks(
     settlementAge,
-    unlocks,
+    mapKind === "river" ? unlocks : unlocks & ~(1 << 3),
     buildingName,
     research[0] || 0,
     rival[rival.length - 1] || 0,
@@ -2740,7 +2748,7 @@ function reset(
   $("pause").setAttribute("aria-label", "Pause simulation");
   $("pause").title = "Pause simulation (P)";
   camera.target.set(
-    count === STARTING_WARRIORS ? -2 : -11,
+    count === STARTING_WARRIORS ? homeShift - 2 : -11,
     0,
     count === STARTING_WARRIORS ? 4 : 6,
   );
@@ -3187,8 +3195,7 @@ function setupControls() {
     { passive: false },
   );
   window.addEventListener("keydown", (e) => {
-    if (document.querySelector<HTMLDialogElement>("#layout-confirm")?.open)
-      return;
+    if (document.querySelector("dialog[open]")) return;
     if (
       !ready ||
       e.target instanceof HTMLSelectElement ||
@@ -3484,6 +3491,16 @@ function setupControls() {
   $<HTMLSelectElement>("formation").onchange = (e) => {
     formation = (e.target as HTMLSelectElement).value;
     $("formation-label").textContent = formation.toUpperCase() + " FORMATION";
+  };
+  $("map-name").textContent = maps[mapKind].name.toUpperCase();
+  $("dev-valley").onclick = () => {
+    const wasPaused = paused;
+    if (!wasPaused) pause();
+    keys.clear();
+    chooseMap(mapKind, !!battle[3], () => {
+      if (!wasPaused && paused) pause();
+      canvas.focus({ preventScroll: true });
+    });
   };
   setupMinimapDrag();
   mini.addEventListener("pointerdown", (e) => {
@@ -3939,7 +3956,11 @@ function render() {
     });
   }
   miniTime += dt;
-  if ((miniTime > 0.12 || camera.alpha !== miniAngle) && ready) {
+  if (
+    (miniTime > (minimap.alerting ? 0.05 : 0.12) ||
+      camera.alpha !== miniAngle) &&
+    ready
+  ) {
     miniAngle = camera.alpha;
     minimap.draw(camera.alpha, {
       fog: fog.mask,
@@ -3961,10 +3982,12 @@ function render() {
     miniTime = 0;
   }
 }
-setup().catch((error) => {
-  debug.errors.push(String(error));
-  $("load-message").textContent =
-    "The 3D scene could not start. Reload to try again. Details: " +
-    String(error instanceof Error ? error.message : error);
-  console.error(error);
-});
+if (needsMapChoice()) chooseMap("plains", true);
+else
+  setup().catch((error) => {
+    debug.errors.push(String(error));
+    $("load-message").textContent =
+      "The 3D scene could not start. Reload to try again. Details: " +
+      String(error instanceof Error ? error.message : error);
+    console.error(error);
+  });

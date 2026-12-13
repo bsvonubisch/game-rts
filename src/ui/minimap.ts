@@ -1,6 +1,7 @@
 import { enemySite, taskAt } from "../game/rival";
 import { EDGE, HALF_MAP, MAP_SIZE } from "../world/map-size";
-import { fordRows } from "../world/river";
+import { traceWater } from "../world/shoreline";
+import { field, fordRows } from "../world/river";
 import { riverX, riverHalfWidth, resources } from "../world/world";
 import { BUILDINGS } from "../game/buildings";
 type MinimapState = {
@@ -20,6 +21,7 @@ type MinimapState = {
   canvas: HTMLCanvasElement;
   viewGround: (x: number, y: number) => { x: number; z: number };
 };
+type Attack = { x: number; z: number; tick: number };
 
 // Exact quarter turns keep the whole square visible at a constant scale.
 // The compass indicates where world north (+Z) appears on the map.
@@ -34,6 +36,30 @@ const switchAt = Math.cos((51 * Math.PI) / 180);
 
 export class Minimap {
   private turn = 0;
+  private attacks: Attack[] = [];
+  private tick = 0;
+  get alerting() {
+    return this.attacks.length > 0;
+  }
+
+  updateAttack(tick: number, battle: Float32Array) {
+    if (tick === 0 || tick < this.tick) this.attacks.length = 0;
+    this.tick = tick;
+    // Keep nearby hits together. A marker outlives a short skirmish and
+    // uses only friendly contact locations, never hidden raider positions.
+    const x = battle[1],
+      z = battle[2];
+    for (let i = this.attacks.length - 1; i >= 0; i--) {
+      const p = this.attacks[i];
+      if (
+        tick - p.tick > 210 ||
+        (battle[0] > 0 && Math.hypot(x - p.x, z - p.z) < 20)
+      )
+        this.attacks.splice(i, 1);
+    }
+    if (battle[0] > 0) this.attacks.push({ x, z, tick });
+    if (this.attacks.length > 4) this.attacks.shift();
+  }
   constructor(
     private canvas: HTMLCanvasElement,
     private compass: HTMLElement,
@@ -47,7 +73,13 @@ export class Minimap {
       this.turn = ((Math.round(angle / quarterTurn) % 4) + 4) % 4;
       this.compass.textContent = orientations[this.turn].north;
     }
-    drawMinimap(this.canvas, state, orientations[this.turn]);
+    drawMinimap(
+      this.canvas,
+      state,
+      orientations[this.turn],
+      this.attacks,
+      this.tick,
+    );
   }
 
   target(clientX: number, clientY: number) {
@@ -62,7 +94,12 @@ export class Minimap {
     if (Math.max(Math.abs(u), Math.abs(v)) > HALF_MAP) return null;
     // Undo the rotation of the last painted frame, then undo canvas Y-down.
     const { c, s } = orientations[this.turn];
-    return { x: c * u + s * v, z: s * u - c * v };
+    const x = c * u + s * v,
+      z = s * u - c * v;
+    const hit = this.attacks.find(
+      (p) => Math.hypot(p.x - x, p.z - z) < (9 * MAP_SIZE) / mini.clientWidth,
+    );
+    return hit ? { x: hit.x, z: hit.z } : { x, z };
   }
 }
 
@@ -70,6 +107,8 @@ function drawMinimap(
   mini: HTMLCanvasElement,
   state: MinimapState,
   { c, s }: (typeof orientations)[number],
+  attacks: Attack[],
+  tick: number,
 ) {
   const {
     growth,
@@ -106,12 +145,7 @@ function drawMinimap(
     ctx.fill();
   }
   ctx.fillStyle = "#86b3ac";
-  ctx.beginPath();
-  for (let z = -HALF_MAP; z <= HALF_MAP; z += 2)
-    ctx.lineTo(px(riverX(z) - riverHalfWidth(z)), pz(z));
-  for (let z = HALF_MAP; z >= -HALF_MAP; z -= 2)
-    ctx.lineTo(px(riverX(z) + riverHalfWidth(z)), pz(z));
-  ctx.closePath();
+  traceWater(ctx, field, px, pz);
   ctx.fill();
   ctx.fillStyle = "#ced6b1";
   for (const row of fordRows) {
@@ -218,6 +252,7 @@ function drawMinimap(
   // even when the viewport outline extends past the edge of the map.
   const center = viewGround(canvas.clientWidth / 2, canvas.clientHeight / 2);
   const ahead = viewGround(canvas.clientWidth / 2, 94);
+  ctx.save();
   ctx.translate(px(center.x), pz(center.z));
   ctx.rotate(Math.atan2(ahead.x - center.x, ahead.z - center.z));
   ctx.beginPath();
@@ -230,5 +265,36 @@ function drawMinimap(
   ctx.stroke();
   ctx.fillStyle = "#ffeba6";
   ctx.fill();
+  ctx.restore();
+
+  // Draw above fog and the viewport, keeping the center open for unit dots.
+  for (const p of attacks) {
+    ctx.save();
+    ctx.translate(px(p.x), pz(p.z));
+    const pulse = (tick % 36) / 36;
+    const opacity = Math.min(1, (210 - tick + p.tick) / 45);
+    ctx.globalAlpha = opacity;
+    ctx.fillStyle = "#ff382f38";
+    ctx.beginPath();
+    ctx.arc(0, 0, 9, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.lineWidth = 4;
+    ctx.strokeStyle = "#631c16";
+    ctx.stroke();
+    ctx.lineWidth = 2.2;
+    ctx.strokeStyle = "#ff574a";
+    ctx.stroke();
+    ctx.globalAlpha = opacity * (1 - pulse);
+    ctx.beginPath();
+    ctx.arc(0, 0, 11 + 14 * pulse, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.globalAlpha = opacity;
+    ctx.fillStyle = "#ffecbd";
+    for (let j = 0; j < 4; j++) {
+      ctx.fillRect(-1, -13, 2, 5);
+      ctx.rotate(Math.PI / 2);
+    }
+    ctx.restore();
+  }
   ctx.restore();
 }

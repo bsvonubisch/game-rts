@@ -12,7 +12,7 @@ pub(super) mod forts;
 mod production;
 #[path = "rival_scenario.rs"]
 mod scenario;
-pub(super) use army::recall;
+pub(super) use army::{approaches, flank, recall};
 pub(crate) use production::roster;
 use production::*;
 const SCHOLAR: u32 = 5;
@@ -134,7 +134,7 @@ pub(super) fn found(s: &mut Simulation) {
     }
     // Try another clearing if a custom player layout occupies the plain.
     for z in [12., -10., 26., -28.] {
-        let Some(id) = foundation(s, OUTPOST, (HALF_MAP - 28., z)) else {
+        let Some(id) = foundation(s, OUTPOST, (s.rival_x, z)) else {
             continue;
         };
         s.battle.town.home = Some(id);
@@ -306,7 +306,7 @@ fn choose_job(s: &mut Simulation, grid: &Navigation, id: usize, home: usize) -> 
         .enumerate()
         .filter_map(|(i, r)| {
             if !resource_unlocked(r.kind, age)
-                || r.x < HALF_MAP - 62.
+                || r.x < base.x - 34.
                 || r.remaining <= 0.001
                 || needs[r.kind] < 0.00001
             {

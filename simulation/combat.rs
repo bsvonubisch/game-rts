@@ -336,12 +336,25 @@ fn wave_kind(age: u32, i: usize) -> u32 {
 }
 // Instant waves are exclusive to the developer controls.
 fn spawn_wave(s: &mut Simulation, size: usize) -> u32 {
-    let x = 70.0 + next_random(&mut s.battle) * 7.0;
+    let x = s.rival_x - 46. + next_random(&mut s.battle) * 7.0;
+    let fronts = if s.fronts.is_empty() {
+        vec![]
+    } else {
+        settlement::approaches(s)
+    };
     let z = -24.0 + next_random(&mut s.battle) * 56.0;
     let mut count = 0;
     for i in 0..size {
         let kind = wave_kind(s.age, i);
-        if spawn_raider(s, kind, x + (i % 4) as f32 * 2.0, z + (i / 4) as f32 * 2.4) >= 0 {
+        let id = spawn_raider(s, kind, x + (i % 4) as f32 * 2.0, z + (i / 4) as f32 * 2.4);
+        if id >= 0 {
+            if let Some(&Some(front)) = fronts.get(if size >= 4 && fronts.len() > 1 {
+                i % 2
+            } else {
+                0
+            }) {
+                settlement::flank(&mut s.battle.enemies[id as usize], &s.blocked, front);
+            }
             count += 1;
         }
     }
@@ -854,7 +867,6 @@ pub fn advance_combat(s: &mut Simulation, dt: f32) {
     // Friendly traffic passes completed gates. Raiders must use another
     // opening or break through. Copy the grid once per active raid.
     if s.battle.town.home.is_none() && !s.battle.enemies.iter().any(|e| e.deployed()) {
-        s.battle.alert = 0.;
         return;
     }
     settlement::plan(s, dt);
@@ -875,7 +887,7 @@ pub fn advance_combat(s: &mut Simulation, dt: f32) {
         e.raiding_building = false;
         let (ex, ez) = (e.x, e.z);
         let role = settlement::roster(e.kind, s.battle.town.age);
-        // Follow the ordered crossing until contact. A newly blocked path
+        // Follow the ordered approach until contact. A newly blocked path
         // or a nearby defender returns the group to normal target selection.
         if e.flanking {
             if !e.path.is_empty()
@@ -973,9 +985,8 @@ pub fn advance_combat(s: &mut Simulation, dt: f32) {
         reserved.push(e.path.last().map_or((e.x, e.z), |p| (p.0, p.1)));
     }
     s.battle.reserved = reserved;
-    if !s.battle.enemies.iter().any(|e| e.deployed()) {
-        s.battle.alert = 0.0;
-    }
+    // Let the alert decay even if the last raider fell in the first volley.
+    // Explicit recall still clears the alert immediately.
     traffic::separate_raiders(s, &hostile, true);
     if destroyed {
         rebuild_navigation(s);

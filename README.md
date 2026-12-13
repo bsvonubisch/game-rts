@@ -8,6 +8,21 @@ Grow a small Stone Age settlement into an Industrial city in a handcrafted clay 
 
 **Free browser prototype · Single player · Mouse and keyboard · Stone, Bronze, Iron, Medieval, Gunpowder and Industrial Ages**
 
+## Choose a battlefield
+
+Pick a map, check the preview and select **Start match**. The teal marker is your starting town. **Shuffle terrain** changes groves and shorelines. During a match, **Layouts → Choose map** pauses the game until you resume or start over.
+
+**Already have a town?** Refresh and open **Layouts → Load layout**. Choose one of the four map previews. You can also use **Load layout** on the opening screen. The **Saved map** tile restores your exact terrain. The other tiles move a copy of your settlement to that battlefield, keeping the buildings together. Bridges belong to Frontier Valley. If the town won’t fit, you can pick another map without losing your save.
+
+| Battlefield     | What to defend                                                                          |
+| --------------- | --------------------------------------------------------------------------------------- |
+| Amber Plains    | Open land on all sides. Patrol the central quarries and keep a mobile reserve.          |
+| Gull Coast      | Both towns share a southern bay. Watch the beach and the northern woods.                |
+| Mirror Lake     | A deep central lake leaves two broad land routes. A raid can circle behind your towers. |
+| Frontier Valley | The original river map. Defend the bridge and scout both shallows.                      |
+
+The first three maps start the towns farther apart and have no mandatory crossings. Water remains impassable outside fords and bridges. Ships and ports are planned for later.
+
 ## Your first settlement
 
 You start with **3 workers, 2 melee warriors, 2 archers, 1 horse rider, a hut and a storehouse**. Your starting hut is full, and your resource stock is empty.
@@ -16,27 +31,27 @@ You start with **3 workers, 2 melee warriors, 2 archers, 1 horse rider, a hut an
 2. **Make room to grow.** Select workers and build another hut. Each completed home houses eight people; recruits need a free housing place.
 3. **Build your army.** Train workers at the storehouse and warriors and archers at the training grounds. Look after your starting rider until the stable unlocks in Bronze. Set a rally point with a right-click while a recruitment building is selected.
 4. **Advance your settlement.** Build a government hall, collect its research cost and advance to the next age. Existing people and buildings upgrade together.
-5. **Watch for raids.** The first raider can leave after two minutes. Look for red dots on the minimap and click **Under attack** to jump to the fight.
+5. **Watch for raids.** The first raider can leave after two minutes. A pulsing red ring marks the fight on the minimap even in fog. Click the ring or **Under attack** to focus the camera. **Recent losses** groups casualties and destroyed buildings for 15 seconds. Click it to open the full activity log.
 
 ## Listen to the valley
 
 Click or press a key to start the **Living village** soundscape. Pan toward the river to hear the current, follow a worker from a tree to the storehouse, or listen for the horn when you're under attack. Sounds follow the camera.
 
-The minimap follows the camera in quarter turns. The **N** arrow points north. The gold outline and arrow show your view and exact facing. Click the map to move the camera. Drag **Frontier Valley** to move the map. Double-click the title to return it to the top left.
+The minimap follows the camera in quarter turns. The **N** arrow points north. The gold outline and arrow show your view and exact facing. Click the map to move the camera. Drag the map title to move it. Double-click the title to return it to the top left.
 
 The **speaker** on the top bar opens the master volume, mute and four sliders for nature, village activity, combat and orders. Settings stay in this browser. Pausing silences the game. There is no music. [Sound credits](docs/sounds.md)
 
-## Across the river
+## Your rival
 
-Both settlements start with a house, a storehouse, three workers, two melee troops, two ranged troops and one rider. Look for red pennants on the eastern bank. The rival gathers from the same deposits and pays the same prices for buildings, recruits and advancement. It needs housing for its queues, researchers at the Academy and workers for its powder mill, smelter and Factory. Check the **activity log** for rival age changes. Hover over a rival building to see its current work.
+Both settlements start with a house, a storehouse, three workers, two melee troops, two ranged troops and one rider. Look for red pennants in the east. The rival gathers from the same deposits and pays the same prices for buildings, recruits and advancement. It needs housing for its queues, researchers at the Academy and workers for its powder mill, smelter and Factory. Check the **activity log** for rival age changes. Hover over a rival building to see its current work.
 
 **Raids off** recalls attackers, stops local guards from engaging and freezes the raid countdown. The rival keeps gathering, building, training, researching and advancing. **Raids on** resumes the countdown. You can still spawn practice enemies from the developer bar.
 
 Your troops automatically fight active raiders and guards. **Right-click a rival building to order an attack.** Defenders leave the town and its workers alone unless you give that order. Destroying the rival storehouse stops future raids. Soldiers already on the march keep fighting.
 
-The rival keeps a **home guard** while a separate **raid party** crosses the river. Hover over troops in town to see their assignment. Stone Age raids give you 75–95 seconds to recover after each fight. Bigger settlements can send bigger raids. A fully developed Industrial town can field 12 raiders and keep seven guards at home. Disrupting production and hiring cuts future waves.
+The rival keeps a **home guard** while a separate **raid party** advances toward your town. Hover over troops in town to see their assignment. Stone Age raids give you 75–95 seconds to recover after each fight. Bigger settlements can send bigger raids. A fully developed Industrial town can field 12 raiders and keep seven guards at home. Disrupting production and hiring cuts future waves.
 
-The rival builds a staffed forester’s lodge from Bronze and a mine from Iron. Miners carry loads home, and the rival pays for deeper shafts that eventually yield coal. From Bronze, the rival builds two towers facing the river and sends trained archers to man them. From Iron, it pays for a perimeter of walls and three gates. Its troops can use those gates. Your army must open a breach. Tower crews stay home even during raids and hold fire with raids off. Each side of the valley has three additional stone deposits for construction.
+The rival builds a staffed forester’s lodge from Bronze and a mine from Iron. Miners carry loads home, and the rival pays for deeper shafts that eventually yield coal. From Bronze, the rival builds two towers facing your side of the map and sends trained archers to man them. From Iron, it pays for a perimeter of walls and three gates. Its troops can use those gates. Your army must open a breach. Tower crews stay home even during raids and hold fire with raids off. Each side of the valley has three additional stone deposits for construction.
 
 ## Five ages to explore
 
@@ -131,7 +146,7 @@ Choose **Grid** or **Free** placement while building. Rotate the preview with Q/
 - **Pull troops out of a fight.** Right-click open ground while fighting to withdraw the whole selection. They follow your route and regroup for two seconds at the destination. Right-click an enemy to attack again immediately.
 - **Manage your army.** Use line, wedge or grid formations. Selected units show their routes and health. A pulsing green plus shows units recovering out of combat. Look for **Repairing** above buildings while workers restore them. Defense towers hold up to four archers that you move into them.
 - **Control recruitment.** Building panels show portraits, costs, health and a five-slot training queue. Click a queued portrait to cancel that specific recruit for a full refund.
-- **Choose a site.** Your town has 256 structure slots. Walls and rails use one per section. The preview shows how many slots a line leaves free. Upgrading a wall in place reuses its slot. Demolition frees a slot. Explore the 288 × 288 valley, including the open eastern plain across the river. Placing or moving buildings clears trees without adding timber to your stock. Mine surface stone, bronze and iron before building over them.
+- **Choose a site.** Your town has 256 structure slots. Walls and rails use one per section. The preview shows how many slots a line leaves free. Upgrading a wall in place reuses its slot. Demolition frees a slot. Explore the 288 × 288 battlefield and scout for resources before you expand. Placing or moving buildings clears trees without adding timber to your stock. Mine surface stone, bronze and iron before building over them.
 - **Rearrange your settlement.** Select a building and choose Move building. Its queue, health, research and workers stay with it; use Grid or Free placement and Q/E to rotate. Occupied bridges must be cleared first.
 - **Check recent events.** Open Activity (≡) in the top bar for completed buildings, new units and losses. It stays closed until you open it.
 - **Explore a richer landscape.** Oak, alder and pine groves surround layered stone and ore outcrops. Flowing water, shallow edges, reeds and gravel give the river a natural bank. Streets curve between buildings, with earth, clay and stone surfaces as your settlement advances.
@@ -146,7 +161,7 @@ Choose **Grid** or **Free** placement while building. Rotate the preview with Q/
 
 **Workers** in the top bar shows the total. Open it to cycle through workers by job. Click the yellow **Idle** count to jump directly to an available worker.
 
-The bottom **developer bar** groups saved towns and the 200-unit test under **Layouts**, stock grants under **Resources** and practice raids under **Enemies**. Choose **Resources → All resources +10,000** to add 10,000 of each of the eight goods. Later goods stay hidden until their age. Click **Assign idle** to send idle workers to reachable jobs, starting with empty buildings and then filling partial crews. This runs once per click and keeps current assignments. You can also advance ages, spawn units and toggle automatic raids directly. **Iron town** starts a ready-built settlement with four houses and two towers guarding the bridge. Choose **Advance age** once from there to try Medieval immediately.
+The bottom **developer bar** groups saved towns and the 200-unit test under **Layouts**, stock grants under **Resources** and practice raids under **Enemies**. Choose **Resources → All resources +10,000** to add 10,000 of each of the eight goods. Later goods stay hidden until their age. Click **Assign idle** to send idle workers to reachable jobs, starting with empty buildings and then filling partial crews. This runs once per click and keeps current assignments. You can also advance ages, spawn units and toggle automatic raids directly. **Iron town** starts a ready-built settlement with four houses and two defensive towers. Choose **Advance age** once from there to try Medieval immediately.
 
 Use **Save layout** to keep your town in this browser. **Load layout** starts a fresh match with your saved age, buildings, bridges, rotations, construction progress, health and reachable rally points. It also restores mine levels, trade routes and completed research. **Load staffed** starts checked. It fills completed workplaces and towers in rounds and assigns one researcher per academy, with housing as the limit. Uncheck it to start with just the usual eight units. Stock, queues and unfinished research reset.
 
@@ -154,9 +169,9 @@ Use **Save layout** to keep your town in this browser. **Load layout** starts a 
 
 **Explore under fog of war.** Send units out to reveal the dark areas on the battlefield and minimap. Explored land dims when your units leave. Resource deposits stay at their last known amounts until you return. Rival troops and buildings disappear when you lose sight of them. Scouts and staffed towers see farther. You can still send units into darkness. Scout a site before building or gathering there. **Layouts → Fog of war** temporarily reveals the valley for testing.
 
-**Scout both flanks.** Each new valley has a winding river, a central bridge and two wide, pale shallows. Infantry, workers and vehicles can wade across either shallow, even if you demolish the bridge. Raiders look for a lightly defended route and larger expeditions can split. A reserve near town can respond to either flank. Use **Layouts → New valley** to roll another map. Reset replays the current map. Saving a layout also saves its river.
+**Scout both flanks.** Raiders compare the defenses along different approaches. Larger groups can split up. In Frontier Valley, troops can wade across either shallow even if you demolish the bridge. Reset replays the current map. Saving a layout saves both its map and terrain seed. Older layouts default to Frontier Valley.
 
-**Build a crossing.** Hover over the river to fit a bridge to the banks. Use **−** and **+** or **[** and **]** to adjust the span. **Auto fit** restores automatic sizing. Press **G** for free placement and **Q/E** to rotate. Both ends need clear land. Select the starting bridge or a new crossing to move, resize or demolish it. Move everyone off the deck before demolishing it. Removing a bridge closes that crossing until you rebuild it.
+**Build a crossing in Frontier Valley.** Hover over the river to fit a bridge to the banks. Use **−** and **+** or **[** and **]** to adjust the span. **Auto fit** restores automatic sizing. Press **G** for free placement and **Q/E** to rotate. Both ends need clear land. Select the starting bridge or a new crossing to move, resize or demolish it. Move everyone off the deck before demolishing it. Removing a bridge closes that crossing until you rebuild it.
 
 ## Before you play
 

@@ -32,6 +32,7 @@ export class OverlayLayout {
       "#sound-panel",
       "#toast.visible",
       "#attack-notice:not([hidden])",
+      "#loss-feed:not([hidden])",
     ]) {
       const el = document.querySelector<HTMLElement>(selector);
       if (el && !el.hidden && el.getClientRects().length)

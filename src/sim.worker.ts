@@ -1,4 +1,4 @@
-import { fordRows, riverX, riverHalfWidth } from "./world/river";
+import { field, fordRows, riverX, riverHalfWidth } from "./world/river";
 import { GRID_SIZE } from "./world/map-size";
 import { unitLabel } from "./game/roster";
 import type { API } from "./simulation/api";
@@ -31,6 +31,8 @@ function reset(
   staffed = false,
 ) {
   api.init();
+  api.set_rival_start(field.rivalX);
+  for (const [z, exitX, exitZ] of field.fronts) api.add_front(z, exitX, exitZ);
   for (let z = 0; z < GRID_SIZE; z++)
     for (let x = 0; x < GRID_SIZE; x++)
       if (terrainBlocked[z * GRID_SIZE + x]) api.set_blocked(x, z, 1);
@@ -155,7 +157,13 @@ onmessage = (e: MessageEvent) => {
     });
   }
   if (m.type === "spawnEnemy") {
-    api.spawn_enemy_kind(m.kind ?? 0, riverX(13) + riverHalfWidth(13) + 6, 13);
+    api.spawn_enemy_kind(
+      m.kind ?? 0,
+      field.kind === "river"
+        ? riverX(13) + riverHalfWidth(13) + 6
+        : field.rivalX - 34,
+      13,
+    );
     api.step(0);
     snapshot();
   }

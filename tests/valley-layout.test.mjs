@@ -17,10 +17,12 @@ const result = await build({
   write: false,
   platform: "node",
 });
-async function generate(seed) {
+async function generate(seed, kind = "river") {
   const bundle =
     'const location={search:"?seed=' +
     seed +
+    "&map=" +
+    kind +
     '"};\n' +
     result.outputFiles[0].text;
   return import(
@@ -34,6 +36,8 @@ const module = await WebAssembly.compile(
 function valley(age, w = world) {
   const s = new WebAssembly.Instance(module).exports;
   s.init();
+  s.set_rival_start(w.field.rivalX);
+  for (const [z, x, end] of w.field.fronts) s.add_front(z, x, end);
   for (let i = 0; i < w.terrainBlocked.length; i++)
     if (w.terrainBlocked[i])
       s.set_blocked(i % w.GRID_SIZE, Math.floor(i / w.GRID_SIZE), 1);
@@ -262,6 +266,165 @@ test("random valleys fit the starter town and keep a dry approach at both ends o
   }
   assert.equal(shapes.size, 9);
 });
+
+test("a legacy river town loads on all maps without editing its saved bridges or rally points", async () => {
+  const saved = structuredClone(world.ironTown);
+  delete saved.map;
+  saved.buildings[1].rally = [-7, 9];
+  const before = structuredClone(saved);
+  for (const kind of ["plains", "coast", "lake"]) {
+    const target = await generate(17, kind);
+    const copy = world.layoutOnMap(saved, target.field);
+    assert.ok(world.validLayout(copy));
+    assert.equal(copy.map, kind);
+    assert.equal(copy.seed, 17);
+    assert.deepEqual(copy.buildings[1].rally, [-81, 9]);
+    assert.deepEqual(
+      copy.buildings,
+      saved.buildings
+        .filter((b) => b.kind !== 3)
+        .map((b) => ({
+          ...b,
+          x: b.x - 74,
+          ...(b.rally ? { rally: [-81, 9] } : {}),
+        })),
+    );
+    const river = await generate(43);
+    const back = target.layoutOnMap(copy, river.field);
+    assert.ok(world.validLayout(back));
+    const bridge = back.buildings.find((b) => b.kind === 3);
+    assert.deepEqual(bridge, {
+      kind: 3,
+      ...river.crossing(13, 0),
+      rotation: 0,
+      progress: 1,
+      health: 1,
+    });
+  }
+  assert.deepEqual(saved, before);
+  assert.deepEqual(world.layoutOnMap(saved, world.field), before);
+});
+
+test("cross-map placement shifts the entire town inland and refuses impossible fits", async () => {
+  const coast = await generate(17, "coast");
+  const plain = await generate(17, "plains");
+  const layout = structuredClone(plain.ironTown);
+  const house = {
+    ...layout.buildings[0],
+    x: -84,
+    z: -102,
+    rotation: Math.PI / 4,
+  };
+  layout.buildings.push(house);
+  const copy = world.layoutOnMap(layout, coast.field);
+  assert.ok(world.validLayout(copy));
+  const dz = copy.buildings[0].z - layout.buildings[0].z;
+  assert.ok(dz > 0 && dz % 2 === 0);
+  assert.ok(
+    copy.buildings.every(
+      (b, i) =>
+        b.z === layout.buildings[i].z + dz &&
+        coast.field.distance(b.x, b.z) > 4,
+    ),
+  );
+  layout.buildings.push({ ...house, z: 134 });
+  assert.equal(world.layoutOnMap(layout, coast.field), undefined);
+  assert.ok(world.validLayout(layout));
+});
+
+for (const kind of ["plains", "coast", "lake"]) {
+  test(
+    kind + " has balanced resources, room for both towns and broad land routes",
+    async () => {
+      for (const seed of [0, 17, 191, 52371, 4294967295]) {
+        const m = await generate(seed, kind),
+          f = m.field;
+        assert.equal(m.startingBuildings.length, 2);
+        assert.equal(m.fordRows.length, 0);
+        assert.equal(m.ironTown.map, kind);
+        assert.equal(m.validLayout(m.ironTown), true);
+        assert.equal(m.terrainBlocked.some(Boolean), kind !== "plains");
+        for (const node of m.resources) {
+          assert.ok(f.distance(node.x, node.z) > 4, "dry " + node.kind);
+          assert.ok(
+            m.resources.some(
+              (p) => p.x === -node.x && p.z === node.z && p.kind === node.kind,
+            ),
+          );
+        }
+        for (const type of ["rock", "tree", "iron", "bronze", "sulfur", "coal"])
+          assert.ok(
+            m.resources.some(
+              (p) => p.kind === type && Math.hypot(p.x - f.homeX, p.z + 2) < 55,
+            ),
+            type,
+          );
+        if (kind === "coast")
+          for (let x = -140; x <= 140; x += 2)
+            assert.ok(f.distance(x, -119) < -12, "continuous sea");
+        // Check complete horizontal corridors of usable land between the bases.
+        let clear = 0;
+        for (let row = 0; row < m.GRID_SIZE; row++)
+          if (
+            !m.terrainBlocked
+              .subarray(row * m.GRID_SIZE, (row + 1) * m.GRID_SIZE)
+              .some(Boolean)
+          )
+            clear++;
+        assert.ok(clear >= 80);
+        const s = valley(2, m);
+        for (const b of m.ironTown.buildings) {
+          assert.ok(
+            s.restore_building(b.kind, b.x, b.z, b.rotation, 1, 1, b.span) >= 0,
+            kind + " blocked preset " + b.kind + " seed " + seed,
+          );
+        }
+        assert.equal(s.dev_staff_layout(), 0);
+        s.enable_raids(0);
+        s.step(0.1);
+        assert.ok(s.enemy_count() > 4);
+        const town = read(s, "enemies_ptr", s.enemy_count() * 8);
+        assert.ok(
+          Math.abs(town[0] - f.rivalX) < 6,
+          "rival starts on the opposite side",
+        );
+        if (seed === 17)
+          assert.equal(
+            s.dev_grow_rival(0, 1),
+            1,
+            "rival can match the Iron Age here",
+          );
+      }
+    },
+  );
+  test(
+    kind + " raid reaches the settlement around two staffed towers",
+    async () => {
+      const m = await generate(17, kind),
+        s = valley(2, m);
+      for (const b of m.ironTown.buildings)
+        s.add_starting_building(b.kind, b.x, b.z, b.rotation, b.span);
+      assert.equal(s.dev_staff_layout(), 0);
+      s.enable_raids(1);
+      let flanked = false,
+        reached = false;
+      for (let i = 0; i < 2600 && !reached; i++) {
+        s.step(0.1);
+        if (!s.raid_wave()) continue;
+        const es = read(s, "enemies_ptr", s.enemy_count() * 8);
+        for (let j = 0; j < es.length; j += 8) {
+          if (es[j + 3] <= 0) continue;
+          const x = es[j],
+            z = es[j + 1];
+          if (x < -37 && Math.abs(z) > 25) flanked = true;
+          if (x < m.field.homeX + 14 && Math.abs(z) < 24) reached = true;
+        }
+      }
+      assert.ok(flanked, "flanked the two central towers");
+      assert.ok(reached, "got inside the tower line");
+    },
+  );
+}
 
 test("a full 256-structure layout round trips, rejects overflow atomically and reuses a demolished slot", () => {
   const s = new WebAssembly.Instance(module).exports;

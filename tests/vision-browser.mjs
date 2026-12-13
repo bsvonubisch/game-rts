@@ -59,7 +59,7 @@ try {
     );
     assert.deepEqual(await seen(), [2, 0, 0]);
     await useTool(p, "#dev-valley");
-    await p.click("#layout-accept");
+    await p.click("#map-start");
     await p.waitForFunction(
       () => window.__rts?.ready && window.__rts.mapSeed !== 17,
     );
