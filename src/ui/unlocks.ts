@@ -110,12 +110,12 @@ export function updateUnlocks(
   const next = document.getElementById("age-unlocks")!;
   if (age === 5) {
     next.innerHTML =
-      "<strong>Electric power</strong><p>Power stations speed up vehicle plants and construction yards. Tractors become freight trucks. Carriers escort infantry, tanks replace heavy artillery and scout cars deploy survey drones. Build an Airport for independent survey drones. Paid orders carry over. Research Grid control and Container shipping at the Research campus.</p>";
+      "<strong>Electric power</strong><p>Power stations speed up vehicle plants and construction yards. Build an ICBM silo and anti-air towers. Rifle infantry upgrade to machine gun infantry and Industrial guards become snipers that stay hidden while stationary. Tractors become freight trucks. Field artillery becomes rocket trucks. Carriers escort infantry, tanks replace heavy artillery and scout cars deploy survey drones. Build an Airport for single-use strike drones. Paid orders carry over. Research Grid control and Container shipping at the Research campus.</p>";
     return;
   }
   if (age === 4) {
     next.innerHTML =
-      "<strong>Steam &amp; steel</strong><p>Unlock coal mining and 16 Academy projects. Refine iron at a smelter or import metal. Rifle infantry and guards defend the city. Cavalry and cuirassiers become mounted scouts. Freight wagons become tractors. Paid orders convert too. Research Steam power for new tractors. Build new vehicles in the Factory and Construction Yard.</p>";
+      "<strong>Steam &amp; steel</strong><p>Build a Radar station to reveal the whole map. Unlock coal mining and 16 Academy projects. Refine iron at a smelter or import metal. Rifle infantry and guards defend the city. Cavalry and cuirassiers become mounted scouts. Freight wagons become tractors. Paid orders convert too. Research Steam power for new tractors. Build new vehicles in the Factory and Construction Yard.</p>";
     return;
   }
   const buildings = [

@@ -36,6 +36,7 @@ pub(crate) fn recruit_cost(kind: u32, age: u32) -> [f32; STOCK_COUNT] {
         RESEARCHER => (40., 15., 10.),
         CANNON => (140., 70., 65.),
         SCOUT => (55., 20., 20.),
+        RPG => (55., 20., 25.),
         _ => (20., 10., 10.),
     };
     [
@@ -46,6 +47,7 @@ pub(crate) fn recruit_cost(kind: u32, age: u32) -> [f32; STOCK_COUNT] {
         match kind {
             3 if age >= 4 => 5.,
             CANNON => 20.,
+            RPG => 15.,
             _ => 0.,
         },
         0.,

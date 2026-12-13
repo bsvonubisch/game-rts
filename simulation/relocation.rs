@@ -28,7 +28,7 @@ fn validate(s: &mut Simulation, id: usize, x: f32, z: f32, a: f32, span: u32) ->
             && if kind == 3 {
                 bridge_inside(e.x, e.z, x, z, a, span, 1.2)
             } else {
-                inside(e.x, e.z, x, z, a, half(kind) + 1.2)
+                inside(e.x, e.z, x, z, a, footprint_size(kind).padded(1.2))
             }
     }) {
         return -4;
@@ -70,7 +70,7 @@ pub extern "C" fn relocate_building(id: u32, x: f32, z: f32, a: f32, span: u32) 
         }
         let kind = s.buildings[id].kind;
         let mut future = s.blocked;
-        let h = clearance(kind);
+        let h = ground_size(kind);
         if kind != 3 {
             block_site(&mut future, x, z, a, h);
         }
@@ -116,7 +116,7 @@ pub extern "C" fn relocate_building(id: u32, x: f32, z: f32, a: f32, span: u32) 
                         u.x = x + lx * a.cos() + lz * a.sin();
                         u.z = z - lx * a.sin() + lz * a.cos();
                         u.angle = lx.atan2(lz) + a;
-                    } else if let Some(path) = access_path(s, unit, x, z, h) {
+                    } else if let Some(path) = access_path(s, unit, x, z, h.h) {
                         s.units[unit].path = path;
                         s.units[unit].cursor = 0;
                     }
@@ -130,7 +130,7 @@ pub extern "C" fn relocate_building(id: u32, x: f32, z: f32, a: f32, span: u32) 
                     workplaces::resume(s, unit, site, slot);
                 }
             } else if matches!(s.units[unit].job,Job::Build(b)|Job::Repair(b) if b==id) {
-                if let Some(path) = access_path(s, unit, x, z, h) {
+                if let Some(path) = access_path(s, unit, x, z, h.h) {
                     s.units[unit].path = path;
                     s.units[unit].cursor = 0;
                 }

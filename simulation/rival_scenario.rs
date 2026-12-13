@@ -11,7 +11,9 @@ fn missing_role(s: &Simulation) -> Option<u32> {
     for e in s.battle.enemies.iter().filter(|e| e.hp > 0.) {
         match e.task {
             Task::Tower(_, _) | Task::ToTower(_, _) => stationed += 1,
-            Task::Forming | Task::Raid | Task::Returning => field[e.kind as usize] = true,
+            Task::Forming | Task::Raid | Task::Returning if e.kind <= MOTOR => {
+                field[e.kind as usize] = true
+            }
             _ => {}
         }
     }

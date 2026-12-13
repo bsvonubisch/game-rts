@@ -3,7 +3,7 @@
 use super::*;
 
 #[no_mangle]
-pub extern "C" fn dev_staff_layout() -> u32 {
+pub extern "C" fn dev_staff_layout(rail_city: u32) -> u32 {
     SIM.with(|store| {
         let mut borrow = store.borrow_mut();
         let Some(s) = borrow.as_mut() else { return 0 };
@@ -15,7 +15,13 @@ pub extern "C" fn dev_staff_layout() -> u32 {
                     continue;
                 }
                 let role = match b.kind {
-                    5 | KEEP if towers::slots(s, id)[round] < 0 => 3,
+                    5 | KEEP if towers::slots(s, id)[round] < 0 => {
+                        if rail_city == 1 && s.age >= 6 && b.kind == 5 {
+                            [3, 3, SPEAR, RPG][round]
+                        } else {
+                            3
+                        }
+                    }
                     ACADEMY
                         if round == 0
                             && !s.units.iter().any(|u| academy::station(s, u) == Some(id)) =>
@@ -37,13 +43,14 @@ pub extern "C" fn dev_staff_layout() -> u32 {
                     continue;
                 }
                 let exit = building_exit(b.x, b.z, b.rotation);
-                let p = if role == 3 {
+                let guard = matches!(b.kind, 5 | KEEP);
+                let p = if guard {
                     (b.x, b.z)
                 } else {
                     nearest(&s.blocked, exit.0, exit.1)
                 };
                 let mut unit = make_unit(role, p.0, p.1, b.rotation);
-                if role == 3 {
+                if guard {
                     unit.garrison = Some((id, round));
                 }
                 let index = s.units.len();

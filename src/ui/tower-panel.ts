@@ -1,3 +1,4 @@
+import { unitLabel, guardReach } from "../game/roster";
 export class TowerPanel {
   private rows: { label: HTMLElement; button: HTMLButtonElement }[] = [];
   constructor(release: (id?: number) => void) {
@@ -7,7 +8,10 @@ export class TowerPanel {
         label = document.createElement("span"),
         button = document.createElement("button");
       row.className = "tower-slot";
-      button.onclick = () => release(Number(button.dataset.unit));
+      button.onclick = () => {
+        if (button.dataset.unit !== undefined)
+          release(Number(button.dataset.unit));
+      };
       row.append(label, button);
       host.append(row);
       this.rows.push({ label, button });
@@ -17,6 +21,7 @@ export class TowerPanel {
   update(
     id: number,
     tower: Float32Array,
+    details: Float32Array,
     health: Float32Array,
     age: number,
     keep: boolean,
@@ -26,18 +31,33 @@ export class TowerPanel {
     this.rows.forEach(({ label, button }, slot) => {
       const unit = tower[id * 8 + slot * 2] ?? -1,
         inside = tower[id * 8 + slot * 2 + 1] === 1;
-      label.parentElement!.classList.toggle("hidden", keep && unit < 0);
-      if (unit >= 0) {
-        reserved++;
-        if (inside) occupied++;
-        label.textContent = `${age >= 5 ? "Rifle infantry" : age >= 4 ? "Musketeer" : age >= 3 ? "Crossbow" : "Archer"} ${unit + 1} · ${Math.ceil(health[unit * 4])}/${health[unit * 4 + 1]} HP${inside ? "" : " · Approaching"}`;
-      } else label.textContent = `Slot ${slot + 1} · Empty`;
-      button.hidden = unit < 0;
+      const kind = unit >= 0 ? details[unit * 5] : undefined;
+      const name = kind === undefined ? undefined : unitLabel(kind, age, 0);
+      label.parentElement!.classList.toggle("hidden", keep && !name);
+      button.hidden = !name;
+      if (kind === undefined || !name) {
+        label.style.borderLeft = "";
+        label.style.paddingLeft = "";
+        label.textContent = `Slot ${slot + 1} · Empty`;
+        button.removeAttribute("aria-label");
+        delete button.dataset.unit;
+        return;
+      }
+
+      label.style.borderLeft =
+        age >= 6
+          ? "3px solid " +
+            (kind === 4 ? "#94d7ab" : kind === 3 ? "#e4bf70" : "#fb9371")
+          : "";
+      label.style.paddingLeft = age >= 6 ? "7px" : "";
+      reserved++;
+      if (inside) occupied++;
+      label.textContent = `${name}${age >= 6 ? "" : " " + (unit + 1)} · ${Math.ceil(health[unit * 4])}/${health[unit * 4 + 1]} HP${age >= 6 ? " · Range " + guardReach(kind, age) : ""}${inside ? "" : " · Approaching"}`;
       button.dataset.unit = String(unit);
       button.textContent = inside ? "Release" : "Cancel";
       button.setAttribute(
         "aria-label",
-        `${inside ? "Release" : "Cancel entry for"} ${age >= 5 ? "rifle infantry" : age >= 4 ? "musketeer" : age >= 3 ? "crossbow unit" : "archer"} ${unit + 1}`,
+        `${inside ? "Release" : "Cancel entry for"} ${name.toLowerCase()} ${unit + 1}`,
       );
     });
     document.getElementById("tower-count")!.textContent =

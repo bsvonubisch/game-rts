@@ -72,6 +72,10 @@ const shapes: Record<string, string> = {
   coal: '<path fill="#343340" stroke="#a49e94" d="M2 18 5 8l8-5 8 6 1 8-7 4H6z"/><path fill="#696873" d="m5 8 8-5 8 6-10 4z"/>',
   factory:
     '<path fill="#cb8356" d="M2 21V10l7-5v5l7-5v6h2V2h4v19z"/><path fill="#344350" d="M5 14h4v4H5zm7 0h4v4h-4z"/>',
+  icbm: '<path d="M5 11 15 2h7v7L12 19 5 11Z" fill="#efeacf"/><path fill="#d66042" d="M15 2h7v7ZM5 11l-4 4 6-1 4 4-1 5 4-5Z"/><circle cx="15" cy="9" r="2" fill="#478789"/><path stroke="#eab353" stroke-width="2" d="m3 21 4-4"/>',
+  aa: '<path fill="#317683" stroke="#a9ece7" stroke-width="2" d="m12 2 9 4v6q-1 6-9 10-8-4-9-10V6Z"/><path d="m5 13 7-6 7 6-7-2Z" fill="#ffdb88"/>',
+  radar:
+    '<circle cx="12" cy="12" r="10" stroke="#9dd4c4" fill="#275951"/><circle cx="12" cy="12" r="6" stroke="#81bbaf" fill="none"/><path d="M12 12 13 2a10 10 0 0 1 8 6Z" fill="#acedb5"/><circle cx="7" cy="14" r="1.8" fill="#ffcf79"/>',
   airport:
     '<path fill="#90d5d3" stroke="#f4f3d9" stroke-linejoin="round" d="M12 1q2 0 2 7l9 5v2l-9-2v6l3 2v2l-5-1-5 1v-2l3-2v-6l-9 2v-2l9-5q0-7 2-7Z"/>',
   power:
@@ -155,8 +159,8 @@ export function decorateHUD() {
     ["Settlement", [0, 1, 3, 4, 9, 15, 24, 25]],
     ["Economy", [7, 8, 14, 17, 18, 16, 22, 23, 26, 27, 32, 33]],
     ["Railway", [28, 29]],
-    ["Army", [2, 6, 12, 13]],
-    ["Fortifications", [10, 11, 5]],
+    ["Army", [2, 6, 12, 13, 34, 35]],
+    ["Fortifications", [10, 11, 5, 36]],
     ["Decorations", [19, 20, 21, 30, 31]],
   ] as const) {
     const heading = document.createElement("span");

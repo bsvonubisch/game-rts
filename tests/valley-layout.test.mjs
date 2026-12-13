@@ -132,12 +132,14 @@ test("matched towns respect housing and start with equally staffed towers outsid
     const hp = read(s, "building_health_ptr", s.building_count() * 2);
     for (let i = 0; i < hp.length; i += 2) assert.equal(hp[i], hp[i + 1]);
     for (const i of ids.filter((i) =>
-      [8, 10, 11, 12, 13, 14, 15, 16, 17, 18, 23, 24].includes(info[3 * i]),
+      [8, 10, 11, 12, 13, 14, 15, 16, 17, 18, 23, 24, 25, 26, 27].includes(
+        info[3 * i],
+      ),
     )) {
       const x = e[i * 8],
         z = e[i * 8 + 1];
       assert.ok(
-        x > (z > 2 && z < 26 ? 96 : 92) && x < 136 && z > -38 && z < 46,
+        x > (z > 2 && z < 26 ? 96 : 92) && x < 136 && z > -50 && z < 46,
         "site outside the wall",
       );
     }

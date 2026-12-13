@@ -39,10 +39,12 @@ fn perimeter() -> Vec<Piece> {
     add(CORNER, -24, -10, TURN);
     add(CORNER, -20, 14, PI);
     add(CORNER, -24, 14, 0.);
-    for dz in [-14, 18, -18, 22, -26, -30, -34, -38, -42, -46, 26, 30] {
+    for dz in [
+        -14, 18, -18, 22, -26, -30, -34, -38, -42, -46, -50, -54, -58, 26, 30,
+    ] {
         add(MASONRY, -24, dz, TURN);
     }
-    for (dz, west, east) in [(-50, 0., -TURN), (34, TURN, PI)] {
+    for (dz, west, east) in [(-62, 0., -TURN), (34, TURN, PI)] {
         add(CORNER, -24, dz, west);
         add(PASSAGE, -8, dz, 0.);
         for dx in [-20, -16, -12, -4, 0, 4, 8, 12, 16] {
@@ -50,7 +52,7 @@ fn perimeter() -> Vec<Piece> {
         }
         add(CORNER, 20, dz, east);
     }
-    for dz in (-46..34).step_by(4) {
+    for dz in (-58..34).step_by(4) {
         add(MASONRY, 20, dz, TURN);
     }
     pieces
@@ -69,7 +71,7 @@ pub(in crate::combat) fn clear_of_line(s: &Simulation, x: f32, z: f32, h: f32) -
     } else {
         -24.
     };
-    x >= west + margin && x <= 20. - margin && z >= -50. + margin && z <= 34. - margin
+    x >= west + margin && x <= 20. - margin && z >= -62. + margin && z <= 34. - margin
 }
 
 // If the town is already well stocked, miners can still have work to

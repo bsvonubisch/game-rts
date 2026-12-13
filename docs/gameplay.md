@@ -115,17 +115,29 @@ All Academies work together on one project. The table shows base times with one 
 
 **Smelters.** A worker turns 10 iron into 5 metal every 10 seconds. Efficient refining reduces both the smelter and powder mill cycle to 8 seconds. Watch the metal counter or the government hall to see how close you are to the 200 metal requirement for Industrial.
 
+**Minimap.** Visible rival buildings appear as outlined red squares. Troops appear as bright red dots and workers as lighter ones. The minimap respects fog and sniper concealment.
+
+**Radar station.** From Industrial onward, choose **Army → Radar station** with a worker selected. It costs 320 wood and 260 stone. Once built, it reveals the entire battlefield, including moving rivals, without an operator. Additional stations keep the map visible if one is destroyed. When the last one is gone, explored terrain stays on the map and live sightings depend on local vision again.
+
 **Modern advancement.** Select the Industrial city hall. Pay 1,800 wood, 1,400 stone, 450 bronze, 650 iron, 350 refined metal and 200 coal. After 150 seconds your existing tractors become freight trucks and keep their assignments. Your Factory becomes a Vehicle plant. Research Steam power if you skipped it. The Institute of technology becomes a Research campus and keeps your research queue. The Communications center continues to warn you of incoming raids.
 
-**Vehicle plants.** Assign up to four machinists. Each contributes 25% of base production speed. Research Armored transport for carriers and Heavy artillery for tanks. Existing armored carriages and heavy artillery upgrade automatically. Orders already paid for finish at the original exit and retain their refund value. Order new tanks at the Vehicle plant. The Artillery works still produces field artillery.
+**Vehicle plants.** Assign up to four machinists. Each contributes 25% of base production speed. Research Armored transport for carriers and Heavy artillery & tanks for tanks. A tank costs 150 wood, 90 refined metal and 30 coal before discounts. Existing armored carriages and heavy artillery upgrade automatically. Orders already paid for finish at the original exit and retain their refund value. Order new tanks at the Vehicle plant. The Artillery works still produces field artillery.
 
-**Armored carriers.** Move a carrier alongside infantry. Rifle infantry, guards, field medics and engineers within 8 units keep up with a moving carrier. The effect is automatic and multiple escorts provide the same speed. Tanks can engage units and buildings within 15 units.
+**Armored carriers.** Move a carrier alongside infantry. Machine gun infantry, guards, field medics and engineers within 8 units keep up with a moving carrier. The effect is automatic and multiple escorts provide the same speed. Tanks can engage units and buildings within 15 units.
+
+**Machine gun infantry.** Rifle infantry upgrade automatically, including garrisoned units. Each burst deals three hits for a total of 36 damage if all land. Train new infantry at the City barracks.
 
 **Scout cars.** The Scout stables become a Scout garage. Each mounted scout upgrades to a scout car paired with a drone. Send the car to explore. The drone travels with it and increases sight from 32 to 42 units without a separate order or housing slot.
 
-**Airport and survey drones.** In the Modern Age select a worker and choose **Economy → Airport**. Reserve 16 × 16 clear ground and pay 360 wood and 280 stone. Each independent drone takes 15 seconds at base speed, costs 50 wood, 35 refined metal and 10 coal before discounts, and reserves one housing place. The Research campus continues its own work separately.
+**Airport and strike drones.** In the Modern Age select a worker and choose **Economy → Airport**. Reserve 32 × 16 clear ground and pay 360 wood and 280 stone. Each independent drone takes 15 seconds at base speed, costs 50 wood, 35 refined metal and 10 coal before discounts, and reserves one housing place. The Research campus continues its own work separately.
 
-Select the Airport and right-click land or water to set its rally point. Drones launch from the marked pad and fly straight to it. Select a drone and right-click to scout, or Shift-right-click to queue waypoints. Double-click one to select the same type. Each drone reveals an area with a radius of 48. It can fly over walls, buildings and rivers without creating roads. It cannot fight and is vulnerable to ranged enemies.
+Select the Airport and right-click land or water to set its rally point. Drones launch from the marked pad and fly straight to it. Select a drone and right-click to scout, or Shift-right-click to queue waypoints. Double-click one to select the same type. Each drone reveals an area with a radius of 48. It can fly over walls, buildings and rivers without creating roads. An explicit attack order commits it to a single enemy ground unit or building. The drone disappears on a successful hit. It stays available if its target disappears. Right-click terrain to cancel. A scout car keeps its separate companion for vision.
+
+**Modern infantry and vehicles.** Industrial guards become snipers, rifle infantry become machine gun infantry, field artillery becomes rocket trucks and heavy artillery becomes tanks. Snipers only move on your orders. They fire at infantry and workers in range, favoring infantry, and only become visible to enemies while moving. RPG infantry favor vehicles and buildings. All three Modern infantry types can enter a tower or fort. Your own concealed snipers pulse in place and stay selectable. Select a tower to view its occupants, their health and range.
+
+**Assigning units.** Hover over a completed building with an eligible unit selected. A gold arrow shows where a right-click can station a guard, assign a worker or put a freight vehicle on deliveries. The blocked cursor means the corresponding places are taken, including those reserved for guards on their way. Workers repair a damaged building first.
+
+**Rail city.** Open Layouts and load Rail city with staffing enabled. This preset contains two operating freight lines, 20 mixed perimeter towers, nine anti-air stations, startup supplies and room for expansion. It uses its own terrain seed. Loading it leaves your saved layout intact.
 
 **Power stations.** Spend 320 wood and 260 stone to speed up vehicle production in vehicle plants and construction yards within 22 units. The boost is 25% and never stacks. Grid control increases it to 50% after 300 seconds of base research. The right panel shows how many sites receive power. You still need production workers.
 
@@ -253,7 +265,7 @@ Unfinished buildings show a floating percentage, progress bar and construction s
 
 The minimap stays top left and resource/worker counts stay in the top bar.
 
-The terrain has no preset road. Completed buildings automatically connect along walkable ground, and frequently travelled unit routes gradually wear into paths. Stone Age roads are rough worn earth; Bronze Age roads become slightly wider, smoother packed clay while preserving their routes and wear. Iron Age roads add restrained stone paving along the existing paths. Medieval towns use smaller rounded cobbles. Road color updates are batched and reuse the terrain mesh without extra road draw calls. Building foundations flatten local terrain and hide grass beneath their rotated footprints.
+The terrain has no preset road. Completed buildings automatically connect along walkable ground, and frequently travelled unit routes gradually wear into paths. Stone Age roads are rough worn earth; Bronze Age roads become slightly wider, smoother packed clay while preserving their routes and wear. Iron Age roads add restrained stone paving along the existing paths. Medieval towns use smaller rounded cobbles. Modern streets form blocks along building entrances. Their painted lanes match the new bridges. Streets stop at rail beds. Zoom in for finer asphalt and markings. Building foundations flatten local terrain and hide grass beneath their rotated footprints.
 
 
 ## Age-specific recruitment
@@ -266,7 +278,7 @@ Only one government hall may exist, including foundations. Its research progress
 
 Bridges are available in Frontier Valley. All bridges, including the initial river crossing, are selectable buildings. Their panel shows health, age-specific name, footprint and demolition. Demolition is blocked while living people or raiders occupy the deck. Removing a bridge also removes its navigation crossing and minimap marker; the site can be rebuilt.
 
-Foundations appear when construction starts and follow the rotated footprint. Stone Age uses packed dirt, Bronze Age uses compacted clay, and Iron Age uses gravel and irregular stone. Medieval yards use sandy limestone. Gunpowder towns have terracotta gravel yards and dressed stone streets. Foundations take precedence over generated roads. Demolition removes the foundation and reveals the terrain or road still underneath; the irregular edges stay flush so they do not obstruct entrances.
+Foundations appear when construction starts and follow the rotated footprint. Stone Age uses packed dirt, Bronze Age uses compacted clay, and Iron Age uses gravel and irregular stone. Medieval yards use sandy limestone. Gunpowder towns have terracotta gravel yards and dressed stone streets. Roads and worn paths appear over foundations in every age. Demolition removes the foundation and updates the surrounding street network.
 
 Building connections and moving units generate roads. Traffic trails wait 30 seconds without use, then fade over up to 90 more seconds. Building connection roads persist while the buildings remain. Navigation gives strong roads up to a 15% route-cost reduction, allowing small detours without changing walking speed.
 

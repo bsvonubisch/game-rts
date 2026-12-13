@@ -132,11 +132,11 @@ Road strengths originate from visible building connections/traffic and are sent 
 
 `world/clay-river.ts` owns depth-colored water, scrolling flow/normal textures and instanced gravel/reeds. `art/clay-texture.ts` supplies a single atlas for clay, plaster, timber and stone surfaces. Neither changes navigation.
 
-`world/road-network.ts` connects the next closest entrance to any point on the existing street network. It rebuilds streets when completed buildings or walkability change. At repaint time it traces narrower paths along frequently traveled corridors. Nearby cells can accumulate wear without becoming separate branches. Only the resulting streets and trails influence routing.
+`world/road-network.ts` connects building entrances with streets along their frontages. The default block plan joins these runs on cardinal axes. Narrow traffic paths reflect repeated trips. Navigation excludes track beds from road bonuses.
 
 `world/road-curves.ts` smooths those explicit connections while fixing endpoints and junctions and checking obstacle clearance. Trails attach to the smoothed street coordinates. `terrain-surface.ts` paints the curves and caches a small mask so grass follows the painted roads.
 
-Foundations are composed by `world/foundation-surface.ts` as the final opaque layer in the terrain atlas, after both generated roads and traffic trails. Their sites come from the same rotated footprints used for terrain leveling, including unfinished buildings. Age changes repaint the material; demolition removes the site and repaints underlying roads. This adds no mesh or draw call per building.
+`world/foundation-surface.ts` paints rotated foundations first. `world/terrain-surface.ts` composites streets and trails over them and clips all road layers to the area outside train tracks. At close zoom `world/terrain-detail.ts` adds one high-resolution patch using matching terrain triangles. Moving the camera past its margin or changing the roads invalidates that patch.
 
 Models are code-generated; no external model pipeline is required. Shared meshes, instances, materials and baked geometry reduce draw calls. The terrain uses one 2048px opaque atlas and repaints on relevant changes rather than every frame. Portraits are generated offline from the same unit models.
 

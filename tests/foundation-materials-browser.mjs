@@ -22,15 +22,17 @@ window.checkFoundationLayers=()=>{
  if(surface.texture.getSize().width!==2048)throw Error('Test atlas resolution mismatch');
  const c=surface.texture.getContext(),pixel=(x,z)=>Array.from(c.getImageData(Math.round((x+${HALF_MAP})*scale),Math.round((z+${HALF_MAP})*scale),1,1).data).join(',');
  const checks=[];
- for(const age of [0,1,2])for(const rotation of [0,.47,1.15]){
-   surface.setAge(age);roads.links.fill(.75);surface.setSites([]);surface.paint(roads);
+ for(const age of [0,1,2,3,4,5,6])for(const rotation of [0,.47,1.15]){
+   surface.setAge(age);
+   const street=()=>{ for(let i=-5;i<=5;i++) roads.links[Math.floor(${HALF_MAP}/2)*(${MAP_SIZE}/2)+Math.floor(${HALF_MAP}/2)+i]=.75 };
+   street();surface.setSites([]);surface.paint(roads);
    const points=[];for(let x=-3;x<=3;x+=.6)for(let z=-3;z<=3;z+=.6)points.push([x*Math.cos(rotation)+z*Math.sin(rotation),-x*Math.sin(rotation)+z*Math.cos(rotation)]);
-   const sample=()=>points.map(p=>pixel(...p));const original=sample();
-   surface.setSites(buildingSites(new Float32Array([0,0,0,0]),new Float32Array([rotation])));surface.paint(roads);const covered=sample();
+   const sample=()=>points.map(p=>pixel(...p));const original=sample(),line=()=>[-1,0,1].map(x=>pixel(x,1)).join(";"),asphalt=line();
+   surface.setSites(buildingSites(new Float32Array([0,0,0,0]),new Float32Array([rotation])));surface.paint(roads);const covered=sample();if(line()!==asphalt)throw Error("Foundation obscures road "+age+"/"+rotation);
    roads.links.fill(0);surface.paint(roads);const noRoad=sample();
-   if(JSON.stringify(covered)!==JSON.stringify(noRoad))throw Error('Road leaks through rotated foundation '+age+'/'+rotation+' '+JSON.stringify(points.flatMap((p,i)=>covered[i]===noRoad[i]?[]:[{p,withRoad:covered[i],withoutRoad:noRoad[i]}]).slice(0,5)));
+   if(JSON.stringify(covered)===JSON.stringify(noRoad))throw Error("Missing road in front of building");
    if(JSON.stringify(original)===JSON.stringify(covered))throw Error('Foundation did not alter surface');
-   roads.links.fill(.75);surface.setSites([]);surface.paint(roads);
+   street();surface.setSites([]);surface.paint(roads);
    if(JSON.stringify(original)!==JSON.stringify(sample()))throw Error('Demolition failed to restore road');
    checks.push({age,rotation,opaque:true,restored:true});
  }
@@ -149,7 +151,7 @@ try {
     );
     await p.addScriptTag({ content: bundle.outputFiles[0].text });
     const layers = await p.evaluate(() => window.checkFoundationLayers());
-    assert.equal(layers.length, 9);
+    assert.equal(layers.length, 21);
     assert.deepEqual(errors, []);
     results.push({
       renderer: await p.evaluate(() => window.__rts.renderer),
@@ -158,7 +160,7 @@ try {
         "three foundation ages",
         "rotated construction footprint",
         "demolition clears foundation",
-        "opaque foundation over roads at nine age/rotation combinations",
+        "streets above foundations at 21 age and rotation combinations",
         "demolition restores covered roads",
       ],
       layers,

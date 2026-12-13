@@ -14,6 +14,7 @@ mod production;
 mod scenario;
 pub(super) use army::{approaches, flank, recall};
 pub(crate) use production::roster;
+pub(super) use production::scout_flight;
 use production::*;
 const SCHOLAR: u32 = 5;
 pub(super) const MILL: u32 = 18;
@@ -26,11 +27,13 @@ pub(super) const PLANT: u32 = 17;
 pub(super) const FORESTER: u32 = 23;
 pub(super) const SHAFT: u32 = 24;
 pub(super) const POWER_SITE: u32 = 25;
+pub(super) const SILO_SITE: u32 = 26;
+pub(super) const AIR_GUARD: u32 = 27;
 const RAW: usize = 6;
 #[derive(Default)]
 pub(super) struct Town {
     pub(super) home: Option<usize>,
-    defeated: bool,
+    pub(super) defeated: bool,
     dev_limit: Option<u32>,
     opening_crew: Option<(u32, f32)>,
     dev_deposits: Vec<usize>,
@@ -109,6 +112,8 @@ pub(super) fn building_kind(kind: u32) -> u32 {
         METALWORKS => SMELTER,
         PLANT => FACTORY,
         POWER_SITE => POWER,
+        SILO_SITE => ICBM,
+        AIR_GUARD => ANTI_AIR,
         MILL => POWDER_MILL,
         FORESTER => workplaces::LODGE,
         SHAFT => workplaces::MINE,

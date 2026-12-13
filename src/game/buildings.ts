@@ -385,14 +385,58 @@ export const BUILDINGS = [
     wood: 360,
     stone: 280,
     half: 8,
+    halfWidth: 16,
     description:
-      "Build survey drones. Right-click land or water to set a flight destination. Drones reveal fog within 48 units.",
+      "Train strike drones. They scout within 48 units and are consumed on a successful attack. Right-click terrain to set a rally point.",
+  },
+  {
+    name: "Radar station",
+    wood: 320,
+    stone: 260,
+    half: 4,
+    description:
+      "Reveals the entire map and all rival activity on the minimap while at least one completed station is standing. No workers needed.",
+  },
+  {
+    name: "ICBM silo",
+    wood: 720,
+    stone: 640,
+    half: 4,
+    description:
+      "One silo per town. Choose any map point for a blast affecting rival units and buildings. Five minutes between launches.",
+  },
+  {
+    name: "Anti-air tower",
+    wood: 240,
+    stone: 180,
+    half: 4,
+    description:
+      "Guards against hostile aircraft. Protected areas have a 60% chance to block a strike. Overlap gives backup coverage.",
   },
 ];
+// The airport launches from the marked pad, other producers use a front gate.
+export function exitPoint(
+  x: number,
+  z: number,
+  rotation: number,
+  kind?: number | null,
+) {
+  if (kind === 33) {
+    const sn = Math.sin(rotation),
+      cs = Math.cos(rotation);
+    return { x: x - 2 * cs + 3 * sn, z: z + 2 * sn + 3 * cs };
+  }
+  return { x: x + Math.sin(rotation) * 7, z: z + Math.cos(rotation) * 7 };
+}
+
+// Footprints are measured on local X (width) and Z (depth).
+export function halfWidth(kind: number) {
+  return BUILDINGS[kind].halfWidth ?? BUILDINGS[kind].half;
+}
 // Mirrors building_age  in simulation/roster.rs. Layouts are checked before
 // replacing an active game, including IDs from older versions.
 export function buildingAge(kind: number) {
-  if (kind >= 32) return 6;
+  if (kind >= 32 && kind !== 34) return 6;
   if (kind >= 22) return 5;
   if ([5, 6, 9, 15, 19, 20, 21].includes(kind)) return 1;
   if ([8, 10, 11, 12].includes(kind)) return 2;

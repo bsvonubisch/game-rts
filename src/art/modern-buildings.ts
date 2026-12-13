@@ -3,6 +3,8 @@ import { buildingLabel } from "../game/buildings";
 import { securityLine, streetFurniture } from "./modern-streets";
 import { productionSite } from "./modern-industry";
 import { powerStation } from "./modern";
+import { watchBase, watchArray } from "./air-watch";
+import { siloBase } from "./silo";
 import { Sculpt } from "./clay";
 import { bastionDeck } from "./gunpowder-buildings";
 import { roofColors } from "./roof-colors";
@@ -456,67 +458,88 @@ function watch(s: Sculpt, k: number) {
 }
 function airport(s: Sculpt) {
   const roof = roofColors(33);
-  s.box(concrete, 0, 0.09, 0, 15.82, 0.18, 15.82);
-  // Inset runway, threshold bars and raised edge lights.
-  s.box("#53616c", 4.66, 0.19, 0, 5.46, 0.06, 15.62);
+  s.box(concrete, 0, 0.09, 0, 31.88, 0.18, 15.88);
+  // One uninterrupted strip. Keep the amber taxi lines and apron off the runway.
+  const strip = -5.76;
+  s.box("#424e59", 0, 0.19, strip, 31.4, 0.06, 3.34);
+  s.box("#849098", 0, 0.19, -2.62, 29.3, 0.04, 1.97);
+  s.box(amber, 0, 0.224, -2.62, 27.28, 0.02, 0.087);
   for (const d of sides) {
-    s.box(ivory, 4.66 + d * 2.47, 0.23, 0, 0.11, 0.038, 15.2);
+    s.box("#849098", d * 13.65, 0.19, -3.87, 2, 0.04, 0.58);
+    s.box(amber, d * 13.65, 0.225, -3.4, 0.09, 0.02, 1.59);
+    s.box(ivory, 0, 0.235, strip + d * 1.48, 31, 0.028, 0.081);
+    for (let i = -5; i <= 5; i++)
+      s.ball(
+        i === 5 || i === -5 ? "#ec6540" : ivory,
+        i * 3,
+        0.26,
+        strip + d * 1.87,
+        0.15,
+        0.17,
+        0.15,
+      );
     for (let i = -3; i <= 3; i++)
-      s.box(ivory, 4.66 + 0.6 * i, 0.23, 6.65 * d, 0.31, 0.033, 1.31);
-    for (let i = -4; i <= 4; i++)
-      s.ball(amber, 4.66 + 2.86 * d, 0.3, i * 1.72, 0.24, 0.21, 0.24);
+      s.box(ivory, 14.55 * d, 0.235, strip + i * 0.36, 1.42, 0.027, 0.19);
+    for (const j of sides)
+      s.box(ivory, 11.44 * d, 0.235, strip + 0.83 * j, 1.58, 0.027, 0.35);
   }
-  for (let i = -3; i <= 3; i++)
-    s.box(ivory, 4.66, 0.23, i * 1.61, 0.17, 0.03, 0.87);
-  // Glazed operations wing and two hangar bays facing the apron.
-  s.box(ivory, -3.22, 1.83, -4.17, 8.25, 3.38, 6.25);
-  for (const x of [-5.19, -1.25]) {
-    s.box(steel, x, 1.7, -1, 3.68, 3.13, 0.14);
-    for (const side of sides) {
-      s.box("#839aa4", x + side * 0.88, 1.62, -0.91, 1.68, 2.77, 0.12);
-      s.box(glass, x + side * 0.88, 2.25, -0.84, 1.48, 0.61, 0.09);
-      s.box(amber, x + side * 1.83, 0.92, -0.68, 0.17, 1.45, 0.17);
-    }
-    for (const side of sides)
-      s.box(
-        roof[1],
-        x + side * 1.02,
-        3.79,
-        -4.17,
-        2.16,
-        0.22,
-        6.69,
-      ).rotation.z = side * -0.29;
-    for (let z = -7.19; z < -0.91; z += 0.91)
-      for (const d of sides)
+  for (let i = -6; i <= 6; i++)
+    s.box(ivory, i * 1.93, 0.235, strip, 0.99, 0.027, 0.119);
+  // Two ribbed hangars and service lanes.
+  s.box(ivory, -10.51, 1.83, 1.9, 8.25, 3.38, 6.25);
+  for (const x of [-12.48, -8.54]) {
+    s.box(steel, x, 1.7, 5.08, 3.68, 3.13, 0.14);
+    s.box(amber, x, 0.2, 6.54, 0.1, 0.031, 2.52);
+    for (const d of sides) {
+      s.box("#839aa4", x + d * 0.88, 1.62, 5.16, 1.68, 2.77, 0.12);
+      s.box(glass, x + d * 0.88, 2.25, 5.23, 1.48, 0.61, 0.09);
+      s.box(amber, x + d * 1.83, 0.92, 5.39, 0.17, 1.45, 0.17);
+      s.box(roof[1], x + d * 1.02, 3.79, 1.9, 2.16, 0.22, 6.69).rotation.z =
+        d * -0.29;
+      for (let z = -1.12; z < 5.16; z += 0.91)
         s.box(roof[2], x + d * 1.02, 3.92, z, 2.14, 0.095, 0.105).rotation.z =
           d * -0.29;
-    s.log(roof[0], [x, 4.11, -7.55], [x, 4.11, -0.72], 0.13);
+    }
+    s.log(roof[0], [x, 4.11, -1.48], [x, 4.11, 5.35], 0.13);
   }
-  for (const side of sides)
+  for (const d of sides)
     for (let i = 0; i < 5; i++)
       s.box(
         glass,
-        -3.22 + side * 4.14,
+        -10.51 + d * 4.14,
         2.45,
-        -6.54 + i * 1.15,
+        -0.47 + i * 1.15,
         0.095,
         0.94,
         0.87,
       );
-  s.box(ivory, -6.03, 1.31, 1.09, 2.6, 2.3, 4.18);
-  s.box(roof[1], -6.03, 2.53, 1.09, 2.88, 0.21, 4.52);
+  // Glazed terminal with a recessed upper storey and a covered drop-off.
+  s.box(ivory, 9.98, 1.41, 3.04, 9.2, 2.54, 5.27);
+  s.box(glass, 9.98, 1.7, 3.04, 9.29, 1.23, 5.34);
+  s.box(roof[1], 9.98, 2.78, 3.04, 9.76, 0.27, 5.79);
+  s.box(glass, 10.26, 3.41, 2.72, 6.36, 1, 3.72);
+  s.box(roof[2], 10.26, 4.04, 2.72, 6.85, 0.26, 4.22);
+  for (let i = 0; i <= 7; i++) {
+    const x = 5.52 + i * 1.27;
+    for (const d of sides)
+      s.box(ivory, x, 1.57, 3.04 + d * 2.7, 0.118, 2.13, 0.128);
+    if (i === 2 || i === 5) s.box(steel, x, 1.2, 7.04, 0.16, 2.05, 0.16);
+  }
+  s.box(steel, 9.98, 1.19, 5.84, 2.28, 2.01, 0.14);
+  s.box(roof[0], 9.98, 2.26, 6.53, 4.67, 0.19, 1.64);
   for (const d of sides)
-    s.box(glass, -6.03 + d * 1.32, 1.71, 1, 0.09, 0.79, 3.36);
+    s.box(glass, 9.98 + d * 0.51, 1.13, 5.93, 0.91, 1.81, 0.08);
+  s.box("#667780", -2, 0.19, 3, 5.13, 0.047, 5.13);
+  s.box(amber, -2, 0.224, -1.15, 0.1, 0.02, 2.89);
   // Landing pad matches the launch point in simulation/training.rs.
-  s.ring(ivory, -2, 0.224, 3, 4.12, 0.2);
+  s.ring(ivory, -2, 0.252, 3, 4.12, 0.2);
   for (const d of sides)
-    s.box(ivory, -2 + d * 0.62, 0.226, 3, 0.26, 0.055, 2.13);
-  s.box(ivory, -2, 0.229, 3, 1.26, 0.056, 0.23);
+    s.box(ivory, -2 + d * 0.62, 0.249, 3, 0.26, 0.055, 2.13);
+  s.box(ivory, -2, 0.252, 3, 1.26, 0.056, 0.23);
   for (const x of [-3.6, -0.4]) s.box(amber, x, 0.209, 6.42, 0.12, 0.046, 2.34);
   // Red-and-white control tower with a glass lantern and beacon.
-  const x = -6,
-    z = 5.59;
+  const x = 2.71,
+    z = 2.93;
   s.log(ivory, [x, 0.16, z], [x, 5.48, z], 0.91);
   for (const y of [0.64, 3.67, 4.69])
     s.log("#c95642", [x, y, z], [x, y + 0.44, z], 0.94);
@@ -534,6 +557,13 @@ export function modernBuilding(scene: Scene, k: number, connections: number) {
   if (k === 32) return powerStation(scene);
   const s = new Sculpt(scene);
   switch (k) {
+    case 35:
+      siloBase(s);
+      break;
+    case 36:
+      watchBase(s);
+      watchArray(s);
+      break;
     case 33:
       airport(s);
       break;

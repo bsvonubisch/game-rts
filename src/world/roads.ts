@@ -6,6 +6,7 @@ import {
   point,
   roadNeighbors,
   planStreets,
+  streetPreview,
   planTrails,
   type Entrance,
   type RoadGraph,
@@ -15,6 +16,12 @@ const cell = (x: number, z: number) =>
   Math.max(0, Math.min(SIZE - 1, Math.floor((x + HALF_MAP) / 2)));
 
 export class Roads {
+  readonly plan =
+    streetPreview(
+      new URLSearchParams(globalThis.location?.search).get("roads"),
+    ) ?? "blocks";
+  private rawNavigation = new Uint8Array(COUNT);
+  readonly tracks: { x: number; z: number }[] = [];
   navigation = new Uint8Array(COUNT);
   links = new Float32Array(COUNT);
   wear = new Float32Array(COUNT);
@@ -36,11 +43,23 @@ export class Roads {
       Array.from(rotations).join(",");
     if (key === this.key) {
       let i = 0;
-      while (i < blocked.length && blocked[i] === this.navigation[i]) i++;
+      while (i < blocked.length && blocked[i] === this.rawNavigation[i]) i++;
       if (i === blocked.length) return;
     }
+    // Reserve rail tiles for the railway, including while under construction.
+    // The simulation's navigation stays unchanged, so people can still cross.
+    this.rawNavigation.set(blocked);
     this.navigation.set(blocked);
-    this.grid = roadNeighbors(blocked);
+    this.tracks.length = 0;
+    for (let i = 0; i < data.length; i += 4) {
+      if (data[i] !== 29 || data[i + 3] < 0) continue;
+      const x = data[i + 1],
+        z = data[i + 2];
+      this.tracks.push({ x, z });
+      for (const dx of [-1, 1])
+        for (const dz of [-1, 1]) this.navigation[cell(x + dx, z + dz)] = 1;
+    }
+    this.grid = roadNeighbors(this.navigation);
     this.key = key;
     this.links.fill(0);
     this.entrances = [];
@@ -48,6 +67,7 @@ export class Roads {
       const kind = data[i];
       if (
         decoration(kind) ||
+        kind === 5 ||
         kind === 29 ||
         kind === 3 ||
         kind === 10 ||
@@ -65,7 +85,7 @@ export class Roads {
       let best = -1,
         distance = Infinity;
       for (let j = 0; j < COUNT; j++) {
-        if (blocked[j]) continue;
+        if (this.navigation[j]) continue;
         const p = point(j),
           lane = Math.abs(cs) >= Math.abs(sn) ? p.z : p.x,
           d =
@@ -78,11 +98,23 @@ export class Roads {
         }
       }
       if (best < 0) continue;
-      const entrance = { id: best, x, z };
+      const horizontal = Math.abs(cs) >= Math.abs(sn);
+      const entrance: Entrance = {
+        id: best,
+        x,
+        z,
+        frontage: horizontal ? 1 : SIZE,
+      };
+      // Square off the short driveway where it meets a straight facade.
+      if (Math.min(Math.abs(cs), Math.abs(sn)) < 0.01) {
+        const p = point(best);
+        if (horizontal && Math.abs(p.x - x) < h) entrance.x = p.x;
+        if (!horizontal && Math.abs(p.z - z) < h) entrance.z = p.z;
+      }
       if (kind === 1) this.entrances.unshift(entrance);
       else this.entrances.push(entrance);
     }
-    this.streets = planStreets(this.grid, this.entrances);
+    this.streets = planStreets(this.grid, this.entrances, this.plan);
     for (const i of this.streets.keys()) this.links[i] = 0.75;
     this.dirty = true;
     this.routingDirty = true;
@@ -108,6 +140,7 @@ export class Roads {
   reset() {
     this.links.fill(0);
     this.wear.fill(0);
+    this.tracks.length = 0;
     this.streets.clear();
     this.trails.clear();
     this.entrances = [];
@@ -173,6 +206,7 @@ export class Roads {
   }
   stats() {
     return {
+      plan: this.plan,
       linkedCells: this.links.filter((x) => x > 0).length,
       wornCells: this.wear.filter((x) => x > 0.1).length,
       trailCells: this.trails.size,

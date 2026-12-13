@@ -1,9 +1,9 @@
-import { enemySite, taskAt } from "../game/rival";
+import { enemySite, rivalRole, taskAt } from "../game/rival";
 import { EDGE, HALF_MAP, MAP_SIZE } from "../world/map-size";
 import { traceWater } from "../world/shoreline";
 import { field, fordRows } from "../world/river";
 import { riverX, riverHalfWidth, resources } from "../world/world";
-import { BUILDINGS } from "../game/buildings";
+import { BUILDINGS, halfWidth } from "../game/buildings";
 type MinimapState = {
   fog: HTMLCanvasElement | null;
   growth: Float32Array;
@@ -180,23 +180,6 @@ function drawMinimap(
     ctx.drawImage(state.fog, 0, 0, w, h);
     ctx.restore();
   }
-  for (let i = 0; i < enemies.length; i += 8) {
-    if (enemies[i + 3] <= 0) continue;
-    const kind = enemyInfo[(i / 8) * 3];
-    // Only show active raiders. Workers, buildings and recruits waiting
-    // inside the rival town stay off the map.
-    if (
-      kind === 1 ||
-      kind === 5 ||
-      enemySite(kind) ||
-      rival[taskAt(i / 8)] === 14
-    )
-      continue;
-    ctx.fillStyle = "#ed6453";
-    ctx.beginPath();
-    ctx.arc(px(enemies[i]), pz(enemies[i + 1]), 2.4, 0, Math.PI * 2);
-    ctx.fill();
-  }
   for (let i = 0; i < current.length / 4; i++) {
     if (combatState[i * 4] <= 0) continue;
     ctx.fillStyle = selected.has(i)
@@ -220,10 +203,13 @@ function drawMinimap(
     const size =
       ((buildingState[i] === 3
         ? state.bridgeSpan(i / 4)
-        : BUILDINGS[buildingState[i]].half * 2) /
+        : halfWidth(buildingState[i]) * 2) /
         MAP_SIZE) *
       w;
-    const depth = buildingState[i] === 3 ? (5 / MAP_SIZE) * h : size;
+    const depth =
+      ((buildingState[i] === 3 ? 5 : BUILDINGS[buildingState[i]].half * 2) /
+        MAP_SIZE) *
+      h;
     ctx.save();
     ctx.translate(px(buildingState[i + 1]), pz(buildingState[i + 2]));
     ctx.rotate(buildingRotations[i / 4] ?? 0);
@@ -231,6 +217,45 @@ function drawMinimap(
     ctx.restore();
   }
 
+  // The worker has already masked fogged and concealed actors. Paint enemy
+  // footprints first so a unit remains legible next to or inside a building.
+  ctx.lineWidth = 0.9;
+  for (let i = 0; i < enemies.length; i += 8) {
+    if (enemies[i + 3] <= 0) continue;
+    const id = i / 8,
+      kind = enemyInfo[id * 3];
+    if (!enemySite(kind)) continue;
+    const role = rivalRole(kind);
+    const sx = Math.max(2.6, (halfWidth(role) * 2 * w) / MAP_SIZE);
+    const sz = Math.max(2.6, (BUILDINGS[role].half * 2 * h) / MAP_SIZE);
+    const x = px(enemies[i]) - sx / 2,
+      z = pz(enemies[i + 1]) - sz / 2;
+    ctx.fillStyle = rival[taskAt(id)] === 6 ? "#ae4a42" : "#d43c39";
+    ctx.strokeStyle = "#ffb098";
+    ctx.fillRect(x, z, sx, sz);
+    ctx.strokeRect(x, z, sx, sz);
+  }
+  ctx.strokeStyle = "#5c171c";
+  ctx.lineWidth = 1.05;
+  for (let i = 0; i < enemies.length; i += 8) {
+    if (enemies[i + 3] <= 0) continue;
+    const id = i / 8,
+      kind = enemyInfo[id * 3];
+    if (enemySite(kind)) continue;
+    const civilian = kind === 1 || kind === 5;
+    const garrison = rival[taskAt(id)] === 14 && rival[taskAt(id) + 2] === 4;
+    ctx.fillStyle = civilian ? "#ffad84" : "#ff5549";
+    ctx.beginPath();
+    ctx.arc(
+      px(enemies[i]),
+      pz(enemies[i + 1]),
+      garrison ? 1.2 : civilian ? 1.9 : 2.55,
+      0,
+      Math.PI * 2,
+    );
+    ctx.fill();
+    ctx.stroke();
+  }
   ctx.strokeStyle = "#f0dfa0";
   ctx.lineWidth = 1.2;
   ctx.beginPath();

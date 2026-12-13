@@ -1947,4 +1947,6 @@ kbd {
   }
 }
 
+#battlefield.enter-cursor { cursor: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2232%22%20height%3D%2232%22%20viewBox%3D%220%200%2032%2032%22%3E%3Cpath%20d%3D%22M12%209V3H28V29H12V23%22%20fill%3D%22%2316312a%22%20stroke%3D%22%23142820%22%20stroke-width%3D%225%22%20stroke-linejoin%3D%22round%22%2F%3E%3Cpath%20d%3D%22M12%209V3H28V29H12V23%22%20fill%3D%22none%22%20stroke%3D%22%23fff4cc%22%20stroke-width%3D%222.5%22%2F%3E%3Cpath%20d%3D%22M2%2013H13V8L23%2016L13%2024V19H2Z%22%20fill%3D%22%23ffc768%22%20stroke%3D%22%23142820%22%20stroke-width%3D%222.2%22%20stroke-linejoin%3D%22round%22%2F%3E%3C%2Fsvg%3E") 22 16, pointer; }
+#battlefield.full-cursor { cursor: not-allowed; }
 #battlefield.attack-cursor { cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Cpath d='M6 3L22 19M26 3L10 19M5 18L13 26M19 26L27 18M9 22L5 27M23 22L27 27' stroke='%23172520' stroke-width='5' stroke-linecap='round'/%3E%3Cpath d='M6 3L22 19M26 3L10 19' stroke='%23e4b18b' stroke-width='3'/%3E%3Cpath d='M5 18L13 26M19 26L27 18M9 22L5 27M23 22L27 27' stroke='%23d87f62' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E") 16 15, crosshair; }

@@ -1,10 +1,11 @@
-import { BUILDINGS } from "../game/buildings";
+import { BUILDINGS, halfWidth } from "../game/buildings";
 import { height } from "./world";
 import { HALF_MAP, MAP_SIZE } from "./map-size";
 export type BuildingSite = {
   x: number;
   z: number;
   half: number;
+  halfWidth?: number;
   rotation: number;
   level: number;
   shaft?: boolean;
@@ -14,7 +15,10 @@ export function localDistance(x: number, z: number, site: BuildingSite) {
     dz = z - site.z,
     c = Math.cos(site.rotation),
     s = Math.sin(site.rotation);
-  return Math.max(Math.abs(dx * c - dz * s), Math.abs(dx * s + dz * c));
+  return Math.max(
+    Math.abs(dx * c - dz * s) - ((site.halfWidth ?? site.half) - site.half),
+    Math.abs(dx * s + dz * c),
+  );
 }
 export function foundationLevel(
   kind: number,
@@ -22,13 +26,19 @@ export function foundationLevel(
   z: number,
   rotation: number,
 ) {
-  return padLevel(BUILDINGS[kind].half, x, z, rotation);
+  return padLevel(BUILDINGS[kind].half, x, z, rotation, halfWidth(kind));
 }
-export function padLevel(h: number, x: number, z: number, rotation: number) {
+export function padLevel(
+  h: number,
+  x: number,
+  z: number,
+  rotation: number,
+  w = h,
+) {
   const c = Math.cos(rotation),
     s = Math.sin(rotation);
   let level = height(x, z);
-  for (let px = -h; px <= h; px += 0.5)
+  for (let px = -w; px <= w; px += 0.5)
     for (let pz = -h; pz <= h; pz += 0.5)
       level = Math.max(level, height(x + px * c + pz * s, z - px * s + pz * c));
   return level + 0.04;
@@ -46,6 +56,7 @@ export function buildingSites(
       x,
       z,
       half: BUILDINGS[kind].half,
+      halfWidth: halfWidth(kind),
       rotation,
       level: foundationLevel(kind, x, z, rotation),
       shaft: kind === 8 || kind === 23,
@@ -72,7 +83,7 @@ export class FoundationIndex {
     for (const bucket of this.buckets) bucket.length = 0;
     for (const site of sites) {
       const r =
-        (site.half + 1.55) *
+        ((site.halfWidth ?? site.half) + 1.55) *
         (Math.abs(Math.cos(site.rotation)) + Math.abs(Math.sin(site.rotation)));
       for (let z = this.bin(site.z - r); z <= this.bin(site.z + r); z++)
         for (let x = this.bin(site.x - r); x <= this.bin(site.x + r); x++)

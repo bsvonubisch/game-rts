@@ -8,13 +8,14 @@ export const FOUNDATION_STYLES = [
   "Sand and limestone",
   "Terracotta gravel",
   "Brick dust and cinders",
+  "Cast concrete",
 ] as const;
 const randomFrom = (seed: number) => () => {
   seed = (Math.imul(seed, 1664525) + 1013904223) | 0;
   return (seed >>> 0) / 4294967296;
 };
 
-// Yard surfaces occupy the last opaque terrain layer, over roads. There is no
+// Yard surfaces sit between the grass and the street network. There is no
 // tiled perimeter or extra geometry. Irregular edges stay outside the footprint.
 export class FoundationSurface {
   private patterns = FOUNDATION_STYLES.map((_, age) => this.pattern(age));
@@ -30,6 +31,7 @@ export class FoundationSurface {
       "#aa8969",
       "#b78d70",
       "#a6765e",
+      "#b8b6a9",
     ][age];
     c.fillRect(0, 0, 128, 128);
     // Broad hand-pressed soil variation, with denser aggregate in later ages.
@@ -56,7 +58,7 @@ export class FoundationSurface {
         0.5 + random(),
       );
     }
-    for (let i = 0; i < [90, 170, 420, 340, 465, 560][age]; i++) {
+    for (let i = 0; i < [90, 170, 420, 340, 465, 560, 95][age]; i++) {
       const x = random() * 128,
         y = random() * 128,
         r = 0.5 + random() * (age === 2 ? 2 : 1.2);
@@ -96,7 +98,8 @@ export class FoundationSurface {
     pattern.setTransform(new DOMMatrix().scale(1 / scale));
     for (const site of sites) {
       const random = randomFrom(Math.round(site.x * 97 + site.z * 317) + 725),
-        h = site.half;
+        h = site.half,
+        w = site.halfWidth ?? h;
       c.save();
       c.globalAlpha = 1;
       c.translate((site.x + HALF_MAP) * scale, (site.z + HALF_MAP) * scale);
@@ -107,8 +110,10 @@ export class FoundationSurface {
       // Small variations are stable as roads repaint and ages advance.
       for (let side = 0; side < 4; side++)
         for (let step = 0; step <= 8; step++) {
-          const along = -h - 0.15 + ((h * 2 + 0.3) * step) / 8,
-            across = -h - 0.2 - random() * 0.22;
+          const aHalf = side % 2 ? h : w,
+            bHalf = side % 2 ? w : h,
+            along = -aHalf - 0.15 + ((aHalf * 2 + 0.3) * step) / 8,
+            across = -bHalf - 0.2 - random() * 0.22;
           const a = (side * Math.PI) / 2,
             x = along * Math.cos(a) - across * Math.sin(a),
             z = along * Math.sin(a) + across * Math.cos(a);

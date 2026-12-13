@@ -1,3 +1,5 @@
+import { GROUND_STEPS } from "./terrain-detail";
+import type { ArcRotateCamera } from "@babylonjs/core/Cameras/arcRotateCamera";
 import { MAP_SIZE } from "./map-size";
 import { BUILDINGS } from "../game/buildings";
 import { enemySite, rivalRole } from "../game/rival";
@@ -31,7 +33,7 @@ export function createClayWorld(scene: Scene, shadows: ShadowGenerator) {
     {
       width: MAP_SIZE,
       height: MAP_SIZE,
-      subdivisions: Math.ceil(MAP_SIZE / 0.7),
+      subdivisions: GROUND_STEPS,
       updatable: true,
     },
     scene,
@@ -252,6 +254,12 @@ export function createClayWorld(scene: Scene, shadows: ShadowGenerator) {
           );
         }
       }
+      terrainSurface.updateDetail(
+        scene,
+        scene.activeCamera as ArcRotateCamera,
+        p,
+        normals,
+      );
       river.animate(time);
     },
   };

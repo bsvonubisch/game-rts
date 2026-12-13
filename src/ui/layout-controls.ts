@@ -1,3 +1,5 @@
+import { railCity } from "../game/rail-city";
+import { startingSites } from "../world/scenario";
 import {
   battlefield,
   maps,
@@ -108,7 +110,9 @@ export function loadTown(
     note.textContent = !layout
       ? "No clear site away from water and mineral deposits. Choose another map or the saved terrain."
       : kind === original
-        ? "Original terrain and rally points. Supplies and queues reset."
+        ? saved.preset === "rail"
+          ? "Two freight lines, powered workshops and a staffed perimeter. Includes startup supplies. Your saved layout is unchanged."
+          : "Original terrain and rally points. Supplies and queues reset."
         : "Town positioned clear of deposits. " +
           (kind === "river"
             ? "Includes the valley’s starting bridge."
@@ -224,6 +228,12 @@ export function setupLayoutControls(
       refresh();
       toast("No compatible layout found in this browser.");
     }
+  };
+  button("dev-rail-city").onclick = () => {
+    const bridge = startingSites(battlefield("river", 0)).find(
+      (b) => b.kind === 3,
+    )!;
+    loadTown(railCity({ ...bridge, progress: 1, health: 1 }), raids(), apply);
   };
   button("dev-town").onclick = () => loadTown(ironTown, raids(), apply);
   window.addEventListener("storage", refresh);

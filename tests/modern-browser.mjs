@@ -45,17 +45,29 @@ try {
       await p.waitForFunction(() => window.__rts.age === 5);
       await useTool(p, "#dev-all");
       await pan(-10, 6);
+      assert.equal(
+        await p.evaluate(() => window.__rts.inspectSight(96, -96)),
+        0,
+      );
+      const radar = await build("radar", -18, -12);
+      await p.waitForFunction(() => window.__rts.inspectSight(96, -96) === 2);
+      await p.keyboard.press("Escape");
+      await select(radar);
+      assert.match(await p.innerText("#building-name"), /Radar station/);
+      await shot("industrial-radar");
       await select(5);
       await p.click("#advance-age");
       await p.waitForFunction(() => window.__rts.age === 6, null, {
         timeout: 35000,
       });
       assert.ok(await p.isDisabled("#dev-advance"));
+      await select(radar);
+      await shot("modern-radar");
       await workers();
       await pan(-6, 21);
       await build("power", 0, 12);
       await p.keyboard.press("Escape");
-      await select(10);
+      await select(11);
       assert.match(
         await p.innerText("#grid-status"),
         /1 production site powered/,
@@ -74,12 +86,12 @@ try {
       assert.ok(await p.isVisible("#research-38"));
       await shot("academy");
       assert.ok(await p.isHidden("#train-drone"));
-      await pan(-10, 48);
-      const airport = await build("airport", -10, 48);
+      await pan(-16, 50);
+      const airport = await build("airport", -16, 50);
       await p.keyboard.press("Escape");
       await select(airport);
       assert.match(await p.innerText("#building-name"), /Airport/);
-      assert.match(await p.innerText("#train-drone"), /Survey drone/);
+      assert.match(await p.innerText("#train-drone"), /Strike drone/);
       await p.click("#train-drone");
       await shot("airport");
       await p.waitForFunction(() =>
@@ -96,7 +108,7 @@ try {
           document
             .querySelector("#unit-title")
             .innerText.toLowerCase()
-            .includes("survey drone"),
+            .includes("strike drone"),
         null,
         { timeout: 3500 },
       );
@@ -160,13 +172,27 @@ try {
       assert.deepEqual(demo, {
         saved,
         buildings: 256,
-        types: 34,
-        roles: 13,
+        types: 37,
+        roles: 14,
         guards: 20,
         workers: 65,
         rival: 6,
       });
+      assert.equal(
+        await p.evaluate(() => window.__rts.inspectSight(96, -96)),
+        2,
+      );
       await shot("city");
+      await p.focus("#battlefield");
+      await p.keyboard.press("F2");
+      await p.waitForFunction(() => window.__rts.inspectAudio().loaded === 35);
+      const target = await p.evaluate(() => window.__rts.project(-26, 12));
+      await p.mouse.click(target.x, target.y, { button: "right" });
+      await p.waitForFunction(() => window.__rts.inspectAudio().engine > 0);
+      assert.equal(
+        (await p.evaluate(() => window.__rts.inspectAudio())).failed,
+        0,
+      );
       assert.deepEqual(errors, []);
       console.log(
         "Modern progression, power, research, restore, rival and 400-unit demo passed",

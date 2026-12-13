@@ -35,6 +35,7 @@ import {
   producer as hasRecruits,
   unitLabel,
   rangedReach,
+  canGarrison,
   fighter,
   unitGroup,
   productionSummary,
@@ -42,6 +43,7 @@ import {
   workplace,
   freightSite,
   garrisonSite,
+  airborne,
   isFort,
 } from "./game/roster";
 import { hasBuilding } from "./game/buildings";
@@ -67,12 +69,15 @@ import { BuildingRange } from "./render/building-range";
 import { coverage, powerFactor, zones } from "./game/influence";
 import { WorldBadges } from "./ui/world-badges";
 import { AGES, ageCostLabel } from "./game/ages";
+import { droneHeight } from "./render/casualties";
 import { CombatView } from "./render/combat-view";
 import { TowerPanel } from "./ui/tower-panel";
 import { BuildingStatus } from "./ui/building-status";
 import { SelectionHealth } from "./ui/selection-health";
 import { isModernDemo } from "./game/modern-demo";
 import { MoveOverlay } from "./render/move-overlay";
+import { AirOrders } from "./ui/air-orders";
+import { AirEffects } from "./render/air-effects";
 import { RallyView } from "./render/rally-view";
 import { ConstructionView } from "./ui/construction-view";
 import {
@@ -124,10 +129,13 @@ import { ResourceView, resourceStage } from "./render/resource-view";
 import { EconomyView } from "./render/economy-view";
 import {
   BUILDINGS,
+  halfWidth,
+  exitPoint,
   MAX_BUILDINGS,
   MINE_LOADS,
   MINE_CARGO,
   WORKPLACE_SIZE,
+  staffing,
   loadLabel,
 } from "./game/buildings";
 const $ = <T extends HTMLElement = HTMLElement>(id: string) =>
@@ -231,7 +239,7 @@ const towerPanel = new TowerPanel((unit) => {
 let combatState = new Float32Array(0),
   enemies = new Float32Array(0),
   buildingHealth = new Float32Array(0),
-  battle = new Float32Array(5);
+  battle = new Float32Array(21);
 const alive = (id: number) => combatState[id * 4] > 0;
 const commandable = (id: number) => alive(id) && garrison[id * 2 + 1] !== 1;
 let liveCount = 0;
@@ -261,6 +269,8 @@ let placementKind: number | null = null;
 let rallyPlacement: number | null = null;
 let rallies = new Float32Array(0);
 let rallyView: RallyView;
+let airOrders: AirOrders;
+let airEffects: AirEffects;
 function cancelRally() {
   rallyPlacement = null;
   $("set-rally").setAttribute("aria-pressed", "false");
@@ -445,10 +455,12 @@ const debug = {
     buildings: Array.from(buildingHealth),
     battle: Array.from(battle),
     visuals: combatView.inspect(),
+    flight: airEffects?.inspect(),
     buildingBars: economy.inspectHealthBars(),
   }),
   inspectArt: (id = 0) => ({
     appearance: clayRigs[id]?.appearance,
+    opacity: clayRigs[id]?.cloak?.a ?? 1,
     position: clayRigs[id]?.root.position.asArray(),
     rigId: clayRigs[id]?.root.uniqueId,
     pick: debug.selectableBuildings.map((b) => {
@@ -674,11 +686,9 @@ async function setup() {
   scene.fogMode = Scene.FOGMODE_EXP2;
   scene.fogDensity = 0.0025;
   scene.fogColor = new Color3(0.74, 0.77, 0.64);
-  const demo = isModernDemo(
-    new URLSearchParams(location.search),
-    mapKind,
-    mapSeed,
-  );
+  const demo =
+    new URLSearchParams(location.search).get("demo") === "rail" ||
+    isModernDemo(new URLSearchParams(location.search), mapKind, mapSeed);
   camera = new ArcRotateCamera(
     "commander",
     -Math.PI / 2 + 0.24,
@@ -737,6 +747,10 @@ async function setup() {
   combatView = new CombatView(scene, shadows);
   moveOverlay = new MoveOverlay(scene);
   rallyView = new RallyView(scene);
+  airOrders = new AirOrders((building, point) =>
+    worker.postMessage({ type: "launch", building, ...point }),
+  );
+  airEffects = new AirEffects(scene, camera, toast);
   buildingRange = new BuildingRange(scene);
   const workerURL = new URL("./sim.worker.js", import.meta.url);
   workerURL.search = location.search;
@@ -767,6 +781,14 @@ async function setup() {
       if (rival[0] > 0 && m.rival[0] === -1)
         toast("Rival settlement defeated. No more raids will leave this camp.");
       rival = m.rival;
+      if (m.tick === 0) {
+        combatView.casualties.clear();
+        airOrders.cancel();
+        airEffects.reset();
+      } else
+        for (let i = 0; i < m.enemies.length; i += 8)
+          if (enemies[i + 3] > 0 && m.enemies[i + 3] === 0)
+            combatView.enemyLoss(i / 8, unitSurface, m.enemies[i + 6] > 0);
       enemies = m.enemies;
       buildingHealth = m.health;
       battle = m.battle;
@@ -790,6 +812,13 @@ async function setup() {
       liveCount = 0;
       let changedKind = unitNodes.length !== current.length / 4;
       for (let i = 0; i < current.length; i += 4) {
+        if (m.tick !== 0 && oldCombat[i] > 0 && combatState[i] === 0)
+          combatView.casualties.add(
+            clayRigs[i / 4],
+            i / 4,
+            unitSurface,
+            combatState[i + 3] > 0,
+          );
         if (combatState[i] > 0) {
           liveCount++;
           if (oldCombat[i] <= 0) previous.set(current.subarray(i, i + 4), i);
@@ -1085,6 +1114,7 @@ async function setup() {
               "-6": `All ${MAX_BUILDINGS} structure slots are in use. Demolish a structure to free one.`,
               "-7": "Resume the simulation before building.",
               "-8": "Units need a clear route out of this site. Leave space around it.",
+              "-11": "Your settlement already has an ICBM silo.",
               "-9": "Only one government building is allowed. Your existing hall may still be under construction.",
             } as Record<string, string>
           )[String(m.id)] || "Unable to place building.",
@@ -1445,7 +1475,17 @@ function updateBuildingStats() {
     railReport,
   );
   const gridStatus = $("grid-status");
-  gridStatus.hidden = b.kind !== 32;
+  gridStatus.hidden = ![32, 34, 36].includes(b.kind);
+  if (b.kind === 36)
+    gridStatus.textContent =
+      b.progress < 1
+        ? "Finish construction to cover the area."
+        : "Air cover · 38 range · 60% chance to block an ICBM within the circle. Overlapping coverage does not stack.";
+  if (b.kind === 34)
+    gridStatus.textContent =
+      b.progress < 1
+        ? "Finish construction to reveal the whole map."
+        : "Radar active · Full map visible";
   if (b.kind === 32) {
     const zone = zones(b.kind, settlementAge, research[0])[0];
     const n = coverage(zone, buildingState, b.x, b.z).ids.length;
@@ -1495,13 +1535,7 @@ function updateBuildingStats() {
   }
   if (workplace(b.kind, research[0])) {
     const yardCapacity = settlementAge >= 6 ? 12 : settlementAge === 5 ? 8 : 6;
-    const cart = details.some(
-      (v, i) =>
-        i % 5 === 0 &&
-        (v === 6 || v === 13) &&
-        details[i + 4] === b.id &&
-        alive(i / 5),
-    );
+    const cart = hasHauler(b.id);
     if (b.kind === 28 || b.kind === 14) {
       showCoverage(
         $("freight-status"),
@@ -1540,6 +1574,7 @@ function updateBuildingStats() {
     towerPanel.update(
       b.id,
       towerState,
+      details,
       combatState,
       settlementAge,
       b.kind === 13,
@@ -1584,7 +1619,9 @@ function updateBuildingStats() {
         : "Repairing"
       : "Needs repair";
   $("building-size").textContent =
-    b.kind === 3 ? `${bridgeSpan(b.id)} × 5` : `${b.half * 2} × ${b.half * 2}`;
+    b.kind === 3
+      ? `${bridgeSpan(b.id)} × 5`
+      : `${halfWidth(b.kind) * 2} × ${b.half * 2}`;
   $("building-storage").classList.toggle(
     "hidden",
     b.kind !== 1 && b.kind !== 27,
@@ -1926,13 +1963,29 @@ function updateEconomyHUD() {
   $("construction-controls").classList.toggle("hidden", workers === 0);
   for (const [kind, id] of buildIds.entries()) {
     const btn = $<HTMLButtonElement>("build-" + id);
+    if (kind === 35) {
+      const built = hasUniqueSite(kind);
+      const label = btn.querySelector("strong")!;
+      const name = built ? "Find silo" : buildingName(kind);
+      if (label.textContent !== name) label.textContent = name;
+      btn.classList.toggle("locate-site", built);
+      const title = built
+        ? "Select and center your ICBM silo"
+        : BUILDINGS[kind].description;
+      if (btn.title !== title) btn.title = title;
+      if (built) {
+        btn.disabled = false;
+        if (btn.dataset.blocked) btn.dataset.blocked = "";
+        continue;
+      }
+    }
     const credit = wallCredit(kind);
     const reason =
       workers === 0
         ? "Select a worker first."
         : kind === 3 && mapKind !== "river"
           ? "Bridges require a river."
-          : kind === 4 && hasGovernment()
+          : kind === 4 && hasUniqueSite()
             ? "Your settlement already has a government hall."
             : !hasBuilding(unlocks, kind)
               ? "This building is locked."
@@ -1958,7 +2011,7 @@ function updateAgeUI() {
     research[0] || 0,
     rival[rival.length - 1] || 0,
   );
-  $("build-government").title = hasGovernment()
+  $("build-government").title = hasUniqueSite()
     ? "Only one government building is allowed, including construction sites."
     : "Build your settlement’s government hall.";
   const age = AGES[settlementAge],
@@ -1970,6 +2023,7 @@ function updateAgeUI() {
       ? "ADVANCING " + Math.floor(ageProgress * 100) + "%"
       : age.subtitle;
   const b = selectedBuilding ? getBuildingInfo(selectedBuilding) : null;
+  airOrders?.update(b, battle[5], paused);
   $("government-controls").classList.toggle("hidden", b?.kind !== 4);
   const button = $<HTMLButtonElement>("advance-age");
   button.disabled =
@@ -2145,16 +2199,29 @@ function cancelPlacement() {
   $("placement-banner").classList.add("hidden");
   canvas.classList.remove("moving-cursor");
 }
-function hasGovernment() {
-  return Array.from(buildingState).some(
-    (kind, i) => i % 4 === 0 && kind === 4 && buildingState[i + 3] >= 0,
-  );
+function uniqueSiteId(kind: number) {
+  for (let i = 0; i < buildingState.length; i += 4)
+    if (buildingState[i] === kind && buildingState[i + 3] >= 0) return i / 4;
+  return -1;
+}
+function hasUniqueSite(kindId = 4) {
+  return uniqueSiteId(kindId) >= 0;
 }
 function beginPlacement(kind: number) {
   if (!hasBuilding(unlocks, kind)) return;
-  canvas.classList.remove("attack-cursor");
+  clearActionCursor();
   movingBuilding = null;
-  if (kind === 4 && hasGovernment()) {
+  if (kind === 35) {
+    const id = uniqueSiteId(35);
+    if (id >= 0) {
+      airEffects.stopFollowing();
+      selectBuilding("built:" + id);
+      focusSelection();
+      camera.radius = Math.min(camera.radius, 38);
+      return;
+    }
+  }
+  if (kind === 4 && hasUniqueSite()) {
     toast("Your settlement already has a government building.");
     return;
   }
@@ -2191,6 +2258,7 @@ function rotatedInside(
   z: number,
   rotation: number,
   h: number,
+  w = h,
 ) {
   const dx = px - x,
     dz = pz - z,
@@ -2204,26 +2272,13 @@ function rotatedInside(
       tie(dx * s + dz * c, Math.abs(s) > 0.5 ? s : c)
     );
   }
-  return Math.abs(dx * c - dz * s) < h && Math.abs(dx * s + dz * c) < h;
-}
-function exitPoint(
-  x: number,
-  z: number,
-  rotation: number,
-  kind?: number | null,
-) {
-  if (kind === 33) {
-    const sn = Math.sin(rotation),
-      cs = Math.cos(rotation);
-    return { x: x - 2 * cs + 3 * sn, z: z + 2 * sn + 3 * cs };
-  }
-  return { x: x + Math.sin(rotation) * 7, z: z + Math.cos(rotation) * 7 };
+  return Math.abs(dx * c - dz * s) < w && Math.abs(dx * s + dz * c) < h;
 }
 function siteResources(kind: number, x: number, z: number, rotation: number) {
   const cs = Math.cos(rotation),
     sn = Math.sin(rotation);
-  const w = kind === 3 ? placementSpan / 2 : BUILDINGS[kind].half,
-    h = kind === 3 ? 2.4 : w;
+  const w = kind === 3 ? placementSpan / 2 : halfWidth(kind),
+    h = kind === 3 ? 2.4 : BUILDINGS[kind].half;
   const margin = kind === 3 ? 1.85 : wallTool(kind) ? 1.45 : 2.05;
   let trees = 0;
   for (let id = 0; id < resources.length; id++) {
@@ -2278,15 +2333,18 @@ function validPlacement(
     return !paused && relocationValid;
   }
   if (replace < 0 && structureCount() >= MAX_BUILDINGS) return false;
-  if (kind === 4 && hasGovernment()) return false;
+  if ((kind === 4 || kind === 35) && hasUniqueSite(kind) && replace < 0)
+    return false;
   const b = BUILDINGS[kind],
-    length = kind === 3 ? placementSpan / 2 : b.half,
+    length = kind === 3 ? placementSpan / 2 : halfWidth(kind),
     h = wallTool(kind) ? 2 : b.half + 0.6,
-    extent =
-      kind === 3
-        ? 0
-        : Math.max(b.half, h) *
-          (Math.abs(Math.sin(rotation)) + Math.abs(Math.cos(rotation)));
+    w = h + (length - b.half),
+    cs = Math.abs(Math.cos(rotation)),
+    sn = Math.abs(Math.sin(rotation)),
+    extentX =
+      kind === 3 ? 0 : Math.max(length, w) * cs + Math.max(b.half, h) * sn,
+    extentZ =
+      kind === 3 ? 0 : Math.max(length, w) * sn + Math.max(b.half, h) * cs;
   for (let i = 0; i < buildingState.length; i += 4) {
     if (buildingState[i + 3] < 0 || i / 4 === replace) continue;
     const actualAngle = buildingRotations[i / 4] ?? 0;
@@ -2307,7 +2365,15 @@ function validPlacement(
               (exit.x - x) * Math.sin(rotation) +
                 (exit.z - z) * Math.cos(rotation),
             ) < 3.8
-          : rotatedInside(exit.x, exit.z, x, z, rotation, b.half + 1.4)
+          : rotatedInside(
+              exit.x,
+              exit.z,
+              x,
+              z,
+              rotation,
+              b.half + 1.4,
+              length + 1.4,
+            )
       )
         return false;
     }
@@ -2325,7 +2391,7 @@ function validPlacement(
         ? 2
         : otherBridge
           ? bridgeSpan(i / 4) / 2
-          : BUILDINGS[buildingState[i]].half) + pad;
+          : halfWidth(buildingState[i])) + pad;
     let overlaps = true;
     for (const axis of [
       rotation,
@@ -2340,10 +2406,16 @@ function validPlacement(
       const width = (joined ? 2 : length) + pad;
       const ra =
         width * Math.abs(Math.cos(rotation - axis)) +
-        (kind === 3 ? 2.6 : width) * Math.abs(Math.sin(rotation - axis));
+        (kind === 3 ? 2.6 : joined ? width : b.half + pad) *
+          Math.abs(Math.sin(rotation - axis));
       const rb =
         bh * Math.abs(Math.cos(actualAngle - axis)) +
-        (otherBridge ? 2.6 : bh) * Math.abs(Math.sin(actualAngle - axis));
+        (otherBridge
+          ? 2.6
+          : joined
+            ? bh
+            : BUILDINGS[buildingState[i]].half + pad) *
+          Math.abs(Math.sin(actualAngle - axis));
       if (distance >= ra + rb) {
         overlaps = false;
         break;
@@ -2357,8 +2429,8 @@ function validPlacement(
     (kind === 20 && stock[2] < STATUE_BRONZE) ||
     stock[0] + 0.001 < b.wood - (replace >= 0 ? 5 : 0) ||
     stock[1] + 0.001 < b.stone - (replace >= 0 ? 30 : 0) ||
-    Math.abs(x) + extent >= BUILD_LIMIT ||
-    Math.abs(z) + extent >= BUILD_LIMIT
+    Math.abs(x) + extentX >= BUILD_LIMIT ||
+    Math.abs(z) + extentZ >= BUILD_LIMIT
   )
     return false;
   if (kind === 3) {
@@ -2403,22 +2475,22 @@ function validPlacement(
     return true;
   }
   if (replace >= 0) return true;
-  const minX = Math.max(0, Math.floor((x - extent + HALF_MAP) / 2)),
-    minZ = Math.max(0, Math.floor((z - extent + HALF_MAP) / 2));
+  const minX = Math.max(0, Math.floor((x - extentX + HALF_MAP) / 2)),
+    minZ = Math.max(0, Math.floor((z - extentZ + HALF_MAP) / 2));
   for (
     let gz = minZ;
-    gz < GRID_SIZE && gz * 2 - EDGE <= z + extent + 0.001;
+    gz < GRID_SIZE && gz * 2 - EDGE <= z + extentZ + 0.001;
     gz++
   )
     for (
       let gx = minX;
-      gx < GRID_SIZE && gx * 2 - EDGE <= x + extent + 0.001;
+      gx < GRID_SIZE && gx * 2 - EDGE <= x + extentX + 0.001;
       gx++
     ) {
       const i = gz * GRID_SIZE + gx;
       if (
         (terrainBlocked[i] || (blocked[i] && !treeCells[i])) &&
-        rotatedInside(gx * 2 - EDGE, gz * 2 - EDGE, x, z, rotation, h)
+        rotatedInside(gx * 2 - EDGE, gz * 2 - EDGE, x, z, rotation, h, w)
       )
         return false;
     }
@@ -2604,11 +2676,60 @@ function rotatePlacement(delta: number) {
     (Math.PI * 2);
   refreshPlacement();
 }
+function clearActionCursor() {
+  canvas.classList.remove("attack-cursor", "enter-cursor", "full-cursor");
+}
+function hasHauler(site: number) {
+  return details.some(
+    (kind, i) =>
+      i % 5 === 0 &&
+      (kind === 6 || kind === 13) &&
+      details[i + 4] === site &&
+      alive(i / 5),
+  );
+}
+function buildingEntry(id: number, damaged: boolean) {
+  if (!selected.size || buildingState[id * 4 + 3] < 1) return;
+  const kind = buildingState[id * 4];
+  const has = (test: (kind: number) => boolean) => {
+    for (const unit of selected)
+      if (commandable(unit) && test(details[unit * 5])) return true;
+    return false;
+  };
+  if (garrisonSite(kind) && has((k) => canGarrison(k, settlementAge))) {
+    // A guard walking to the building already owns its slot.
+    let open = 0;
+    for (let i = 0; i < 4; i++) if (towerState[id * 8 + 2 * i] < 0) open++;
+    return open
+      ? {
+          open: true,
+          text: `Right-click to enter · ${open} ${open === 1 ? "place" : "places"} free`,
+        }
+      : { open: false, text: "Garrison full" };
+  }
+  if (!damaged && workplace(kind, research[0]) && has((k) => k === 1)) {
+    const { capacity, count } = staffing(kind, workplaces, id * WORKPLACE_SIZE);
+    if (count < capacity)
+      return { open: true, text: "Right-click to assign workers" };
+    if (!freightSite(kind) || !has((k) => k === 6 || k === 13))
+      return { open: false, text: "Fully staffed" };
+  }
+  if (freightSite(kind) && has((k) => k === 6 || k === 13)) {
+    return hasHauler(id)
+      ? { open: false, text: "Freight already assigned" }
+      : { open: true, text: "Right-click to assign deliveries" };
+  }
+}
 function showResourceHint(x: number, y: number) {
-  canvas.classList.remove("attack-cursor");
+  clearActionCursor();
   hoveredBuilding = null;
   const hint = $("resource-hint");
-  if (moveMode || placementKind !== null) {
+  if (
+    moveMode ||
+    placementKind !== null ||
+    airOrders.aiming ||
+    rallyPlacement !== null
+  ) {
     hint.hidden = true;
     return;
   }
@@ -2631,11 +2752,14 @@ function showResourceHint(x: number, y: number) {
     hoveredBuilding = data.buildingId;
     const id = data.buildingId,
       damaged = buildingHealth[id * 2] < buildingHealth[id * 2 + 1];
+    const entry = buildingEntry(id, damaged);
+    if (entry)
+      canvas.classList.add(entry.open ? "enter-cursor" : "full-cursor");
     if (!damaged && selectedBuilding === "built:" + id) {
       hint.hidden = true;
       return;
     }
-    hint.textContent = `${buildingName(buildingState[id * 4])}${buildingStatus.staffing(id)}${damaged ? ` · ${Math.ceil(buildingHealth[id * 2])}/${buildingHealth[id * 2 + 1]} HP · Needs repair` : ""}`;
+    hint.textContent = `${buildingName(buildingState[id * 4])}${buildingStatus.staffing(id)}${damaged ? ` · ${Math.ceil(buildingHealth[id * 2])}/${buildingHealth[id * 2 + 1]} HP · Needs repair` : ""}${entry ? " · " + entry.text : ""}`;
   } else if (data.enemyId !== undefined) {
     canvas.classList.add("attack-cursor");
     const id = data.enemyId;
@@ -2648,6 +2772,7 @@ function showResourceHint(x: number, y: number) {
   overlayLayout.tooltip(hint, x, y);
 }
 function setMoveMode(value: boolean) {
+  clearActionCursor();
   if (value && placementKind !== null) cancelPlacement();
   moveMode = value;
   $("move-mode").classList.toggle("active", value);
@@ -2827,11 +2952,12 @@ function setupControls() {
   canvas.addEventListener("pointerleave", () => {
     placementCursor.active = false;
     $("resource-hint").hidden = true;
-    canvas.classList.remove("attack-cursor");
+    clearActionCursor();
   });
   canvas.addEventListener("pointerdown", (e) => {
     if (!ready) return;
     canvas.focus({ preventScroll: true });
+    airEffects.stopFollowing();
     canvas.setPointerCapture(e.pointerId);
     down = {
       x: e.clientX,
@@ -2855,6 +2981,10 @@ function setupControls() {
     placementCursor.x = e.clientX;
     placementCursor.y = e.clientY;
     placementCursor.active = true;
+    if (airOrders.aiming && down?.button !== 1) {
+      airOrders.aim(cursorGround(e.clientX, e.clientY));
+      return;
+    }
     if (placementKind !== null) {
       if (down?.button === 1) {
         placementCursor.active = false;
@@ -2921,6 +3051,11 @@ function setupControls() {
     if (canvas.hasPointerCapture(e.pointerId))
       canvas.releasePointerCapture(e.pointerId);
     if (start.button === 1) return;
+    if (airOrders.aiming) {
+      if (start.button === 2) airOrders.cancel();
+      else airOrders.aim(cursorGround(e.clientX, e.clientY), true);
+      return;
+    }
     if (movePreview) {
       const target = movePreview;
       clearMovePreview();
@@ -2987,27 +3122,29 @@ function setupControls() {
           return;
         }
       }
-      if (
-        start.button === 2 &&
-        !moveMode &&
-        !(selected.size && [...selected].every((id) => details[id * 5] === 18))
-      ) {
+      if (start.button === 2 && !moveMode) {
+        const aircraftOnly =
+          selected.size > 0 &&
+          [...selected].every((id) => airborne(details[id * 5]));
         const hit = scene.pick(
           e.clientX,
           e.clientY,
           (m) =>
             m.isEnabled() &&
             m.isVisible &&
-            ((m.metadata?.unitId !== undefined &&
-              [...selected].some((id) => details[id * 5] === 5) &&
-              !selected.has(m.metadata.unitId)) ||
-              m.metadata?.resourceId !== undefined ||
-              m.metadata?.buildingId !== undefined ||
-              m.metadata?.enemyId !== undefined),
+            (aircraftOnly
+              ? m.metadata?.enemyId !== undefined
+              : (m.metadata?.unitId !== undefined &&
+                  [...selected].some((id) => details[id * 5] === 5) &&
+                  !selected.has(m.metadata.unitId)) ||
+                m.metadata?.resourceId !== undefined ||
+                m.metadata?.buildingId !== undefined ||
+                m.metadata?.enemyId !== undefined),
         );
         if (hit?.hit) {
           const data = hit.pickedMesh!.metadata;
-          if (data.enemyId !== undefined) sounds.command("clash", 0.74, 0.94);
+          if (data.enemyId !== undefined)
+            sounds.command(settlementAge >= 6 ? "click" : "clash", 0.74, 0.94);
           else if (data.unitId !== undefined || data.buildingId !== undefined)
             sounds.command("knock", 0.65, 1.14);
           if (data.unitId !== undefined) {
@@ -3036,6 +3173,10 @@ function setupControls() {
           if (data.enemyId !== undefined) {
             worker.postMessage({
               type: "attack",
+              snipersOnly:
+                settlementAge >= 6 &&
+                selected.size > 0 &&
+                [...selected].every((id) => details[id * 5] === 4),
               ids: [...selected].filter((id) => fighter(details[id * 5])),
               enemy: data.enemyId,
             });
@@ -3078,13 +3219,17 @@ function setupControls() {
             data.buildingId !== undefined &&
             garrisonSite(buildingState[data.buildingId * 4]) &&
             buildingState[data.buildingId * 4 + 3] >= 1 &&
-            [...selected].some((id) => details[id * 5] === 3)
+            [...selected].some((id) =>
+              canGarrison(details[id * 5], settlementAge),
+            )
           ) {
             worker.postMessage({
               type: "garrison",
               building: data.buildingId,
               ids: [...selected].filter(
-                (id) => details[id * 5] === 3 && commandable(id),
+                (id) =>
+                  canGarrison(details[id * 5], settlementAge) &&
+                  commandable(id),
               ),
             });
             selectBuilding(`built:${data.buildingId}`);
@@ -3166,7 +3311,7 @@ function setupControls() {
           if (!commandable(i)) return;
           const p = project(
             u.position.x,
-            u.position.y + (details[i * 5] === 18 ? 0 : 0.9),
+            u.position.y + (airborne(details[i * 5]) ? 0 : 0.9),
             u.position.z,
           );
           if (p.x >= minx && p.x <= maxx && p.y >= miny && p.y <= maxy)
@@ -3188,7 +3333,7 @@ function setupControls() {
             if (!commandable(i)) return;
             const p = project(
               u.position.x,
-              u.position.y + (details[i * 5] === 18 ? 0 : 0.95),
+              u.position.y + (airborne(details[i * 5]) ? 0 : 0.95),
               u.position.z,
             );
             const d = Math.hypot(e.clientX - p.x, e.clientY - p.y);
@@ -3248,6 +3393,7 @@ function setupControls() {
         rotatePlacement(e.deltaY * (e.shiftKey ? 0.0005 : 0.003));
         return;
       }
+      airEffects.stopFollowing();
       camera.radius = Math.max(
         18,
         Math.min(116, camera.radius * Math.exp(e.deltaY * 0.001)),
@@ -3264,6 +3410,11 @@ function setupControls() {
     )
       return;
     const k = e.key.toLowerCase();
+    if (k === "escape" || k === " ") airEffects.stopFollowing();
+    if (k === "escape" && airOrders.aiming) {
+      airOrders.cancel();
+      return;
+    }
     if (
       [
         " ",
@@ -3407,7 +3558,7 @@ function setupControls() {
     if (b && !paused) worker.postMessage({ type: "demolish", building: b.id });
   };
   $("move-building").onclick = () => {
-    canvas.classList.remove("attack-cursor");
+    clearActionCursor();
     const b = selectedBuilding ? getBuildingInfo(selectedBuilding) : null;
     if (!b || paused || b.clearing) return;
     setMoveMode(false);
@@ -3568,6 +3719,8 @@ function setupControls() {
     if (e.button !== 0 || !e.isPrimary) return;
     const p = minimap.target(e.clientX, e.clientY);
     if (p) {
+      airEffects.stopFollowing();
+      if (airOrders.aiming) airOrders.aim(p, true);
       camera.target.set(p.x, 0, p.z);
       sounds.command("click", 0.65, 0.84);
     }
@@ -3649,7 +3802,7 @@ function render() {
   elapsed += dt;
   if (!paused) artTime += dt;
   animateWorld(artTime);
-  economy.animate(artTime);
+  economy.animate(artTime, airEffects.opening(battle));
   if (ready && frames % 20 === 0) {
     const preferences = clayWorld.roads.routingPreferences();
     if (preferences)
@@ -3672,6 +3825,7 @@ function render() {
     Number(keys.has("w") || keys.has("arrowup")) -
     Number(keys.has("s") || keys.has("arrowdown"));
   const keyboard = horizontal !== 0 || vertical !== 0;
+  if (keyboard) airEffects.stopFollowing();
   const across = keyboard ? horizontal : edgePan.right;
   const ahead = keyboard ? vertical : edgePan.forward;
   const dx = right.x * across + forward.x * ahead;
@@ -3720,8 +3874,8 @@ function render() {
       tower >= 0 ? current[at] : x,
       tower >= 0
         ? economy.garrisonHeight(tower)
-        : details[i * 5] === 18
-          ? 10
+        : airborne(details[i * 5])
+          ? droneHeight(x, z, enemies, combatState[at + 2], 8, 0, unitSurface)
           : unitSurface(x, z),
       tower >= 0 ? current[at + 1] : z,
     );
@@ -3762,10 +3916,11 @@ function render() {
     if (selected.has(i))
       rings[i].position.set(
         x,
-        n.position.y + (details[i * 5] === 18 ? -0.76 : 0.06),
+        n.position.y + (airborne(details[i * 5]) ? -0.76 : 0.06),
         z,
       );
   }
+  airEffects.render(airOrders.point, battle, paused ? 0 : dt, unitSurface);
   combatView.update(
     enemies,
     enemyInfo,
@@ -3796,7 +3951,12 @@ function render() {
   if (placementKind === null) {
     economy.highlightBuilding(hoveredBuilding ?? exitBuilding?.id ?? null);
     if (exitBuilding && canTrain(exitBuilding.kind))
-      economy.showExit(exitBuilding.x, exitBuilding.z, exitBuilding.rotation);
+      economy.showExit(
+        exitBuilding.x,
+        exitBuilding.z,
+        exitBuilding.rotation,
+        exitBuilding.kind,
+      );
     else economy.hideExit();
   }
   const rangeId =
@@ -3816,7 +3976,22 @@ function render() {
         : null;
   buildingRange.show(
     rangeSite,
-    zones(rangeKind, settlementAge, research[0]),
+    zones(
+      rangeKind,
+      settlementAge,
+      research[0],
+      rangeId != null &&
+        placementKind === null &&
+        settlementAge >= 6 &&
+        rangeKind !== null &&
+        garrisonSite(rangeKind)
+        ? Array.from({ length: 4 }, (_, j) =>
+            towerState[rangeId * 8 + 2 * j + 1] === 1
+              ? details[towerState[rangeId * 8 + 2 * j] * 5]
+              : -1,
+          )
+        : undefined,
+    ),
     buildingState,
     buildingRotations,
     unitSurface,
@@ -3935,7 +4110,11 @@ function render() {
   frames++;
   fpsTime += frameSeconds;
   if (fpsTime > 0.6) {
-    if (placementCursor.active && canvas.classList.contains("attack-cursor"))
+    if (
+      placementCursor.active &&
+      !airOrders.aiming &&
+      (hoveredBuilding !== null || canvas.classList.contains("attack-cursor"))
+    )
       showResourceHint(placementCursor.x, placementCursor.y);
     updateBuildingStats();
     fps = Math.round(frames / fpsTime);
@@ -3954,7 +4133,7 @@ function render() {
       const p = project(
         n.position.x,
         n.position.y +
-          (details[i * 5] === 18
+          (airborne(details[i * 5])
             ? 0
             : [2, 8, 9].includes(details[i * 5])
               ? 1.7
@@ -3993,7 +4172,11 @@ function render() {
                 ? "Mixed formation · Standing by"
                 : "Combat units · Standing by";
       if ([...selected].some((id) => details[id * 5 + 1] === 7))
-        $("unit-description").textContent = "Engaging raider";
+        $("unit-description").textContent = [...selected].every((i) =>
+          airborne(details[i * 5]),
+        )
+          ? "Single-use attack · Right-click terrain to withdraw"
+          : "Engaging raider";
       if (selected.size === 1) {
         const id = [...selected][0];
         const hint = specialistInfo(
@@ -4005,7 +4188,12 @@ function render() {
           research[0],
           research[1],
         );
-        if (hint && !paused && details[id * 5 + 1] !== 7)
+        if (
+          hint &&
+          !paused &&
+          (details[id * 5 + 1] !== 7 ||
+            (details[id * 5] === 4 && settlementAge >= 6))
+        )
           $("unit-description").textContent = hint;
         if ([7, 9, 11].includes(details[id * 5]) && details[id * 5 + 1] === 7)
           $("unit-description").textContent = "Attacking an enemy building";

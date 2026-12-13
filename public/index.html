@@ -228,7 +228,7 @@
         width="384"
         height="384"
         tabindex="0"
-        aria-label="Minimap follows the camera in quarter turns. Click to move the camera."
+        aria-label="Minimap follows the camera in quarter turns. Red squares are enemy buildings and red dots are enemy units. Click to move the camera."
       ></canvas>
     </section>
     <footer class="hud">
@@ -309,6 +309,13 @@
             <i id="building-health-fill"></i>
           </div>
           <p id="grid-status" hidden></p>
+          <div id="strike-controls" hidden>
+            <p id="strike-status" role="status"></p>
+            <label id="follow-option"><input id="follow-flight" type="checkbox" checked /> Follow flight</label>
+            <button type="button" class="production-action" id="strike-choose">Choose target</button>
+            <button type="button" class="production-action" id="strike-launch" hidden>Confirm launch</button>
+            <button type="button" class="production-action" id="strike-cancel" hidden>Cancel</button>
+          </div>
           <div id="tractor-guide" hidden>
             <p id="tractor-instructions"></p>
             <button type="button" class="production-action" id="tractor-open"></button>
@@ -488,6 +495,7 @@
 <button id="train-carriage" class="hidden"></button>
 <button id="train-heavy" class="hidden"></button>
 <button id="train-scout" class="hidden"></button>
+<button id="train-rpg" class="hidden"></button>
 <button id="train-drone" class="hidden"></button>
 <button id="train-cannon" class="hidden"></button>
           <button id="train-rider">
@@ -589,6 +597,9 @@
             <button id="build-academy" disabled><strong>Academy</strong><small></small></button>
             <button id="build-telegraph" class="hidden" disabled><strong>Telegraph office</strong><small></small></button>
 <button id="build-apartment" class="hidden" disabled><strong>Apartment block</strong><small></small></button>
+<button id="build-icbm" class="hidden" disabled><strong>ICBM silo</strong><small></small></button>
+<button id="build-aa" class="hidden" disabled><strong>Anti-air tower</strong><small></small></button>
+<button id="build-radar" class="hidden" disabled><strong>Radar station</strong><small></small></button>
 <button id="build-airport" class="hidden" disabled><strong>Airport</strong><small></small></button>
 <button id="build-power" class="hidden" disabled><strong>Power station</strong><small></small></button>
 <button id="build-yard" class="hidden" disabled><strong>Construction yard</strong><small></small></button>
@@ -675,6 +686,7 @@
         <h3>Settlement layouts</h3>
         <button id="dev-fog" aria-pressed="true" title="Toggle fog of war without changing explored terrain">Fog of war on</button>
         <button id="dev-valley" title="Choose a battlefield for a new match">Choose map</button>
+        <button id="dev-rail-city" title="Modern city with two freight routes, staffed defenses and powered production">Rail city</button>
         <button id="dev-town" title="Start with an Iron Age town and two watchtowers">Iron town</button>
       <button id="dev-save-layout" title="Save buildings and age in this browser">Save layout</button>
       <button id="dev-load-layout" disabled>Load layout</button>
@@ -717,7 +729,7 @@
 <option value="14">Construction vehicle</option>
 <option value="15">Armored carriage</option>
 <option value="16">Heavy artillery</option>
-<option value="17">Mounted scout</option><option value="18">Survey drone</option></select
+<option value="17">Mounted scout</option><option value="18">Strike drone</option><option value="19">RPG infantry</option></select
       ><button
         id="dev-spawn"
         title="Spawn near the center of the camera on open ground"
@@ -736,13 +748,14 @@
         <option value="3">Archer raider</option>
         <option value="2">Mounted raider</option>
         <option value="7">Siege raider</option>
+        <option value="18">Enemy strike drone</option>
         <option value="8">Outpost</option></select
       ><button id="dev-enemy">Spawn raider</button
       ><button id="dev-raid">Spawn raid</button>
       </section>
       <button id="dev-raids" title="Turn raids off to recall attackers. The rival keeps gathering, building, training and researching.">Raids on</button
       >
-      <span class="prototype">PROTOTYPE 0.65</span>
+      <span class="prototype">PROTOTYPE 0.67.1</span>
     </div>
     <dialog id="layout-confirm" aria-labelledby="layout-heading">
       <form method="dialog">

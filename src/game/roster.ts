@@ -34,6 +34,9 @@ export const buildIds = [
   "torchbearer",
   "power",
   "airport",
+  "radar",
+  "icbm",
+  "aa",
 ];
 export const recruits = [
   {
@@ -219,6 +222,15 @@ export const recruits = [
     project: 0,
     age: 6,
   },
+  {
+    id: "rpg",
+    producer: 2,
+    age: 6,
+    wood: 55,
+    stone: 20,
+    metal: 25,
+    seconds: 18,
+  },
 ];
 export const requiredProject = (k: number) =>
   recruits[k].project || (k === 10 ? 1 : k === 11 ? 2 : 0);
@@ -228,7 +240,9 @@ export const producerFor = (k: number, age: number) =>
 export const unitLocked = (k: number, tech: number, age = 0) => {
   const need = requiredProject(k);
   return need && !knows(tech, need)
-    ? "Research " + projects[need][0] + " at the academy"
+    ? "Research " +
+        projects[need][0] +
+        (age >= 6 ? " at the Research campus" : " at the academy")
     : producerFor(k, age) === 22 && !knows(tech, 21)
       ? "Research Steam power"
       : "";
@@ -242,6 +256,10 @@ export const producer = (kind: number | null) =>
   recruits.some((r) => r.producer === kind);
 export const rangedReach = (age: number) =>
   age >= 5 ? 17 : age >= 4 ? 16 : age ? 14 : 12;
+export const canGarrison = (kind: number, age: number) =>
+  kind === 3 || (age >= 6 && (kind === 4 || kind === 19));
+export const guardReach = (kind: number, age: number) =>
+  (age >= 6 && kind === 4 ? 26 : kind === 19 ? 14 : rangedReach(age)) + 4;
 export const unitLabel = (kind: number, age: number, tech = 0) =>
   [
     [
@@ -251,7 +269,7 @@ export const unitLabel = (kind: number, age: number, tech = 0) =>
       "Man-at-arms",
       "Pikeman",
       "Industrial guard",
-      "City guard",
+      "Sniper",
     ][age],
     "Worker",
     [
@@ -263,15 +281,17 @@ export const unitLabel = (kind: number, age: number, tech = 0) =>
       "Mounted scout",
       "Scout car",
     ][age],
-    age >= 5
-      ? "Rifle infantry"
-      : age >= 4
-        ? "Musketeer"
-        : age >= 3
-          ? "Crossbow unit"
-          : "Archer",
     age >= 6
-      ? "City guard"
+      ? "Machine gun infantry"
+      : age >= 5
+        ? "Rifle infantry"
+        : age >= 4
+          ? "Musketeer"
+          : age >= 3
+            ? "Crossbow unit"
+            : "Archer",
+    age >= 6
+      ? "Sniper"
       : age >= 5
         ? "Industrial guard"
         : age >= 3
@@ -287,14 +307,15 @@ export const unitLabel = (kind: number, age: number, tech = 0) =>
       : age >= 5
         ? "Industrial engineer"
         : "Field engineer",
-    age >= 5 ? "Field artillery" : "Field cannon",
+    age >= 6 ? "Rocket truck" : age >= 5 ? "Field artillery" : "Field cannon",
     "Researcher",
     age >= 6 ? "Freight truck" : "Steam tractor",
     "Construction vehicle",
     age >= 6 ? "Armored carrier" : "Armored carriage",
     age >= 6 ? "Tank" : "Heavy artillery",
     age >= 6 ? "Scout car" : "Mounted scout",
-    "Survey drone",
+    "Strike drone",
+    "RPG infantry",
   ][kind];
 export function productionSummary(site: number, age: number, tech: number) {
   const offers = recruits.flatMap((r, k) =>
@@ -303,17 +324,13 @@ export function productionSummary(site: number, age: number, tech: number) {
       : [],
   );
   const guard = garrisonSite(site)
-    ? "Station up to four " +
-      (age >= 5
-        ? "rifle infantry"
-        : age === 4
-          ? "musketeers"
-          : age >= 3
-            ? "crossbow guards"
-            : "archers") +
-      ". Range " +
-      (rangedReach(age) + 4) +
-      "."
+    ? age >= 6
+      ? "Up to four guards · Machine gun 21 · Sniper 30 · RPG 18"
+      : "Station up to four " +
+        unitGroup(3, age, tech) +
+        ". Range " +
+        (rangedReach(age) + 4) +
+        "."
     : "";
   return [offers.length ? "Train " + offers.join(", ") + "." : "", guard]
     .filter(Boolean)
@@ -331,6 +348,7 @@ export function unitGroup(kind: number, age: number, tech: number) {
   return name === "man-at-arms" ? "men-at-arms" : name + "s";
 }
 
+export const airborne = (kind: number) => kind === 18;
 export const fighter = (kind: number) =>
   kind !== 1 &&
   kind !== 5 &&
@@ -338,8 +356,7 @@ export const fighter = (kind: number) =>
   kind !== 10 &&
   kind !== 12 &&
   kind !== 13 &&
-  kind !== 14 &&
-  kind !== 18;
+  kind !== 14;
 export const specialistInfo = (
   kind: number,
   phase: number,
@@ -369,8 +386,10 @@ export const specialistInfo = (
       if (age >= 6)
         return "Mobile armor · Attacks units and buildings · Range 15";
       return "Heavy artillery · One operator · Range 26";
+    case 19:
+      return "Strong against vehicles and buildings · Weak against infantry · Range 14";
     case 18:
-      return "Unarmed · Sight 48 · Right-click to fly over land or water";
+      return "Right-click an enemy on the ground for a single-use attack. Right-click terrain to fly or cancel.";
     case 17:
       if (age >= 6) return "Survey drone · Reveals terrain within 42 units";
       return (
@@ -389,8 +408,14 @@ export const specialistInfo = (
           ? "Going to repair"
           : "Right-click a damaged building · Repairs nearby structures automatically";
     case 11:
+      if (age >= 6) return "Rocket truck · Anti-building volley · Range 23";
       return "One operator · Targets enemy buildings · Range 23";
     case 4:
+      if (age >= 6)
+        return (
+          (phase === 27 ? "Hidden" : "Visible") +
+          " · Range 26 · Holds position · Infantry and workers only"
+        );
       return age >= 5
         ? unitLabel(kind, age) + " · Strong against mounted raiders"
         : age >= 3

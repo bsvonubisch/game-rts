@@ -1,4 +1,5 @@
 import type { Cue, Clip, Channel } from "./mixer";
+import { airborne } from "../game/roster";
 import { rivalUnit, enemySite, taskAt } from "../game/rival";
 import { field } from "../world/river";
 import { resources, riverHalfWidth, riverX } from "../world/world";
@@ -27,6 +28,8 @@ type Camera = {
 type Roads = { strength: (x: number, z: number) => number };
 type Output = {
   play: (cue: Cue) => void;
+  flight: (side: number, left: number, volume: number, pan: number) => void;
+  engine: (volume: number, pan: number, rate: number) => void;
   water: (near: number, pan: number) => void;
   pause: (paused: boolean) => void;
 };
@@ -81,6 +84,7 @@ export class GameSounds {
   private next = new Map<string, number>();
   private selection = "";
   private variant = 0;
+  private motors = { weight: 0, volume: 0, pan: 0, rate: 0 };
   private nearby = new Map<string, { cue: Cue; ms: number }>();
   private camera!: Camera;
   private roads!: Roads;
@@ -100,10 +104,13 @@ export class GameSounds {
     this.selection = key;
     if (!key) return;
     if (building) this.command("knock", 0.9, 0.8);
+    else if ((this.previous?.age ?? 0) >= 6 && kind !== 1)
+      this.command("click", 0.67, 0.84);
     else if (mounted(kind, this.previous?.age ?? 0))
       this.command("neigh", 0.63);
     else if (kind === 1 || kind === 6) this.command("bag", 0.66, 1.3);
-    else if (kind === 3) this.command("bow", 0.45);
+    else if (kind === 3)
+      this.command((this.previous?.age ?? 0) >= 4 ? "metal" : "bow", 0.45);
     else if (kind === 5) this.command("glass", 0.57);
     else this.command("metal", 0.56, 1.16);
   }
@@ -185,6 +192,41 @@ export class GameSounds {
     kind: number,
     age = s.age,
   ) {
+    if (
+      (age >= 6 &&
+        (kind === 17 ||
+          kind === 11 ||
+          kind === 16 ||
+          kind === 13 ||
+          kind === 2 ||
+          kind === 8)) ||
+      kind === 14 ||
+      kind === 15
+    ) {
+      const { volume, pan } = spatial(this.camera, x, z);
+      if (volume < 0.035) return;
+      const weight = volume * volume;
+      const rate =
+        kind === 17 || kind === 2 || kind === 8
+          ? 1.32
+          : kind === 16
+            ? 0.69
+            : kind === 13
+              ? 0.94
+              : 0.83;
+      const m = this.motors;
+      m.weight += weight;
+      m.volume = Math.max(m.volume, volume);
+      m.pan += pan * weight;
+      m.rate += rate * weight;
+      return;
+    }
+    // Suppress legacy hoofbeats and cart rattles from a lower-age rival.
+    if (
+      s.age >= 6 &&
+      (mounted(kind, age) || [6, 7, 9, 11, 13, 16].includes(kind))
+    )
+      return;
     if (mounted(kind, age)) this.local("gallop", x, z, "mount", 860, 0.74);
     else if (
       kind === 6 ||
@@ -197,9 +239,9 @@ export class GameSounds {
     else {
       if (performance.now() < (this.next.get("step") ?? 0)) return;
       const clip =
-        s.age >= 1 && crossing(s, x, z)
+        s.age >= 1 && s.age < 6 && crossing(s, x, z)
           ? "boards"
-          : s.age >= 2 && this.roads.strength(x, z) > 0.12
+          : s.age >= 2 && s.age < 6 && this.roads.strength(x, z) > 0.12
             ? "pave"
             : "step";
       this.local(clip, x, z, "step", clip === "boards" ? 570 : 220, 0.57);
@@ -207,7 +249,15 @@ export class GameSounds {
   }
   private strike(kind: number, x: number, z: number, age = 0) {
     // Each class gets one nearby voice per volley. They can sound together.
-    if (kind === 11 || kind === 16)
+    if (kind === 19) this.local("cannon", x, z, "rpg", 360, 0.7, "combat");
+    else if (kind === 4 && age >= 6)
+      this.local("musket", x, z, "sniper", 270, 0.79, "combat");
+    else if (kind === 3 && age >= 6)
+      this.local("musket", x, z, "burst", 58, 0.82, "combat");
+    else if (kind === 11 && age >= 6) {
+      this.local("flight", x, z, "rocket", 360, 1, "combat");
+      this.local("cannon", x, z, "rocket-fire", 350, 0.63, "combat");
+    } else if (kind === 11 || kind === 16)
       this.local("cannon", x, z, "cannon", 360, 1, "combat");
     else if ((kind === 3 && age >= 4) || kind === 15)
       this.local("musket", x, z, "musket", 110, 0.94, "combat");
@@ -233,6 +283,8 @@ export class GameSounds {
     this.camera = camera;
     this.roads = roads;
     this.output.pause(paused);
+    const motors = this.motors;
+    motors.volume = motors.pan = motors.weight = motors.rate = 0;
     const { x, z } = camera.target;
     const source = field.point(
       field.center(field.coast ? x : z),
@@ -242,7 +294,39 @@ export class GameSounds {
       Math.max(0, 1 - Math.max(0, field.distance(x, z) + 3.6) / 20) ** 1.5,
       spatial(camera, source.x, source.z).pan,
     );
-    if (!prev || s.tick < prev.tick || s.tick === 0) {
+    const reset = !prev || s.tick < prev.tick || s.tick === 0;
+    for (const side of [0, 1]) {
+      const row = 5 + side * 8,
+        left = s.battle[row + 1] || 0;
+      if (reset || paused || !left) {
+        if (reset || prev?.battle[row + 1]) this.output.flight(side, 0, 0, 0);
+        if (
+          !reset &&
+          !paused &&
+          prev.battle[row + 1] > 0 &&
+          s.battle[row + 6]
+        ) {
+          const blocked = s.battle[row + 6] < 0;
+          this.output.play({
+            clip: blocked ? "crack" : "cannon",
+            channel: "combat",
+            volume: 1,
+            rate: blocked ? 1.12 : 0.73,
+          });
+        }
+      } else {
+        const rise = Math.max(0, (1 - left / 6 - 0.09) / 0.91);
+        const p = rise * rise * (3 - 2 * rise);
+        const at = spatial(
+          camera,
+          s.battle[row + 2] * (1 - p) + s.battle[row + 4] * p,
+          s.battle[row + 3] * (1 - p) + s.battle[row + 5] * p,
+        );
+        this.output.flight(side, left, at.volume, at.pan);
+      }
+    }
+    if (reset) {
+      this.output.engine(0, 0, 1);
       this.next.clear();
       this.selection = "";
       return;
@@ -264,7 +348,13 @@ export class GameSounds {
         kind = s.details[d],
         phase = s.details[d + 1];
       if (s.combat[i] <= 0) {
-        if (prev.combat[i] > 0)
+        if (prev.combat[i] > 0 && airborne(kind) && s.combat[i + 3] > 0)
+          this.emit(
+            { clip: "cannon", channel: "combat", volume: 0.65, rate: 1.38 },
+            "airImpact",
+            200,
+          );
+        else if (prev.combat[i] > 0)
           this.emit(
             { clip: "guard", channel: "combat", volume: 0.67, rate: 0.66 },
             "loss",
@@ -279,10 +369,10 @@ export class GameSounds {
       if (s.healing[id] && !prev.healing[id])
         this.local("glass", x, z, "heal", 1400, 0.65);
       if (phase === 10 && prev.details[d + 1] !== 10)
-        this.local("boards", x, z, "tower", 400);
+        this.local(s.age >= 6 ? "step" : "boards", x, z, "tower", 400);
       if (prev.details[d + 2] > 0 && !s.details[d + 2])
         this.local("bag", x, z, "drop", 450, 0.84);
-      if (s.state[i + 3] && kind !== 18) this.footfall(s, x, z, kind);
+      if (s.state[i + 3] && !airborne(kind)) this.footfall(s, x, z, kind);
       else if (
         phase === 3 &&
         s.details[d + 4] <= -2 &&
@@ -332,7 +422,8 @@ export class GameSounds {
         );
       if (s.enemies[i + 5]) {
         const age = s.rival[s.rival.length - 1];
-        this.footfall(s, x, z, rivalUnit(kind, age), age);
+        const role = rivalUnit(kind, age);
+        if (!airborne(role)) this.footfall(s, x, z, role, age);
       } else if (kind === 1) this.work(x, z, s.rival[task], s.rival[task + 2]);
       if (kind === 1 && prev.rival[task + 1] > 0 && !s.rival[task + 1])
         this.local("bag", x, z, "drop", 450, 0.84);
@@ -361,8 +452,17 @@ export class GameSounds {
         );
       }
     }
+    this.output.engine(
+      motors.volume,
+      motors.pan / (motors.weight || 1),
+      motors.weight ? motors.rate / motors.weight : 1,
+    );
     for (const [key, { cue, ms }] of this.nearby) {
       cue.rate = 0.92 + (this.variant++ % 7) * 0.026;
+      if (key === "burst") {
+        cue.short = true;
+        cue.rate *= 1.53;
+      }
       this.emit(cue, key, ms);
     }
     this.nearby.clear();

@@ -9,6 +9,7 @@ export function smoothRoadNodes(
   threshold: number,
   edges?: RoadGraph,
   anchors?: Map<number, RoadNode>,
+  passes = 8,
 ) {
   let nodes = new Map<number, RoadNode>();
   if (edges) {
@@ -73,7 +74,7 @@ export function smoothRoadNodes(
     }
     return true;
   };
-  for (let pass = 0; pass < 8; pass++) {
+  for (let pass = 0; pass < passes; pass++) {
     const next = new Map(nodes);
     for (const [id, p] of nodes) {
       if (p.neighbors.length !== 2 || anchors?.has(id)) continue;

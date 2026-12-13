@@ -1,3 +1,4 @@
+import { FlightSound } from "./flight";
 // Locally bundled CC0 recordings. See docs/sounds.md for credits.
 // Start and length are in seconds. Gain matches the different recording levels.
 export const clips = {
@@ -12,6 +13,7 @@ export const clips = {
   pave: [0.035, 0.52, 2.4],
   boards: [0.4, 0.74, 0.54],
   gallop: [0.27, 1.03, 0.22],
+  engine: [0, 0.86, 0.26],
   cart: [0.17, 1.12, 0.24],
   neigh: [0.4, 1.29, 0.19],
   chop: [0.035, 0.21, 0.21],
@@ -37,6 +39,8 @@ export const clips = {
   stream: [0, 10, 2.25],
 } as const;
 export type Clip = keyof typeof clips;
+export const clipFile = (clip: Clip) =>
+  clip + (clip === "engine" ? ".wav" : ".mp3");
 export type Channel = "village" | "combat" | "commands" | "nature";
 export const defaults = {
   master: 70,
@@ -53,6 +57,7 @@ export type Cue = {
   volume?: number;
   pan?: number;
   rate?: number;
+  short?: boolean;
 };
 type Bed = "birds" | "stream";
 const buses: Channel[] = ["commands", "nature", "village", "combat"];
@@ -69,6 +74,29 @@ export class Mixer {
   private played = 0;
   private last?: Clip;
   private generation = 0;
+  private motor?: {
+    source: AudioBufferSourceNode;
+    gain: GainNode;
+    panner: StereoPannerNode;
+  };
+  private wind?: AudioBuffer;
+  private flights = new Map<number, FlightSound>();
+  flight(side: number, left: number, volume: number, pan: number) {
+    const ctx = this.context;
+    let sound = this.flights.get(side);
+    if (!ctx || this.quiet || !this.levels.combat || left <= 0) {
+      sound?.stop();
+      this.flights.delete(side);
+      return;
+    }
+    if (!sound) {
+      this.wind ??= FlightSound.wind(ctx);
+      sound = new FlightSound(ctx, this.buses.get("combat")!, this.wind);
+      this.flights.set(side, sound);
+    }
+    sound.update(6 - left, volume, pan);
+  }
+  private engineLevel = 0;
   private nearWater = 0;
   private riverPan = 0;
   constructor(private levels: Levels) {
@@ -87,7 +115,7 @@ export class Mixer {
   private load(clip: Clip) {
     const ctx = this.context!;
     if (!this.clips.has(clip)) {
-      const pending = fetch("./audio/" + clip + ".mp3")
+      const pending = fetch("./audio/" + clipFile(clip))
         .then((r) => {
           if (!r.ok) throw Error(String(r.status));
           return r.arrayBuffer();
@@ -131,6 +159,7 @@ export class Mixer {
         void this.load(name);
       void this.ambience("birds");
       void this.ambience("stream");
+      void this.prepareMotor();
       // Limit concurrent fetch/decode while the player starts issuing orders.
       const remaining = Object.keys(clips) as Clip[];
       const fill = async () => {
@@ -141,6 +170,35 @@ export class Mixer {
     }
     if (this.context.state === "suspended")
       void this.context.resume().catch(() => {});
+  }
+  // A single, seamless loop represents traffic near the camera. It shares the
+  // village mixer and is independent of the short sound effect voice limit.
+  private async prepareMotor() {
+    const ctx = this.context!,
+      buffer = await this.load("engine");
+    if (!buffer) return;
+    const source = ctx.createBufferSource(),
+      gain = ctx.createGain(),
+      panner = ctx.createStereoPanner();
+    gain.gain.value = 0;
+    source.buffer = buffer;
+    source.loop = true;
+    source.connect(gain).connect(panner).connect(this.buses.get("village")!);
+    this.motor = { source, gain, panner };
+    source.start();
+  }
+  engine(volume: number, pan: number, rate: number) {
+    const motor = this.motor;
+    if (!motor || (!volume && !this.engineLevel)) return;
+    const t = this.context!.currentTime;
+    this.engineLevel = volume;
+    motor.gain.gain.setTargetAtTime(
+      volume * clips.engine[2],
+      t,
+      volume ? 0.08 : 0.115,
+    );
+    motor.panner.pan.setTargetAtTime(pan, t, 0.105);
+    motor.source.playbackRate.setTargetAtTime(volume ? rate : 0.73, t, 0.19);
   }
   private async ambience(clip: Bed) {
     const ctx = this.context!,
@@ -204,13 +262,18 @@ export class Mixer {
       time,
       0.015,
     );
+    if (this.quiet || !this.levels.combat) {
+      for (const sound of this.flights.values()) sound.stop();
+      this.flights.clear();
+    }
     if (this.quiet) {
+      this.engine(0, 0, 1);
       this.generation++;
       for (const src of this.voices) src.stop(time + 0.05);
       if (document.hidden) void ctx.suspend().catch(() => {});
     } else if (ctx.state === "suspended") void ctx.resume().catch(() => {});
   }
-  play({ clip, channel, volume = 1, rate = 1, pan = 0 }: Cue) {
+  play({ clip, channel, volume = 1, rate = 1, pan = 0, short = false }: Cue) {
     const ctx = this.context;
     if (!ctx || this.quiet || !this.levels[channel] || volume < 0.025) return;
     const started = performance.now(),
@@ -226,7 +289,8 @@ export class Mixer {
       const important = channel === "commands" || clip === "horn";
       if (this.voices.size >= (important ? 18 : 14)) return;
       const [offset, length, scale] = clips[clip];
-      const duration = Math.min(buffer.duration - offset, length) / rate;
+      const duration =
+        Math.min(buffer.duration - offset, short ? 0.195 : length) / rate;
       if (duration <= 0) return;
       const now = ctx.currentTime,
         src = ctx.createBufferSource(),
@@ -266,6 +330,8 @@ export class Mixer {
       last: this.last,
       water: this.nearWater,
       beds: this.beds.size,
+      engine: this.engineLevel,
+      flights: this.flights.size,
       quiet: this.quiet,
       levels: { ...this.levels },
     };

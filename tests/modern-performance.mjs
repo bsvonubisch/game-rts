@@ -157,7 +157,7 @@ try {
       await page.evaluate(
         () => new Set(window.__rts.units.map((u) => u.kind)).size,
       ),
-      13,
+      14,
     );
     await page.mouse.move(720, 480);
     await page.mouse.wheel(0, 1320);
@@ -178,6 +178,12 @@ try {
       path: "test-results/screenshots/modern-crowd-" + info.renderer + ".png",
     });
     results.push(await measure(page, "march with raids"));
+    await page.mouse.wheel(0, -9200);
+    await page.waitForFunction(
+      () => window.__rts.inspectRoads().detailScale > 7,
+    );
+    await page.waitForTimeout(1400);
+    results.push(await measure(page, "close-up streets"));
     assert.deepEqual(errors, []);
     await page.close();
   }

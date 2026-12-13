@@ -63,7 +63,7 @@ The rival builds a staffed forester’s lodge from Bronze and a mine from Iron. 
 | **Medieval Age**   | Garrison a keep and train knights there. Archers gain crossbows, cavalry become light cavalry, spearmen become pikemen, rams become trebuchets and staffed sawmills speed up nearby forester’s lodges.  |
 | **Gunpowder Age**  | Refine sulfur and research trade, engineering and industrial improvements. Crossbows become musketeers, and cannons take over from trebuchets.                                                          |
 | **Industrial Age** | Mine coal or upgrade a mine to level 5. Research Steam power at the Academy for a staffed Factory. Refine metal and modernize the whole settlement. Try **Advance age** three times from **Iron town**. |
-| **Modern Age** | Staff the Vehicle plant to build trucks, armored carriers and tanks. Build an Airport for independently controlled survey drones. Research Grid control and Container shipping at the Research campus. |
+| **Modern Age** | Staff the Vehicle plant to build trucks, armored carriers and tanks. Build an Airport for single-use strike drones. Research Grid control and Container shipping at the Research campus. |
 
 Select the **government hall** to preview the next age’s buildings, units and training locations. Research upgrades your whole settlement while keeping orders and paid queues.
 
@@ -122,15 +122,23 @@ Research **Trade charter** at the Academy. Build a trading post and choose an ex
 
 A new **musketeer** costs 5 gunpowder at the drill square. A **field cannon** costs 20 at the foundry. Each cannon comes with one operator and uses one housing place. You pay once when you queue the recruit. Your existing ranged units upgrade for free.
 
+**Reveal the whole map from the Industrial Age.** With a worker selected, choose **Army → Radar station**. The first completed station reveals both the battlefield and minimap. Losing the last one restores normal visibility while keeping explored terrain.
+
 ### Try the Modern Age
+
+Choose **Layouts → Rail city** for a working Modern settlement with room to expand. It has two working freight lines, powered workshops, a sawmill serving three nurseries and all 37 building types. Each of the 20 perimeter towers starts with two machine gunners, one sniper and one RPG infantry unit. Leave staffing enabled when loading. Your existing saved layout stays intact.
 
 [Start in a fully built Modern city](https://bsvonubisch.github.io/game-rts/?seed=0&raids=off&demo=modern) with 400 units, a working railway and a rival of the same age. This stress test fills all 256 building slots. Demolish something to make room, or start a normal match to build from scratch. Raids start off and your saved layout stays intact.
 
 Choose **Iron town** from Layouts, then press **Advance age** four times. To advance through normal play, select the Industrial city hall and set aside **1,800 wood, 1,400 stone, 450 bronze, 650 iron, 350 refined metal and 200 coal**. The transition takes 150 seconds.
 
-Your **Factory** becomes a **Vehicle plant**. Armored carriages become carriers that help nearby infantry keep pace on the march. Heavy artillery becomes tanks. Any paid orders finish at their original building. Mounted scouts become scout cars with survey drones that reveal terrain up to 42 units away.
+Your **Factory** becomes a **Vehicle plant**. Armored carriages become carriers that help nearby infantry keep pace on the march. Heavy artillery becomes tanks. Field artillery becomes rocket trucks at the Artillery works. Any paid orders finish at their original building. Mounted scouts become scout cars with survey drones that reveal terrain up to 42 units away.
 
-Select a worker and choose **Economy → Airport**. Leave a clear **16 × 16** site. Select the airport to queue a **Survey drone**. Right-click land or water with the airport selected to set a rally point, or select an individual drone to fly it. A drone reveals fog within 48 units and can cross rivers without a bridge.
+For new **Tanks**, research **Steam power** and **Heavy artillery & tanks**. Assign machinists at the Vehicle plant and select Tank. Rifle infantry upgrade to **Machine gun infantry** automatically, including troops in towers. Industrial guards become **Snipers**. They hold position, firing only at infantry and workers in range. Stationary snipers stay hidden from rivals even while firing. You see them pulse gently until they move. The City barracks also trains **RPG infantry**, which favor vehicles and buildings. All three infantry roles can garrison towers and forts. Select a unit and hover over the building. A gold arrow means it can enter with a right-click. A blocked cursor means all slots are taken or reserved.
+
+Select a worker and choose **Economy → Airport**. Leave a clear **32 × 16** site. Select the airport to queue a **Strike drone**. Right-click land or water with the airport selected to set a rally point. A selected drone scouts across rivers and walls. An explicit attack on an enemy ground unit or building consumes the drone on impact. Give a move order to call off the attack.
+
+The Industrial **Radar station** reveals the map. Modern anti-air towers provide local air cover. If you have a silo, press **F1** and choose **Army → Find silo**. The optional flight camera follows the animation. Move the camera yourself to take back control. The launch alarm and flight sound share the **Combat & alerts** slider.
 
 Place a **Power station** within 22 units of a staffed vehicle plant or construction yard. The gold circle highlights which buildings will benefit. Production runs 25% faster, or 50% faster with **Grid control**. A second station cannot boost the same building twice. Freight trucks carry eight loads, plus two each from Reinforced wagons and Container shipping.
 

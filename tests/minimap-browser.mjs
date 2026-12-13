@@ -73,11 +73,17 @@ async function checkMap(p, mode) {
         y = 0,
         count = 0,
         blank = 0,
-        water = 0;
+        water = 0,
+        enemySites = 0,
+        enemyWorkers = 0;
       for (let i = 0; i < pixels.length; i += 4) {
         const col = (i / 4) % w,
           row = Math.floor(i / 4 / w);
         if (pixels[i + 3] < 255) blank++;
+        if (pixels[i] === 212 && pixels[i + 1] === 60 && pixels[i + 2] === 57)
+          enemySites++;
+        if (pixels[i] === 255 && pixels[i + 1] === 173 && pixels[i + 2] === 132)
+          enemyWorkers++;
         if (pixels[i + 2] > 145 && pixels[i + 2] > pixels[i] + 19) water++;
         if (
           // Allow the faint gold tint inside the camera outline.
@@ -91,7 +97,15 @@ async function checkMap(p, mode) {
           count++;
         }
       }
-      return { x: x / count / w, y: y / count / h, count, blank, water };
+      return {
+        x: x / count / w,
+        y: y / count / h,
+        count,
+        blank,
+        water,
+        enemySites,
+        enemyWorkers,
+      };
     }, MAP_SIZE);
   await orbit(40); // Align the opening view exactly with north.
   await orbit(137);
@@ -108,6 +122,10 @@ async function checkMap(p, mode) {
     await p.waitForTimeout(200);
     const mark = await scan();
     assert.equal(mark.blank, 0);
+    assert.ok(
+      mark.enemySites > 0 && mark.enemyWorkers > 0,
+      JSON.stringify(mark),
+    );
     assert.ok(
       mark.count > 120 && mark.water > 5000,
       JSON.stringify({ north, mark }),
@@ -131,6 +149,7 @@ async function checkMap(p, mode) {
       await p.waitForFunction(() => window.__rts.inspectSight(116, 12) === 0);
       await p.waitForTimeout(220);
       const fogged = await scan();
+      assert.equal(fogged.enemySites + fogged.enemyWorkers, 0);
       assert.ok(
         fogged.water > 60 && fogged.water < mark.water / 4,
         "explored river near bridge stays visible",

@@ -17,10 +17,10 @@ pub fn flight(x: f32, z: f32) -> Vec<(f32, f32, bool)> {
 
 impl Unit {
     pub fn on_ground(&self) -> bool {
-        self.hp > 0. && !self.garrisoned && self.kind != DRONE
+        self.hp > 0. && !self.garrisoned && !airborne(self.kind)
     }
     pub fn elevated(&self) -> bool {
-        self.garrisoned || self.kind == DRONE
+        self.garrisoned || airborne(self.kind)
     }
     pub fn withdrawing(&self) -> bool {
         self.move_order

@@ -83,14 +83,17 @@ export function freightTruck(scene: Scene) {
   };
 }
 
-// A separate high-altitude survey aircraft. The rotating blades share one mesh.
-export function surveyDrone(scene: Scene) {
+// An independently controlled airport unit. The rotating blades share one mesh.
+export function strikeDrone(scene: Scene) {
   const frame = new Sculpt(scene),
     blade = new Sculpt(scene);
   frame.ball(graphite, 0, -0.06, 0, 1.34, 0.66, 1.8, 10);
   frame.ball(cream, 0, 0.12, 0, 1.46, 0.63, 1.85, 10);
   frame.ball(turquoise, 0, 0.27, -0.11, 1.12, 0.47, 1.42, 10);
-  frame.box(yellow, 0, 0.5, -0.05, 0.21, 0.08, 0.82);
+  for (const s of [-1, 1]) {
+    frame.box("#cc4b32", s * 0.18, 0.493, -0.05, 0.23, 0.11, 0.83);
+    frame.box(cream, s * 0.18, 0.56, 0.09, 0.22, 0.04, 0.13);
+  }
   frame.ball(graphite, 0, -0.31, 0.55, 0.79, 0.69, 0.76, 10);
   frame.ball("#4ea4bd", 0, -0.31, 0.87, 0.51, 0.5, 0.18, 10);
   frame.ball("#bbf4ee", -0.08, -0.24, 0.96, 0.16, 0.13, 0.06);
@@ -119,7 +122,7 @@ export function surveyDrone(scene: Scene) {
     blade.ball(yellow, side * 0.61, 0, 0, 0.145, 0.07, 0.124, 6);
   }
   return {
-    frame: frame.finish("Survey drone"),
+    frame: frame.finish("Strike drone"),
     rotor: blade.finish("Survey rotor"),
   };
 }

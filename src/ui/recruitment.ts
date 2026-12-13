@@ -28,7 +28,8 @@ export function recruitCost(kind: number, age: number, tech = 0) {
     );
   }
   const cost = [wood, stone, age === 1 ? metal : 0, age >= 2 ? metal : 0];
-  if (age >= 4) cost.push(kind === 3 ? 5 : kind === 11 ? 20 : 0);
+  if (age >= 4)
+    cost.push(kind === 3 ? 5 : kind === 11 ? 20 : kind === 19 ? 15 : 0);
   return cost;
 }
 // Count workers who have reached a production station, excluding workers still en route.

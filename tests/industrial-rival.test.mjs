@@ -252,7 +252,7 @@ test("Match rival builds a working settlement in every era without advancing the
       [2, [7, 14, 19, 20, 22, 24]],
       [4, [16, 18]],
       [5, [9, 17]],
-      [6, [25]],
+      [6, [25, 26, 27]],
     ])
       for (const k of required)
         assert.equal(
@@ -266,7 +266,7 @@ test("Match rival builds a working settlement in every era without advancing the
       roles.filter((v) => v === 0).length >= [3, 4, 6, 7, 10, 12, 12][age],
     );
     if (age >= 2)
-      assert.equal(kinds.filter((k) => k >= 19 && k <= 22).length, 66);
+      assert.equal(kinds.filter((k) => k >= 19 && k <= 22).length, 72);
     assert.equal(s.dev_grow_rival(0), 1);
     assert.equal(s.enemy_count(), n, "no duplicate population on repeat");
   }
@@ -376,7 +376,7 @@ test("A paid Industrial raid crosses the river while the home guard fights indep
     };
   }
   const before = armies();
-  assert.equal(before.forts.length, 66);
+  assert.equal(before.forts.length, 72);
   assert.equal(before.forts.filter((f) => f.kind === 20).length, 3);
   const towers = before.forts.filter((f) => f.kind === 21);
   assert.equal(towers.length, 2);

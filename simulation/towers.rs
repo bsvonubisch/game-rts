@@ -125,7 +125,8 @@ pub extern "C" fn garrison_unit(id: u32, building: u32) -> i32 {
         let Some(u) = s.units.get(id) else {
             return -2;
         };
-        if u.hp <= 0.0 || u.kind != 3 || u.garrisoned {
+        let eligible = u.kind == 3 || (s.age >= 6 && matches!(u.kind, SPEAR | RPG));
+        if u.hp <= 0.0 || !eligible || u.garrisoned {
             return -2;
         }
         if u.garrison.is_some_and(|(b, _)| b == building) {

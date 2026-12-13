@@ -11,6 +11,7 @@ export interface WorkplaceModel {
   model: Mesh;
   parts: Mesh[];
   animate?(time: number): void;
+  open?(fraction: number): void;
   update(data: Float32Array, offset: number): void;
 }
 

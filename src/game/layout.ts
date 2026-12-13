@@ -21,6 +21,7 @@ import { HALF_MAP, EDGE } from "../world/map-size";
 import { AGES } from "./ages";
 import {
   BUILDINGS,
+  halfWidth,
   MAX_BUILDINGS,
   buildingAge,
   GOODS,
@@ -54,6 +55,7 @@ type Site = {
   rally?: [number, number];
 };
 export type Layout = {
+  preset?: "rail";
   technologies?: number;
   version: 1 | 2;
   seed?: number;
@@ -176,47 +178,54 @@ export function layoutOnMap(
   const minerals = generateObstacles(target).filter(
     (r) => r.kind !== "tree" && r.kind !== "hut",
   );
-  const bounds = sites.map((b) => ({
-    cs: Math.cos(b.rotation),
-    sn: Math.sin(b.rotation),
-    margin: BUILDINGS[b.kind].half + 0.61,
-    x: b.x,
-    z: b.z,
-    half:
-      BUILDINGS[b.kind].half *
-      (Math.abs(Math.cos(b.rotation)) + Math.abs(Math.sin(b.rotation))),
-  }));
+  const bounds = sites.map((b) => {
+    const cs = Math.cos(b.rotation),
+      sn = Math.sin(b.rotation),
+      w = halfWidth(b.kind),
+      h = BUILDINGS[b.kind].half;
+    return {
+      cs,
+      sn,
+      x: b.x,
+      z: b.z,
+      w,
+      h,
+      rx: w * Math.abs(cs) + h * Math.abs(sn),
+      rz: w * Math.abs(sn) + h * Math.abs(cs),
+    };
+  });
   function fits(dx: number, dz: number) {
     for (const b of bounds) {
       const x = b.x + dx,
-        z = b.z + dz,
-        r = b.half;
-      if (Math.max(Math.abs(x), Math.abs(z)) + r > HALF_MAP - 2) return false;
+        z = b.z + dz;
+      if (Math.max(Math.abs(x) + b.rx, Math.abs(z) + b.rz) > HALF_MAP - 2)
+        return false;
       if (
         bridge &&
-        Math.abs(z - bridge.z) < r + 3 &&
-        Math.abs(x - bridge.x) < r + bridge.span / 2
+        Math.abs(z - bridge.z) < b.rz + 3 &&
+        Math.abs(x - bridge.x) < b.rx + bridge.span / 2
       )
         return false;
       for (const mineral of minerals) {
         const mx = mineral.x - x,
           mz = mineral.z - z,
-          limit = b.margin + mineral.radius;
-        if (Math.abs(mx) > r + 4 || Math.abs(mz) > r + 4) continue;
+          limit = 0.61 + mineral.radius;
+        if (Math.abs(mx) > b.rx + 4 || Math.abs(mz) > b.rz + 4) continue;
         if (
-          Math.abs(mx * b.cs - mz * b.sn) < limit &&
-          Math.abs(mx * b.sn + mz * b.cs) < limit
+          Math.abs(mx * b.cs - mz * b.sn) < b.w + limit &&
+          Math.abs(mx * b.sn + mz * b.cs) < b.h + limit
         )
           return false;
       }
       if (!target.hasWater) continue;
       // Sample the extent across the shoreline, including narrow lake tips.
+      const r = target.coast ? b.rx : b.rz;
       for (let i = 0; i <= Math.ceil(r * 2); i++) {
         const d = Math.min(i - r, r);
         const distance = target.coast
           ? target.distance(x + d, z)
           : target.distance(x, z + d);
-        if (distance < r + 0.5) return false;
+        if (distance < (target.coast ? b.rz : b.rx) + 0.5) return false;
       }
     }
     return true;
@@ -336,6 +345,7 @@ export function validLayout(value: unknown): value is Layout {
             b.rally.every((n) => within(n, EDGE)))),
     ) &&
     sites.filter((b) => b.kind === 4).length <= 1 &&
+    sites.filter((b) => b.kind === 35).length <= 1 &&
     sites.some((b) => b.kind === 1 && b.progress === 1)
   );
 }

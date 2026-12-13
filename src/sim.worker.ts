@@ -1,3 +1,4 @@
+import { railCity } from "./game/rail-city";
 import {
   modernCity,
   cityFormation,
@@ -119,7 +120,13 @@ function reset(
   if (!layout) raidsEnabled = defaultRaids;
   if (count === STARTING_WARRIORS) api.enable_raids(Number(raidsEnabled));
   tick = 0;
-  const vacant = layout && staffed ? api.dev_staff_layout() : 0;
+  if (layout?.preset === "rail")
+    for (const [k, n] of [900, 750, 250, 300, 150, 100, 300, 120].entries())
+      api.dev_grant(k, n);
+  const vacant =
+    layout && staffed
+      ? api.dev_staff_layout(Number(layout.preset === "rail"))
+      : 0;
   api.set_fog(Number(fog));
   const summary = vacant
     ? " · " + vacant + (vacant === 1 ? " unfilled post" : " unfilled posts")
@@ -205,7 +212,14 @@ onmessage = (e: MessageEvent) => {
     });
   }
   if (m.type === "attack") {
-    for (const id of m.ids) api.attack_enemy(id, m.enemy);
+    let accepted = 0;
+    for (const id of m.ids) accepted += api.attack_enemy(id, m.enemy);
+    if (!accepted && m.snipersOnly)
+      postMessage({
+        type: "devResult",
+        message:
+          "Snipers hold position. Choose visible infantry or workers within range.",
+      });
     api.step(0);
     snapshot();
   }
@@ -242,6 +256,17 @@ onmessage = (e: MessageEvent) => {
       message: accepted
         ? `${accepted} workers assigned to repair`
         : "Choose a damaged, completed building that workers can reach.",
+    });
+  }
+  if (m.type === "launch") {
+    const success = !paused && api.launch(m.building, m.x, m.z);
+    api.step(0);
+    snapshot();
+    postMessage({
+      type: "devResult",
+      message: success
+        ? "ICBM launched · Recharging"
+        : "Silo unavailable. Check construction and cooldown.",
     });
   }
   if (m.type === "setRally" || m.type === "clearRally") {
@@ -519,7 +544,19 @@ try {
   const result = await WebAssembly.instantiate(await response.arrayBuffer());
   api = result.instance.exports as unknown as API;
   const bridge = startingBuildings.find((b) => b.kind === 3);
-  if (isModernDemo(bootParams, mapKind, mapSeed) && bridge) {
+  if (
+    bootParams.get("demo") === "rail" &&
+    mapKind === "river" &&
+    mapSeed === 0 &&
+    bridge
+  ) {
+    reset(
+      STARTING_WARRIORS,
+      railCity({ ...bridge, progress: 1, health: 1 }),
+      false,
+      true,
+    );
+  } else if (isModernDemo(bootParams, mapKind, mapSeed) && bridge) {
     reset(
       STARTING_WARRIORS,
       modernCity({ ...bridge, progress: 1, health: 1 }),

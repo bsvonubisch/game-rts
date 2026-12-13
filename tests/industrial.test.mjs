@@ -62,6 +62,34 @@ test("Paid artillery finishes at the original works while new tanks require a st
   staff(s, plant, 4, 14);
   run(s, 48);
   assert.equal(s.unit_count(), 6);
+  const tankPosition = () =>
+    new Float32Array(s.memory.buffer, s.state_ptr() + 5 * 16, 2);
+  assert.equal(
+    new Float32Array(s.memory.buffer, s.details_ptr() + 5 * 20, 1)[0],
+    16,
+  );
+  assert.ok(Math.hypot(tankPosition()[0] - 14, tankPosition()[1] - 7) < 4);
+  assert.equal(s.move_unit(5, 14, 30, 0), 1);
+  run(s, 8);
+  assert.ok(Math.hypot(tankPosition()[0] - 14, tankPosition()[1] - 30) < 1);
+});
+test("Modern infantry split one rifle volley into three separate hits", () => {
+  for (const age of [5, 6]) {
+    const s = game(0, age);
+    const id = s.spawn_kind(3, 0, 0),
+      opponent = s.spawn_enemy_kind(0, 0, 12);
+    assert.equal(s.attack_enemy(id, opponent), 1);
+    const damage = () => {
+      const enemies = new Float32Array(s.memory.buffer, s.enemies_ptr(), 8);
+      return enemies[4] - enemies[3];
+    };
+    run(s, 1 / 30);
+    assert.equal(damage(), age === 6 ? 12 : 36);
+    run(s, 0.4);
+    assert.equal(damage(), 36);
+    run(s, 1);
+    assert.equal(damage(), 36);
+  }
 });
 test("A moving Modern carrier escorts nearby infantry without stacking or affecting workers", () => {
   function distance(age, kind, nearby, travel = true) {
@@ -97,10 +125,10 @@ test("Modern charges the full city hall bill once and takes 150 seconds", () => 
   for (const i of bill.keys()) assert.equal(s.stock(i), 0);
   run(s, 149);
   assert.equal(s.age(), 5);
-  assert.equal(s.unlock_word(1), 0);
+  assert.equal(s.unlock_word(1), 4, "Industrial radar");
   run(s, 1.1);
   assert.equal(s.age(), 6);
-  assert.equal(s.unlock_word(1), 3);
+  assert.equal(s.unlock_word(1), 31, "All five late buildings");
   assert.equal(s.advance_age(hall), -5);
 });
 test("Power has a 22-unit radius, never stacks, and Grid control raises the bonus", () => {

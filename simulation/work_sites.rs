@@ -84,22 +84,28 @@ pub fn building(
     x: f32,
     z: f32,
     rotation: f32,
-    h: f32,
+    size: impl Into<SiteSize>,
     entrance: bool,
 ) -> Option<Vec<(f32, f32, bool)>> {
     let (sn, cs) = rotation.sin_cos();
     let mut points = Vec::new();
+    let size = size.into();
+    let h = size.h;
+    let extra = size.w - h;
     for layer in 0..7 {
         let d = h + 0.65 + layer as f32 * 0.25;
-        let limit = if entrance { h - 0.65 } else { h };
+        let limit = if entrance { h - 0.65 } else { size.w };
         for i in 0..=((limit * 4.0) as usize) {
             let p = -limit + i as f32 * 0.5;
             for side in 0..(if entrance { 1 } else { 4 }) {
+                if side >= 2 && p.abs() > h {
+                    continue;
+                }
                 let (lx, lz) = match side {
                     0 => (p, d),
                     1 => (p, -d),
-                    2 => (d, p),
-                    _ => (-d, p),
+                    2 => (d + extra, p),
+                    _ => (-d - extra, p),
                 };
                 points.push((
                     x + lx * cs + lz * sn,
@@ -142,6 +148,7 @@ pub fn near_building(s: &Simulation, id: usize, index: usize) -> bool {
     let dz = u.z - b.z;
     let x = (dx * cs - dz * sn).abs();
     let z = (dx * sn + dz * cs).abs();
-    let h = half(b.kind);
-    x.max(z) >= h + 0.35 && x.max(z) <= h + 2.3
+    let size = footprint_size(b.kind);
+    let edge = (x - size.w).max(z - size.h);
+    (0.35..=2.3).contains(&edge)
 }

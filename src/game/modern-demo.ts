@@ -4,7 +4,9 @@ import { availableProjects } from "./technologies";
 // Fixed Frontier Valley scenario shared by the browser benchmark and the
 // optional demo. It never writes to the player's saved layout.
 export const cityPopulation = 400;
-export const cityMix = [3, 4, 3, 17, 4, 3, 11, 15, 4, 3, 5, 16, 14, 10, 13, 18];
+export const cityMix = [
+  3, 4, 19, 17, 4, 3, 11, 15, 4, 3, 5, 16, 14, 10, 13, 18,
+];
 
 export const isModernDemo = (
   params: URLSearchParams,
@@ -41,9 +43,9 @@ export function modernCity(bridge: Layout["buildings"][number]): Layout {
   }
   const district = [
     [0, 25, 0, 25, 0, 25, 0, 25, 0, 25],
-    [5, 0, 25, 0, 25, 9, 25, 19, 25, 5],
-    [2, 25, 0, 25, -1, -1, 0, 12, 2, 6],
-    [14, 7, 0, 25, -1, -1, 0, 15, 24, 13],
+    [5, 35, 25, 34, 25, 9, 25, 19, 36, 5],
+    [2, 25, 0, -1, -1, -1, 0, 12, 2, 6],
+    [14, 7, 0, -1, -1, -1, 0, 15, 24, 13],
     [8, 7, 17, 18, 23, 25, 14, 7, 1, 4],
     [23, 8, 7, 0, 25, 0, 25, 27, 22, 32],
     [0, 25, 0, 25, 0, 25, 0, 16, 26, 9],
@@ -63,9 +65,9 @@ export function modernCity(bridge: Layout["buildings"][number]): Layout {
         ),
     ),
   );
-  // Four grid lots form the airport. Keep its three perimeter lights outside the apron.
-  add(33, -58, -24);
-  for (const z of [-29, -24, -19]) add(19, -69, z);
+  // The full-length runway spans six lots, with a row of approach lights.
+  add(33, -64, -24);
+  for (const z of [-32, -28, -24, -20, -16]) add(19, -82, z);
   add(28, -110, 6);
   for (let x = -104; x <= -16; x += 4) add(29, x, 6);
   add(28, -10, 6);

@@ -3,7 +3,13 @@
 export const projects = [
   ["Trade charter", "Unlock Trading post", 150, "trade", 4],
   ["Civil engineering", "Train field engineers", 180, "repair", 4],
-  ["Artillery", "Train field cannons", 210, "workshop", 4],
+  [
+    "Artillery",
+    "Train field cannons and their later upgrades",
+    210,
+    "workshop",
+    4,
+  ],
   ["Mine hoists", "Mine loads in 6s instead of 9s", 165, "mine", 4],
   ["Forestry", "Chop trees 25% faster", 90, "wood", 1],
   ["Masonry", "Construct buildings 25% faster", 105, "construction", 1],
@@ -98,7 +104,7 @@ export const projects = [
   ],
   ["Industrial logistics", "Reduce vehicle costs by 10%", 240, "store", 5],
   [
-    "Heavy artillery",
+    "Heavy artillery & tanks",
     "Unlock heavy artillery and its Modern upgrade, tanks at the Vehicle plant",
     360,
     "workshop",

@@ -44,19 +44,14 @@ try {
           ([a, k]) => window.renderBuilding(a, k),
           [age, kind],
         );
-        const half = catalog.BUILDINGS[kind].half;
+        const { half, halfWidth = half } = catalog.BUILDINGS[kind];
         assert.ok(
-          Math.max(
-            Math.abs(r.min[0]),
-            Math.abs(r.max[0]),
-            Math.abs(r.min[2]),
-            Math.abs(r.max[2]),
-          ) <=
-            half + 0.5,
-          JSON.stringify({ age, kind, bounds: r }),
+          Math.max(Math.abs(r.min[0]), Math.abs(r.max[0])) <= halfWidth + 0.5 &&
+            Math.max(Math.abs(r.min[2]), Math.abs(r.max[2])) <= half + 0.5,
+          JSON.stringify({ age, kind, min: r.min, max: r.max }),
         );
         assert.ok(r.vertices > 0 && r.meshes > 0);
-        if (![7, 8, 14, 23].includes(kind)) assert.equal(r.meshes, 1);
+        if (![7, 8, 14, 23, 34].includes(kind)) assert.equal(r.meshes, 1);
         stats.push({ age, kind, vertices: r.vertices, min: r.min, max: r.max });
         cells.push(
           `<figure><img src="${r.png}"><figcaption>${catalog.buildingLabel(kind, age)}</figcaption></figure>`,

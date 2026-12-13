@@ -77,6 +77,7 @@ fn defend(s: &mut Simulation, grid: &Navigation, center: (f32, f32), dt: f32) {
     if s.battle.enabled {
         for (i, u) in s.units.iter().enumerate() {
             if u.hp > 0.
+                && !u.hidden
                 && s.battle.enemies.iter().any(|e| {
                     e.hp > 0.
                         && matches!(e.task, Task::Site(_))

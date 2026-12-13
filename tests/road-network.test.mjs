@@ -19,6 +19,34 @@ const open = roadNeighbors(new Uint8Array(COUNT));
 const edgeCount = (graph) =>
   [...graph.values()].reduce((s, n) => s + n.length, 0) / 2;
 
+test("street previews align with the grid, honor obstacles and share connections", () => {
+  const blocked = new Uint8Array(COUNT);
+  blocked[cell(15, 10)] = 1;
+  const grid = roadNeighbors(blocked);
+  const doors = [
+    [10, 10],
+    [20, 10],
+    [20, 20],
+    [10, 20],
+    [14, 20],
+    [10, 20],
+  ].map(([x, z]) => ({ ...entrance(x, z), frontage: 1 }));
+  for (const plan of ["compact", "frontage", "blocks"]) {
+    const graph = planStreets(grid, doors, plan);
+    const visited = new Set([doors[0].id]);
+    for (const a of visited) {
+      const neighbors = graph.get(a);
+      assert.equal(neighbors.length, new Set(neighbors).size);
+      for (const b of neighbors) {
+        assert.ok(grid[a].includes(b) && [1, SIZE].includes(Math.abs(a - b)));
+        assert.ok(graph.get(b).includes(a));
+        visited.add(b);
+      }
+    }
+    for (const door of doors) assert.ok(visited.has(door.id));
+    assert.equal(visited.size, graph.size);
+  }
+});
 test("aligned and duplicate doors share one through street with a single side branch", () => {
   const streets = planStreets(open, [
     entrance(10, 10),

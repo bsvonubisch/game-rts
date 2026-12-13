@@ -12,7 +12,7 @@ const bundle = await build({
   bundle: true,
   write: false,
 });
-const { clips, GameSounds, spatial } = await import(
+const { clips, clipFile, GameSounds, spatial } = await import(
   "data:text/javascript;base64," +
     Buffer.from(bundle.outputFiles[0].contents).toString("base64")
 );
@@ -21,6 +21,12 @@ function scenario() {
   const heard = [];
   const game = new GameSounds({
     play: (cue) => heard.push(cue),
+    engine(volume, pan, rate) {
+      if (volume) heard.push({ clip: "engine", volume, pan, rate });
+    },
+    flight(side, left, volume, pan) {
+      if (left) heard.push({ clip: "air", side, left, volume, pan });
+    },
     water() {},
     pause() {},
   });
@@ -51,14 +57,31 @@ function scenario() {
   state.tick++;
   return { game, state, step, heard };
 }
+test("Flight audio tracks both players, pauses, and ends once per outcome", () => {
+  const { state, heard, step } = scenario();
+  state.battle = [
+    0, 0, 0, 0, 0, 300, 6, -24, 0, 24, 0, 0, 1, 299, 5, 24, 0, -24, 0, 0, 1,
+  ];
+  step();
+  assert.ok(heard[0].pan < 0 && heard[1].pan > 0);
+  step(true);
+  assert.equal(heard.length, 2);
+  state.battle[6] = 1;
+  step();
+  assert.ok(heard[2].pan > 0);
+  state.battle[6] = state.battle[14] = 0;
+  state.battle[11] = 1;
+  state.battle[19] = -1;
+  step();
+  step();
+  assert.deepEqual(
+    heard.slice(4).map((c) => c.clip),
+    ["cannon", "crack"],
+  );
+});
 test("every bundled sound has a playback definition and source credit", async () => {
   const names = (await readdir("public/audio")).sort();
-  assert.deepEqual(
-    names,
-    Object.keys(clips)
-      .map((k) => k + ".mp3")
-      .sort(),
-  );
+  assert.deepEqual(names, Object.keys(clips).map(clipFile).sort());
   const credits = await readFile("docs/sounds.md", "utf8");
   for (const name of names)
     assert.ok(credits.includes("../public/audio/" + name));
@@ -99,7 +122,7 @@ test("Scouts switch from horse to vehicle sounds on each side's own advancement"
     step();
     game.select(new Set([0]), 17, null);
     const clips = heard.map((x) => x.clip);
-    assert.ok(clips.includes(age === 5 ? "gallop" : "cart"));
+    assert.ok(clips.includes(age === 5 ? "gallop" : "engine"));
     assert.equal(clips.includes("neigh"), age === 5);
     const enemy = scenario();
     enemy.state.enemies = [0, 0, 0, 115, 115, 1, 0, 0];
@@ -107,8 +130,58 @@ test("Scouts switch from horse to vehicle sounds on each side's own advancement"
     enemy.state.rival = [1, 0, 0, 0, 0, 0, 0, 14, 0, 0, 1, age];
     enemy.step();
     assert.ok(
-      enemy.heard.some((c) => c.clip === (age === 5 ? "gallop" : "cart")),
+      enemy.heard.some((c) => c.clip === (age === 5 ? "gallop" : "engine")),
     );
+  }
+});
+test("Modern street traffic omits legacy cart, paving and horse cues even with an older rival", () => {
+  for (const kind of [3, 11, 13, 14, 15, 16, 17]) {
+    const { game, state, step, heard } = scenario();
+    state.age = 6;
+    state.details[0] = kind;
+    state.state[3] = 1;
+    state.enemies = [0, 0, 0, 115, 115, 1, 0, 0];
+    state.enemyInfo = [2, -1, -1];
+    state.rival = [1, 0, 0, 0, 0, 0, 0, 14, 0, 0, 1, 2];
+    step(false, true);
+    game.select(new Set([0]), kind, null);
+    assert.ok(heard.some((c) => c.clip === (kind === 3 ? "step" : "engine")));
+    assert.ok(
+      !heard.some((c) =>
+        ["metal", "neigh", "cart", "gallop", "boards", "pave"].includes(c.clip),
+      ),
+    );
+  }
+});
+test("A convoy shares one local engine that falls silent on arrival", () => {
+  const { step, state, heard } = scenario();
+  state.age = 6;
+  for (let i = 0; i < 120; i++) {
+    state.state.splice(i * 4, 4, i === 119 ? -2 : 70, 0, 0, 1);
+    state.details.splice(i * 5, 5, 13 + (i % 5), 1, 0, 0, -1);
+    state.combat.splice(i * 4, 4, 125, 125, -1, 0);
+  }
+  step(true);
+  step();
+  assert.equal(heard.length, 1);
+  assert.equal(heard[0].clip, "engine");
+  assert.ok(heard[0].pan < 0);
+  for (let i = 3; i < state.state.length; i += 4) state.state[i] = 0;
+  heard.length = 0;
+  step();
+  assert.deepEqual(heard, []);
+});
+test("Modern infantry hits sound shorter and higher than Industrial volleys", () => {
+  for (const age of [5, 6]) {
+    const { state, heard, step } = scenario();
+    state.age = age;
+    state.details[0] = 3;
+    step(true);
+    state.combat[3] = 1;
+    step();
+    assert.equal(heard.length, 1);
+    assert.equal(!!heard[0].short, age === 6);
+    assert.equal(heard[0].rate > 1.3, age === 6);
   }
 });
 test("steps distinguish grass, paving and wooden decks", () => {

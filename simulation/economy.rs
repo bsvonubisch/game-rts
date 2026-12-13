@@ -135,12 +135,60 @@ pub struct Building {
     pub starting: bool,
     pub clearing: bool,
 }
+// Half extents in building-local space. Only the airport has a longer X axis.
+#[derive(Clone, Copy)]
+pub(crate) struct SiteSize {
+    pub w: f32,
+    pub h: f32,
+}
+impl From<f32> for SiteSize {
+    fn from(h: f32) -> Self {
+        Self { w: h, h }
+    }
+}
+impl SiteSize {
+    pub fn padded(self, p: f32) -> Self {
+        Self {
+            w: self.w + p,
+            h: self.h + p,
+        }
+    }
+    fn pair(self) -> (f32, f32) {
+        (self.w, self.h)
+    }
+    fn bounds(self, angle: f32) -> (f32, f32) {
+        let (s, c) = angle.sin_cos();
+        (
+            self.w * c.abs() + self.h * s.abs(),
+            self.w * s.abs() + self.h * c.abs(),
+        )
+    }
+}
+pub(crate) fn footprint_size(kind: u32) -> SiteSize {
+    let h = half(kind);
+    SiteSize {
+        w: if kind == AIRPORT { 16. } else { h },
+        h,
+    }
+}
+pub(crate) fn ground_size(kind: u32) -> SiteSize {
+    footprint_size(kind).padded(clearance(kind) - half(kind))
+}
+
 // Inverse of the renderer's rotation around Y, for the actual rotated footprint.
-pub(crate) fn inside(x: f32, z: f32, cx: f32, cz: f32, rotation: f32, h: f32) -> bool {
+pub(crate) fn inside(
+    x: f32,
+    z: f32,
+    cx: f32,
+    cz: f32,
+    rotation: f32,
+    h: impl Into<SiteSize>,
+) -> bool {
+    let h = h.into();
     let (sin, cos) = rotation.sin_cos();
     let dx = x - cx;
     let dz = z - cz;
-    (dx * cos - dz * sin).abs() < h && (dx * sin + dz * cos).abs() < h
+    (dx * cos - dz * sin).abs() < h.w && (dx * sin + dz * cos).abs() < h.h
 }
 pub fn building_exit(x: f32, z: f32, rotation: f32) -> (f32, f32) {
     (x + rotation.sin() * 7.0, z + rotation.cos() * 7.0)
@@ -199,6 +247,9 @@ pub(crate) fn cost(kind: u32) -> [f32; 2] {
         TORCHBEARER => return [0., 60.],
         POWER => return [320., 260.],
         AIRPORT => return [360., 280.],
+        RADAR => return [320., 260.],
+        ICBM => return [720., 640.],
+        ANTI_AIR => return [240., 180.],
         _ => {}
     }
     if kind == workplaces::LODGE {
@@ -249,7 +300,7 @@ pub(crate) fn clear_trees(
         let covered = if kind == 3 {
             bridge_inside(r.x, r.z, x, z, angle, span, 1.85)
         } else {
-            inside(r.x, r.z, x, z, angle, clearance(kind) + 1.45)
+            inside(r.x, r.z, x, z, angle, ground_size(kind).padded(1.45))
         };
         if covered {
             r.remaining = 0.;
@@ -268,7 +319,7 @@ pub(crate) fn deposit_overlaps(r: &Resource, kind: u32, x: f32, z: f32, a: f32, 
     let (w, h) = if kind == 3 {
         (span as f32 * 0.5, 2.4)
     } else {
-        (half(kind), half(kind))
+        footprint_size(kind).pair()
     };
     let u = ((dx * cs - dz * sn).abs() - w).max(0.);
     let v = ((dx * sn + dz * cs).abs() - h).max(0.);
@@ -336,7 +387,7 @@ pub(crate) fn rebuild_navigation(s: &mut Simulation) {
         {
             continue;
         }
-        block_site(&mut s.blocked, b.x, b.z, b.rotation, clearance(b.kind));
+        block_site(&mut s.blocked, b.x, b.z, b.rotation, ground_size(b.kind));
     }
 }
 pub(crate) fn reroute_units(s: &mut Simulation) {
@@ -385,7 +436,7 @@ pub(crate) fn access_path(
         if b.kind == 3 {
             return work_sites::bank(s, id, x, z, b.rotation, b.span);
         }
-        return work_sites::building(s, id, x, z, b.rotation, half(b.kind), false);
+        return work_sites::building(s, id, x, z, b.rotation, footprint_size(b.kind), false);
     }
     work_sites::circle(s, id, x, z, radius)
 }
@@ -552,7 +603,7 @@ pub fn advance_economy(s: &mut Simulation, dt: f32) {
         if !b.active || !b.clearing {
             continue;
         }
-        let (x, z, rotation, h) = (b.x, b.z, b.rotation, clearance(b.kind));
+        let (x, z, rotation, h) = (b.x, b.z, b.rotation, ground_size(b.kind));
         let occupants: Vec<_> = s
             .units
             .iter()
@@ -748,7 +799,11 @@ pub fn snapshot_economy(s: &mut Simulation) {
     for u in &s.units {
         s.details.extend_from_slice(&[
             u.kind as f32,
-            u.phase as f32,
+            if u.hidden && u.hp > 0. {
+                27.
+            } else {
+                u.phase as f32
+            },
             u.carry,
             u.cargo as f32,
             match u.job {
@@ -887,7 +942,7 @@ pub(crate) fn placement_geometry(
     rotation: f32,
     span: u32,
 ) -> bool {
-    if kind == 4 && s.buildings.iter().any(|b| b.active && b.kind == 4) {
+    if matches!(kind, 4 | ICBM) && s.buildings.iter().any(|b| b.active && b.kind == kind) {
         return false;
     }
     if kind == workplaces::MINE && s.age < 2 {
@@ -907,7 +962,7 @@ pub(crate) fn site_geometry(s: &Simulation, kind: u32, x: f32, z: f32, rotation:
     for b in &s.buildings {
         if b.active && producer(b.kind) && b.kind != AIRPORT {
             let p = building_exit(b.x, b.z, b.rotation);
-            if inside(p.0, p.1, x, z, rotation, half(kind) + 1.4) {
+            if inside(p.0, p.1, x, z, rotation, footprint_size(kind).padded(1.4)) {
                 return false;
             }
         }
@@ -918,7 +973,7 @@ pub(crate) fn site_geometry(s: &Simulation, kind: u32, x: f32, z: f32, rotation:
     {
         return false;
     }
-    let h = clearance(kind);
+    let h = ground_size(kind);
     for b in &s.buildings {
         let joined = kind == TRACK && b.kind == TRACK
             || defensive_line(kind)
@@ -930,7 +985,7 @@ pub(crate) fn site_geometry(s: &Simulation, kind: u32, x: f32, z: f32, rotation:
                 x,
                 z,
                 rotation,
-                (half(kind) + padding, half(kind) + padding),
+                footprint_size(kind).padded(padding).pair(),
                 b.x,
                 b.z,
                 b.rotation,
@@ -941,30 +996,36 @@ pub(crate) fn site_geometry(s: &Simulation, kind: u32, x: f32, z: f32, rotation:
             continue;
         }
         if b.active
-            && footprints_overlap(
+            && rectangles_overlap(
                 x,
                 z,
                 rotation,
                 if joined {
-                    2. + padding
+                    SiteSize::from(2.)
                 } else {
-                    half(kind) + padding
-                },
+                    footprint_size(kind)
+                }
+                .padded(padding)
+                .pair(),
                 b.x,
                 b.z,
                 b.rotation,
                 if joined {
-                    2. + padding
+                    SiteSize::from(2.)
                 } else {
-                    half(b.kind) + padding
-                },
+                    footprint_size(b.kind)
+                }
+                .padded(padding)
+                .pair(),
             )
         {
             return false;
         }
     }
-    let extent = h.max(half(kind)) * (rotation.sin().abs() + rotation.cos().abs());
-    if x.abs() + extent >= BUILD_LIMIT || z.abs() + extent >= BUILD_LIMIT {
+    let (ex, ez) = footprint_size(kind)
+        .padded((clearance(kind) - half(kind)).max(0.))
+        .bounds(rotation);
+    if x.abs() + ex >= BUILD_LIMIT || z.abs() + ez >= BUILD_LIMIT {
         return false;
     }
     for i in site_cells(x, z, rotation, h) {
@@ -982,9 +1043,6 @@ pub(crate) fn site_geometry(s: &Simulation, kind: u32, x: f32, z: f32, rotation:
         }
     }
     true
-}
-fn footprints_overlap(x: f32, z: f32, a: f32, ha: f32, bx: f32, bz: f32, b: f32, hb: f32) -> bool {
-    rectangles_overlap(x, z, a, (ha, ha), bx, bz, b, (hb, hb))
 }
 fn rectangles_overlap(
     x: f32,
@@ -1013,8 +1071,8 @@ fn rectangles_overlap(
 }
 // Use a consistent side of grid boundaries. Otherwise two adjoining sections
 // on an odd grid coordinate both exclude the cell on their shared edge.
-fn covers_cell(p: (f32, f32), x: f32, z: f32, rotation: f32, h: f32) -> bool {
-    if h != 2. {
+fn covers_cell(p: (f32, f32), x: f32, z: f32, rotation: f32, h: SiteSize) -> bool {
+    if h.h != 2. {
         return inside(p.0, p.1, x, z, rotation, h);
     }
     let (sn, cs) = rotation.sin_cos();
@@ -1034,16 +1092,28 @@ fn covers_cell(p: (f32, f32), x: f32, z: f32, rotation: f32, h: f32) -> bool {
     )
 }
 // Restrict both placement and navigation rebuilds to the rotated footprint's
-// bounding square. covers_cell still decides all edge and seam ties.
-pub(crate) fn site_cells(x: f32, z: f32, rotation: f32, h: f32) -> impl Iterator<Item = usize> {
-    let (sn, cs) = rotation.sin_cos();
-    let extent = (h + 0.001) * (cs.abs() + sn.abs());
-    let start = cell(x - extent, z - extent);
-    let end = cell(x + extent, z + extent);
+// bounding box. covers_cell still decides all edge and seam ties.
+pub(crate) fn site_cells(
+    x: f32,
+    z: f32,
+    rotation: f32,
+    h: impl Into<SiteSize>,
+) -> impl Iterator<Item = usize> {
+    let h = h.into();
+    let (ex, ez) = h.padded(0.001).bounds(rotation);
+    let start = cell(x - ex, z - ez);
+    let end = cell(x + ex, z + ez);
     (start / GRID..=end / GRID)
         .flat_map(move |row| (row * GRID + start % GRID)..=(row * GRID + end % GRID))
 }
-pub(crate) fn block_site(grid: &mut Navigation, x: f32, z: f32, rotation: f32, h: f32) {
+pub(crate) fn block_site(
+    grid: &mut Navigation,
+    x: f32,
+    z: f32,
+    rotation: f32,
+    h: impl Into<SiteSize>,
+) {
+    let h = h.into();
     for i in site_cells(x, z, rotation, h) {
         let p = center(i);
         if covers_cell(p, x, z, rotation, h) {
@@ -1052,12 +1122,19 @@ pub(crate) fn block_site(grid: &mut Navigation, x: f32, z: f32, rotation: f32, h
         }
     }
 }
-pub(crate) fn site_contains(u: &Unit, x: f32, z: f32, rotation: f32, h: f32) -> bool {
+pub(crate) fn site_contains(
+    u: &Unit,
+    x: f32,
+    z: f32,
+    rotation: f32,
+    h: impl Into<SiteSize>,
+) -> bool {
+    let h = h.into();
     if !u.on_ground() {
         return false;
     }
     let p = center(cell(u.x, u.z));
-    inside(u.x, u.z, x, z, rotation, h + 0.5) || covers_cell(p, x, z, rotation, h)
+    inside(u.x, u.z, x, z, rotation, h.padded(0.5)) || covers_cell(p, x, z, rotation, h)
 }
 pub(crate) fn clearing_path(
     s: &Simulation,
@@ -1066,25 +1143,31 @@ pub(crate) fn clearing_path(
     x: f32,
     z: f32,
     rotation: f32,
-    h: f32,
+    h: impl Into<SiteSize>,
 ) -> Option<Vec<(f32, f32, bool)>> {
+    let h = h.into();
     let u = &s.units[id];
     let mut candidates: Vec<_> = (0..CELLS)
         .filter(|&i| !future[i])
         .map(center)
         .filter(|p| {
-            !inside(p.0, p.1, x, z, rotation, h + 0.5)
+            !inside(p.0, p.1, x, z, rotation, h.padded(0.5))
                 && !s.buildings.iter().any(|b| {
                     b.active
                         && b.clearing
-                        && inside(p.0, p.1, b.x, b.z, b.rotation, half(b.kind) + 1.1)
+                        && inside(
+                            p.0,
+                            p.1,
+                            b.x,
+                            b.z,
+                            b.rotation,
+                            footprint_size(b.kind).padded(1.1),
+                        )
                 })
-                && (p.0 - x).hypot(p.1 - z) <= h + 6.0
-                && !s
-                    .units
-                    .iter()
-                    .enumerate()
-                    .any(|(other, v)| other != id && (v.x - p.0).hypot(v.z - p.1) < 1.5)
+                && (p.0 - x).hypot(p.1 - z) <= h.w.max(h.h) + 6.0
+                && !s.units.iter().enumerate().any(|(other, v)| {
+                    other != id && v.on_ground() && (v.x - p.0).hypot(v.z - p.1) < 1.5
+                })
         })
         .collect();
     candidates.sort_by(|a, b| {
@@ -1139,8 +1222,8 @@ pub extern "C" fn build_rotated(
         if id >= s.units.len() || (s.units[id].kind != 1 || s.units[id].hp <= 0.0) {
             return -2;
         }
-        if kind == 4 && s.buildings.iter().any(|b| b.active && b.kind == 4) {
-            return -9;
+        if matches!(kind, 4 | ICBM) && s.buildings.iter().any(|b| b.active && b.kind == kind) {
+            return if kind == ICBM { -11 } else { -9 };
         }
         let c = cost(kind);
         if s.stock[0] + 0.001 < c[0]
@@ -1163,7 +1246,7 @@ pub extern "C" fn build_rotated(
             _ => s.units[id].after_construction,
         };
         let old = s.blocked;
-        let h = clearance(kind);
+        let h = ground_size(kind);
         let mut future = old;
         block_site(&mut future, x, z, rotation, h);
         let mut exits = Vec::new();
@@ -1181,7 +1264,7 @@ pub extern "C" fn build_rotated(
             .iter()
             .find(|(unit, _)| *unit == id)
             .map(|(_, path)| path.clone())
-            .or_else(|| work_sites::building(s, id, x, z, rotation, half(kind), false));
+            .or_else(|| work_sites::building(s, id, x, z, rotation, footprint_size(kind), false));
         let Some(path) = builder_path else {
             s.blocked = old;
             return -5;
@@ -1283,7 +1366,7 @@ pub extern "C" fn assign_build(id: u32, building: u32) -> u32 {
         if !b.active || b.progress >= 1.0 {
             return 0;
         }
-        if b.clearing && site_contains(&s.units[id], b.x, b.z, b.rotation, clearance(b.kind)) {
+        if b.clearing && site_contains(&s.units[id], b.x, b.z, b.rotation, ground_size(b.kind)) {
             let u = &mut s.units[id];
             if matches!(u.job, Job::Gather(_) | Job::Produce(_, _)) {
                 u.after_construction = Some(u.job);
@@ -1437,7 +1520,7 @@ fn insert_site(
         if (restored || kind == workplaces::MINE || kind >= CLINIC) && s.age < building_age(kind) {
             return -1;
         }
-        if kind == 4 && s.buildings.iter().any(|b| b.active && b.kind == 4) {
+        if matches!(kind, 4 | ICBM) && s.buildings.iter().any(|b| b.active && b.kind == kind) {
             return -9;
         }
         if s.buildings.len() >= MAX_BUILDINGS {
@@ -1450,7 +1533,14 @@ fn insert_site(
                 let covered = if kind == 3 {
                     bridge_inside(r.x, r.z, x, z, rotation, span, r.radius)
                 } else {
-                    inside(r.x, r.z, x, z, rotation, half(kind) + 0.6 + r.radius)
+                    inside(
+                        r.x,
+                        r.z,
+                        x,
+                        z,
+                        rotation,
+                        footprint_size(kind).padded(0.6 + r.radius),
+                    )
                 };
                 if covered {
                     r.remaining = 0.0;
@@ -1773,7 +1863,7 @@ fn bridge_placement(s: &Simulation, x: f32, z: f32, a: f32, span: u32) -> bool {
         let size = if b.kind == 3 {
             (b.span as f32 * 0.5 + 0.1, 2.6)
         } else {
-            (half(b.kind) + 0.1, half(b.kind) + 0.1)
+            footprint_size(b.kind).padded(0.1).pair()
         };
         if rectangles_overlap(x, z, a, (h + 0.1, 2.6), b.x, b.z, b.rotation, size) {
             return false;

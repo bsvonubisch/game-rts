@@ -12,6 +12,7 @@ import { warriorWeapon, warriorShield } from "./unit-equipment";
 import { createUnitFoot, createWorkerTemplate } from "./worker-models";
 import { workerAppearanceIndex } from "./worker-appearance";
 import { Scene } from "@babylonjs/core/scene";
+import { Color4 } from "@babylonjs/core/Maths/math.color";
 import { Mesh } from "@babylonjs/core/Meshes/mesh";
 import { TransformNode } from "@babylonjs/core/Meshes/transformNode";
 import { ShadowGenerator } from "@babylonjs/core/Lights/Shadows/shadowGenerator";
@@ -39,9 +40,25 @@ export type ClayRig = {
   kind: number;
   workplace?: WorkplaceModel;
   appearance?: number;
+  cloak?: Color4;
   operator?: ReturnType<typeof attachOperator>;
 };
 export class ClayUnits {
+  private readonly concealed = new Map<Mesh, Mesh>();
+  // Visibility belongs to the source mesh. A per-instance color lets a whole
+  // squad share draw calls without fading moving units or other infantry.
+  private sniperTemplate(source: Mesh) {
+    let template = this.concealed.get(source);
+    if (!template) {
+      template = source.clone("Friendly " + source.name, null, true);
+      template.setEnabled(false);
+      template.hasVertexAlpha = true;
+      template.registerInstancedBuffer("instanceColor", 4);
+      template.instancedBuffers.instanceColor = new Color4(1, 1, 1, 1);
+      this.concealed.set(source, template);
+    }
+    return template;
+  }
   private bodies: Mesh[] = [];
   private specialists = new Map<number, ReturnType<typeof specialist>>();
   private vehicles = new Map<number, ReturnType<typeof equipment>>();
@@ -167,9 +184,17 @@ export class ClayUnits {
       if (age >= 6) {
         a.box("#384956", 0, -0.13, 0, 0.34, 0.44, 0.33);
         if (side === -1) {
-          a.box("#36454f", 0, -0.22, 0.24, 0.17, 0.22, 1.26).rotation.x = -0.59;
-          a.box("#55716b", 0, -0.47, -0.12, 0.21, 0.27, 0.39).rotation.x =
-            -0.59;
+          // A chunky two-tone silhouette that stays readable at army zoom.
+          a.box("#303941", 0.15, -0.36, 0.36, 0.33, 0.29, 1.31);
+          a.box("#626f65", 0.15, -0.22, 0.42, 0.35, 0.1, 0.68);
+          a.box("#485549", 0.18, -0.61, 0.47, 0.44, 0.34, 0.41);
+          a.box("#cc9f4d", 0.18, -0.55, 0.69, 0.3, 0.071, 0.045);
+          a.log("#202d37", [0.15, -0.36, 0.9], [0.15, -0.36, 1.62], 0.085);
+          a.log("#435059", [0.15, -0.36, 1.52], [0.15, -0.36, 1.73], 0.13);
+          a.box("#7d9185", 0.15, -0.35, -0.31, 0.25, 0.34, 0.38);
+        } else {
+          a.log("#384956", [0, -0.37, 0.05], [-0.63, -0.42, 0.75], 0.135);
+          a.ball(C.leather, -0.67, -0.43, 0.8, 0.33, 0.27, 0.31);
         }
       } else if (age >= 4) {
         a.ball("#f1dab0", 0, -0.29, 0.03, 0.35, 0.11, 0.35, 6);
@@ -434,8 +459,15 @@ export class ClayUnits {
     const root = new TransformNode("clay unit " + id, this.scene),
       torso = new TransformNode("animated torso", this.scene);
     torso.parent = root;
+    const cloak =
+      !this.enemy && kind === 4 && this.age >= 6
+        ? new Color4(1, 1, 1, 1)
+        : undefined;
     const instance = (t: Mesh, parent: TransformNode) => {
-      const m = t.createInstance(t.name + " " + id);
+      const m = (cloak ? this.sniperTemplate(t) : t).createInstance(
+        t.name + " " + id,
+      );
+      if (cloak) m.instancedBuffers.instanceColor = cloak;
       m.parent = parent;
       m.cullingStrategy = Mesh.CULLINGSTRATEGY_BOUNDINGSPHERE_ONLY;
       m.isPickable = true;
@@ -470,7 +502,11 @@ export class ClayUnits {
       car ||
       (kind >= 6 &&
         (this.enemy ||
-          (kind !== 8 && kind !== 10 && kind !== 12 && kind !== 17)))
+          (kind !== 8 &&
+            kind !== 10 &&
+            kind !== 12 &&
+            kind !== 17 &&
+            kind !== 19)))
     ) {
       let vehicle = this.vehicles.get(kind);
       if (!vehicle) {
@@ -500,11 +536,11 @@ export class ClayUnits {
       if (model === 9) torso.position.y = 2.82;
       if (vehicle.wheel)
         for (const side of [-1, 1])
-          for (const end of model === 11
+          for (const end of model === 11 && this.age < 6
             ? [0]
             : armored
               ? [-1, 0, 1]
-              : model === 13
+              : model === 13 || model === 11
                 ? [-1, 1, 2]
                 : [-1, 1]) {
             // The authored wheel is already centred on the axle.
@@ -515,7 +551,7 @@ export class ClayUnits {
               kind === 6 ? -2.14 + end * 0.79 : end * 0.96,
             );
             if (car) wheel.position.set(side * 0.91, 0.47, end * 0.96);
-            else if (model === 13 && this.age >= 6) {
+            else if ((model === 13 || model === 11) && this.age >= 6) {
               wheel.position.set(
                 side * 0.87,
                 0.51,
@@ -546,7 +582,8 @@ export class ClayUnits {
       if (car || kind >= 7) {
         const operator =
           !(this.enemy && enemySite(kind)) &&
-          (model === 11 || (model === 16 && this.age < 6))
+          (model === 11 || model === 16) &&
+          this.age < 6
             ? attachOperator(
                 root,
                 (this.operator ??= operatorModel(
@@ -558,7 +595,6 @@ export class ClayUnits {
                 instance,
               )
             : undefined;
-        if (operator && this.age >= 6) operator.pivot.position.set(1, 0, -1.32);
         return {
           root,
           torso,
@@ -647,7 +683,7 @@ export class ClayUnits {
     }
     // Only haulers need cargo meshes. Avoid four unused instances per soldier.
     if (!worker && kind !== 6)
-      return { root, torso, arms, legs, horse, tail, wheels, kind };
+      return { root, torso, arms, legs, horse, tail, wheels, kind, cloak };
     const wood = instance(this.wood, kind === 6 ? root : torso),
       stone = instance(this.stone, kind === 6 ? root : torso);
     wood.position.set(0, 1.04, 0.5);
@@ -724,6 +760,10 @@ export class ClayUnits {
     cargoKind: number,
     paused: boolean,
   ) {
+    if (r.cloak) {
+      // The owner's unit remains legible even at the low point of the pulse.
+      r.cloak.a = phase === 27 ? 0.755 + 0.165 * Math.cos(time * 3.9) : 1;
+    }
     if (paused) return;
     // Snappy, slightly stepped clay motion; distance/commands stay in the authoritative simulation.
     const t = Math.floor(time * 24) / 24,
@@ -780,6 +820,23 @@ export class ClayUnits {
           (r.kind === 2 ? 0.55 : 0.48)
         : 0;
     r.arms.forEach((a, j) => {
+      if (
+        (r.kind === 19 && !this.enemy) ||
+        (this.age >= 6 && (this.enemy ? r.kind === 0 : r.kind === 4))
+      ) {
+        a.rotation.x =
+          phase === 7 ? -0.12 : walking ? 0.25 + 0.07 * Math.sin(cycle) : 0.16;
+        return;
+      }
+      if (r.kind === 3 && this.age >= 6) {
+        a.rotation.x =
+          phase === 7
+            ? -0.12 + 0.036 * Math.sin(t * 56)
+            : walking
+              ? 0.12 + 0.046 * Math.sin(cycle)
+              : 0.07;
+        return;
+      }
       a.rotation.x =
         r.kind === 6
           ? -0.78

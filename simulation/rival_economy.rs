@@ -4,6 +4,7 @@ use super::*;
 
 pub(crate) fn roster(kind: u32, age: u32) -> u32 {
     match kind {
+        super::super::air::RIVAL_DRONE => DRONE,
         MOTOR => CARRIAGE,
         RAM if age >= 6 => HEAVY,
         SCHOLAR => RESEARCHER,
@@ -51,6 +52,24 @@ fn reserved(s: &Simulation) -> usize {
         + usize::from(t.hiring.is_some())
         + usize::from(t.teaching.is_some())
 }
+pub(in crate::combat) fn scout_flight(s: &mut Simulation) -> Option<(f32, f32)> {
+    if reserved(s) >= beds(s) || s.battle.enemies.iter().any(|e| e.hp > 0. && e.airborne()) {
+        return None;
+    }
+    let scout = s
+        .battle
+        .enemies
+        .iter()
+        .find(|e| e.hp > 0. && e.kind == 2 && e.task == Task::Raid)?;
+    let at = (scout.x, scout.z);
+    let town = &mut s.battle.town;
+    let bill = recruit_price(DRONE, town.age, &town.academy);
+    if !afford(town, &bill) {
+        return None;
+    }
+    spend(town, &bill);
+    Some(at)
+}
 fn place(s: &mut Simulation, kind: u32, p: (f32, f32)) {
     let bill = cost(building_kind(kind));
     if afford(&s.battle.town, &bill) && foundation(s, kind, p).is_some() {
@@ -73,6 +92,8 @@ const TOWN_PLAN: &[(u32, f32, f32)] = &[
     (MILL, -14., -22.),
     (PLANT, 6., -28.),
     (POWER_SITE, 6., -40.),
+    (AIR_GUARD, -4., -12.),
+    (SILO_SITE, 10., -54.),
 ];
 
 pub(super) fn built_up(s: &Simulation) -> bool {
@@ -176,6 +197,11 @@ fn stock_goal(t: &Town) -> [f32; STOCK_COUNT] {
     // Hold working capital above the next age bill for housing and recruits.
     goal[0] += 320.;
     goal[1] += 240.;
+    if t.age >= 6 {
+        let bill = cost(ICBM);
+        goal[0] += bill[0];
+        goal[1] += bill[1];
+    }
     if t.age == 1 {
         goal[2] += 100.;
     }

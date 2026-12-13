@@ -40,6 +40,14 @@ impl Vision {
         if self.cells.is_empty() {
             return;
         }
+        // Keep exploration memory when the last station goes offline.
+        if sites
+            .iter()
+            .any(|b| b.kind == RADAR && b.active && b.progress >= 1. && b.hp > 0.)
+        {
+            self.cells.fill(2);
+            return;
+        }
         for value in &mut self.cells {
             *value = (*value).min(1);
         }

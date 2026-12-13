@@ -1,8 +1,8 @@
 import { modernVehicle } from "./modern-vehicles";
-import { freightTruck, scoutCar, surveyDrone } from "./modern";
+import { freightTruck, scoutCar, strikeDrone } from "./modern";
 import { steamTractor } from "./steam-tractor";
 import { createWorkerTemplate } from "./worker-models";
-import { rivalUnit } from "../game/rival";
+import { rivalUnit, enemySite } from "../game/rival";
 import { rivalBuilding } from "./rival-buildings";
 import type { Mesh } from "@babylonjs/core/Meshes/mesh";
 import type { Scene } from "@babylonjs/core/scene";
@@ -108,6 +108,7 @@ export function specialist(
   if (kind === 10) return createWorkerTemplate(scene, age, 0, false, true);
   const s = new Sculpt(scene),
     knight = kind === 8,
+    sniper = kind === 4 && age >= 6,
     pike = kind === 4 && age >= 3,
     healer = kind === 5,
     driver = kind === 6 || kind === 17;
@@ -131,13 +132,42 @@ export function specialist(
     s.ball(C.skin, side * 0.336, 1.73, 0, 0.14, 0.22, 0.15, 5);
   }
   if (age >= 6) {
-    const uniform = healer ? "#25838a" : "#344650";
+    const uniform = sniper
+      ? "#556046"
+      : kind === 19
+        ? "#617050"
+        : healer
+          ? "#25838a"
+          : "#344650";
     s.ball(uniform, 0, 2.04, -0.03, 0.96, 0.53, 0.9, 10);
     s.ball(cloth, 0, 1.96, 0.07, 1.01, 0.14, 1.08, 10);
     s.box(uniform, 0, 1.14, -0.38, 0.75, 0.88, 0.29);
     for (const d of [-1, 1])
       s.box(uniform, d * 0.26, 1.17, 0.29, 0.28, 0.59, 0.19);
     s.box(healer ? ivory : "#d3a149", 0, 1.23, 0.41, 0.64, 0.12, 0.08);
+    if (sniper) {
+      // Deep hood, mottled mantle and scarf keep a readable outline at town zoom.
+      s.ball("#455439", 0, 1.96, -0.17, 1.15, 0.95, 0.91, 10);
+      s.ball("#485539", 0, 1.47, -0.24, 1.4, 0.62, 0.94, 9);
+      s.ball("#263737", 0, 1.62, 0.24, 0.77, 0.26, 0.47, 8);
+      s.ball(cloth, 0, 1.47, 0.24, 0.91, 0.14, 0.52, 8);
+      for (let j = 0; j < 10; j++) {
+        const a = (j * Math.PI) / 5;
+        s.ball(
+          ["#6b7748", "#a6925e", "#43553a"][j % 3],
+          0.44 * Math.cos(a),
+          2.1 + 0.07 * Math.sin(a * 3),
+          0.38 * Math.sin(a),
+          0.32,
+          0.31,
+          0.36,
+          5,
+        );
+      }
+    } else if (kind === 19) {
+      s.box("#edb44e", 0, 2.185, 0.08, 0.15, 0.14, 0.74);
+      s.box("#33434b", 0, 1.81, 0.35, 0.66, 0.17, 0.12);
+    }
     if (healer) s.box(ivory, 0, 1.23, 0.41, 0.12, 0.51, 0.08);
   } else if (age >= 5) {
     s.box(
@@ -227,7 +257,22 @@ export function specialist(
     a.ball(cloth, 0, -0.12, 0, 0.34, 0.54, 0.34);
     a.ball(C.skin, 0, -0.41, 0.07, 0.29, 0.27, 0.32);
     if (age >= 5) {
-      if (healer && side === 1) {
+      if (sniper) {
+        a.ball("#5b6544", 0, -0.16, 0, 0.4, 0.53, 0.45);
+        if (side === 1) {
+          a.box("#3b3931", 0, -0.22, 0.34, 0.17, 0.2, 1.72);
+          a.log("#273532", [0, -0.22, 1], [0, -0.22, 1.62], 0.068);
+          a.box("#786d45", 0, -0.2, 0.41, 0.19, 0.19, 0.35);
+        }
+      } else if (kind === 19) {
+        a.ball("#465341", 0, -0.23, 0.25, 0.39, 0.32, 0.58);
+        if (side === 1) {
+          a.log("#4e5e3d", [0, 0.13, -0.84], [0, 0.13, 1.21], 0.2);
+          for (const z of [-0.71, 0.94])
+            a.log("#e5aa49", [0, 0.13, z], [0, 0.13, z + 0.12], 0.22);
+          a.log("#32404b", [0, 0.13, 1.12], [0, 0.13, 1.29], 0.24);
+        }
+      } else if (healer && side === 1) {
         a.box(age >= 6 ? "#348788" : C.leather, 0, -0.5, 0.2, 0.38, 0.49, 0.63);
         for (const angle of [0, Math.PI / 2])
           a.box(ivory, 0, -0.51, 0.53, 0.29, 0.084, 0.06).rotation.z = angle;
@@ -336,12 +381,12 @@ export function equipment(
   drone?: Mesh;
   rotor?: Mesh;
 } {
-  if (enemy && (kind >= 10 || kind === 8))
+  if (enemy && enemySite(kind))
     return { frame: rivalBuilding(scene, kind, age) };
   if (enemy) kind = rivalUnit(kind, age);
   const s = new Sculpt(scene),
     accent = enemy ? red : C.cloth;
-  if (kind === 18 && age >= 6) return surveyDrone(scene);
+  if (kind === 18 && (age >= 6 || enemy)) return strikeDrone(scene);
   if (kind === 17 && age >= 6) return scoutCar(scene, enemy);
   if (kind === 13) return age >= 6 ? freightTruck(scene) : steamTractor(scene);
   if (age >= 6 && (kind === 11 || (kind >= 14 && kind <= 16)))

@@ -1,4 +1,10 @@
-// Stone through Gunpowder are playable. Later entries preview the planned ages.
+// Shared by the bridge deck and the Modern terrain atlas.
+export const ROAD_PALETTE = {
+  asphalt: "#646f72",
+  kerb: "#b4bdbb",
+  divider: "#f3ecd5",
+  edge: "#efb743",
+} as const;
 export const ROAD_STYLES = [
   {
     name: "Worn earth",
@@ -41,7 +47,7 @@ export const ROAD_STYLES = [
     pavers: 1.2,
   },
   {
-    name: "Graded gravel",
+    name: "Granite setts",
     color: "#a29d8d",
     spread: 0.5,
     opacity: 0.95,
@@ -50,7 +56,7 @@ export const ROAD_STYLES = [
   },
   {
     name: "Smooth asphalt",
-    color: "#81867e",
+    color: ROAD_PALETTE.asphalt,
     spread: 0.56,
     opacity: 0.96,
     grain: 0.002,

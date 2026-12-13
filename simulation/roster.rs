@@ -15,7 +15,8 @@ pub const CARRIAGE: u32 = 15;
 pub const HEAVY: u32 = 16;
 pub const SCOUT: u32 = 17;
 pub const DRONE: u32 = 18;
-pub const LAST_UNIT: u32 = DRONE;
+pub const RPG: u32 = 19;
+pub const LAST_UNIT: u32 = RPG;
 pub fn hauler(kind: u32) -> bool {
     matches!(kind, CART | TRACTOR)
 }
@@ -59,7 +60,13 @@ pub const FOUNTAIN: u32 = 30;
 pub const TORCHBEARER: u32 = 31;
 pub const POWER: u32 = 32;
 pub const AIRPORT: u32 = 33;
-pub const LAST_BUILDING: u32 = AIRPORT;
+pub const RADAR: u32 = 34;
+pub const ICBM: u32 = 35;
+pub const ANTI_AIR: u32 = 36;
+pub const LAST_BUILDING: u32 = ANTI_AIR;
+pub fn airborne(kind: u32) -> bool {
+    matches!(kind, DRONE)
+}
 pub const STATUE_BRONZE: f32 = 30.;
 
 pub const TOWER: u32 = 5;
@@ -81,8 +88,8 @@ pub fn building_age(kind: u32) -> u32 {
         workplaces::MINE | WALL | GATE | WORKSHOP => 2,
         KEEP | SAWMILL => 3,
         TRADING_POST | POWDER_MILL | SMELTER => 4,
-        POWER | AIRPORT => 6,
-        FACTORY..=TORCHBEARER => 5,
+        POWER | AIRPORT | ICBM | ANTI_AIR => 6,
+        FACTORY..=TORCHBEARER | RADAR => 5,
         _ => 0,
     }
 }
@@ -133,7 +140,7 @@ pub fn unit_age(kind: u32) -> u32 {
         KNIGHT | TREBUCHET => 3,
         ENGINEER | CANNON => 4,
         TRACTOR..=SCOUT => 5,
-        DRONE => 6,
+        DRONE | RPG => 6,
         _ => 0,
     }
 }
@@ -144,7 +151,7 @@ pub fn trains(building: u32, kind: u32, age: u32) -> bool {
     matches!(
         (building, kind),
         (1, 1)
-            | (2, 0 | 3 | SPEAR)
+            | (2, 0 | 3 | SPEAR | RPG)
             | (6, 2 | CART)
             | (CLINIC, HEALER)
             | (WORKSHOP, RAM | TREBUCHET | CANNON | HEAVY)
@@ -159,7 +166,7 @@ pub fn trains(building: u32, kind: u32, age: u32) -> bool {
 // Both armies get the same non-stacking escort bonus while marching.
 pub fn march_speed(kind: u32, age: u32, x: f32, z: f32, carriers: &[(f32, f32)]) -> f32 {
     if age >= 6
-        && matches!(kind, 3 | SPEAR | HEALER | ENGINEER)
+        && matches!(kind, 3 | SPEAR | HEALER | ENGINEER | RPG)
         && carriers
             .iter()
             .any(|&(cx, cz)| (cx - x).powi(2) + (cz - z).powi(2) <= 64.)
@@ -183,6 +190,7 @@ fn speed(kind: u32, age: u32) -> f32 {
         RAM => 2.8,
         KNIGHT => 6.15,
         TREBUCHET => 2.3,
+        CANNON if age >= 6 => 5.6,
         CANNON => 3.2,
         ENGINEER => 5.6,
         _ => 5.2,
@@ -204,6 +212,7 @@ pub fn duration(kind: u32) -> f32 {
         CARRIAGE => 26.,
         SCOUT => 12.,
         DRONE => 15.,
+        RPG => 18.,
         SPEAR => 10.0,
         _ => 8.0,
     }

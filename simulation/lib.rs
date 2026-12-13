@@ -48,6 +48,7 @@ struct Unit {
     interrupted: Option<InterruptedOrder>,
     hp: f32,
     recover_in: f32,
+    hidden: bool,
     move_order: Option<unit_orders::MoveOrder>,
     cooldown: f32,
     grace: f32,
@@ -181,6 +182,7 @@ fn make_unit(kind: u32, x: f32, z: f32, angle: f32) -> Unit {
         interrupted: None,
         hp: max_health(kind),
         recover_in: 0.0,
+        hidden: false,
         move_order: None,
         cooldown: 0.0,
         grace: 0.0,
@@ -280,6 +282,9 @@ pub extern "C" fn move_unit(id: u32, x: f32, z: f32, flags: u32) -> u32 {
             u.after_construction = None;
             u.fighting = false;
             u.target = -1;
+            if u.kind == DRONE {
+                u.last_enemy = -1;
+            }
             u.grace = if u.kind == 1 { 3.0 } else { 0.0 };
             u.job = Job::None;
             u.phase = 1;

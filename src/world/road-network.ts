@@ -8,7 +8,13 @@ export const point = (id: number) => ({
   z: Math.floor(id / SIZE) * 2 - EDGE,
 });
 export type RoadGraph = Map<number, number[]>;
-export type Entrance = { id: number; x: number; z: number };
+export type Entrance = { id: number; x: number; z: number; frontage?: number };
+export type StreetPlan = "compact" | "frontage" | "blocks";
+export function streetPreview(value: string | null): StreetPlan | undefined {
+  return value === "compact" || value === "frontage" || value === "blocks"
+    ? value
+    : undefined;
+}
 const steps = [1, -1, SIZE, -SIZE, SIZE + 1, SIZE - 1, -SIZE + 1, -SIZE - 1];
 
 export function roadNeighbors(blocked: Uint8Array) {
@@ -75,6 +81,7 @@ function search(
   seeds: Iterable<number>,
   targets?: Set<number>,
   cost?: Int8Array,
+  orthogonal = false,
 ) {
   const buckets: number[][] = [[...seeds]],
     parent = new Int32Array(COUNT).fill(-1),
@@ -94,10 +101,11 @@ function search(
         if (cost && cost[j] < 0) continue;
         const delta = Math.abs(i - j),
           turn = parent[i] !== i && i - parent[i] !== j - i;
+        if (orthogonal && delta !== 1 && delta !== SIZE) continue;
         const next =
           d +
           (delta === 1 || delta === SIZE ? 10 : 17) +
-          (turn ? 3 : 0) +
+          (turn ? (orthogonal ? 24 : 3) : 0) +
           (cost?.[j] ?? 0);
         if (next >= distance[j]) continue;
         distance[j] = next;
@@ -109,25 +117,117 @@ function search(
   return { parent, visited, end: -1 };
 }
 
-export function planStreets(grid: number[][], entrances: Entrance[]) {
-  const graph: RoadGraph = new Map(),
+// Optional previews use the same collision grid and road preferences as the
+// live planner. A frontage is a continuous strip parallel to a row of doors.
+function frontageRuns(
+  grid: number[][],
+  entrances: Entrance[],
+  blocks: boolean,
+) {
+  const graph: RoadGraph = new Map();
+  for (const delta of [1, SIZE]) {
+    const doors = new Set(
+      entrances.filter((e) => blocks || e.frontage === delta).map((e) => e.id),
+    );
+    for (const start of doors) {
+      let end = start;
+      for (let n = 0; n < 18 && grid[end].includes(end + delta); n++) {
+        end += delta;
+        if (!doors.has(end)) continue;
+        for (let i = start; i < end; i += delta) connect(graph, i, i + delta);
+        break;
+      }
+    }
+  }
+  return graph;
+}
+// Continue a straight street to a nearby cross street on clear ground.
+// Leave space for a block between parallel streets and stop at obstacles.
+function closeBlocks(
+  grid: number[][],
+  graph: RoadGraph,
+  frontagesOnly: boolean,
+) {
+  for (const [a, neighbors] of [...graph]) {
+    for (const n of [...neighbors]) {
+      const delta = a - n;
+      if (
+        neighbors.includes(a + delta) ||
+        (frontagesOnly && Math.abs(delta) !== 1)
+      )
+        continue;
+      const side = Math.abs(delta) === 1 ? SIZE : 1;
+      let end = a;
+      for (let length = 1; length <= 22; length++) {
+        if (!grid[end].includes(end + delta)) break;
+        end += delta;
+        if (graph.has(end)) {
+          if (
+            length >= 3 &&
+            (!frontagesOnly || graph.get(end)!.includes(end + delta))
+          )
+            for (let i = a; i !== end; i += delta) connect(graph, i, i + delta);
+          break;
+        }
+        let parallel = false;
+        for (const offset of [-3, -2, -1, 1, 2, 3]) {
+          const j = end + offset * side;
+          if (graph.get(j)?.some((k) => Math.abs(k - j) === Math.abs(delta)))
+            parallel = true;
+        }
+        if (parallel) break;
+      }
+    }
+  }
+}
+export function planStreets(
+  grid: number[][],
+  entrances: Entrance[],
+  plan?: StreetPlan,
+) {
+  const graph: RoadGraph =
+      plan && plan !== "compact"
+        ? frontageRuns(grid, entrances, plan === "blocks")
+        : new Map(),
     remaining = new Set(entrances.map((e) => e.id));
   // Start a separate network for each reachable region, including across a
   // river before a bridge is built. Duplicate entrances share their street.
   while (remaining.size) {
     const root = remaining.values().next().value!;
-    remaining.delete(root);
     const connected = new Set([root]);
-    while (remaining.size) {
-      const { parent, end } = search(grid, connected, remaining);
-      if (end < 0) break;
-      remaining.delete(end);
-      for (let i = end; parent[i] !== i; i = parent[i]) {
-        connect(graph, i, parent[i]);
-        connected.add(i);
+    function includeRun(id: number) {
+      const pending = [id];
+      for (const v of pending) {
+        remaining.delete(v);
+        connected.add(v);
+        for (const n of graph.get(v) ?? [])
+          if (!connected.has(n)) {
+            connected.add(n);
+            pending.push(n);
+          }
       }
     }
+    includeRun(root);
+    while (remaining.size) {
+      const { parent, end } = search(
+        grid,
+        connected,
+        remaining,
+        undefined,
+        !!plan,
+      );
+      if (end < 0) break;
+      // Stop at the first connected frontage. A shared section is painted once.
+      let join = end;
+      for (let i = end; parent[i] !== i; i = parent[i])
+        if (graph.has(i)) join = i;
+      for (let i = join; parent[i] !== i; i = parent[i])
+        connect(graph, i, parent[i]);
+      includeRun(join);
+    }
   }
+  if (plan === "blocks" || plan === "frontage")
+    closeBlocks(grid, graph, plan === "frontage");
   return graph;
 }
 

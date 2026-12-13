@@ -2,7 +2,7 @@ import { WORKPLACE_SIZE } from "../game/buildings";
 import { bastionDeck } from "../art/gunpowder-buildings";
 import { lineSites, neighbors, type Planned } from "../game/walls";
 import { producer, garrisonSite } from "../game/roster";
-import { BUILDINGS } from "../game/buildings";
+import { BUILDINGS, halfWidth, exitPoint } from "../game/buildings";
 import { createClayBuilding } from "../art/clay-buildings";
 import { fitBridge } from "../art/clay-bridge";
 import { Scene } from "@babylonjs/core/scene";
@@ -35,6 +35,7 @@ export class EconomyView {
   ghost: Mesh;
   private previews = new Map<number, TransformNode>();
   private exitMarker: TransformNode;
+  private exitArrow: Mesh;
   private exitMat: StandardMaterial;
   private placementGrid: Mesh | null = null;
   private gridKey = "";
@@ -96,7 +97,7 @@ export class EconomyView {
       scene,
     );
     ring.parent = this.exitMarker;
-    ring.position.z = 7;
+    ring.position.z = 0;
     ring.material = this.exitMat;
     ring.isPickable = false;
     const arrow = MeshBuilder.CreateLines(
@@ -113,6 +114,8 @@ export class EconomyView {
       scene,
     );
     arrow.parent = this.exitMarker;
+    arrow.position.z = -7;
+    this.exitArrow = arrow;
     arrow.color = Color3.FromHexString("#f0d7a0");
     arrow.isPickable = false;
     this.exitMarker.setEnabled(false);
@@ -127,21 +130,21 @@ export class EconomyView {
       span,
     );
   }
-  private showGrid(show: boolean, x: number, z: number) {
+  private showGrid(show: boolean, x: number, z: number, extent = 12) {
     if (!show) {
       this.placementGrid?.setEnabled(false);
       return;
     }
     const cx = Math.round(x / 2) * 2,
       cz = Math.round(z / 2) * 2,
-      key = cx + "," + cz;
+      key = cx + "," + cz + "," + extent;
     if (key !== this.gridKey || !this.placementGrid) {
       this.placementGrid?.dispose();
       const lines: Vector3[][] = [];
-      for (let offset = -12; offset <= 12; offset += 2) {
+      for (let offset = -extent; offset <= extent; offset += 2) {
         const row: Vector3[] = [],
           column: Vector3[] = [];
-        for (let step = -12; step <= 12; step += 2) {
+        for (let step = -extent; step <= extent; step += 2) {
           const rx = cx + offset,
             rz = cz + step,
             tx = cx + step,
@@ -252,10 +255,15 @@ export class EconomyView {
     this.previewKind = null;
     this.exitMarker.setEnabled(false);
   }
-  showExit(x: number, z: number, rotation: number, visible = true) {
+  showExit(x: number, z: number, rotation: number, kind: number) {
+    const visible = producer(kind);
     this.exitMarker.setEnabled(visible);
     if (visible) {
-      this.exitMarker.position.set(x, height(x, z) + 0.2, z);
+      const pad = kind === 33,
+        p = exitPoint(x, z, rotation, kind);
+      this.exitArrow.setEnabled(!pad);
+      const y = pad ? height(x, z) + 0.58 : height(p.x, p.z) + 0.2;
+      this.exitMarker.position.set(p.x, y, p.z);
       this.exitMarker.rotation.y = rotation;
     }
   }
@@ -312,7 +320,7 @@ export class EconomyView {
   ) {
     for (const root of this.wallPreview) root.setEnabled(false);
     this.restoreWalls();
-    this.showGrid(grid, x, z);
+    this.showGrid(grid, x, z, kind === 33 ? 20 : 12);
     for (const [key, root] of this.previews) root.setEnabled(key === kind);
     const preview = this.previewFor(kind, 0, span);
     this.previewKind = kind;
@@ -324,7 +332,7 @@ export class EconomyView {
     );
     preview.rotation.y = rotation;
     if (kind === 3) fitBridge(preview, x, z, rotation, this.age, span);
-    this.showExit(x, z, rotation, producer(kind));
+    this.showExit(x, z, rotation, kind);
     this.showFootprint(kind, x, z, rotation, valid, span);
   }
   private showFootprint(
@@ -338,7 +346,7 @@ export class EconomyView {
     this.ghost.setEnabled(true);
     this.ghost.rotation.y = rotation;
     this.ghost.scaling.set(
-      kind === 3 ? span + 1.2 : (BUILDINGS[kind].half + 0.6) * 2,
+      kind === 3 ? span + 1.2 : (halfWidth(kind) + 0.6) * 2,
       0.08,
       kind === 3 ? 5.5 : (BUILDINGS[kind].half + 0.6) * 2,
     );
@@ -500,7 +508,7 @@ export class EconomyView {
       b.healthBar.setFraction(hp / max);
     }
   }
-  animate(time: number) {
+  animate(time: number, opening = 0) {
     this.smoke?.animate(time);
     for (const b of this.buildings) {
       if (!b) continue;
@@ -508,7 +516,10 @@ export class EconomyView {
         this.buildings.length < 48 ||
         nearView(this.scene, b.root.position, Math.max(18, b.span / 2 + 8));
       b.shell.setEnabled(visible);
-      if (visible && b.progress === 1) b.workplace?.animate?.(time);
+      if (visible && b.progress === 1) {
+        b.workplace?.animate?.(time);
+        b.workplace?.open?.(opening);
+      }
     }
   }
   inspectSmoke() {

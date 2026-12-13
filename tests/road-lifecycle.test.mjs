@@ -18,6 +18,59 @@ const load = async (file) => {
 const { Roads } = await load("src/world/roads.ts");
 const { bridgeSurface } = await load("src/world/bridge-profile.ts");
 const { height } = await load("src/world/world.ts");
+test("block roads, driveways and worn paths reserve rail cells without affecting unit navigation", () => {
+  for (const vertical of [false, true]) {
+    const r = new Roads(),
+      terrain = new Uint8Array(GRID_SIZE * GRID_SIZE);
+    assert.equal(r.plan, "blocks");
+    const site = (x, z) => (vertical ? [z, x] : [x, z]);
+    const buildings = [
+      1,
+      ...site(-16, -6),
+      0.99,
+      0,
+      ...site(16, 6),
+      1,
+      0,
+      ...site(-16, 6),
+      1,
+      1,
+      ...site(16, -6),
+      1,
+    ];
+    const tracks = [];
+    for (let n = -8; n <= 8; n += 4)
+      tracks.push(29, ...site(n, 0), n ? 1 : 0.5);
+    const rotations = new Float32Array(9);
+    buildings[3] = 1;
+    const run = () =>
+      r.update(new Float32Array([...buildings, ...tracks]), rotations, terrain);
+    run();
+    run();
+    r.wear.fill(0);
+    for (let i = 0; i < GRID_SIZE * GRID_SIZE; i++) {
+      const x = (i % GRID_SIZE) * 2 - EDGE,
+        z = Math.floor(i / GRID_SIZE) * 2 - EDGE;
+      if (Math.abs(x) < 20 && Math.abs(z) < 18) r.wear[i] = 1;
+    }
+    r.refreshTrails();
+    assert.ok(r.streets.size > 0);
+    const preference = r.routingPreferences();
+    for (let i = 0; i < terrain.length; i++) {
+      if (r.navigation[i]) {
+        assert.equal(terrain[i], 0);
+        assert.equal(preference[i], 0);
+        assert.ok(!r.streets.has(i) && !r.trails.has(i));
+      }
+    }
+    assert.equal(r.navigation.filter(Boolean).length, 20);
+    assert.equal(r.tracks.length, 5);
+    tracks.length = 0;
+    run();
+    assert.equal(r.navigation.filter(Boolean).length, 0);
+    assert.equal(r.tracks.length, 0);
+  }
+});
 test("unused traffic paths fade after a grace period; fresh traffic renews them and building links remain", () => {
   const r = new Roads();
   for (let i = 0; i < 20; i++) {

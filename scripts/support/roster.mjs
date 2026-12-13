@@ -6,6 +6,7 @@ const { outputFiles } = await build({
     contents: `
       export * from "./src/game/ages";
       export * from "./src/game/modern-demo";
+      export * from "./src/game/rail-city";
       export * from "./src/game/buildings";
       export * from "./src/game/rival";
       export * from "./src/game/roster";

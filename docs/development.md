@@ -41,6 +41,8 @@ Browser tests use local Edge on Windows when available; otherwise install Playwr
 
 | Command                              | Coverage                                                                                                                                                                   |
 | ------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `npm run test:air`                   | Rail city staffing, empty and occupied towers, entry cursors, flight effects and cleanup on both renderers |
+| `npm run test:modern-orders`         | Drone and vehicle orders, visible sniper pixels during concealment, movement and reselection on both renderers |
 | `npm run test:browser`               | Startup, selection, camera, movement and 200-unit scenario                                                                                                                 |
 | `npm run test:economy-browser`       | Gathering, construction, stock and building details                                                                                                                        |
 | `npm run test:settlement-browser`    | Grid/free placement, demolition, occupied sites, exits and storehouse protection                                                                                           |
@@ -100,7 +102,7 @@ The army is still the heaviest scene. Its 95th-percentile frame times were 33 ms
 
 ## Generated files
 
-Use `npm run test:foundation-materials` for the first three foundation styles, rotated construction, demolition, and pixel-level checks that foundations cover roads and restore them after removal, in both renderers. The fast raider-navigation tests use the real river/resource layout and check that blocked shots cause ranged enemies to continue toward a clear firing position.
+Use `npm run test:foundation-materials` for all seven foundation styles, rotated construction, demolition and pixel checks for roads over foundations on both renderers. The fast raider-navigation tests use the real river/resource layout and check that blocked shots cause ranged enemies to continue toward a clear firing position.
 
 Use `npm run test:bridge-lifecycle` for initial-bridge selection, stats, age upgrades, demolition/reset and a ranged raider crossing to workers on the near bank. Fast tests also verify occupancy protection, closed navigation after demolition and rebuilding the crossing.
 

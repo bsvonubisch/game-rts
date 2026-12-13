@@ -1,9 +1,12 @@
 # Living village sound credits
 
-The game uses sound effects and environmental recordings from Freesound, found through [Openverse audio search](https://pipeworx.io/packs/openverse/). Each entry was listed under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). The bundled files are the authors’ high-quality MP3 previews. First Dawn adjusts levels, playback rate, start and end points, and stereo position during play. The game makes no requests to external sound services.
+The launch alarm and in-flight rush are original Web Audio effects. They use a pulsing tone and filtered noise. The Combat & alerts slider controls them, including the sounds for impact and interception.
+
+The car engine loop is a CC0 WAV from OpenGameArt. Other sound effects and environmental recordings come from Freesound, found through [Openverse audio search](https://pipeworx.io/packs/openverse/). Each entry was listed under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). The Freesound files are the authors’ high-quality MP3 previews. First Dawn adjusts levels, playback rate, start and end points, and stereo position during play. The game makes no requests to external sound services.
 
 | Local file | Recording | Creator | Source file |
 | --- | --- | --- | --- |
+| [`engine.wav`](../public/audio/engine.wav) | [Racing car engine sound loops](https://opengameart.org/content/racing-car-engine-sound-loops) | domasx2 | [WAV](https://opengameart.org/sites/default/files/loop_0.wav) |
 | [`birds.mp3`](../public/audio/birds.mp3) | [Spring Birds Forest 01.wav](https://freesound.org/people/ANARKYA/sounds/387425/) | ANARKYA | [MP3](https://cdn.freesound.org/previews/387/387425_4448255-hq.mp3) |
 | [`stream.mp3`](../public/audio/stream.mp3) | [Relaxing river stream running water seamless loop](https://freesound.org/people/steaq/sounds/548767/) | steaq | [MP3](https://cdn.freesound.org/previews/548/548767_1474204-hq.mp3) |
 | [`chop.mp3`](../public/audio/chop.mp3) | [Chopping wood 02](https://freesound.org/people/micahlg/sounds/421929/) | micahlg | [MP3](https://cdn.freesound.org/previews/421/421929_8090574-hq.mp3) |

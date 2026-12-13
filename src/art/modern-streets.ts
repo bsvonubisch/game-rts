@@ -1,12 +1,13 @@
 import type { Scene } from "@babylonjs/core/scene";
+import { ROAD_PALETTE } from "../world/road-style";
 import { bridgeTop } from "../world/bridge-profile";
 import { C, Sculpt } from "./clay";
 import { roofs } from "./roof-colors";
 
 const steel = "#31434f",
-  concrete = "#b4bdbb",
-  white = "#f3ecd5",
-  amber = "#efb743",
+  concrete = ROAD_PALETTE.kerb,
+  white = ROAD_PALETTE.divider,
+  amber = ROAD_PALETTE.edge,
   glass = "#63a3b4";
 const sides = [-1, 1];
 
@@ -21,8 +22,15 @@ export function roadBridge(scene: Scene, span: number) {
     const x = -span / 2 + (i + 0.5) * step,
       y = top(x);
     const slope = Math.atan2(top(x + step / 2) - top(x - step / 2), step);
-    s.box("#646f72", x, y - 0.21, 0, step + 0.008, 0.42, 4.96).rotation.z =
-      slope;
+    s.box(
+      ROAD_PALETTE.asphalt,
+      x,
+      y - 0.21,
+      0,
+      step + 0.008,
+      0.42,
+      4.96,
+    ).rotation.z = slope;
     if (i % 2 === 0)
       s.box(white, x, y + 0.012, 0, step * 0.8, 0.02, 0.1).rotation.z = slope;
     for (const d of sides) {

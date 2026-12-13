@@ -64,7 +64,9 @@ fn resolve_pair(s: &mut Simulation, i: usize, j: usize) {
         return;
     }
     let separation = traffic::spacing(u.kind, v.kind);
-    if u.fighting || v.fighting {
+    let holds_u = sniper(u.kind, s.age) && u.path.is_empty();
+    let holds_v = sniper(v.kind, s.age) && v.path.is_empty();
+    if !holds_u && !holds_v && (u.fighting || v.fighting) {
         traffic::separate(
             &s.blocked,
             (&mut u.x, &mut u.z),
@@ -85,11 +87,11 @@ fn resolve_pair(s: &mut Simulation, i: usize, j: usize) {
         let push = (separation - d) * 0.45;
         let px = dx / d * push;
         let pz = dz / d * push;
-        if valid_step(&s.blocked, (u.x, u.z), (u.x + px, u.z + pz)) {
+        if !holds_u && valid_step(&s.blocked, (u.x, u.z), (u.x + px, u.z + pz)) {
             u.x += px;
             u.z += pz;
         }
-        if valid_step(&s.blocked, (v.x, v.z), (v.x - px, v.z - pz)) {
+        if !holds_v && valid_step(&s.blocked, (v.x, v.z), (v.x - px, v.z - pz)) {
             v.x -= px;
             v.z -= pz;
         }
@@ -201,11 +203,15 @@ pub fn separate_raiders(s: &mut Simulation, hostile: &Navigation, interact_with_
     for i in 0..s.battle.enemies.len() {
         let (before, rest) = s.battle.enemies.split_at_mut(i);
         let e = &mut rest[0];
-        if e.hp <= 0.0 || e.on_tower() || enemy_structure(e.kind) {
+        if e.hp <= 0.0 || e.on_tower() || e.airborne() || enemy_structure(e.kind) {
             continue;
         }
         for (j, other) in before.iter_mut().enumerate() {
-            if other.hp <= 0.0 || other.on_tower() || enemy_structure(other.kind) {
+            if other.hp <= 0.0
+                || other.on_tower()
+                || other.airborne()
+                || enemy_structure(other.kind)
+            {
                 continue;
             }
             // Incoming loads and outgoing gatherers favor their own right
@@ -251,7 +257,7 @@ pub fn separate_raiders(s: &mut Simulation, hostile: &Navigation, interact_with_
             continue;
         }
         for (j, u) in s.units.iter_mut().enumerate() {
-            if !u.on_ground() || !u.fighting {
+            if !u.on_ground() || !u.fighting || sniper(u.kind, s.age) {
                 continue;
             }
             let gap = if matches!(

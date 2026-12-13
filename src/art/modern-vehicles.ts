@@ -36,21 +36,49 @@ function cab(
 export function modernVehicle(scene: Scene, kind: number, team: string) {
   const s = new Sculpt(scene);
   if (kind === 11) {
-    // Compact two-wheel profile with a space for the separate walking crew.
-    s.box(graphite, 0, 0.62, 0, 2.11, 0.38, 0.53);
-    s.box(team, 0, 0.89, -0.12, 1.32, 0.42, 1.39);
+    // The asymmetric cab and bright rear deck read distinctly from the tank.
+    s.box(graphite, 0, 0.64, -0.23, 1.96, 0.32, 4);
+    s.box(team, 0, 1.03, -0.23, 2, 0.54, 3.98);
+    cab(s, 0, 1.07, 1.82, 1.21, team);
+    s.box(graphite, 0, 1.05, 1.81, 1.08, 0.46, 0.12);
+    s.box(ivory, 0, 0.7, 1.8, 2.1, 0.13, 0.19);
     for (const side of sides) {
-      s.box(graphite, 0.32 * side, 0.49, -0.91, 0.24, 0.31, 1.46).rotation.x =
-        -0.35;
-      s.box(team, 0.69 * side, 1.29, 0.35, 0.64, 1.16, 0.22).rotation.z =
-        side * -0.13;
-      s.box(ivory, 0.65 * side, 1.67, 0.47, 0.46, 0.085, 0.05);
+      s.box(lamp, side * 0.76, 1.05, 1.79, 0.3, 0.24, 0.15);
+      s.box("#d44e32", side * 0.77, 0.94, -2.24, 0.24, 0.2, 0.09);
+      s.box(graphite, side * 0.99, 1.2, -1.16, 0.34, 0.16, 2.26);
+      s.ball("#d98538", side * 0.66, 2.42, 1.16, 0.19, 0.24, 0.19, 7);
     }
-    s.box("#627477", 0, 1.21, 0.04, 0.74, 0.54, 0.91);
-    s.log(graphite, [0, 1.39, 0.17], [0, 1.64, 1.93], 0.205);
-    s.box("#4b6166", 0, 1.65, 1.91, 0.58, 0.52, 0.45);
-    s.ball("#202831", 0, 1.65, 2.14, 0.33, 0.33, 0.055);
-    return s.finish("Modern field artillery");
+    s.box("#42565b", 0, 1.51, -0.94, 1.87, 0.58, 1.78);
+    for (const side of sides) {
+      const x = 0.56 * side;
+      s.box("#32434b", x, 2.02, -0.98, 1.01, 0.96, 2.62).rotation.x = -0.42;
+      s.box(team, x, 2.12, -1.02, 1.06, 0.87, 2.15).rotation.x = -0.42;
+      s.box(ivory, x, 2.34, -0.52, 1.09, 0.89, 0.19).rotation.x = -0.42;
+      for (const row of [-1, 1])
+        for (const col of [-1, 1]) {
+          s.ball(
+            "#f0643b",
+            x + col * 0.23,
+            2.59 + row * 0.19,
+            0.25 - row * 0.09,
+            0.34,
+            0.32,
+            0.34,
+            7,
+          );
+          s.ball(
+            "#142933",
+            x + col * 0.23,
+            1.48 + row * 0.19,
+            -2.19 - row * 0.09,
+            0.34,
+            0.32,
+            0.2,
+            7,
+          );
+        }
+    }
+    return s.finish("Rocket truck");
   }
   const builder = kind === 14,
     heavy = kind === 16;

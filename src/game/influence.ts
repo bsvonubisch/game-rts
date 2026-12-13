@@ -1,5 +1,11 @@
 import { knows } from "./technologies";
-import { freightSite, garrisonSite, rangedReach, workplace } from "./roster";
+import {
+  freightSite,
+  garrisonSite,
+  guardReach,
+  rangedReach,
+  workplace,
+} from "./roster";
 
 export type Zone = {
   label: string;
@@ -47,11 +53,28 @@ const sawmill: Zone[] = [
   { label: "Lodges", radius: 20, color: "#8bf5bb", accepts: (k) => k === 7 },
 ];
 const hospital: Zone[] = [{ label: "Healing", radius: 12, color: "#8bf5bb" }];
-export function zones(kind: number | null, age: number, tech: number): Zone[] {
+export function zones(
+  kind: number | null,
+  age: number,
+  tech: number,
+  guards?: number[],
+): Zone[] {
+  if (kind === 36)
+    return [{ label: "Air cover", radius: 38, color: "#73ded4" }];
   if (kind === 32) return grid;
   if (kind === 28) return depot;
   if (kind === 14) return sawmill;
   if (kind === 9 && workplace(kind, tech)) return hospital;
+  if (garrisonSite(kind) && age >= 6) {
+    const roles = [
+      { kind: 4, label: "Sniper", color: "#94d7ab" },
+      { kind: 3, label: "Machine gun", color: "#e4bf70" },
+      { kind: 19, label: "RPG", color: "#fb9371" },
+    ];
+    return roles
+      .filter((role) => !guards || guards.includes(role.kind))
+      .map((role) => ({ ...role, radius: guardReach(role.kind, age) }));
+  }
   if (garrisonSite(kind))
     return [
       { label: "Defense", radius: rangedReach(age) + 4, color: "#e4bf70" },

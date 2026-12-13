@@ -3,7 +3,7 @@ import { MeshBuilder } from "@babylonjs/core/Meshes/meshBuilder";
 import type { LinesMesh } from "@babylonjs/core/Meshes/linesMesh";
 import { Color4 } from "@babylonjs/core/Maths/math.color";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector";
-import { BUILDINGS } from "../game/buildings";
+import { BUILDINGS, halfWidth } from "../game/buildings";
 import { coverage, type Zone } from "../game/influence";
 
 // One non-pickable draw call for every ring and highlighted footprint.
@@ -38,7 +38,12 @@ export class BuildingRange {
     this.line?.setEnabled(true);
     // Snapshots are immutable. Recheck membership on a new snapshot,
     // a new selection, or a moving preview, independent of frame rate.
-    const source = x + "," + z + ":" + zones[0].label + zones[0].radius;
+    const source =
+      x +
+      "," +
+      z +
+      ":" +
+      zones.map((zone) => zone.label + zone.radius).join(",");
     if (this.snapshot === buildings && this.source === source) return;
     this.snapshot = buildings;
     this.source = source;
@@ -102,14 +107,16 @@ export class BuildingRange {
           s = Math.sin(angle);
         const corner = (dx: number, dz: number) =>
           point(cx + c * dx + s * dz, cz + c * dz - s * dx, 0.23);
-        const h = BUILDINGS[kind].half + (kind === 29 ? 0 : 0.38);
+        const pad = kind === 29 ? 0 : 0.38,
+          h = BUILDINGS[kind].half + pad,
+          w = halfWidth(kind) + pad;
         stroke(
           [
-            corner(-h, -h),
-            corner(-h, h),
-            corner(h, h),
-            corner(h, -h),
-            corner(-h, -h),
+            corner(-w, -h),
+            corner(-w, h),
+            corner(w, h),
+            corner(w, -h),
+            corner(-w, -h),
           ],
           tint,
         );
@@ -121,9 +128,9 @@ export class BuildingRange {
                 b = h - 1.6;
               stroke(
                 [
-                  corner(dx * b, dz * a),
-                  corner(dx * a, dz * a),
-                  corner(dx * a, dz * b),
+                  corner(dx * (w - 1.6), dz * a),
+                  corner(dx * (w - 0.18), dz * a),
+                  corner(dx * (w - 0.18), dz * b),
                 ],
                 tint,
               );

@@ -20,7 +20,34 @@ function valley() {
   return { s, sight, walk };
 }
 
-test("Only a Modern airport can launch survey drones, including across impassable terrain", () => {
+test("Industrial radar requires completion, survives upgrades, and fades to explored ground after the last station is lost", () => {
+  const { s, sight } = valley();
+  s.set_fog(1);
+  for (let i = 0; i < 4; i++) s.dev_advance();
+  assert.equal(s.restore_building(34, 0, 0, 0, 1, 1), -1);
+  s.dev_advance();
+  const unfinished = s.restore_building(34, 0, 0, 0, 0.5, 1);
+  assert.ok(unfinished >= 0);
+  s.step(0);
+  assert.equal(sight(90, -90), 0);
+  const first = s.restore_building(34, 20, 0, 0, 1, 1);
+  assert.ok(first >= 0);
+  s.step(0);
+  assert.ok(
+    new Uint8Array(s.memory.buffer, s.vision_ptr(), GRID_SIZE ** 2).every(
+      (v) => v === 2,
+    ),
+  );
+  s.dev_advance();
+  const backup = s.restore_building(34, -20, 0, 0, 1, 1);
+  assert.equal(s.demolish(first), 1);
+  s.step(0);
+  assert.equal(sight(-90, 90), 2);
+  assert.equal(s.demolish(backup), 1);
+  s.step(0);
+  assert.equal(sight(90, -90), 1);
+});
+test("Only a Modern airport can launch strike drones, including across impassable terrain", () => {
   const { s, sight } = valley();
   for (let i = 0; i < 5; i++) s.dev_advance();
   s.add_starting_building(0, -40, -20, 0);
@@ -46,7 +73,7 @@ test("Only a Modern airport can launch survey drones, including across impassabl
   const arrived = (x, z) => Math.hypot(pos()[0] - x, pos()[1] - z) < 0.06;
   assert.ok(arrived(40, 0));
   const enemy = s.spawn_enemy_kind(0, 40, 3);
-  assert.equal(s.attack_enemy(0, enemy), 0);
+  assert.equal(s.attack_enemy(0, enemy), 1);
   assert.equal(s.move_unit(0, 1, 0, 0), 1);
   assert.equal(s.move_unit(0, -40, 20, 1), 1);
   assert.equal(s.refresh_routes(), 8);
@@ -54,14 +81,35 @@ test("Only a Modern airport can launch survey drones, including across impassabl
   assert.ok(arrived(-40, 20));
   assert.equal(sight(83, 0), 1);
 });
+test("Runway ends respect minerals, terrain and building clearances at every angle", () => {
+  for (const a of [0, Math.PI / 2, Math.PI / 4]) {
+    const x = 14 * Math.cos(a),
+      z = -14 * Math.sin(a);
+    for (const blocker of ["mineral", "water", "building"]) {
+      const { s } = valley();
+      for (let i = 0; i < 6; i++) s.dev_advance();
+      s.dev_grant_all();
+      const place = () => s.can_place_rotated(33, 0, 0, a, 0);
+      assert.equal(place(), 1);
+      if (blocker === "mineral") s.add_resource(1, x, z, 1.5, 300);
+      else if (blocker === "water") {
+        const cell = cellIndex(x, z);
+        s.set_blocked(cell % GRID_SIZE, Math.floor(cell / GRID_SIZE), 1);
+      } else s.add_starting_building(0, x, z, 0);
+      assert.equal(place(), 0, blocker + " at " + a);
+    }
+  }
+});
 test("Airport launch pads rotate, reserve airspace and separate incoming drones", () => {
   const { s } = valley();
   for (let i = 0; i < 6; i++) s.dev_advance();
   s.dev_grant_all();
-  s.add_starting_building(0, 0, -20, 0);
+  s.add_starting_building(0, 0, -44, 0);
   const airport = s.add_starting_building(33, 0, 0, Math.PI / 2);
   assert.equal(s.can_place(0, 10, 0), 0);
   assert.equal(s.can_place(0, 16, 0), 1);
+  assert.equal(s.can_place(0, 0, 14), 0);
+  assert.equal(s.can_place(0, 0, 22), 1);
   assert.equal(s.train(airport, 18), 1);
   for (let i = 0; i < 480; i++) s.step(1 / 30);
   const state = () =>

@@ -76,7 +76,7 @@ export function sendSnapshot(
   const battle = new Float32Array(
     api.memory.buffer,
     api.battle_ptr(),
-    5,
+    21, // five battle values plus two eight-value map effects
   ).slice();
   const state = new Float32Array(
     api.memory.buffer,
@@ -159,14 +159,16 @@ export function sendSnapshot(
       growth[id] = sight === 0 ? -1 : lastGrowth[id];
     }
   }
-  if (fog)
-    for (let i = 0; i < enemies.length; i += 8) {
-      if (vision[cellIndex(enemies[i], enemies[i + 1])] !== 2) {
-        // Preserve IDs and distinguish leaving sight from a death.
-        enemies.fill(0, i, i + 8);
-        enemies[i + 3] = -1;
-      }
+  for (let i = 0; i < enemies.length; i += 8) {
+    if (
+      enemies[i + 3] < 0 ||
+      (fog && vision[cellIndex(enemies[i], enemies[i + 1])] !== 2)
+    ) {
+      // Preserve IDs and distinguish leaving sight from a death.
+      enemies.fill(0, i, i + 8);
+      enemies[i + 3] = -1;
     }
+  }
   postMessage(
     {
       fog,

@@ -1,4 +1,7 @@
+import type { ArcRotateCamera } from "@babylonjs/core/Cameras/arcRotateCamera";
+import { TerrainDetail } from "./terrain-detail";
 import { MAP_SIZE, HALF_MAP } from "./map-size";
+import { ROAD_PALETTE, ROAD_STYLES } from "./road-style";
 import { smoothRoadNodes } from "./road-curves";
 import { Scene } from "@babylonjs/core/scene";
 import { DynamicTexture } from "@babylonjs/core/Materials/Textures/dynamicTexture";
@@ -36,6 +39,37 @@ export class TerrainSurface {
   private age = 0;
   private lastPaintMs = 0;
   private roadNodes = 0;
+  private revision = 0;
+  private detail?: TerrainDetail;
+  private renderClose?: (
+    c: CanvasRenderingContext2D,
+    x: number,
+    z: number,
+    scale: number,
+  ) => void;
+  updateDetail(
+    scene: Scene,
+    camera: ArcRotateCamera,
+    positions: ArrayLike<number>,
+    normals: ArrayLike<number>,
+  ) {
+    if (
+      camera.radius > 42 ||
+      !this.renderClose ||
+      scene.getEngine().getCaps().maxTextureSize < 2048
+    ) {
+      this.detail?.hide();
+      return;
+    }
+    this.detail ??= new TerrainDetail(scene);
+    this.detail.update(
+      camera,
+      this.revision,
+      positions,
+      normals,
+      this.renderClose,
+    );
+  }
   private foundations = new FoundationSurface();
   private sites: readonly BuildingSite[] = [];
   constructor(scene: Scene) {
@@ -49,10 +83,11 @@ export class TerrainSurface {
     this.texture.anisotropicFilteringLevel = 8;
     this.texture.wrapU = this.texture.wrapV = Texture.CLAMP_ADDRESSMODE;
     this.paintMeadow();
-    for (let age = 0; age < 6; age++) this.patterns.push(this.roadPattern(age));
+    for (let age = 0; age < ROAD_STYLES.length; age++)
+      this.patterns.push(this.roadPattern(age));
   }
   setAge(age: number) {
-    this.age = Math.min(5, age);
+    this.age = Math.min(this.patterns.length - 1, age);
   }
   setSites(sites: readonly BuildingSite[]) {
     this.sites = sites;
@@ -197,8 +232,17 @@ export class TerrainSurface {
       "#756b5e",
       "#827762",
       "#52565b",
+      ROAD_PALETTE.asphalt,
     ][age];
     c.fillRect(0, 0, 256, 256);
+    if (age === 6) {
+      // Fine aggregate stays quiet under the lane paint, even close up.
+      for (let i = 0; i < 12000; i++) {
+        c.fillStyle = i % 2 ? "#b6c8c520" : "#26303428";
+        c.fillRect(rand() * 256, rand() * 256, 0.5 + rand(), 0.5 + rand());
+      }
+      return tile;
+    }
     if (age === 5) {
       for (let y = 0; y < tile.height; y += 4)
         for (let x = y % 8 ? -4 : 0; x < tile.width; x += 8) {
@@ -301,14 +345,17 @@ export class TerrainSurface {
     mask.lineCap = mask.lineJoin = "round";
     c.globalAlpha = 1;
     c.drawImage(this.base, 0, 0);
+    this.foundations.paint(c, this.sites, this.age, SCALE);
     c.lineCap = c.lineJoin = "round";
-    const pattern = c.createPattern(this.patterns[this.age], "repeat")!;
+
     roads.refreshTrails();
     const streets = smoothRoadNodes(
       roads.links,
       roads.navigation,
       0.1,
       roads.streets.size ? roads.streets : undefined,
+      undefined,
+      0,
     );
     const trails = smoothRoadNodes(
       roads.wear,
@@ -318,8 +365,18 @@ export class TerrainSurface {
       streets,
     );
     let roadNodes = 0;
-    const drawNetwork = (linked: boolean) => {
+    const drawNetwork = (
+      c: CanvasRenderingContext2D,
+      linked: boolean,
+      close = false,
+    ) => {
+      const pattern = c.createPattern(this.patterns[this.age], "repeat")!;
+      if (this.age === 6 && close)
+        pattern.setTransform(new DOMMatrix().scale(0.16));
       const nodes = linked ? streets : trails;
+      const modern = this.age === 6 && linked;
+      const dividers = modern ? new Path2D() : null;
+      const doors = new Path2D();
       const position = (id: number) => {
         const p = nodes.get(id)!;
         return { x: pixel(p.x), y: pixel(p.z) };
@@ -349,6 +406,20 @@ export class TerrainSurface {
             b = position(neighbors[1]);
           path.moveTo((a.x + p.x) / 2, (a.y + p.y) / 2);
           path.quadraticCurveTo(p.x, p.y, (b.x + p.x) / 2, (b.y + p.y) / 2);
+          if (dividers) {
+            // A centered dash follows the middle half of this curved segment.
+            // Junctions, dead ends and driveways never get a dash.
+            const x = (a.x + 6 * p.x + b.x) / 8,
+              y = (a.y + 6 * p.y + b.y) / 8;
+            const dx = b.x - a.x,
+              dy = b.y - a.y,
+              len = Math.hypot(dx, dy);
+            if (len > 2 * SCALE) {
+              const d = Math.min(0.61 * SCALE, len * 0.14) / len;
+              dividers.moveTo(x - d * dx, y - d * dy);
+              dividers.lineTo(x + d * dx, y + d * dy);
+            }
+          }
         } else if (neighbors.length) {
           for (const n of neighbors) {
             const b = position(n);
@@ -361,10 +432,10 @@ export class TerrainSurface {
         }
         const width =
           (linked
-            ? [1.85, 2, 2.2, 2.25, 2.3, 2.35][this.age]
-            : [1.05, 1.2, 1.35, 1.36, 1.4, 1.46][this.age]) * SCALE;
+            ? [1.85, 2, 2.2, 2.25, 2.3, 2.35, 2.95][this.age]
+            : [1.05, 1.2, 1.35, 1.36, 1.4, 1.46, 1.65][this.age]) * SCALE;
         shapes.push({ path, width, strength, p, neighbors, id });
-        if (linked || strength > 0.2) {
+        if (!close && (linked || strength > 0.2)) {
           mask.lineWidth = width + 0.8 * SCALE;
           mask.stroke(path);
         }
@@ -372,7 +443,6 @@ export class TerrainSurface {
       if (linked) {
         // A short, narrower doorstep meets the shared street. Skip doors
         // with no nearby road rather than drawing a spur through an obstacle.
-        const doors = new Path2D();
         for (const entry of roads.entrances) {
           const node = nodes.get(entry.id);
           if (!node || Math.hypot(entry.x - node.x, entry.z - node.z) > 4.1)
@@ -384,14 +454,20 @@ export class TerrainSurface {
         c.strokeStyle = pattern;
         c.lineWidth = 1.35 * SCALE;
         c.stroke(doors);
-        mask.lineWidth = 2 * SCALE;
-        mask.stroke(doors);
+        if (!close) {
+          mask.lineWidth = 2 * SCALE;
+          mask.stroke(doors);
+        }
       }
       // Stroke the whole connected road in one pass so individual grid cells
       // never leave circular end-cap seams across the finished surface.
       if (linked && shapes.length) {
         const path = new Path2D();
         for (const shape of shapes) path.addPath(shape.path);
+        if (dividers) {
+          this.paintAsphalt(c, pattern, path, shapes[0].width, doors, dividers);
+          return;
+        }
         c.globalAlpha = 0.6;
         c.strokeStyle = this.age === 5 ? "#eee0be" : "#80734b";
         c.lineWidth = shapes[0].width + (this.age === 5 ? 0.58 : 0.12) * SCALE;
@@ -475,18 +551,76 @@ export class TerrainSurface {
         }
       }
     };
-    drawNetwork(false);
-    drawNetwork(true);
+    // A wide kerb, driveway or old traffic trail may reach beyond its
+    // centerline. Keep those pixels off the four-unit rail foundations too.
+    const drawStreets = (c: CanvasRenderingContext2D, close = false) => {
+      c.save();
+      if (roads.tracks.length) {
+        const roadArea = new Path2D();
+        roadArea.rect(0, 0, SIZE, SIZE);
+        for (const { x, z } of roads.tracks)
+          roadArea.rect(pixel(x - 2), pixel(z - 2), 4 * SCALE, 4 * SCALE);
+        c.clip(roadArea, "evenodd");
+      }
+      drawNetwork(c, false, close);
+      drawNetwork(c, true, close);
+      c.restore();
+    };
+    drawStreets(c);
+    this.revision++;
+    this.renderClose = (context, x, z, scale) => {
+      context.setTransform(
+        scale / SCALE,
+        0,
+        0,
+        scale / SCALE,
+        -(x + HALF_MAP) * scale,
+        -(z + HALF_MAP) * scale,
+      );
+      context.drawImage(this.base, 0, 0);
+      this.foundations.paint(context, this.sites, this.age, SCALE);
+      context.lineCap = context.lineJoin = "round";
+      drawStreets(context, true);
+    };
     c.globalAlpha = 1;
-    this.foundations.paint(c, this.sites, this.age, SCALE);
     this.texture.update(false);
     this.grassPixels = mask.getImageData(0, 0, SIZE / 4, SIZE / 4).data;
     this.roadNodes = roadNodes;
     this.lastPaintMs = performance.now() - start;
   }
+  private paintAsphalt(
+    c: CanvasRenderingContext2D,
+    pattern: CanvasPattern,
+    path: Path2D,
+    width: number,
+    doors: Path2D,
+    dividers: Path2D,
+  ) {
+    // Stroke the entire network in layers. Edges wrap intersections as
+    // continuous kerbs and cannot cross through a joining lane.
+    c.save();
+    const stroke = (
+      line: Path2D,
+      color: string | CanvasPattern,
+      size: number,
+    ) => {
+      c.strokeStyle = color;
+      c.lineWidth = size;
+      c.stroke(line);
+    };
+    stroke(path, ROAD_PALETTE.kerb, width + 0.52 * SCALE);
+    stroke(path, pattern, width);
+    stroke(path, ROAD_PALETTE.edge, width - 0.28 * SCALE);
+    stroke(path, pattern, width - 0.53 * SCALE);
+    stroke(doors, pattern, 1.35 * SCALE);
+    c.lineCap = "butt";
+    stroke(dividers, ROAD_PALETTE.divider, 0.17 * SCALE);
+    c.restore();
+  }
   inspect() {
     return {
       textureResolution: SIZE,
+      detailScale: this.detail?.scale ?? 1,
       foundationStyle: FOUNDATION_STYLES[this.age],
       foundationSites: this.sites.length,
       roadSurface: [
@@ -496,6 +630,7 @@ export class TerrainSurface {
         "Cobbled stone",
         "Dressed stone",
         "Granite setts and sidewalks",
+        "Asphalt with painted lanes",
       ][this.age],
       detailedRoadNodes: this.roadNodes,
       texturePaintMs: Math.round(this.lastPaintMs * 100) / 100,
