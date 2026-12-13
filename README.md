@@ -63,7 +63,7 @@ The rival builds a staffed forester’s lodge from Bronze and a mine from Iron. 
 | **Medieval Age**   | Garrison a keep and train knights there. Archers gain crossbows, cavalry become light cavalry, spearmen become pikemen, rams become trebuchets and staffed sawmills speed up nearby forester’s lodges.  |
 | **Gunpowder Age**  | Refine sulfur and research trade, engineering and industrial improvements. Crossbows become musketeers, and cannons take over from trebuchets.                                                          |
 | **Industrial Age** | Mine coal or upgrade a mine to level 5. Research Steam power at the Academy for a staffed Factory. Refine metal and modernize the whole settlement. Try **Advance age** three times from **Iron town**. |
-| **Modern Age** | Power nearby factories and construction yards. Your tractors become freight trucks. Research Grid control and Container shipping at the Academy. |
+| **Modern Age** | Power nearby factories and construction yards. Tractors become freight trucks and mounted scouts switch to scout cars. Research Grid control and Container shipping at the Research institute. |
 
 Select the **government hall** to preview the next age’s buildings, units and training locations. Research upgrades your whole settlement while keeping orders and paid queues.
 
@@ -186,7 +186,7 @@ Use a desktop browser with hardware acceleration enabled. The game prefers WebGP
 
 **Only manually saved layouts persist.** Refreshing or closing the page ends the current match. Multiplayer and more Modern units are planned. For a quiet building session, [play with automatic raids disabled](https://bsvonubisch.github.io/game-rts/?raids=off).
 
-[Full player guide](docs/gameplay.md) · [Age progression](docs/age-progression.md) · [Ideas for future buildings and units](docs/settlement-options.md) · [Age concept artwork](docs/age-art/README.md)
+[Full player guide](docs/gameplay.md) · [All seven ages, costs and research](docs/age-reference.md) · [Age progression](docs/age-progression.md) · [Ideas for future buildings and units](docs/settlement-options.md) · [Age concept artwork](docs/age-art/README.md)
 
 ## Follow development
 

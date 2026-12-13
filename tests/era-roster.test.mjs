@@ -2,6 +2,7 @@ import { GRID_SIZE, centerCell } from "./support/map.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile, access } from "node:fs/promises";
+import { ageGuide, buildingProjects } from "../scripts/age-guide.mjs";
 import { catalog } from "../scripts/support/roster.mjs";
 
 const wasm = await WebAssembly.compile(
@@ -13,6 +14,7 @@ const {
   retired,
   unitLocked,
   projects,
+  knows,
   completedProject,
   enemyHint,
   rivalUnit,
@@ -80,7 +82,7 @@ test("mounted and ranged roles follow the same historical progression through th
       "Light cavalry",
       "Dragoon",
       "Mounted scout",
-      "Mounted scout",
+      "Scout car",
     ],
   );
   assert.deepEqual(
@@ -97,6 +99,9 @@ test("mounted and ranged roles follow the same historical progression through th
   );
   assert.equal(buildingLabel(6, 1), "Chariot workshop");
   assert.equal(buildingLabel(6, 2), "Cavalry stable");
+  assert.equal(buildingLabel(6, 6), "Scout garage");
+  assert.equal(unitLabel(17, 6), "Scout car");
+  assert.equal(unitLabel(15, 6), "Armored car");
 });
 test("training times include actual staff, partial progress and bonuses", () => {
   const slots = new Float32Array(10).fill(-1),
@@ -122,10 +127,26 @@ const expected = [
   [1, 3, 4, 5, 10, 11, 12, 13, 14, 15, 16, 17],
   [1, 3, 4, 5, 10, 11, 12, 13, 14, 15, 16, 17],
 ];
+test("The player reference matches the current game catalog", async () => {
+  assert.equal(
+    (await readFile("docs/age-reference.md", "utf8")).replaceAll("\r\n", "\n"),
+    ageGuide(),
+    "Regenerate with node scripts/age-guide.mjs",
+  );
+});
+function researchStates(age) {
+  const all = availableProjects(age);
+  return new Set([
+    0,
+    all,
+    ...projects.flatMap((p, id) =>
+      p[4] <= age ? [2 ** id, all - 2 ** id] : [],
+    ),
+  ]);
+}
 test("All building unlocks, layout ages and model names agree in every era", () => {
-  const gated = [16, 22, 24, 25, 26, 28, 29];
   for (let age = 0; age <= 6; age++) {
-    for (const mask of [0, availableProjects(age)]) {
+    for (const mask of researchStates(age)) {
       const s = new WebAssembly.Instance(wasm).exports;
       s.init();
       for (let i = 0; i < age; i++) s.dev_advance();
@@ -136,7 +157,8 @@ test("All building unlocks, layout ages and model names agree in every era", () 
         const enabled = hasBuilding([s.unlocks(), s.unlock_word(1)], k);
         assert.equal(
           enabled,
-          available && (!gated.includes(k) || mask !== 0),
+          available &&
+            (!buildingProjects.has(k) || knows(mask, buildingProjects.get(k))),
           id + " age " + age,
         );
         if (available) assert.ok(buildingLabel(k, age, mask)?.length, id);
@@ -200,13 +222,7 @@ for (const [age, units] of expected.entries())
         units,
       );
       for (const k of units) await access("public/" + portrait(age, k));
-      for (const mask of new Set([
-        0,
-        availableProjects(age),
-        ...projects.flatMap((p, id) =>
-          p[4] <= age ? [2 ** id, availableProjects(age) - 2 ** id] : [],
-        ),
-      ])) {
+      for (const mask of researchStates(age)) {
         const s = new WebAssembly.Instance(wasm).exports;
         s.init();
         for (let i = 0; i < age; i++) s.dev_advance();

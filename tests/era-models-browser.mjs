@@ -25,8 +25,12 @@ try {
       );
       assert.equal(
         rider.wheels.length,
-        age === 1 ? 2 : 0,
+        age === 1 ? 2 : age === 6 ? 4 : 0,
         "rider in age " + age,
+      );
+      assert.equal(
+        rider.models.some((m) => m.includes("Scout car")),
+        age === 6,
       );
       assert.equal(
         rider.models.some((m) => m.includes("horse drawn chariot")),

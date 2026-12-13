@@ -1,12 +1,12 @@
 # First Dawn · Units and buildings through seven ages
 
-**Playable today.** Seven ages are playable. Modern is in its first release. See the [player guide](gameplay.md) for costs and controls.
+**Playable today.** Seven ages are playable. See [current prices, training sites and research](age-reference.md) and the [player guide](gameplay.md).
 
 ## What changes in the first match
 
 Start with **five building choices and three recruits**. Give the player a reason to advance even when their settlement is safe. Bronze gives the first choice between mobility, defense and care for wounded units. Iron lets the player sustain distant settlements and change how armies cross the map.
 
-Keep the current starting party of **3 workers, 2 warriors, 2 bow archers and 1 rider**, plus the hut, storehouse and river crossing. The rider can scout the far bank on day one. Losing that rider matters because the first replacement comes in Bronze. The opening hut houses all eight people, so a second hut is the first step toward a larger workforce or army.
+Keep the current starting party of **3 workers, 2 warriors, 2 bow archers and 1 rider**, plus a hut and storehouse. The rider can scout on day one. Losing that rider matters because the first replacement comes in Bronze. The opening hut houses all eight people, so a second hut is the first step toward a larger workforce or army.
 
 | When | Building choices added | Recruitment and jobs added |
 | --- | --- | --- |
@@ -38,7 +38,7 @@ Archers gain range and the opening rider becomes a charioteer. The player can sp
 
 ### III · Iron — hold a larger territory
 
-- **Deep mine.** Start with one stone miner and upgrade to add bronze and then iron. Each upgrade adds one worker slot and a new material to every load. The final upgrade adds sulfur in Age V.
+- **Deep mine.** Start with one stone miner and upgrade to add bronze and then iron. Each upgrade adds one worker slot and a new material to every load. Add sulfur in Age V and coal in Age VI.
 - **Freight cart.** Train one at the stable. Assign it to a distant lodge or mine to collect several loads and deliver them to a storehouse. A local buffer keeps the workers busy. Only delivered cargo counts as stock. Ordinary worker delivery resumes when the cart leaves. A second storehouse remains a simpler alternative.
 - **Stone walls and gatehouses.** Drag out wall sections and put gates across friendly routes. Show the effect on roads and access before placement. Keep bridge mouths and production exits usable. Gates let friendly traffic through.
 - **Siege workshop and ram.** Escort a ram to a raider outpost across the river. Destroying it buys 35 extra seconds before the next automatic raid. Large Iron Age waves can bring their own rams against the settlement.
@@ -66,7 +66,7 @@ Continue researching at the government hall. An arrow marks the building that pr
 | Age | New or upgraded buildings and units | What the player decides |
 | --- | --- | --- |
 | VI · Industrial | **Factory** → steam tractor, **rail depot** → freight train. Training grounds upgrade the ranged line to rifle infantry. Healer’s house becomes a **clinic** → field medic. | Use flexible road transport or link two fixed depots for large deliveries. Rail pays off over long distances and needs a continuous route. |
-| VII · Modern | **Power station**, **Factory** → freight truck. Workers gain hard hats and safety vests. The Academy offers Grid control and Container shipping. | Position staffed factories and construction yards inside the 22-unit power radius. Compare truck capacity upgrades with fixed rail routes. |
+| VII · Modern | **Power station**, **Factory** → freight truck and armored car, **Scout garage** → scout car. Workers gain hard hats and safety vests. The Research institute offers Grid control and Container shipping. | Position staffed factories and construction yards inside the 22-unit power radius. Compare truck capacity upgrades with fixed rail routes. |
 
 **Still planned for Modern.** A vehicle plant for carriers and tanks, a research campus and survey drones. A future power budget could divide capacity between production and scouting. This first version provides local production bonuses only.
 

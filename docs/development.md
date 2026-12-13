@@ -1,5 +1,7 @@
 # Development and verification
 
+The [seven-age audit](audit-0.62.md) records balance scenarios, performance measurements and remaining risks. The [player reference](age-reference.md) lists costs and unlocks for each age.
+
 Use Node.js 22 or later. Run commands from the repository root.
 
 ```sh
@@ -20,6 +22,10 @@ npm run build
 ```
 
 If no compiler exists, builds use the committed `public/simulation.wasm` for frontend-only work. An explicitly requested compiler that cannot run is an error. When editing Rust, confirm the build actually compiled it and commit the new binary. CI installs the target and rebuilds Rust before tests/deployment, preventing a stale binary from hiding source errors.
+
+Run `node scripts/age-guide.mjs` after changing the game catalog to refresh the [age reference](age-reference.md). The roster suite compares that guide with the catalog and checks construction, research gates, training and refunds against the simulation.
+
+Use `npm run review:buildings`, `npm run review:units` and `npm run review:workers` for WebGPU and WebGL contact sheets across all seven ages. Run `npm run test:render-lifecycle` to replace one unit in a 200-unit army and verify the other 199 models survive, then check scene mesh counts after four resets.
 
 `npm run typecheck` includes unused-code checks. `npm test` discovers every `tests/*.test.mjs` file automatically. `npm run format` / `npm run format:check` use the pinned project formatter. Run `rustfmt --edition 2021 simulation/lib.rs` for Rust.
 

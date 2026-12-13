@@ -64,7 +64,7 @@ export function updateUnlocks(
     if (k === 22)
       button.title =
         age >= 6
-          ? "Build freight trucks and armored carriages at a staffed Factory."
+          ? "Build freight trucks and armored cars at a staffed Factory."
           : BUILDINGS[k].description;
     if (k === 0)
       button.title = `${name(k)} · Housing for ${homeCapacity(tech)} people`;
@@ -109,7 +109,7 @@ export function updateUnlocks(
   const next = document.getElementById("age-unlocks")!;
   if (age === 5) {
     next.innerHTML =
-      "<strong>Electric power</strong><p>Build power stations to speed up nearby factories and construction yards. Tractors become freight trucks and keep their assignments. Research Grid control and Container shipping at the Academy.</p>";
+      "<strong>Electric power</strong><p>Build power stations to speed up nearby factories and construction yards. Tractors become freight trucks and mounted scouts switch to scout cars. Existing orders carry over. Research Grid control and Container shipping at the Academy.</p>";
     return;
   }
   if (age === 4) {

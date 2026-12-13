@@ -45,8 +45,8 @@ export function spatial(camera: Camera, x: number, z: number) {
     ) * 0.8;
   return { volume, pan };
 }
-function mounted(kind: number) {
-  return kind === 2 || kind === 8 || kind === 17;
+function mounted(kind: number, age: number) {
+  return age < 6 && (kind === 2 || kind === 8 || kind === 17);
 }
 function crossing(s: Snapshot, x: number, z: number) {
   if (
@@ -100,7 +100,8 @@ export class GameSounds {
     this.selection = key;
     if (!key) return;
     if (building) this.command("knock", 0.9, 0.8);
-    else if (mounted(kind)) this.command("neigh", 0.63);
+    else if (mounted(kind, this.previous?.age ?? 0))
+      this.command("neigh", 0.63);
     else if (kind === 1 || kind === 6) this.command("bag", 0.66, 1.3);
     else if (kind === 3) this.command("bow", 0.45);
     else if (kind === 5) this.command("glass", 0.57);
@@ -177,14 +178,20 @@ export class GameSounds {
     } else if (phase === 6 || phase === 9)
       this.local("hammer", x, z, "hammer", 390, 0.79);
   }
-  private footfall(s: Snapshot, x: number, z: number, kind: number) {
-    if (mounted(kind)) this.local("gallop", x, z, "mount", 860, 0.74);
+  private footfall(
+    s: Snapshot,
+    x: number,
+    z: number,
+    kind: number,
+    age = s.age,
+  ) {
+    if (mounted(kind, age)) this.local("gallop", x, z, "mount", 860, 0.74);
     else if (
       kind === 6 ||
       kind === 7 ||
       kind === 9 ||
       kind === 11 ||
-      (kind >= 13 && kind <= 16)
+      (kind >= 13 && kind <= 17)
     )
       this.local("cart", x, z, "cart", 1050, 0.61);
     else {
@@ -266,7 +273,7 @@ export class GameSounds {
         continue;
       }
       if (!(prev.combat[i] > 0))
-        this.command(mounted(kind) ? "neigh" : "coin", 0.83, 1.23);
+        this.command(mounted(kind, s.age) ? "neigh" : "coin", 0.83, 1.23);
       if (s.combat[i + 3] > 0 && prev.combat[i + 3] !== s.combat[i + 3])
         this.strike(kind, x, z, s.age);
       if (s.healing[id] && !prev.healing[id])
@@ -323,8 +330,10 @@ export class GameSounds {
           z,
           s.rival[s.rival.length - 1],
         );
-      if (s.enemies[i + 5]) this.footfall(s, x, z, kind);
-      else if (kind === 1) this.work(x, z, s.rival[task], s.rival[task + 2]);
+      if (s.enemies[i + 5]) {
+        const age = s.rival[s.rival.length - 1];
+        this.footfall(s, x, z, rivalUnit(kind, age), age);
+      } else if (kind === 1) this.work(x, z, s.rival[task], s.rival[task + 2]);
       if (kind === 1 && prev.rival[task + 1] > 0 && !s.rival[task + 1])
         this.local("bag", x, z, "drop", 450, 0.84);
     }

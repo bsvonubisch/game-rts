@@ -246,7 +246,7 @@ export const unitLabel = (kind: number, age: number, tech = 0) =>
       "Light cavalry",
       "Dragoon",
       "Mounted scout",
-      "Mounted scout",
+      "Scout car",
     ][age],
     age >= 5
       ? "Rifle infantry"
@@ -267,14 +267,18 @@ export const unitLabel = (kind: number, age: number, tech = 0) =>
     "Ram",
     age >= 4 ? "Cuirassier" : "Knight",
     "Trebuchet",
-    age >= 5 ? "Industrial engineer" : "Field engineer",
+    age >= 6
+      ? "Civil engineer"
+      : age >= 5
+        ? "Industrial engineer"
+        : "Field engineer",
     age >= 5 ? "Field artillery" : "Field cannon",
     "Researcher",
     age >= 6 ? "Freight truck" : "Steam tractor",
     "Construction vehicle",
-    "Armored carriage",
+    age >= 6 ? "Armored car" : "Armored carriage",
     "Heavy artillery",
-    "Mounted scout",
+    age >= 6 ? "Scout car" : "Mounted scout",
   ][kind];
 export function productionSummary(site: number, age: number, tech: number) {
   const offers = recruits.flatMap((r, k) =>
@@ -341,11 +345,13 @@ export const specialistInfo = (
     case 14:
       return "Park within 12 units of a construction site to double build speed.";
     case 15:
-      return "Armored carriage · 275 HP · Range 9";
+      return unitLabel(kind, age, tech) + " · 275 HP · Range 9";
     case 16:
       return "Heavy artillery · One operator · Range 26";
     case 17:
-      return "Mounted scout · Speed " + (knows(tech, 18) ? 11.5 : 10);
+      return (
+        unitLabel(kind, age, tech) + " · Speed " + (knows(tech, 18) ? 11.5 : 10)
+      );
     case 12:
       return target < 0
         ? "Stand within 12 of an academy to research"

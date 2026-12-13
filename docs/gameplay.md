@@ -115,7 +115,7 @@ All Academies work together on one project. The table shows base times with one 
 
 **Smelters.** A worker turns 10 iron into 5 metal every 10 seconds. Efficient refining reduces both the smelter and powder mill cycle to 8 seconds. Watch the metal counter or the government hall to see how close you are to the 200 metal requirement for Industrial.
 
-**Modern advancement.** Select the Industrial city hall. Pay 1,800 wood, 1,400 stone, 450 bronze, 650 iron, 350 refined metal and 200 coal. After 150 seconds your existing tractors become freight trucks and keep their assignments. Research Steam power for new factories if you skipped it.
+**Modern advancement.** Select the Industrial city hall. Pay 1,800 wood, 1,400 stone, 450 bronze, 650 iron, 350 refined metal and 200 coal. After 150 seconds your existing tractors become freight trucks and keep their assignments. Research Steam power for new factories if you skipped it. The Scout stables become a Scout garage, and mounted scouts become scout cars. The Research institute continues your Academy queue. The Communications center continues to warn you of incoming raids.
 
 **Power stations.** Spend 320 wood and 260 stone to speed up vehicle production in factories and construction yards within 22 units. The boost is 25% and never stacks. Grid control increases it to 50% after 300 seconds of base research. The right panel shows how many sites receive power. You still need production workers.
 
@@ -219,7 +219,7 @@ The selected-unit panel shows current and maximum health, a health meter, and th
 
 **Rival settlement.** Both sides start with a house, a storehouse, three workers, two melee troops, two ranged troops and one rider. Red pennants identify the rival town. Workers carry up to ten resources per trip and add them to the stockpile at the storehouse. A second house costs 40 wood and 20 stone. A training yard costs 100 wood and 60 stone. A Stone Age worker costs 30 wood.
 
-The rival pays the same prices for troops, construction and age upgrades. Every recruit needs a free bed. Each side can build one government hall and advance at its own pace. The rival can hire up to 22 workers and two researchers. Its workers start gathering bronze in Bronze, iron in Iron, sulfur in Gunpowder and coal in Industrial. They staff the smelter, powder mill and Factory. The Academy researches Artillery, Steam power and Armored transport.
+The rival pays the same prices for troops, construction and age upgrades. Every recruit needs a free bed. Each side can build one government hall and advance at its own pace. The rival can hire up to 22 workers in Industrial and 24 in Modern, plus two researchers. Its workers start gathering bronze in Bronze, iron in Iron, sulfur in Gunpowder and coal in Industrial. They staff the smelter, powder mill and Factory. The Academy researches Artillery, Steam power and Armored transport.
 
 **Raids off** recalls deployed troops, stops the guards engaging and suspends the next wave countdown. The settlement continues to develop. Re-enable raids to resume the countdown. The earlier of the two ages sets the recovery time between raids. The minimap shows visible raiders in red. A pulsing red marker remains over recent attacks even under fog. Click the marker to jump to the fight. The recent losses feed groups repeated losses for 15 seconds and opens the full activity log when clicked.
 

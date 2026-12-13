@@ -1356,7 +1356,7 @@ function updateBuildingStats() {
     b.kind === 32 && knows(research[0], 37)
       ? "Powers factories and construction yards within 22 units. Grid control increases production speed by 50%. Additional stations do not stack."
       : b.kind === 22 && settlementAge >= 6
-        ? "Build freight trucks and armored carriages. A power station within 22 units speeds up production."
+        ? "Build freight trucks and armored cars. A power station within 22 units speeds up production."
         : [2, 5, 6, 12, 13].includes(b.kind)
           ? productionSummary(b.kind, settlementAge, research[0])
           : b.kind === 19 && settlementAge >= 5

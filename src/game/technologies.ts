@@ -25,7 +25,13 @@ export const projects = [
   ["Iron axles", "Freight vehicles move 20% faster", 120, "stable", 2],
   ["Field care", "Healers restore 8 HP/s instead of 5", 135, "healer", 2],
   ["Water wheels", "Each sawyer boosts timber by 30%", 135, "sawmill", 3],
-  ["Relay stables", "Mounted troops move 15% faster", 150, "stable", 3],
+  [
+    "Relay stables",
+    "Mounted troops and scout cars move 15% faster",
+    150,
+    "stable",
+    3,
+  ],
   ["Trade networks", "Traders exchange lots every 9s", 180, "trade", 4],
   [
     "Efficient refining",
@@ -34,7 +40,13 @@ export const projects = [
     "construction",
     4,
   ],
-  ["Steam power", "Unlock the Factory and steam tractors", 240, "factory", 5],
+  [
+    "Steam power",
+    "Unlock the Factory and its freight vehicles",
+    240,
+    "factory",
+    5,
+  ],
   ["Mechanized mining", "Mines produce 35% faster", 240, "mine", 5],
   ["Improved metallurgy", "Smelters produce 30% more metal", 300, "metal", 5],
   ["Standardized parts", "Produce machinery 30% faster", 300, "factory", 5],
@@ -72,7 +84,7 @@ export const projects = [
   ["Military organization", "Train troops 25% faster", 240, "training", 5],
   [
     "Armored transport",
-    "Train armored carriages at the Factory with Steam power",
+    "Train armored vehicles at the Factory with Steam power",
     300,
     "stable",
     5,

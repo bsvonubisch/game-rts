@@ -110,7 +110,9 @@ export function workplaceActivity(
     case 23:
       return "Coal miner · Extracting coal";
     case 24:
-      return "Telegraph operator · Watching for raids";
+      return age >= 6
+        ? "Radio operator · Watching for raids"
+        : "Telegraph operator · Watching for raids";
     case 26:
       return queued
         ? "Builder · Assembling construction vehicles"
@@ -391,8 +393,19 @@ export function buildingAge(kind: number) {
   return 0;
 }
 // Both towns use the same names for their current buildings.
+const modernNames: Record<number, string> = {
+  0: "Townhouse",
+  2: "City barracks",
+  5: "Observation tower",
+  6: "Scout garage",
+  8: "Deep mine",
+  13: "Garrison fort",
+  15: "Research institute",
+  24: "Communications center",
+};
 export function buildingLabel(kind: number, age: number, tech = 0): string {
   if (kind === 32) return BUILDINGS[kind].name;
+  if (age >= 6 && modernNames[kind]) return modernNames[kind];
   if (age >= 5)
     return kind === 9 && knows(tech, 30)
       ? "Hospital"

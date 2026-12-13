@@ -90,6 +90,27 @@ test("200 moving units share one nearby footstep and ignore stale or paused even
   step();
   assert.equal(heard.length, 1);
 });
+test("Scouts switch from horse to vehicle sounds on each side's own advancement", () => {
+  for (const age of [5, 6]) {
+    const { game, step, state, heard } = scenario();
+    state.age = age;
+    state.state[3] = 1;
+    state.details[0] = 17;
+    step();
+    game.select(new Set([0]), 17, null);
+    const clips = heard.map((x) => x.clip);
+    assert.ok(clips.includes(age === 5 ? "gallop" : "cart"));
+    assert.equal(clips.includes("neigh"), age === 5);
+    const enemy = scenario();
+    enemy.state.enemies = [0, 0, 0, 115, 115, 1, 0, 0];
+    enemy.state.enemyInfo = [2, -1, -1];
+    enemy.state.rival = [1, 0, 0, 0, 0, 0, 0, 14, 0, 0, 1, age];
+    enemy.step();
+    assert.ok(
+      enemy.heard.some((c) => c.clip === (age === 5 ? "gallop" : "cart")),
+    );
+  }
+});
 test("steps distinguish grass, paving and wooden decks", () => {
   for (const expected of ["boards", "pave", "step"]) {
     const { step, state, heard } = scenario();

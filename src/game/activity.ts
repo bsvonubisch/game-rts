@@ -31,7 +31,7 @@ export class ActivityHistory {
     if (!reset && age > this.age)
       add(
         age === 1
-          ? "Bronze Age reached · Stables, towers and healers unlocked"
+          ? "Bronze Age reached · Chariot workshops, towers and healers unlocked"
           : age === 2
             ? "Iron Age reached · Mines, walls and siege unlocked"
             : age === 6

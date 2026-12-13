@@ -1,4 +1,4 @@
-import { freightTruck } from "./modern";
+import { freightTruck, scoutCar } from "./modern";
 import { steamTractor } from "./steam-tractor";
 import { createWorkerTemplate } from "./worker-models";
 import { rivalUnit } from "../game/rival";
@@ -20,13 +20,17 @@ export function specialist(
   if (kind === 12) {
     const s = new Sculpt(scene);
     const robe =
-      age === 1
-        ? "#ae663e"
-        : age === 2
-          ? "#297c7a"
-          : age === 3
-            ? "#805074"
-            : "#35577b";
+      age >= 6
+        ? ivory
+        : enemy
+          ? red
+          : age === 1
+            ? "#ae663e"
+            : age === 2
+              ? "#297c7a"
+              : age === 3
+                ? "#805074"
+                : "#35577b";
     s.ball(robe, 0, 1.02, 0, 1.04, 1.33, 0.81, 9);
     s.ball(ivory, 0, 1.41, 0.03, 1.04, 0.23, 0.8);
     s.ball(C.skin, 0, 1.74, 0, 0.79, 0.73, 0.68, 9);
@@ -44,7 +48,11 @@ export function specialist(
         0.065,
       );
     }
-    if (age === 1) {
+    if (age >= 6) {
+      s.ball(C.hair, 0, 2.01, -0.03, 0.86, 0.39, 0.78);
+      s.box(enemy ? red : C.cloth, 0, 1.05, 0.41, 0.13, 0.69, 0.07);
+      s.box("#55778b", 0.28, 1.18, 0.36, 0.25, 0.19, 0.09);
+    } else if (age === 1) {
       s.ball(ivory, 0, 2.06, 0, 0.96, 0.49, 0.88);
       s.ring("#b17c42", 0, 2, 0, 0.85, 0.089);
       s.box(ivory, 0.31, 1.76, -0.27, 0.22, 0.65, 0.23);
@@ -77,7 +85,10 @@ export function specialist(
       const a = new Sculpt(scene);
       a.ball(robe, 0, -0.12, 0, 0.35, 0.54, 0.35);
       a.ball(C.skin, 0, -0.39, 0.09, 0.26, 0.27, 0.25);
-      if (side === 1 && age === 1) {
+      if (side === 1 && age >= 6) {
+        a.box(C.dark, 0, -0.32, 0.37, 0.53, 0.74, 0.1);
+        a.box("#71c6d3", 0, -0.32, 0.431, 0.44, 0.61, 0.03);
+      } else if (side === 1 && age === 1) {
         a.box("#dba169", 0, -0.35, 0.34, 0.61, 0.66, 0.12);
         for (const y of [-0.19, -0.33, -0.47])
           a.box(C.leather, 0, y, 0.411, 0.4, 0.037, 0.03);
@@ -118,7 +129,16 @@ export function specialist(
     s.ball(C.hair, side * 0.138, 1.79, 0.325, 0.065, 0.09, 0.055, 5);
     s.ball(C.skin, side * 0.336, 1.73, 0, 0.14, 0.22, 0.15, 5);
   }
-  if (age >= 5) {
+  if (age >= 6) {
+    const uniform = healer ? "#25838a" : "#344650";
+    s.ball(uniform, 0, 2.04, -0.03, 0.96, 0.53, 0.9, 10);
+    s.ball(cloth, 0, 1.96, 0.07, 1.01, 0.14, 1.08, 10);
+    s.box(uniform, 0, 1.14, -0.38, 0.75, 0.88, 0.29);
+    for (const d of [-1, 1])
+      s.box(uniform, d * 0.26, 1.17, 0.29, 0.28, 0.59, 0.19);
+    s.box(healer ? ivory : "#d3a149", 0, 1.23, 0.41, 0.64, 0.12, 0.08);
+    if (healer) s.box(ivory, 0, 1.23, 0.41, 0.12, 0.51, 0.08);
+  } else if (age >= 5) {
     s.box(
       healer ? ivory : driver ? "#b68b49" : "#294150",
       0,
@@ -207,7 +227,7 @@ export function specialist(
     a.ball(C.skin, 0, -0.41, 0.07, 0.29, 0.27, 0.32);
     if (age >= 5) {
       if (healer && side === 1) {
-        a.box(C.leather, 0, -0.5, 0.2, 0.38, 0.49, 0.63);
+        a.box(age >= 6 ? "#348788" : C.leather, 0, -0.5, 0.2, 0.38, 0.49, 0.63);
         for (const angle of [0, Math.PI / 2])
           a.box(ivory, 0, -0.51, 0.53, 0.29, 0.084, 0.06).rotation.z = angle;
       } else if (!healer && !driver && side === 1) {
@@ -250,7 +270,9 @@ export function specialist(
       knight
         ? "knight"
         : pike
-          ? "pikeman"
+          ? age >= 5
+            ? "guard"
+            : "pikeman"
           : kind === 17
             ? "mounted scout"
             : ["spearman", "healer", "carter"][kind - 4],
@@ -259,8 +281,25 @@ export function specialist(
   };
 }
 
-function wheel(scene: Scene) {
+function wheel(scene: Scene, age: number) {
   const s = new Sculpt(scene);
+  if (age >= 5) {
+    const rubber = age >= 6;
+    s.ball(rubber ? "#252b2e" : IRON, 0, 0, 0, 0.52, 1.18, 1.18, 10);
+    s.ball(rubber ? "#859098" : "#697270", 0, 0, 0, 0.57, 0.79, 0.79, 8);
+    s.ball(IRON, 0, 0, 0, 0.61, 0.38, 0.38, 6);
+    for (let i = 0; i < 4; i++)
+      s.box(
+        rubber ? "#b6beba" : C.straw,
+        0,
+        0,
+        0,
+        0.59,
+        0.056,
+        0.61,
+      ).rotation.x = (i * Math.PI) / 4;
+    return s.finish(rubber ? "Rubber tire" : "Steel wheel");
+  }
   s.ring(IRON, 0, 0, 0, 1.06, 0.124).rotation.z = Math.PI / 2;
   for (let i = 0; i < 8; i++) {
     const a = (i * Math.PI) / 4;
@@ -285,6 +324,7 @@ export function equipment(
   if (enemy) kind = rivalUnit(kind, age);
   const s = new Sculpt(scene),
     accent = enemy ? red : C.cloth;
+  if (kind === 17 && age >= 6) return scoutCar(scene, enemy);
   if (kind === 13) return age >= 6 ? freightTruck(scene) : steamTractor(scene);
   if (kind >= 14 && kind <= 16) {
     const iron = "#39444b",
@@ -304,6 +344,15 @@ export function equipment(
       for (const z of [-1, 0, 1])
         s.ball(iron, a * 0.94, 0.98, z, 0.11, 0.14, 0.14, 6);
     }
+    if (age >= 6) {
+      for (const d of [-1, 1]) {
+        s.box(iron, d * 0.81, 0.82, 1.51, 0.39, 0.29, 0.13);
+        s.box(ivory, d * 0.81, 0.84, 1.59, 0.31, 0.16, 0.07);
+        s.box(iron, d * 0.85, 1.31, -0.27, 0.28, 0.21, 2.61);
+      }
+      if (kind === 15)
+        s.box(color, 0, 1.55, 0.84, 1.72, 0.44, 1.24).rotation.x = 0.29;
+    }
     if (kind === 16) {
       s.box("#44555b", 0, 1.59, 0, 1.98, 0.49, 1.61);
       s.log(iron, [0, 1.8, 0.16], [0, 2.09, 2.3], 0.47);
@@ -318,7 +367,10 @@ export function equipment(
         s.box(gold, 0, 1.46, 1.72, 1.31, 0.54, 0.35);
       } else s.box(iron, 0, 1.55, 1.01, 1.76, 0.36, 0.83);
     }
-    return { frame: s.finish("Industrial vehicle"), wheel: wheel(scene) };
+    return {
+      frame: s.finish(age >= 6 ? "Modern vehicle" : "Industrial vehicle"),
+      wheel: wheel(scene, age),
+    };
   }
   if (kind === 11) {
     const barrel = new Sculpt(scene);
@@ -350,7 +402,7 @@ export function equipment(
     barrel.ball(C.dark, 0, 1.42, 1.61, 0.46, 0.46, 0.1).rotation.x = -0.17;
     return {
       frame: s.finish("field carriage"),
-      wheel: wheel(scene),
+      wheel: wheel(scene, age),
       moving: barrel.finish("bronze field cannon"),
     };
   }
@@ -376,7 +428,7 @@ export function equipment(
     beam.rock(IRON, 0, 2.07, -1.73, 0.73, 0.69, 0.74, 2);
     return {
       frame: s.finish("Trebuchet carriage"),
-      wheel: wheel(scene),
+      wheel: wheel(scene, age),
       moving: beam.finish("Trebuchet swing"),
     };
   }
@@ -392,7 +444,7 @@ export function equipment(
     }
     s.box(C.woodLight, 0, 0.96, -3.29, 1.5, 0.5, 0.15);
     s.box(C.amber, 0, 1, -1.87, 1.45, 0.42, 0.13);
-    return { frame: s.finish("freight wagon"), wheel: wheel(scene) };
+    return { frame: s.finish("freight wagon"), wheel: wheel(scene, age) };
   }
   s.box(C.wood, 0, 0.59, 0, 1.78, 0.22, 2.99);
   for (const side of [-1, 1]) {
@@ -410,7 +462,7 @@ export function equipment(
   moving.ball(IRON, 0, 1.17, 1.88, 0.8, 0.81, 0.64);
   return {
     frame: s.finish("siege wagon"),
-    wheel: wheel(scene),
+    wheel: wheel(scene, age),
     moving: moving.finish("ram"),
   };
 }

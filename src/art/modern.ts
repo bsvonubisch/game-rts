@@ -82,3 +82,36 @@ export function freightTruck(scene: Scene) {
     cargo: cargo.finish("Crated freight"),
   };
 }
+
+export function scoutCar(scene: Scene, enemy: boolean) {
+  const s = new Sculpt(scene),
+    wheel = new Sculpt(scene);
+  const paint = enemy ? "#b7503e" : turquoise;
+  s.box(graphite, 0, 0.51, 0, 1.66, 0.25, 2.77);
+  s.box(paint, 0, 0.85, 0, 1.88, 0.59, 2.86);
+  s.box("#7fabb6", 0, 1.36, -0.31, 1.7, 0.63, 1.79);
+  s.box(paint, 0, 1.71, -0.32, 1.85, 0.16, 1.93);
+  s.box(graphite, 0, 0.81, 1.46, 1.12, 0.33, 0.13);
+  for (let i = -2; i <= 2; i++)
+    s.box(cream, i * 0.19, 0.81, 1.535, 0.076, 0.24, 0.046);
+  for (const d of [-1, 1]) {
+    s.box(graphite, 0, 0.53, d * 1.52, 1.96, 0.21, 0.23);
+    s.ball("#ffd579", d * 0.74, 0.89, 1.45, 0.29, 0.29, 0.11);
+    s.box(paint, d * 0.84, 1.38, -0.28, 0.09, 0.62, 0.12);
+    for (const z of [-1.17, 0.54])
+      s.box(paint, d * 0.84, 1.36, z, 0.11, 0.63, 0.1);
+    for (const z of [-0.96, 0.96])
+      s.box(graphite, d * 0.92, 0.95, z, 0.31, 0.14, 1.09);
+  }
+  s.box(cream, 0, 1.812, -0.4, 0.84, 0.05, 0.79);
+  s.log(graphite, [0.72, 1.78, -1.03], [0.72, 2.36, -1.03], 0.031);
+  s.ball(yellow, 0.72, 2.37, -1.03, 0.12, 0.12, 0.12);
+  s.ball(graphite, 0, 1.04, -1.55, 0.9, 0.9, 0.32);
+  s.ball("#abb6af", 0, 1.04, -1.7, 0.49, 0.49, 0.11);
+  wheel.ball("#282f33", 0, 0, 0, 0.42, 0.94, 0.94, 10);
+  wheel.ball("#abb6af", 0, 0, 0, 0.46, 0.54, 0.54, 8);
+  for (let i = 0; i < 3; i++)
+    wheel.box(graphite, 0, 0, 0, 0.48, 0.06, 0.47).rotation.x =
+      (i * Math.PI) / 3;
+  return { frame: s.finish("Scout car"), wheel: wheel.finish("Scout tire") };
+}

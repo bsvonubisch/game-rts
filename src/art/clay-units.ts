@@ -452,11 +452,16 @@ export class ClayUnits {
         return { root, torso, arms: [], legs: [], wheels, kind, workplace };
       }
     }
+    const model = this.enemy ? rivalUnit(kind, this.age) : kind;
+    // Rival structures and player vehicles have overlapping snapshot IDs.
+    const car =
+      this.age >= 6 && model === 17 && !(this.enemy && enemySite(kind));
     if (
-      kind >= 6 &&
-      (this.enemy || (kind !== 8 && kind !== 10 && kind !== 12 && kind !== 17))
+      car ||
+      (kind >= 6 &&
+        (this.enemy ||
+          (kind !== 8 && kind !== 10 && kind !== 12 && kind !== 17)))
     ) {
-      const model = this.enemy ? rivalUnit(kind, this.age) : kind;
       let vehicle = this.vehicles.get(kind);
       if (!vehicle) {
         vehicle = equipment(this.scene, kind, this.enemy, this.age);
@@ -482,7 +487,8 @@ export class ClayUnits {
               0.59,
               kind === 6 ? -2.14 + end * 0.79 : end * 0.96,
             );
-            if (model === 13 && this.age >= 6) {
+            if (car) wheel.position.set(side * 0.91, 0.47, end * 0.96);
+            else if (model === 13 && this.age >= 6) {
               wheel.position.set(
                 side * 0.87,
                 0.51,
@@ -502,7 +508,7 @@ export class ClayUnits {
             instance(vehicle.wheel, wheel);
             wheels.push(wheel);
           }
-      if (kind >= 7)
+      if (car || kind >= 7)
         return {
           root,
           torso,
@@ -527,10 +533,9 @@ export class ClayUnits {
           kind,
         };
     }
-    const role = this.enemy ? rivalUnit(kind, this.age) : kind;
     let custom = this.specialists.get(kind);
-    if (role >= 4 && !custom) {
-      custom = specialist(this.scene, role, this.age, this.enemy);
+    if (model >= 4 && !custom) {
+      custom = specialist(this.scene, model, this.age, this.enemy);
       this.specialists.set(kind, custom);
       for (const mesh of [custom.body, ...custom.arms]) mesh.setEnabled(false);
     }
@@ -693,7 +698,7 @@ export class ClayUnits {
           t * (r.kind === 7 ? 4.7 : r.kind === 13 ? 7 / wheel.scaling.x : 10);
     r.freight?.setEnabled(carry > 0);
     if (r.operator) animateOperator(r.operator, walking, cycle, bob);
-    if (r.kind >= 7 && !r.horse && !r.arms.length) {
+    if (!r.horse && !r.arms.length) {
       if (r.kind === 7 && this.age < 3)
         r.torso.position.z = phase === 7 ? Math.sin(t * 6.28) * 0.41 : 0;
       return;

@@ -34,7 +34,12 @@ export function operatorModel(scene: Scene, age = 4, enemy = false) {
     ).rotation.z = sign * -0.18;
     s.ball(C.skin, sign * 0.39, 1.71, 0, 0.15, 0.21, 0.17, 6);
   }
-  if (age >= 5) {
+  if (age >= 6) {
+    s.ball(felt, 0, 2.09, -0.02, 1.01, 0.57, 0.96, 10);
+    s.ball(uniform, 0, 1.99, 0.05, 1.1, 0.13, 1.07, 10);
+    for (const d of [-1, 1])
+      s.box(felt, d * 0.21, 1.18, 0.32, 0.32, 0.42, 0.18);
+  } else if (age >= 5) {
     s.box(felt, 0, 2.1, 0, 0.81, 0.29, 0.74);
     s.ball(C.dark, 0, 2.01, 0.27, 0.78, 0.11, 0.56);
     s.ball(C.straw, 0, 2.12, 0.39, 0.15, 0.16, 0.09);

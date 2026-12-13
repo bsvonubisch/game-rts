@@ -52,14 +52,15 @@ window.renderBuilding = async (age, kind, back = false) => {
     Math.PI * (back ? 1.32 : 0.32),
     1.04,
     18,
-    new Vector3(0, kind === 4 ? 3.1 : 2.2, 0),
+    new Vector3(0, [4, 5, 13, 24, 25].includes(kind) ? 3.2 : 2.2, 0),
     scene,
   );
   camera.mode = 1;
-  camera.orthoTop = 5.2;
-  camera.orthoBottom = -5.2;
-  camera.orthoLeft = -7.28;
-  camera.orthoRight = 7.28;
+  const extent = 6.4;
+  camera.orthoTop = extent;
+  camera.orthoBottom = -extent;
+  camera.orthoLeft = -extent * 1.4;
+  camera.orthoRight = extent * 1.4;
   await scene.whenReadyAsync();
   for (let frame = 0; frame < 3; frame++) {
     engine.beginFrame();

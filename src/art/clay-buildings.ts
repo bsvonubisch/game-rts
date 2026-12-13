@@ -22,6 +22,7 @@ import { Scene } from "@babylonjs/core/scene";
 import { TransformNode } from "@babylonjs/core/Meshes/transformNode";
 import { ShadowGenerator } from "@babylonjs/core/Lights/Shadows/shadowGenerator";
 import { C, Sculpt } from "./clay";
+import { modernBuilding, modernSite } from "./modern-buildings";
 import { createClayBridge } from "./clay-bridge";
 import { createLodge, createMine } from "./workplaces";
 
@@ -32,6 +33,7 @@ export function buildingShell(
   age: number,
   connections = 0,
 ) {
+  if (age >= 6 && modernSite(kind)) return modernBuilding(scene, kind);
   if (kind === 29) return trackModel(scene, connections);
   if (kind === 20) return ornament(scene, kind);
   if (age >= 5 && kind !== 10 && kind !== 11)
@@ -105,18 +107,20 @@ export function createClayBuilding(
   if (decoration(kind)) fm.scaling.y = kind === 21 ? 0.27 : 0.65;
   shadows.addShadowCaster(fm);
   const chimney =
-    age >= 5
-      ? industrialFlue(kind)
-      : age >= 4
-        ? gunpowderFlue(kind)
-        : age < 2
-          ? undefined
-          : kind === 0
-            ? age >= 3
-              ? cottageFlue
-              : ironHouseChimney
-            : kind === 6
-              ? workshopChimney
-              : undefined;
+    age >= 6 && modernSite(kind)
+      ? undefined
+      : age >= 5
+        ? industrialFlue(kind)
+        : age >= 4
+          ? gunpowderFlue(kind)
+          : age < 2
+            ? undefined
+            : kind === 0
+              ? age >= 3
+                ? cottageFlue
+                : ironHouseChimney
+              : kind === 6
+                ? workshopChimney
+                : undefined;
   return { root, shell, scaffold, chimney, workplace };
 }

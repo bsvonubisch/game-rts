@@ -249,6 +249,19 @@ export function workerOutfit(
 }
 
 function combatOutfit(s: Sculpt, age: number, ranged: boolean, team: string) {
+  if (age >= 6) {
+    const slate = "#344653";
+    belt(s, slate);
+    s.box(slate, 0, 1.09, -0.46, 0.86, 0.9, 0.42);
+    s.ball(slate, 0, 2.055, -0.02, 1, 0.55, 0.97, 10);
+    s.ball(team, 0, 1.96, 0.04, 1.07, 0.15, 1.05, 10);
+    for (const d of [-1, 1]) {
+      s.box(slate, d * 0.22, 1.12, 0.34, 0.38, 0.53, 0.17);
+      s.box("#89976b", d * 0.22, 1.21, 0.44, 0.36, 0.13, 0.08);
+      s.log(slate, [d * 0.31, 1.49, 0.18], [d * 0.25, 1.29, 0.34], 0.067);
+    }
+    return;
+  }
   if (age >= 5) {
     const navy = "#293c4b";
     disc(s, team, 0.76, 1, 0.52, 0.83).scaling.z = 0.76;

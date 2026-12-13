@@ -1,6 +1,7 @@
 // Offline portraits of the actual game models. No extra scenes or render work
 // are needed at runtime. Run again after changing a unit's artwork.
 import { build } from "esbuild";
+import { activeUnit, catalog } from "./support/roster.mjs";
 import { chromium } from "playwright";
 import { mkdir, writeFile } from "node:fs/promises";
 const bundle = await build({
@@ -24,10 +25,21 @@ window.renderPortrait=async (age,kind)=>{
  // Hide template geometry; instances remain visible.
  for(const mesh of scene.meshes) if(!mesh.parent) mesh.setEnabled(false);
  rig.root.getChildMeshes().forEach(m=>m.computeWorldMatrix(true));
- const bounds=rig.root.getHierarchyBoundingVectors(), center=bounds.min.add(bounds.max).scale(.5), size=bounds.max.subtract(bounds.min);
+ const bounds=rig.root.getHierarchyBoundingVectors(true,m=>m.isEnabled()), center=bounds.min.add(bounds.max).scale(.5);
  const camera=new ArcRotateCamera('portrait',Math.PI*.28,Math.PI*.39,12,center,scene);
  camera.mode=1;
- const extent=Math.max(size.y*.6,Math.max(size.x,size.z)*.52,1.4);
+ // Fit the visible silhouette in camera space. World-space lengths crop
+ // diagonal vehicles and include hidden freight on idle workers.
+ let extent=1.36;
+ const point=new Vector3(),view=camera.getViewMatrix(true);
+ for(const mesh of rig.root.getChildMeshes()){
+  if(!mesh.isEnabled())continue;
+  const xyz=mesh.getVerticesData("position"), matrix=mesh.getWorldMatrix().multiply(view);
+  for(let i=0;i<xyz.length;i+=3){
+    Vector3.TransformCoordinatesFromFloatsToRef(xyz[i],xyz[i+1],xyz[i+2],matrix,point);
+    extent=Math.max(extent,Math.abs(point.x)*.75*1.1,Math.abs(point.y)*1.1);
+  }
+ }
  camera.orthoTop=extent;camera.orthoBottom=-extent;camera.orthoLeft=-extent*4/3;camera.orthoRight=extent*4/3;
  await scene.whenReadyAsync();scene.render();scene.render();
  const png=canvas.toDataURL('image/png');scene.dispose();return png;
@@ -58,12 +70,11 @@ try {
   let rendered = 0;
   for (
     let age = Number(process.env.FIRST_AGE ?? 0);
-    age <= Number(process.env.LAST_AGE ?? 6);
+    age <= Number(process.env.LAST_AGE ?? catalog.AGES.length - 1);
     age++
   )
-    for (let kind = 0; kind < 18; kind++) {
-      if (kind === 12 ? age === 0 : kind >= [4, 6, 8, 10, 12, 18, 18][age])
-        continue;
+    for (let kind = 0; kind < catalog.recruits.length; kind++) {
+      if (!activeUnit(kind, age)) continue;
       if (
         process.env.ONLY_UNIT &&
         !process.env.ONLY_UNIT.split(",").map(Number).includes(kind)
