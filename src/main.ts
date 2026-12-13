@@ -1135,6 +1135,7 @@ function startSimulation() {
         details,
         paused,
         buildingFlags,
+        stock,
       );
       constructionView.update(
         buildingState,
@@ -3081,7 +3082,7 @@ function showResourceHint(x: number, y: number) {
       hint.hidden = true;
       return;
     }
-    hint.textContent = `${buildingName(buildingState[id * 4])}${buildingStatus.staffing(id)}${damaged && !building ? ` · ${Math.ceil(buildingHealth[id * 2])}/${buildingHealth[id * 2 + 1]} HP · Needs repair` : ""}${action ? " · " + action : ""}`;
+    hint.textContent = `${buildingName(buildingState[id * 4])}${buildingStatus.hint(id)}${damaged && !building ? ` · ${Math.ceil(buildingHealth[id * 2])}/${buildingHealth[id * 2 + 1]} HP · Needs repair` : ""}${action ? " · " + action : ""}`;
   } else if (data.enemyId !== undefined) {
     canvas.classList.add("attack-cursor");
     const id = data.enemyId;
@@ -3206,6 +3207,7 @@ function pause() {
     details,
     paused,
     buildingFlags,
+    stock,
   );
   selectionHealth.update(selected, combatState, healing, paused);
   constructionView.update(
