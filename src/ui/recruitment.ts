@@ -1,5 +1,6 @@
 import { missingStock } from "./action-feedback";
-import { knows } from "../game/technologies";
+import { WORKPLACE_SIZE } from "../game/buildings";
+import { knows, trainingRate } from "../game/technologies";
 import { recruits } from "../game/roster";
 import { hudIcon } from "./hud-icons";
 
@@ -30,6 +31,48 @@ export function recruitCost(kind: number, age: number, tech = 0) {
   if (age >= 4) cost.push(kind === 3 ? 5 : kind === 11 ? 20 : 0);
   return cost;
 }
+// Count workers who have reached a production station, excluding workers still en route.
+export function activeCrew(
+  building: number,
+  id: number,
+  workplaces: Float32Array,
+  details: Float32Array,
+) {
+  if (building !== 22 && building !== 26) return 0;
+  let crew = 0;
+  for (let slot = 0; slot < (building === 22 ? 4 : 3); slot++) {
+    const worker = workplaces[id * WORKPLACE_SIZE + 1 + 2 * slot];
+    if (worker >= 0 && details[worker * 5 + 1] === 3) crew++;
+  }
+  return crew;
+}
+export function productionRate(kind: number, staff: number, tech: number) {
+  const r = recruits[kind];
+  let rate = trainingRate(tech);
+  if (r.fuel) {
+    if (r.producer === 22 || r.producer === 26)
+      rate *= staff / (r.producer === 22 ? 4 : 3);
+    if (knows(tech, 24)) rate *= 1.3;
+  } else if (knows(tech, 32) && [0, 2, 3, 4, 7, 8, 9, 11, 17].includes(kind))
+    rate *= 1.25;
+  return rate;
+}
+export function queueTime(
+  kinds: number[],
+  elapsed: number,
+  crew: number,
+  tech: number,
+) {
+  let next = 0,
+    total = 0;
+  for (const [i, k] of kinds.entries()) {
+    const rate = productionRate(k, crew, tech);
+    if (!rate) return { next: 0, total: 0 };
+    total += Math.max(0, recruits[k].seconds - (i ? 0 : elapsed)) / rate;
+    if (!i) next = Math.ceil(total);
+  }
+  return { next, total: Math.ceil(total) };
+}
 export function updateRecruitButton(
   button: HTMLButtonElement,
   kind: number,
@@ -53,7 +96,7 @@ export function updateRecruitButton(
   const blocked = reason || missingStock(cost, stock);
   button.dataset.blocked = blocked;
   button.disabled = !!blocked;
-  button.title = `${blocked ? blocked + (blocked.endsWith(".") ? " " : ". ") : ""}Train ${name.toLowerCase()} · ${costText} · ${recruits[kind].seconds / rate}s · 1 housing`;
+  button.title = `${blocked ? blocked + (blocked.endsWith(".") ? " " : ". ") : ""}Train ${name.toLowerCase()} · ${costText} · ${rate ? Math.ceil(recruits[kind].seconds / rate) + "s" : "Waiting for staff"} · 1 housing`;
   button.setAttribute("aria-label", button.title);
 }
 

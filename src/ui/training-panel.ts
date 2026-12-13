@@ -1,0 +1,115 @@
+import { housingHint } from "./action-feedback";
+import { recruits, retired, unitLocked } from "../game/roster";
+import {
+  activeCrew,
+  productionRate,
+  queueTime,
+  updateRecruitButton,
+  updateRecruitQueue,
+} from "./recruitment";
+const $ = <T extends HTMLElement = HTMLElement>(id: string) =>
+  document.getElementById(id) as T;
+
+interface QueueState {
+  b: { kind: number; id: number; progress: number };
+  training: Float32Array;
+  trainingIds: Uint32Array;
+  workplaces: Float32Array;
+  details: Float32Array;
+  stock: number[];
+  tech: number;
+  age: number;
+  available: number;
+  reserved: number;
+  space: number;
+  paused: boolean;
+  unitName: (kind: number) => string;
+}
+export function showQueue({
+  stock,
+  b,
+  training,
+  trainingIds,
+  workplaces,
+  details,
+  tech,
+  age,
+  available,
+  reserved,
+  space,
+  paused,
+  unitName,
+}: QueueState) {
+  const at = b.id * 7,
+    count = training[at] || 0,
+    kind = training[at + 2],
+    time = training[at + 1] || 0,
+    duration = recruits[kind]?.seconds ?? 8;
+  const queue = Array.from({ length: count }, (_, i) => training[at + 2 + i]);
+  const staff = activeCrew(b.kind, b.id, workplaces, details);
+  const rate = (k: number) => productionRate(k, staff, tech);
+  const estimate = queueTime(queue, time, staff, tech);
+  $("training-status").textContent =
+    b.kind === 6 && age === 0
+      ? "Mounted recruitment unlocks in the Bronze Age."
+      : b.progress < 1
+        ? "Complete construction to recruit."
+        : count && !rate(kind)
+          ? "Waiting for staff · Assign workers to start"
+          : available === 0 && count
+            ? "Waiting for housing · Complete another house"
+            : count
+              ? `${paused ? "Paused · " : ""}${unitName(kind)} · ${Math.floor((time / duration) * 100)}%${time >= duration ? " · Clear the exit" : " · " + estimate.next + "s left"}`
+              : space === 0
+                ? "Housing full · Complete another house"
+                : "Ready to train";
+  $("training-fill").style.width = (count ? (time / duration) * 100 : 0) + "%";
+  $("training-fill").parentElement!.setAttribute(
+    "aria-valuenow",
+    String(count ? Math.floor((time / duration) * 100) : 0),
+  );
+  updateRecruitQueue(
+    $("training-queue"),
+    queue,
+    age,
+    unitName,
+    Array.from(trainingIds.slice(b.id * 5, b.id * 5 + count)),
+    paused,
+  );
+  $("training-queue").closest(".recruit-queue")!.classList.remove("hidden");
+  const eta = $("queue-time");
+  eta.textContent =
+    count && estimate.total && available > 0
+      ? (paused ? "Paused · " : "") + estimate.total + "s total"
+      : "";
+  $("queue-count").textContent = `${count} / 5`;
+  const reason = paused
+    ? "Game paused"
+    : b.progress < 1
+      ? "Complete construction first"
+      : count >= 5
+        ? "Training queue full. Wait or cancel a queued unit"
+        : space === 0
+          ? housingHint
+          : reserved >= 512
+            ? "Unit limit reached"
+            : "";
+  for (const [kind, r] of recruits.entries()) {
+    const button = $<HTMLButtonElement>("train-" + r.id);
+    const enabled =
+      b.kind === r.producer && age >= r.age && !retired(kind, age);
+    button.classList.toggle("hidden", !enabled);
+    if (enabled)
+      updateRecruitButton(
+        button,
+        kind,
+        age,
+        unitName(kind),
+        stock,
+        reason || unitLocked(kind, tech),
+        rate(kind),
+        tech,
+      );
+  }
+  $<HTMLButtonElement>("cancel-training").disabled = paused || !count;
+}

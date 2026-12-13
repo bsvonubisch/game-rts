@@ -221,6 +221,23 @@ const report = (s, id) =>
   Array.from(
     new Float32Array(s.memory.buffer, s.rail_report_ptr() + 16 * id, 4),
   );
+test("broken tracks never teleport or duplicate loaded freight", () => {
+  const { s, source, mine } = freightLine();
+  s.dev_grant(7, 1);
+  staff(s, mine, 3, -25, -3);
+  for (let i = 0; i < 30 * 35 && report(s, source)[0] !== 11; i++)
+    s.step(1 / 30);
+  const [state, count] = report(s, source);
+  assert.equal(state, 11);
+  assert.equal(s.demolish(6), 1);
+  run(s, 1);
+  assert.equal(report(s, source)[0], 17);
+  assert.equal(s.stock(7), 0);
+  run(s, 15);
+  assert.equal(report(s, source)[3], count);
+  run(s, 10);
+  assert.equal(report(s, source)[3], count);
+});
 test("Train batches freight, leaves miners at work, delivers once to a warehouse and leads the empty wagon home", () => {
   const { s, source, sink, mine } = freightLine();
   assert.equal(report(s, source)[0], 8);

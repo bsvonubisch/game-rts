@@ -81,6 +81,7 @@ try {
     await p.mouse.click(empty.x, empty.y);
     assert.equal(await p.evaluate(() => window.__rts.selectedBuilding), null);
     await p.locator("#reset").click();
+    await p.click("#layout-accept");
     await p.waitForFunction(() =>
       window.__rts.buildings.some((b) => b.kind === 3),
     );

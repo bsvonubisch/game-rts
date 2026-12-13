@@ -116,6 +116,7 @@ try {
   await pan(-2, 4);
   await page.screenshot({ path: "test-results/screenshots/roads.png" });
   await page.locator("#reset").click();
+  await page.click("#layout-accept");
   await page.waitForFunction(
     () =>
       window.__rts.age === 0 &&

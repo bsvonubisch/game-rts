@@ -1,8 +1,4 @@
-import {
-  actionFeedback,
-  housingHint,
-  missingStock,
-} from "./ui/action-feedback";
+import { actionFeedback, missingStock } from "./ui/action-feedback";
 import {
   workplaceActivity,
   buildingLabel,
@@ -15,7 +11,6 @@ import {
   projects,
   homeCapacity,
   knows,
-  trainingRate,
   refiningSeconds,
 } from "./game/technologies";
 import { setupSound } from "./ui/sound-controls";
@@ -33,7 +28,6 @@ import { lineSites, planLine, wallTool } from "./game/walls";
 import { describeLine } from "./ui/defense-plan";
 import {
   retired,
-  unitLocked,
   buildIds,
   recruits,
   producer as hasRecruits,
@@ -53,17 +47,18 @@ import { trackEdgePan } from "./ui/edge-pan";
 import { Minimap } from "./ui/minimap";
 import { chooseMap, needsMapChoice } from "./ui/map-picker";
 import { maps } from "./world/battlefields";
-import { setupLayoutControls, restoreValley } from "./ui/layout-controls";
+import {
+  confirmReset,
+  setupLayoutControls,
+  restoreValley,
+} from "./ui/layout-controls";
 import { captureLayout, type Layout } from "./game/layout";
+import { showQueue } from "./ui/training-panel";
 import { WorkplacePanel } from "./ui/workplace-panel";
 import { OverlayLayout } from "./ui/overlay-layout";
 import { ActivityLog } from "./ui/activity-log";
 import { formationSlots } from "./game/formations";
-import {
-  portrait,
-  updateRecruitButton,
-  updateRecruitQueue,
-} from "./ui/recruitment";
+import { portrait } from "./ui/recruitment";
 import { BuildingRange } from "./render/building-range";
 import { zones } from "./game/influence";
 import { WorldBadges } from "./ui/world-badges";
@@ -1966,84 +1961,23 @@ function updateTraining() {
         ? `Rally point set · ${Math.round(rallies[b.id * 3 + 1])}, ${Math.round(rallies[b.id * 3 + 2])}`
         : "New units wait at the exit.";
   $<HTMLButtonElement>("clear-rally").disabled = !hasRally;
-  const at = b.id * 7,
-    count = training[at] || 0,
-    kind = training[at + 2],
-    time = training[at + 1] || 0,
-    duration = recruits[kind]?.seconds ?? 8;
-  $("training-status").textContent =
-    b.kind === 6 && settlementAge === 0
-      ? "Mounted recruitment unlocks in the Bronze Age."
-      : b.progress < 1
-        ? "Complete construction to recruit."
-        : count &&
-            (b.kind === 22 || b.kind === 26) &&
-            ![0, 1, 2, 3].some((slot) => {
-              const id = workplaces[b.id * 10 + 1 + 2 * slot];
-              return id >= 0 && details[id * 5 + 1] === 3;
-            })
-          ? "Waiting for staff · Assign workers to start"
-          : housingTotals().available === 0 && count
-            ? "Waiting for housing · Complete another house"
-            : count
-              ? `${paused ? "Paused · " : ""}${unitName(kind)} · ${Math.floor((time / duration) * 100)}%${time >= duration ? " · Clear the exit" : ""}`
-              : housingSpace() === 0
-                ? "Housing full · Complete another house"
-                : "Ready to train";
-  $("training-fill").style.width = (count ? (time / duration) * 100 : 0) + "%";
-  $("training-fill").parentElement!.setAttribute(
-    "aria-valuenow",
-    String(count ? Math.floor((time / duration) * 100) : 0),
-  );
-  updateRecruitQueue(
-    $("training-queue"),
-    Array.from({ length: count }, (_, i) => training[at + 2 + i]),
-    settlementAge,
-    unitName,
-    Array.from(trainingIds.slice(b.id * 5, b.id * 5 + count)),
+  const housing = housingTotals(),
+    reserved = population() + queuedPopulation();
+  showQueue({
+    stock,
+    b,
+    training,
+    trainingIds,
+    workplaces,
+    details,
+    tech: research[0],
+    age: settlementAge,
+    available: housing.available,
+    reserved,
+    space: Math.max(0, housing.capacity - reserved),
     paused,
-  );
-  $("training-queue").closest(".recruit-queue")!.classList.remove("hidden");
-  $("queue-count").textContent = `${count} / 5`;
-  const reason = paused
-    ? "Game paused"
-    : b.progress < 1
-      ? "Complete construction first"
-      : count >= 5
-        ? "Training queue full. Wait or cancel a queued unit"
-        : housingSpace() === 0
-          ? housingHint
-          : population() + queuedPopulation() >= 512
-            ? "Unit limit reached"
-            : "";
-  for (const [kind, r] of recruits.entries()) {
-    const button = $<HTMLButtonElement>("train-" + r.id);
-    const enabled =
-      b.kind === r.producer &&
-      settlementAge >= r.age &&
-      !retired(kind, settlementAge);
-    button.classList.toggle("hidden", !enabled);
-    if (enabled)
-      updateRecruitButton(
-        button,
-        kind,
-        settlementAge,
-        unitName(kind),
-        stock,
-        reason || unitLocked(kind, research[0]),
-        trainingRate(research[0]) *
-          (r.fuel
-            ? knows(research[0], 24)
-              ? 1.3
-              : 1
-            : knows(research[0], 32) &&
-                [0, 2, 3, 4, 7, 8, 9, 11, 17].includes(kind)
-              ? 1.25
-              : 1),
-        research[0],
-      );
-  }
-  $<HTMLButtonElement>("cancel-training").disabled = paused || !count;
+    unitName,
+  });
 }
 function requestTraining(kind: number) {
   const b = selectedBuilding ? getBuildingInfo(selectedBuilding) : null;
@@ -3481,7 +3415,7 @@ function setupControls() {
     if (moveMode) toast("Click a destination on the battlefield");
   };
   $("pause").onclick = pause;
-  $("reset").onclick = () => reset();
+  $("reset").onclick = () => confirmReset(() => reset());
   setupLayoutControls(
     () =>
       captureLayout(

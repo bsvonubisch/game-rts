@@ -263,6 +263,7 @@ try {
   assert.ok(reset.x + reset.width <= 1280);
   await page.screenshot({ path: "test-results/screenshots/housing-1280.png" });
   await page.locator("#reset").click();
+  await page.click("#layout-accept");
   await page.waitForFunction(
     () =>
       window.__rts.housing.needed === 0 && window.__rts.housing.capacity === 8,

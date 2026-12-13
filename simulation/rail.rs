@@ -5,6 +5,7 @@ use super::*;
 pub struct Railway {
     scan: f32,
     trains: Vec<Train>,
+    transfers: Vec<(Train, f32)>,
     pub output: Vec<f32>,
     report: Vec<f32>,
 }
@@ -92,7 +93,9 @@ fn network(s: &Simulation, source: usize) -> Option<Train> {
 fn deliver(stock: &mut [f32; STOCK_COUNT], buildings: &mut [Building], train: &mut Train) {
     for (cargo, lots) in train.loads.drain(..) {
         for i in [train.source, train.sink] {
-            buildings[i].production.delivered += lots as u32;
+            if buildings[i].kind == DEPOT && ready(&buildings[i]) {
+                buildings[i].production.delivered += lots as u32;
+            }
         }
         if cargo == 0 {
             stock[0] += 10. * lots as f32;
@@ -188,8 +191,12 @@ fn refresh(s: &mut Simulation) {
         }
     }
     // The crew completes a paid trip on foot if track or staffing is lost.
-    for t in &mut previous {
-        deliver(&mut s.stock, &mut s.buildings, t);
+    for t in previous {
+        if t.loads.is_empty() {
+            continue;
+        }
+        let remaining = ((t.path.len() - 1) as f32 * 4. - t.distance).max(0.);
+        s.rail.transfers.push((t, 2. + remaining / 3.));
     }
 }
 const CAPACITY: u8 = 8;
@@ -246,6 +253,22 @@ pub fn advance(s: &mut Simulation, dt: f32) {
     if s.age < 5 {
         return;
     }
+    // Do not credit cargo on disconnection. The crew finishes the haul
+    // once, at walking speed, and waits if all storage was destroyed.
+    if !s.rail.transfers.is_empty()
+        && s.buildings
+            .iter()
+            .any(|b| ready(b) && matches!(b.kind, 1 | WAREHOUSE))
+    {
+        s.rail.transfers.retain_mut(|(t, delay)| {
+            *delay -= dt;
+            if *delay > 0. {
+                return true;
+            }
+            deliver(&mut s.stock, &mut s.buildings, t);
+            false
+        });
+    }
     s.rail.scan -= dt;
     if s.rail.scan <= 0. {
         refresh(s);
@@ -265,6 +288,13 @@ pub fn advance(s: &mut Simulation, dt: f32) {
             0.,
             p.delivered as f32,
         ]);
+    }
+    for (t, remaining) in &s.rail.transfers {
+        let at = t.source * 4;
+        if s.buildings[t.source].kind == DEPOT {
+            let count: u8 = t.loads.iter().map(|l| l.1).sum();
+            s.rail.report[at..at + 3].copy_from_slice(&[17., count as f32, remaining.ceil()]);
+        }
     }
     for t in &mut s.rail.trains {
         let staff = s.buildings[t.source]

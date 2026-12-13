@@ -114,6 +114,7 @@ try {
     );
     await page.mouse.click(campAgain.screenX, campAgain.screenY);
     await page.locator("#reset").click();
+    await page.click("#layout-accept");
     assert.equal(
       await page.evaluate(() => window.__rts.selectedBuilding),
       null,

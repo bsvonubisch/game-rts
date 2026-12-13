@@ -169,6 +169,14 @@ export function loadTown(
   select(preview?.kind ?? original);
 }
 
+export function confirmReset(reset: () => void) {
+  confirmLayout(
+    "A new match clears your current town, army, supplies and queues. Your saved layout will stay available.",
+    "Reset match",
+    reset,
+  );
+  node("layout-heading").textContent = "Reset this match?";
+}
 export function setupLayoutControls(
   capture: () => Layout,
   apply: Apply,

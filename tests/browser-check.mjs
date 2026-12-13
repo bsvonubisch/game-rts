@@ -158,6 +158,7 @@ await fs.mkdir("test-results/screenshots", { recursive: true });
       "all four edges, diagonal panning, rotated camera, selection drag and stop",
     );
     await page.locator("#reset").click();
+    await page.click("#layout-accept");
     await page.waitForTimeout(800);
     await page.keyboard.press("F2");
     assert.equal((await get()).selected.length, 5);
@@ -204,6 +205,7 @@ await fs.mkdir("test-results/screenshots", { recursive: true });
       path: "test-results/screenshots/battlefield-200.png",
     });
     await page.locator("#reset").click();
+    await page.click("#layout-accept");
     await page.waitForFunction(() => window.__rts.units.length === 8);
     await page.keyboard.press("F2");
     await page.waitForTimeout(800);

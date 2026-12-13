@@ -76,6 +76,7 @@ try {
   );
   assert.equal(await page.locator(".construction-label").count(), 0);
   await page.locator("#reset").click();
+  await page.click("#layout-accept");
   await page.waitForFunction(() => window.__rts.buildings.length === 3);
   await useTool(page, "#dev-wood");
   await useTool(page, "#dev-stone");

@@ -41,7 +41,7 @@ function trainStatus(report: Float32Array, site: number) {
       case 8:
         return "Out of coal. Each trip needs 1 coal.";
       case 9:
-        return "Waiting for cargo. Staff the nearby mine or forester’s lodge.";
+        return "Waiting for cargo · Staff a mine or lodge within 16. Delivery needs storage within 18 of the far depot.";
       case 10:
         return "Loading " + loads + " / 8 · Departs in " + report[at + 2] + "s";
       case 11:
@@ -54,6 +54,14 @@ function trainStatus(report: Float32Array, site: number) {
           : "Receiving depot · Waiting for train";
       case 15:
         return "Tractors are collecting nearby freight. Release a tractor for rail pickup.";
+      case 17:
+        return (
+          "Route interrupted · Crew carrying " +
+          loads +
+          " loads to storage · " +
+          report[at + 2] +
+          "s travel"
+        );
       case 16:
         return "Place a mine or forester’s lodge within 16 of this depot.";
       default:
@@ -163,7 +171,7 @@ export class WorkplacePanel {
       ],
       24: [
         "Operators",
-        "Each operator provides 12 extra range for advance warnings.",
+        "The best staffed office adds 12 warning range per operator.",
       ],
       26: [
         "Builders",
@@ -171,7 +179,7 @@ export class WorkplacePanel {
       ],
       27: [
         "Warehouse staff",
-        "Deliveries accepted here. Each worker improves hauling speed by 10%, up to 30%.",
+        "Deliveries accepted. The best staffed warehouse adds 10% speed per worker, up to 30%.",
       ],
     };
     const at = site * WORKPLACE_SIZE,

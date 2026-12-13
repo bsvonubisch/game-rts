@@ -312,7 +312,7 @@ export const BUILDINGS = [
     stone: 90,
     half: 4,
     description:
-      "Warn of approaching raiders earlier. Each operator adds 12 range, up to two.",
+      "Warn of approaching raiders earlier. The best staffed office adds 12 range per operator, up to 24.",
   },
   {
     name: "Apartment block",
@@ -335,7 +335,7 @@ export const BUILDINGS = [
     stone: 140,
     half: 4,
     description:
-      "A second delivery point. Each worker speeds up haulers by 10%.",
+      "A second delivery point. Each worker adds 10% hauling speed. Only the best staffed warehouse counts.",
   },
   {
     name: "Railway depot",
@@ -385,7 +385,7 @@ export function buildingLabel(kind: number, age: number, tech = 0): string {
       ? "Hospital"
       : INDUSTRIAL_BUILDINGS[kind];
   if (age === 4) return GUNPOWDER_BUILDINGS[kind];
-  if(age===1 && kind===15) return "Scribal academy";
+  if (age === 1 && kind === 15) return "Scribal academy";
   if (kind >= 7) return BUILDINGS[kind].name;
   if (age === 3) return MEDIEVAL_BUILDINGS[kind];
   if (age === 2) return kind === 6 ? "Cavalry stable" : IRON_BUILDINGS[kind];

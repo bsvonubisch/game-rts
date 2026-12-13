@@ -96,6 +96,7 @@ try {
     assert.match(log, /destroyed/);
     await p.click("#activity-close");
     await p.click("#reset");
+    await p.click("#layout-accept");
     await p.waitForFunction(
       () =>
         document.querySelector("#attack-notice").hidden &&

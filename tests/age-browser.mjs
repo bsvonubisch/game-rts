@@ -150,6 +150,7 @@ try {
       /Bronze/,
     );
     await page.locator("#reset").click();
+    await page.click("#layout-accept");
     await page.waitForFunction(
       () => window.__rts.age === 0 && window.__rts.buildings.length === 3,
     );
@@ -161,6 +162,7 @@ try {
     await page.waitForFunction(() => window.__rts.age === 2);
     assert.ok(await page.locator("#dev-advance").isEnabled());
     await page.locator("#reset").click();
+    await page.click("#layout-accept");
     await page.waitForFunction(() => window.__rts.age === 0);
     assert.deepEqual(errors, []);
     assert.deepEqual((await state()).errors, []);

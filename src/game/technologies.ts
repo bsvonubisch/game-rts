@@ -50,7 +50,7 @@ export const projects = [
   ],
   [
     "Public health",
-    "Increase passive healing by 1 HP per tick",
+    "Increase passive healing by 1 HP per second",
     240,
     "healer",
     5,
