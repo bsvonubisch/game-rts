@@ -20,6 +20,39 @@ function game() {
     Array.from(new Float32Array(s.memory.buffer, s.battle_ptr(), 21));
   return { s, tick, hp, battle };
 }
+test("Modern vehicles face the road around an obstacle while pursuing a target", () => {
+  for (const kind of [11, 15, 16, 17]) {
+    const { s, tick } = game();
+    s.add_starting_building(1, 0, 0, 0);
+    const id = s.spawn_kind(kind, -24, 0);
+    const goal = s.spawn_enemy_kind(8, 24, 0);
+    assert.equal(s.attack_enemy(id, goal), 1);
+    s.step(0);
+    let turns = 0;
+    let x = -24,
+      z = 0;
+    for (let i = 0; i < 320; i++) {
+      tick(1);
+      const [px, pz, yaw, moving] = new Float32Array(
+        s.memory.buffer,
+        s.state_ptr(),
+        4,
+      );
+      const dx = px - x,
+        dz = pz - z;
+      x = px;
+      z = pz;
+      const stride = Math.hypot(dx, dz);
+      if (!moving || stride < 0.05 || i === 0) continue;
+      if (Math.abs(dz) > 0.05) turns++;
+      assert.ok(
+        (dx * Math.sin(yaw) + dz * Math.cos(yaw)) / stride > 0.99,
+        `vehicle ${kind} slid at tick ${i}`,
+      );
+    }
+    assert.ok(turns > 10);
+  }
+});
 test("Air cover is automatic, ignores ground units and overlapping circles do not stack", () => {
   const { s, tick, hp } = game();
   s.add_starting_building(36, -40, 0, 0, 0);
@@ -153,6 +186,24 @@ test("Modern mixed crews can leave, return, and hold four places", () => {
   assert.equal(s.garrison_unit(2, site), 1);
   tick(155);
   assert.deepEqual(crew(), [0, 1, 1, 1, 2, 1, 3, 1]);
+});
+test("A Modern map effect levels full-health buildings of both sides inside the circle", () => {
+  const { s, tick, hp } = game();
+  const silo = s.add_starting_building(35, -90, 0, 0);
+  const hall = s.add_starting_building(4, -6, 0, 0);
+  const far = s.add_starting_building(0, -26, 0, 0);
+  const site = s.spawn_enemy_kind(8, 11, 0);
+  assert.ok(Math.min(silo, hall, far, site) >= 0);
+  const progress = (i) =>
+    new Float32Array(s.memory.buffer, s.buildings_ptr(), 12)[i * 4 + 3];
+  assert.equal(s.launch(silo, 0, 0), 1);
+  tick(150);
+  assert.equal(progress(hall), 1);
+  assert.equal(hp(site), 420);
+  tick(35);
+  assert.equal(progress(hall), -1);
+  assert.equal(hp(site), 0);
+  assert.equal(progress(far), 1);
 });
 test("A map effect reaches the crew of a staffed tower", () => {
   const { s, tick } = game();

@@ -2,6 +2,7 @@
 use super::*;
 const COOLDOWN: f32 = 300.;
 const TRAVEL: f32 = 6.;
+const STRUCTURE_MULTIPLIER: f32 = 2.5;
 const COVER: f32 = 38.;
 pub(super) const RIVAL_DRONE: u32 = 28;
 
@@ -133,7 +134,7 @@ fn impact(s: &mut Simulation, side: usize) {
             if e.hp <= 0. || enemy_structure(e.kind) != sites {
                 continue;
             }
-            let damage = score(e.x, e.z);
+            let damage = score(e.x, e.z) * if sites { STRUCTURE_MULTIPLIER } else { 1. };
             if damage > 0. {
                 changed |= hurt_enemy(s, i, damage);
             }
@@ -144,7 +145,7 @@ fn impact(s: &mut Simulation, side: usize) {
         if !b.active || b.kind == 3 {
             continue;
         }
-        let damage = score(b.x, b.z);
+        let damage = score(b.x, b.z) * STRUCTURE_MULTIPLIER;
         if damage > 0. {
             affected = true;
             changed |= hurt_building(s, i, damage);

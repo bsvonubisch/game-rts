@@ -1054,8 +1054,8 @@ pub fn advance_combat(s: &mut Simulation, dt: f32) {
                 0.0
             };
         u.phase = 7;
-        u.angle = dx.atan2(dz);
         if distance <= range && (u.on_tower() || clear_approach(&s.blocked, (u.x, u.z), e)) {
+            u.angle = dx.atan2(dz);
             u.path.clear();
             u.cursor = 0;
             if u.cooldown <= 0.0 {

@@ -450,6 +450,7 @@ pub extern "C" fn step(dt: f32) {
             transport::advance(s);
             advance_combat(s, dt);
             specialists::advance(s, dt);
+            traffic::face_travel(s, dt);
         }
         s.vision.update(&s.units, &s.buildings, s.age);
         s.output.clear();

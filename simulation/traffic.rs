@@ -1,5 +1,26 @@
 use super::*;
 
+// Use the last published positions to include steering around other units,
+// even on ticks that pass several waypoints. Keep the requested final facing
+// and let stationary crews turn to their task.
+pub fn face_travel(s: &mut Simulation, dt: f32) {
+    for (u, previous) in s.units.iter_mut().zip(s.output.chunks_exact(4)) {
+        let vehicle = matches!(
+            u.kind,
+            CART | RAM | TREBUCHET | CANNON | TRACTOR | BUILDER | CARRIAGE | HEAVY
+        ) || (s.age >= 6 && u.kind == SCOUT);
+        if !vehicle || u.path.is_empty() || u.hp <= 0. {
+            continue;
+        }
+        let dx = u.x - previous[0];
+        let dz = u.z - previous[1];
+        // Ignore small collision corrections while waiting in a queue.
+        if dx * dx + dz * dz > (0.5 * dt).powi(2) {
+            u.angle = dx.atan2(dz);
+        }
+    }
+}
+
 // Separate in ascending unit ID order even when a group straddles several cells.
 // Each bucket is six world units wide, well beyond the largest push distance.
 const SIDE: usize = (GRID + 2) / 3;

@@ -68,10 +68,8 @@ try {
         target = await unit(car);
       await p.mouse.click(next.screenX, next.screenY);
       await p.mouse.click(target.screenX, target.screenY, { button: "right" });
-      await p.waitForFunction(
-        () =>
-          document.querySelector(".world-badge.occupants")?.textContent === "2",
-      );
+      // Rail City also starts with four fully occupied carriers.
+      await badge.filter({ hasText: /^2$/ }).waitFor({ state: "visible" });
       assert.equal(await badge.innerText(), "2");
       await p.keyboard.press("Escape");
       await p.mouse.move(target.screenX + 2, target.screenY);
@@ -106,10 +104,7 @@ try {
         () => document.querySelectorAll("#passengers button").length === 2,
       );
       await p.locator("#passengers button").last().click();
-      await p.waitForFunction(
-        () =>
-          document.querySelector(".world-badge.occupants")?.textContent === "1",
-      );
+      await badge.filter({ hasText: /^1$/ }).waitFor({ state: "visible" });
       assert.equal(await badge.innerText(), "1");
       await p.mouse.move(vehicle.screenX, vehicle.screenY);
       assert.match(await hint.innerText(), /1 \/ 4 aboard/);
