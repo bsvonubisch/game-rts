@@ -92,7 +92,8 @@ function reset(
     for (const b of startingBuildings)
       api.add_starting_building(b.kind, b.x, b.z, b.rotation, b.span);
   }
-  const positions = spawnPositions(count);
+  const convoy = layout?.preset === "rail" && api.dev_rail_army();
+  const positions = convoy ? [] : spawnPositions(count);
   for (const [i, p] of positions.entries())
     api.spawn_kind(
       count === STARTING_WARRIORS ? [0, 0, 3, 3, 2][i] : 0,

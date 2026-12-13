@@ -2,6 +2,40 @@
 //! A round per building prevents a single large workplace consuming all housing.
 use super::*;
 
+// The avenue beside the original storehouse stays clear on every copy of Rail City.
+// Seat everyone before publishing the first frame, even when loaded paused.
+#[no_mangle]
+pub extern "C" fn dev_rail_army() -> u32 {
+    SIM.with(|store| {
+        let mut borrow = store.borrow_mut();
+        let Some(s) = borrow.as_mut() else { return 0 };
+        if s.age < 6 || !s.units.is_empty() || housing_capacity(s) < 24 + 3 {
+            return 0;
+        }
+        let Some(home) = s.buildings.iter().find(|b| b.kind == 1 && b.active) else {
+            return 0;
+        };
+        let (x, z) = (home.x, home.z);
+        let facing = std::f32::consts::FRAC_PI_2;
+        for row in 0..4 {
+            let at = z + 7. + 3. * row as f32;
+            for (kind, side) in [(HEAVY, 5.), (CARRIAGE, -1.)] {
+                let (px, pz) = nearest(&s.blocked, x + side, at);
+                let vehicle = s.units.len();
+                s.units.push(make_unit(kind, px, pz, facing));
+                if kind == CARRIAGE {
+                    for role in [SPEAR, RPG, 3, 3] {
+                        let mut unit = make_unit(role, px, pz, facing);
+                        unit.carrier = Some(vehicle);
+                        s.units.push(unit);
+                    }
+                }
+            }
+        }
+        transport::advance(s);
+        1
+    })
+}
 #[no_mangle]
 pub extern "C" fn dev_staff_layout(rail_city: u32) -> u32 {
     SIM.with(|store| {

@@ -17,6 +17,7 @@ export type API = {
   age_hall: () => number;
   advance_age: (building: number) => number;
   dev_advance: () => number;
+  dev_rail_army: () => number;
   dev_staff_layout: (railCity: number) => number;
   dev_grow_rival: (next: number, matchCrews?: number) => number;
   dev_grant_all: () => void;

@@ -98,6 +98,8 @@ export function railCity(bridge: Layout["buildings"][number]): Layout {
     add(25, x, 30);
     if (x !== -56) add(25, x, 42, Math.PI);
   }
+  // A pair of apartments on each side of the northern watch station.
+  for (const x of [-82, -72, -46, -36]) add(25, x, 52, Math.PI);
   for (const [kind, x, z] of [
     [19, -40, 36],
     [19, -70, 36],

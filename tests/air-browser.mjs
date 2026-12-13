@@ -32,15 +32,27 @@ try {
           sites: g.buildings.length,
           kinds: new Set(g.buildings.map((b) => b.kind)).size,
           pop: g.units.length,
+          tanks: g.units.filter((u) => u.kind === 16).length,
+          crews: g.units.flatMap((u, id) =>
+            u.kind === 15
+              ? [
+                  g.units
+                    .filter((p) => p.aboard && p.carrier === id)
+                    .map((p) => p.kind),
+                ]
+              : [],
+          ),
           guards: g.units.filter((u) => u.inTower).length,
           storage: localStorage.getItem("first-dawn.layout.v1"),
         };
       });
       assert.deepEqual(info, {
-        sites: 218,
+        sites: 222,
         kinds: 37,
-        pop: 189,
+        pop: 208,
         guards: 84,
+        tanks: 4,
+        crews: Array.from({ length: 4 }, () => [4, 19, 3, 3]),
         storage: "original",
       });
       async function select(kind) {

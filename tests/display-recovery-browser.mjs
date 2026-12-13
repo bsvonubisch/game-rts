@@ -45,6 +45,7 @@ try {
             u.kind === 4 &&
             u.alive &&
             !u.inTower &&
+            !u.aboard &&
             u.screenX > 0 &&
             u.screenX < innerWidth &&
             u.screenY > 0 &&
@@ -57,6 +58,7 @@ try {
             u.kind === 4 &&
             u.alive &&
             !u.inTower &&
+            !u.aboard &&
             u.screenX > 0 &&
             u.screenX < innerWidth &&
             u.screenY > 0 &&
@@ -84,7 +86,7 @@ try {
       await page.waitForFunction(
         () =>
           window.__rts.units.filter(
-            (u) => u.kind === 4 && !u.inTower && u.alive,
+            (u) => u.kind === 4 && !u.inTower && !u.aboard && u.alive,
           ).length > 0,
       );
       await page.click("#pause");

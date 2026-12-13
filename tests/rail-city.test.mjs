@@ -52,6 +52,7 @@ test("Rail city has every building, no overlaps, full air coverage, spaced tower
   }
   assert.deepEqual(errors, []);
   assert.equal(ids(5).length, 20);
+  assert.equal(ids(25).length, 13);
   for (const id of ids(5))
     assert.equal(
       ids(5).filter((i) => dist(sites[i], sites[id]) === 24).length,
@@ -94,13 +95,41 @@ test("Staffed Rail city sustains two independent trains and full garrisons", asy
         (route, i) => route && s.set_trade_route(id, i, ...route),
       );
   }
-  for (const [i, p] of w.spawnPositions(w.STARTING_WARRIORS).entries())
-    s.spawn_kind([0, 0, 3, 3, 2][i], p.x, p.z);
+  assert.equal(s.dev_rail_army(), 1);
+  assert.equal(s.dev_rail_army(), 0, "cannot duplicate the convoy");
+  s.step(0);
+  assert.equal(s.unit_count(), 24);
+  const roles = Array.from(
+    { length: 24 },
+    (_, i) => new Float32Array(s.memory.buffer, s.details_ptr(), 120)[i * 5],
+  );
+  const seats = new Int32Array(s.memory.buffer, s.transport_ptr(), 48);
+  const coords = new Float32Array(s.memory.buffer, s.state_ptr(), 96);
+  const parking = [];
+  assert.equal(roles.filter((k) => k === 16).length, 4);
+  assert.equal(roles.filter((k) => k === 15).length, 4);
+  for (const [id, kind] of roles.entries()) {
+    if (kind === 15 || kind === 16) {
+      const x = coords[4 * id],
+        z = coords[4 * id + 1];
+      assert.ok(
+        parking.every((p) => Math.hypot(p.x - x, p.z - z) >= 2.9),
+        "vehicles need their own parking spaces",
+      );
+      parking.push({ x, z });
+    }
+    if (kind === 15)
+      assert.deepEqual(
+        roles.filter((_, i) => seats[2 * i] === id && seats[2 * i + 1] === 1),
+        [4, 19, 3, 3],
+      );
+  }
   for (const p of w.workerPositions) s.spawn_worker(p.x, p.z);
   s.enable_raids(0);
   const initial = [900, 750, 250, 300, 150, 100, 300, 120];
   initial.forEach((v, k) => s.dev_grant(k, v));
   assert.equal(s.dev_staff_layout(1), 0);
+  assert.equal(s.unit_count(), 208);
   const routes = new Set();
   for (let n = 0; n < 30 * 300; n++) {
     s.step(1 / 30);

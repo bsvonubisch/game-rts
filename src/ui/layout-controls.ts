@@ -111,7 +111,7 @@ export function loadTown(
       ? "No clear site away from water and mineral deposits. Choose another map or the saved terrain."
       : kind === original
         ? saved.preset === "rail"
-          ? "Two freight lines, powered workshops and a staffed perimeter. Includes startup supplies. Your saved layout is unchanged."
+          ? "Two freight lines, 13 apartment blocks, four tanks and four loaded armored carriers. Your saved layout is unchanged."
           : "Original terrain and rally points. Supplies and queues reset."
         : "Town positioned clear of deposits. " +
           (kind === "river"
