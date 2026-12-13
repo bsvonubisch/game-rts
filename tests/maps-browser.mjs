@@ -36,7 +36,7 @@ try {
     const menu = () => useTool(p, "#dev-valley");
     await p.goto(process.env.BASE_URL || "http://127.0.0.1:4173/");
     await p.waitForSelector("#map-picker[open]", { timeout: 8000 });
-    assert.equal(await p.locator("#map-list button").count(), 4);
+    assert.equal(await p.locator("#map-list button").count(), 3);
     assert.equal(
       await p.locator("#map-list [aria-pressed=true]").getAttribute("data-map"),
       "plains",
@@ -45,7 +45,7 @@ try {
     await p.click("#map-reroll");
     await p.uncheck("#map-raids");
     let seed;
-    for (const kind of ["plains", "coast", "lake", "river"]) {
+    for (const kind of ["plains", "coast", "river"]) {
       if (kind !== "plains") await menu();
       await p.click('#map-list [data-map="' + kind + '"]');
       if (kind === "coast") await shot("coast-picker");
@@ -60,10 +60,7 @@ try {
         kind === "river" ? 3 : 2,
       );
       assert.ok(
-        Math.abs(
-          (await p.evaluate(() => window.__rts.camera.x)) -
-            (kind === "river" ? -2 : -76),
-        ) < 1,
+        Math.abs((await p.evaluate(() => window.__rts.camera.x)) - -76) < 1,
       );
       await p.keyboard.press("F1");
       assert.equal(await p.isVisible("#build-bridge"), kind === "river");
@@ -88,16 +85,12 @@ try {
         );
       }
       if (kind === "coast") await useTool(p, "#dev-fog");
-      await clickMinimap(
-        p,
-        kind === "lake" ? -20 : 0,
-        kind === "coast" ? -64 : 5,
-      );
+      await clickMinimap(p, 0, kind === "coast" ? -64 : 5);
       await p.waitForTimeout(540);
       await shot(kind);
       assert.equal(
         await p.evaluate(() => window.__rts.inspectRoads().waterLayers),
-        kind === "plains" ? 0 : 2,
+        2,
       );
     }
     await useTool(p, "#dev-load-layout");
@@ -132,7 +125,7 @@ try {
     await p.reload();
     await ready("river");
     await useTool(p, "#dev-load-layout");
-    assert.equal(await p.locator("#layout-maps button").count(), 4);
+    assert.equal(await p.locator("#layout-maps button").count(), 3);
     await p.click('#layout-maps [data-map="coast"]');
     await p.check("#layout-match-rival");
     await shot("load");
@@ -154,13 +147,13 @@ try {
       original,
     );
     await p.goto(root);
-    await p.click('#map-list [data-map="lake"]');
+    await p.click('#map-list [data-map="plains"]');
     await p.click("#map-load");
     assert.equal(
       await p
         .locator("#layout-maps [aria-pressed=true]")
         .getAttribute("data-map"),
-      "lake",
+      "plains",
     );
     await p.click('#layout-maps [data-map="river"]');
     await p.click("#layout-accept");

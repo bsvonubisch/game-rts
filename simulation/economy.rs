@@ -348,11 +348,12 @@ pub(crate) fn rebuild_navigation(s: &mut Simulation) {
     let roads = s.blocked.roads;
     s.blocked = Navigation::new(s.terrain);
     s.blocked.roads = roads;
-    for &(_, z) in &s.fords {
-        let start = cell(-EDGE, z - 3.);
-        let end = cell(EDGE, z + 3.);
-        for i in start..=end {
-            s.blocked[i] = false;
+    // Only the channel is fordable. Keep offshore water in these rows closed.
+    for &(west, z) in &s.fords {
+        for dz in [-3., -1., 1., 3.] {
+            for i in cell(west - 6., z + dz)..=cell(west + 38., z + dz) {
+                s.blocked[i] = false;
+            }
         }
     }
     for bridge in &s.terrain_bridges {

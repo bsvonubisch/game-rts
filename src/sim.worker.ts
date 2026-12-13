@@ -1,4 +1,3 @@
-import { townLayout, townAge } from "./game/town-presets";
 import { deployTown } from "./simulation/town-start";
 import {
   modernCity,
@@ -17,7 +16,7 @@ import {
 import { GRID_SIZE } from "./world/map-size";
 import { unitLabel } from "./game/roster";
 import type { API } from "./simulation/api";
-import { adaptLayout, validLayout, type Layout } from "./game/layout";
+import { adaptLayout, demoTown, validLayout, type Layout } from "./game/layout";
 import { sendSnapshot } from "./simulation/snapshot";
 import {
   terrainBlocked,
@@ -584,9 +583,9 @@ try {
   const result = await WebAssembly.instantiate(await response.arrayBuffer());
   api = result.instance.exports as unknown as API;
   const bridge = startingBuildings.find((b) => b.kind === 3);
-  const age = townAge(bootParams.get("demo"));
-  if (age >= 0 && mapKind === "river" && mapSeed === 0 && bridge) {
-    reset(STARTING_WARRIORS, townLayout(age), false, true);
+  const town = demoTown(bootParams.get("demo"));
+  if (town) {
+    reset(STARTING_WARRIORS, town, false, true);
   } else if (isModernDemo(bootParams, mapKind, mapSeed) && bridge) {
     reset(
       STARTING_WARRIORS,

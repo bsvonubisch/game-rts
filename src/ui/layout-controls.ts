@@ -54,6 +54,7 @@ export function restoreValley(apply: Apply) {
 export function readLayout() {
   try {
     const data = JSON.parse(localStorage.getItem(key) ?? "null");
+    if (data?.map === "lake") data.map = "coast";
     if (validLayout(data)) return data;
   } catch {
     /* Storage can be disabled or contain an invalid older save. */

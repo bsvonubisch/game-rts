@@ -28,7 +28,7 @@ mod work_sites;
 mod workers;
 mod workplaces;
 use combat::*;
-const GRID: usize = 144;
+const GRID: usize = 176;
 const HALF_MAP: f32 = GRID as f32;
 const EDGE: f32 = HALF_MAP - 1.;
 const BUILD_LIMIT: f32 = HALF_MAP - 2.;
@@ -122,7 +122,8 @@ thread_local! { static SIM: RefCell<Option<Simulation>> = const { RefCell::new(N
 pub extern "C" fn init() {
     SIM.with(|store| {
         *store.borrow_mut() = Some(Simulation {
-            rival_x: HALF_MAP - 28.,
+            // Legacy seed-zero valley. New island matches set both start positions.
+            rival_x: 116.,
             fronts: Vec::new(),
             rail: Default::default(),
             vision: Default::default(),

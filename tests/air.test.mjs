@@ -202,7 +202,7 @@ test("A single completed silo grants a delayed map effect with a persistent game
   assert.ok(id >= 0);
   assert.ok(s.add_starting_building(35, -70, 0, 0, 0) < 0);
   assert.equal(s.launch(id, NaN, 0), 0);
-  assert.equal(s.launch(id, 150, 0), 0);
+  assert.equal(s.launch(id, 180, 0), 0);
   const enemy = s.spawn_enemy_kind(18, 40, 0),
     far = s.spawn_enemy_kind(18, 60, 0);
   assert.equal(s.launch(id, 40, 0), 1);

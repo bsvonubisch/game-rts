@@ -1,29 +1,18 @@
-import { HALF_MAP, EDGE, MAP_SIZE } from "./map-size";
+import { MAP_SIZE } from "./map-size";
+import { islandWater } from "./island-water";
+import { sampleBank } from "./shoreline";
 import { Scene } from "@babylonjs/core/scene";
-import { MeshBuilder } from "@babylonjs/core/Meshes/meshBuilder";
-import { VertexBuffer } from "@babylonjs/core/Buffers/buffer";
-import { Vector3 } from "@babylonjs/core/Maths/math.vector";
 import { Color3 } from "@babylonjs/core/Maths/math.color";
 import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial";
 import { DynamicTexture } from "@babylonjs/core/Materials/Textures/dynamicTexture";
 import { Texture } from "@babylonjs/core/Materials/Textures/texture";
 import { Sculpt } from "../art/clay";
-import { field, fordDistance, fordRows } from "./river";
+import { field, fordRows } from "./river";
 import { height, riverHalfWidth, riverX } from "./world";
 
 /** Opaque river: depth colors, two scrolling texture layers and instanced banks.
  * No reflections pass, transparency sorting or per-frame geometry rebuilds. */
 export function createClayRiver(scene: Scene) {
-  if (!field.hasWater)
-    return {
-      animate(_time: number) {},
-      updateBuildings(
-        _data: Float32Array,
-        _rotations: Float32Array,
-        _bridgeSpan: (id: number) => number,
-      ) {},
-      inspect: () => ({ waterLayers: 0, bankDetails: 0, bankMeshes: 0 }),
-    };
   const material = new StandardMaterial("glazed clay river", scene);
   material.diffuseColor = Color3.White();
   material.specularColor = new Color3(0.24, 0.29, 0.26);
@@ -73,86 +62,23 @@ export function createClayRiver(scene: Scene) {
   material.bumpTexture = normal;
   for (const layer of [flow, normal])
     layer.wrapU = layer.wrapV = Texture.WRAP_ADDRESSMODE;
-  const paths = Array.from({ length: 13 }, () => [] as Vector3[]);
-  for (let z = field.min; z <= field.max; z += 0.5)
-    for (let j = 0; j < paths.length; j++) {
-      const t = j / (paths.length - 1),
-        edge = Math.max(
-          0.03,
-          riverHalfWidth(z) - 0.15 + 0.07 * Math.sin(z * 1.7),
-        );
-      const p = field.point(
-        field.coast && t === 1 ? HALF_MAP : riverX(z) + (t * 2 - 1) * edge,
-        z,
-      );
-      paths[j].push(new Vector3(p.x, -0.12, p.z));
-    }
-  const water = MeshBuilder.CreateRibbon(
-    "flowing clay river",
-    { pathArray: paths },
-    scene,
-  );
-  const positions = water.getVerticesData(VertexBuffer.PositionKind)!,
-    colors: number[] = [];
-  // Project broad water in world space so the swell doesn't stretch
-  // with the beach or pinch into long dark lines at the lake tips.
-  if (field.kind !== "river") {
-    const uv = new Float32Array((positions.length / 3) * 2);
-    for (let i = 0; i < positions.length; i += 3) {
-      uv[(i / 3) * 2] = (positions[i] + HALF_MAP) / MAP_SIZE;
-      uv[(i / 3) * 2 + 1] = (positions[i + 2] + HALF_MAP) / MAP_SIZE;
-    }
-    water.setVerticesData(VertexBuffer.UVKind, uv);
-    flow.uScale = 19;
-    flow.vScale = 12;
-    normal.uScale = 8;
-    normal.vScale = 11;
-  }
-  const deep = Color3.FromHexString(field.coast ? "#387789" : "#416f79"),
-    shallow = Color3.FromHexString("#91afa0");
-  for (let i = 0; i < positions.length; i += 3) {
-    const z = field.coast ? positions[i] : positions[i + 2];
-    const d = field.coast
-      ? Math.max(0, 1 + field.distance(positions[i], positions[i + 2]) / 18)
-      : Math.min(
-          1,
-          Math.abs(positions[i] - riverX(z)) /
-            Math.max(0.03, riverHalfWidth(z)),
-        );
-    const shoal = Math.min(
-      1,
-      Math.max(
-        0,
-        (5.5 - fordDistance(z) + Math.sin(positions[i] * 1.3) * 0.45) / 2,
-      ),
-    );
-    const color = Color3.Lerp(
-      Color3.Lerp(deep, shallow, Math.pow(d, 2.4) * 0.85),
-      new Color3(0.65, 0.78, 0.66),
-      shoal * 0.92,
-    );
-    const variation = 0.95 + 0.05 * Math.sin(z * 0.39 + positions[i] * 0.8);
-    colors.push(
-      color.r * variation,
-      color.g * variation,
-      color.b * variation,
-      1,
-    );
-  }
-  water.setVerticesData(VertexBuffer.ColorKind, colors);
+  const water = islandWater(scene);
+  flow.uScale = 22;
+  flow.vScale = 14;
+  normal.uScale = 11;
+  normal.vScale = 14;
   water.material = material;
   water.isPickable = false;
   water.receiveShadows = true;
   const ripples = new Sculpt(scene);
-  const spacing = field.kind === "river" ? 0.65 : 0.27;
-  for (let i = 0; i < (MAP_SIZE - 2) / spacing; i++) {
-    const along = -EDGE + i * spacing;
-    if (along < field.min || along > field.max || riverHalfWidth(along) < 2.5)
-      continue;
-    const { x, z } = field.point(
-      riverX(along) + Math.sin(i * 17) * (riverHalfWidth(along) - 1.9),
-      along,
+  for (let i = 0; i < 910; i++) {
+    const { x, z } = sampleBank(
+      field,
+      i / 910,
+      i % 2 ? 1 : -1,
+      -1.7 - (1 + Math.sin(17 * i)) * 5,
     );
+    if (field.distance(x, z) > -0.7) continue;
     for (let j = 0; j < 3; j++)
       ripples.log(
         i % 3 ? "#78a19e" : "#a0bcb0",
@@ -225,15 +151,21 @@ export function createClayRiver(scene: Scene) {
   const details: ReturnType<(typeof templates)[number]["createInstance"]>[] =
     [];
   for (let i = 0; i < 470; i++) {
-    const z = field.min + 1 + rand() * (field.max - field.min - 2),
-      side = field.coast || rand() < 0.5 ? -1 : 1,
-      band = rand();
-    if (Math.sin(z * 0.38 + side * 2) < -0.35 && band > 0.3) continue;
-    if (fordDistance(z) < 4.3) continue;
-    const x = riverX(z) + side * (riverHalfWidth(z) + 0.05 + rand() * 0.65),
-      kind = band < 0.5 ? 0 : band < 0.8 ? 1 : 2;
+    const pos = sampleBank(
+      field,
+      rand(),
+      rand() < 0.5 ? -1 : 1,
+      0.16 + rand() * 0.65,
+    );
+    const band = rand();
+    if (
+      field.distance(pos.x, pos.z) < 0 ||
+      (field.fordDistance(pos.z) < 4.3 &&
+        field.channelDistance(pos.x, pos.z) < 1)
+    )
+      continue;
+    const kind = band < 0.5 ? 0 : band < 0.8 ? 1 : 2;
     const m = templates[kind].createInstance("riverbank detail");
-    const pos = field.point(x, z);
     m.position.set(pos.x, height(pos.x, pos.z), pos.z);
     m.rotation.y = rand() * 6.28;
     m.scaling.setAll(0.7 + rand() * 0.6);

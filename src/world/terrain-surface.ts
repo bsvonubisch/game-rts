@@ -8,8 +8,9 @@ import { DynamicTexture } from "@babylonjs/core/Materials/Textures/dynamicTextur
 import { Texture } from "@babylonjs/core/Materials/Textures/texture";
 import { Roads } from "./roads";
 import { field } from "./river";
-import { traceWater } from "./shoreline";
-import { riverX, riverHalfWidth, resources } from "./world";
+import { paintMountains } from "./mountains";
+import { traceWater, sampleBank } from "./shoreline";
+import { resources } from "./world";
 import { FoundationSurface, FOUNDATION_STYLES } from "./foundation-surface";
 import type { BuildingSite } from "./building-ground";
 
@@ -121,7 +122,7 @@ export class TerrainSurface {
       c.fillStyle = g;
       c.fillRect(x - r, y - r, r * 2, r * 2);
     }
-    if (field.hasWater) {
+    {
       for (const [width, color] of [
         [4.5, "#92916a"],
         [4.12, "#b4a17b"],
@@ -132,11 +133,11 @@ export class TerrainSurface {
         c.fill();
       }
       for (let i = 0; i < 6500; i++) {
-        const along = field.min + rand() * (field.max - field.min),
-          side = field.coast || rand() < 0.5 ? -1 : 1;
-        const { x, z } = field.point(
-          riverX(along) + side * (riverHalfWidth(along) - 0.08 + rand() * 0.95),
-          along,
+        const { x, z } = sampleBank(
+          field,
+          rand(),
+          rand() < 0.5 ? -1 : 1,
+          rand() * 1.25 - 0.12,
         );
         c.fillStyle = ["#ded1aa60", "#6d725240", "#bbaa7f60"][i % 3];
         c.beginPath();
@@ -152,6 +153,7 @@ export class TerrainSurface {
         c.fill();
       }
     }
+
     for (const node of resources) {
       const x = pixel(node.x),
         y = pixel(node.z),
@@ -218,6 +220,7 @@ export class TerrainSurface {
         c.fill();
       }
     }
+    paintMountains(c, field.ridges, SCALE, pixel);
   }
   private roadPattern(age: number) {
     const tile = canvas(256 * (age === 6 ? 1 : 4)),

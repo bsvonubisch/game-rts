@@ -310,10 +310,10 @@ export class GameSounds {
     const motors = this.motors;
     motors.volume = motors.pan = motors.weight = motors.rate = 0;
     const { x, z } = camera.target;
-    const source = field.point(
-      field.center(field.coast ? x : z),
-      field.coast ? x : z,
-    );
+    const source =
+      field.channelDistance(x, z) < field.coastDistance(x, z)
+        ? { x: field.center(z), z }
+        : field.shore(Math.atan2(z, x) / (2 * Math.PI) + 1);
     this.output.water(
       Math.max(0, 1 - Math.max(0, field.distance(x, z) + 3.6) / 20) ** 1.5,
       spatial(camera, source.x, source.z).pan,

@@ -101,8 +101,13 @@ try {
       // Start directly from the opening picker on a shuffled non-valley map.
       await page.goto(base);
       await page.selectOption("#map-town", "rail");
-      await page.click('#map-list [data-map="lake"]');
-      assert.ok(await page.isDisabled("#map-start"));
+      for (const kind of ["plains", "coast", "river"]) {
+        await page.click('#map-list [data-map="' + kind + '"]');
+        assert.ok(
+          await page.isEnabled("#map-start"),
+          kind + " supports Rail City",
+        );
+      }
       await page.click('#map-list [data-map="plains"]');
       assert.ok(await page.isEnabled("#map-start"));
       await page.uncheck("#map-raids");

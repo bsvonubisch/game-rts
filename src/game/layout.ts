@@ -16,7 +16,7 @@ import {
   type Battlefield,
   type MapKind,
 } from "../world/battlefields";
-import { towns, type TownId } from "./town-presets";
+import { townAge, townLayout, towns, type TownId } from "./town-presets";
 import { availableProjects } from "./technologies";
 import { HALF_MAP, EDGE } from "../world/map-size";
 import { AGES } from "./ages";
@@ -161,6 +161,12 @@ export function adaptLayout(layout: Layout): Layout {
   };
 }
 
+/** The page camera and worker must use exactly the same translated town. */
+export function demoTown(id: string | null) {
+  const age = townAge(id);
+  return age >= 0 ? layoutOnMap(townLayout(age), field) : undefined;
+}
+
 // Move a copy as a single town. Keep walls, entrances, and adjacent buildings
 // together and on the same grid parity. Never drop a land building to make it fit.
 export function layoutOnMap(
@@ -169,7 +175,7 @@ export function layoutOnMap(
 ): Layout | undefined {
   const layout = adaptLayout(saved);
   const source = layout.map ?? "river";
-  if (source === target.kind && layout.seed === target.seed) return layout;
+  const original = source === target.kind && layout.seed === target.seed;
 
   const sites = layout.buildings.filter((b) => b.kind !== 3);
   const home = battlefield(source, layout.seed ?? 0).homeX;
@@ -178,11 +184,12 @@ export function layoutOnMap(
   // intact seams, so translate the entire copy away from them before loading.
   // Built-in towns begin on cleared ground, like the original Rail City.
   // Player saves still need a mineral-free site on a new map.
-  const minerals = layout.preset
-    ? []
-    : generateObstacles(target).filter(
-        (r) => r.kind !== "tree" && r.kind !== "hut",
-      );
+  const minerals =
+    original || layout.preset || sites.length > 64
+      ? []
+      : generateObstacles(target).filter(
+          (r) => r.kind !== "tree" && r.kind !== "hut",
+        );
   const bounds = sites.map((b) => {
     const cs = Math.cos(b.rotation),
       sn = Math.sin(b.rotation),
@@ -222,20 +229,33 @@ export function layoutOnMap(
         )
           return false;
       }
-      if (!target.hasWater) continue;
-      // Sample the extent across the shoreline, including narrow lake tips.
-      const r = target.coast ? b.rx : b.rz;
-      for (let i = 0; i <= Math.ceil(r * 2); i++) {
-        const d = Math.min(i - r, r);
-        const distance = target.coast
-          ? target.distance(x + d, z)
-          : target.distance(x, z + d);
-        if (distance < (target.coast ? b.rz : b.rx) + 0.5) return false;
+      // Test each edge, including the long faces of airports and rotated sites.
+      if (target.clearance(x, z) < Math.min(b.w, b.h) + 0.5) return false;
+      for (const side of [-1, 1]) {
+        for (let i = 0; i <= Math.ceil(2 * b.rx); i++) {
+          if (
+            target.clearance(x + Math.min(i - b.rx, b.rx), z + side * b.rz) <
+            0.5
+          )
+            return false;
+        }
+        for (let i = 1; i < 2 * b.rz; i++) {
+          if (target.clearance(x + side * b.rx, z + i - b.rz) < 0.5)
+            return false;
+        }
       }
     }
     return true;
   }
-  const shift = target.homeX - home;
+  if (original && fits(0, 0)) return layout;
+  // A full Rail City needs the entire western shelf, not just the space
+  // behind the starting hut. Align its walls before searching for a dry site.
+  const west = Math.min(...bounds.map((b) => b.x - b.rx));
+  const east = Math.max(...bounds.map((b) => b.x + b.rx));
+  const desired = target.homeX - home;
+  const shift = target.classic
+    ? desired
+    : 2 * Math.round(Math.max(-150 - west, Math.min(-24 - east, desired)) / 2);
   // Search near the normal start first, allowing large towns to clear the
   // western map edge, beaches or bends without rearranging individual sites.
   for (let radius = 0; radius <= 80; radius += 2)
@@ -243,7 +263,12 @@ export function layoutOnMap(
       const z = radius - Math.abs(x);
       for (const dz of z ? [z, -z] : [0]) {
         const dx = shift + x;
-        if (!fits(dx, dz)) continue;
+        if (
+          west + dx < -HALF_MAP + 2 ||
+          east + dx > HALF_MAP - 2 ||
+          !fits(dx, dz)
+        )
+          continue;
         const buildings = sites.map((b): Site => {
           const site = { ...b, x: b.x + dx, z: b.z + dz };
           if (b.rally) {

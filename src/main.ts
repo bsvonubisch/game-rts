@@ -60,7 +60,7 @@ import {
   setupLayoutControls,
   restoreValley,
 } from "./ui/layout-controls";
-import { captureLayout, type Layout } from "./game/layout";
+import { captureLayout, demoTown, type Layout } from "./game/layout";
 import { showQueue } from "./ui/training-panel";
 import { WorkplacePanel } from "./ui/workplace-panel";
 import { OverlayLayout } from "./ui/overlay-layout";
@@ -84,7 +84,7 @@ import {
 import { TowerPanel } from "./ui/tower-panel";
 import { BuildingStatus } from "./ui/building-status";
 import { SelectionHealth } from "./ui/selection-health";
-import { townAge, townView, towns } from "./game/town-presets";
+import { townView, towns } from "./game/town-presets";
 import { isModernDemo } from "./game/modern-demo";
 import { MoveOverlay } from "./render/move-overlay";
 import { AirOrders } from "./ui/air-orders";
@@ -801,14 +801,12 @@ function createScene() {
   scene.fogDensity = 0.0025;
   scene.fogColor = new Color3(0.74, 0.77, 0.64);
   const params = new URLSearchParams(location.search);
-  const presetAge =
-    mapKind === "river" && mapSeed === 0 ? townAge(params.get("demo")) : -1;
-  const view =
-    presetAge >= 0
-      ? townView(presetAge)
-      : isModernDemo(params, mapKind, mapSeed)
-        ? townView(6)
-        : undefined;
+  const preset = demoTown(params.get("demo"));
+  const view = preset
+    ? townView(preset.age, preset.buildings)
+    : isModernDemo(params, mapKind, mapSeed)
+      ? townView(6)
+      : undefined;
   camera = new ArcRotateCamera(
     "commander",
     -Math.PI / 2 + 0.24,

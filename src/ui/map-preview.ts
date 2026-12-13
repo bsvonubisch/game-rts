@@ -1,9 +1,8 @@
 import type { Layout } from "../game/layout";
 import { BUILDINGS, halfWidth } from "../game/buildings";
 import type { Battlefield } from "../world/battlefields";
-import { frontierResources } from "../world/frontier-resources";
-import { valleyResources } from "../world/valley-resources";
-import { placeResourcesOnDryLand } from "../world/resource-placement";
+import { mountainHeight } from "../world/mountains";
+import { generateObstacles } from "../world/scenario";
 import { HALF_MAP, MAP_SIZE } from "../world/map-size";
 
 // Render once per selection. All thumbnails use the same seed as the battle.
@@ -36,7 +35,8 @@ export function paintBattlefield(
       const h = wave * 6 + noise;
       const ring = Math.min(27, Math.abs(d));
       const shore = d < 1.6 && d > -0.7;
-      const shallow = field.fordDistance(z) < 4;
+      const shallow =
+        field.fordDistance(z) < 4 && field.channelDistance(x, z) < 0;
       const light =
         (shallow ? 56 : 40 - ring * 1.35) + noise * 0.45 + wave * 2.7;
       let rgb = shore
@@ -44,6 +44,13 @@ export function paintBattlefield(
         : d < 0
           ? [40 + light, 98 + light, 110 + light]
           : [139 + h, 151 + h * 0.85, 89 + h * 0.65];
+      const peak = mountainHeight(field.ridges, x, z);
+      if (peak > 0 && d > 0) {
+        const slope = mountainHeight(field.ridges, x - 0.75, z + 0.75) - peak;
+        const tint = (12 * noise) / 8 + 26 * slope;
+        const stone = peak > 11 ? 219 : peak > 8 ? 163 : peak > 3 ? 122 : 102;
+        rgb = [stone + tint + 8, stone + tint, stone + tint - 13];
+      }
       const edge = Math.max(Math.abs(x), Math.abs(z)) / HALF_MAP;
       const shade = 1 - 0.19 * edge ** 4;
       const i = 4 * (row * size + col);
@@ -60,7 +67,7 @@ export function paintBattlefield(
     ctx.arc(x, y, r, 0, Math.PI * 2);
     ctx.fill();
   };
-  if (field.hasWater) {
+  {
     ctx.fillStyle = "#c6eee55c";
     for (let i = 0; i < 1650; i++) {
       const x = rand() * MAP_SIZE - HALF_MAP,
@@ -70,20 +77,10 @@ export function paintBattlefield(
     }
   }
   const river = field.kind === "river";
-  const sites = river ? valleyResources() : frontierResources(field);
+  const sites = generateObstacles(field);
   if (river) {
     const x = field.center(13),
       w = field.width(13) + 2;
-    placeResourcesOnDryLand(
-      sites,
-      field.center,
-      [
-        { kind: 3, x, z: 13, span: w * 2 },
-        { kind: 1, x: -10, z: -2 },
-        { kind: 0, x: -19, z: -1 },
-      ],
-      field.width,
-    );
     ctx.fillStyle = "#493e29";
     ctx.fillRect(px(x) - w, py(13) - 3, w * 2, 6);
     ctx.fillStyle = "#ebc481";
@@ -110,14 +107,14 @@ export function paintBattlefield(
     ctx.lineWidth = 0.35;
     for (let i = 1; i < 8; i++) {
       ctx.beginPath();
-      ctx.moveTo(i * 36, 0);
-      ctx.lineTo(i * 36, 288);
-      ctx.moveTo(0, i * 36);
-      ctx.lineTo(288, i * 36);
+      ctx.moveTo((i * MAP_SIZE) / 8, 0);
+      ctx.lineTo((i * MAP_SIZE) / 8, MAP_SIZE);
+      ctx.moveTo(0, (i * MAP_SIZE) / 8);
+      ctx.lineTo(MAP_SIZE, (i * MAP_SIZE) / 8);
       ctx.stroke();
     }
     ctx.save();
-    ctx.translate(262, 26);
+    ctx.translate(MAP_SIZE - 26, 26);
     dot(0, 0, 10, "#142c29b0");
     ctx.fillStyle = "#fff0bd";
     ctx.textAlign = "center";

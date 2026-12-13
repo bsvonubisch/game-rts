@@ -2,7 +2,7 @@ use super::*;
 
 // Separate in ascending unit ID order even when a group straddles several cells.
 // Each bucket is six world units wide, well beyond the largest push distance.
-const SIDE: usize = GRID / 3;
+const SIDE: usize = (GRID + 2) / 3;
 const WORDS: usize = (MAX_UNITS + 63) / 64;
 fn bucket(u: &Unit) -> usize {
     let c = cell(u.x, u.z);

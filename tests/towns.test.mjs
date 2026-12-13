@@ -92,25 +92,45 @@ test("A tree at a shifted mine entrance cannot block staffing on a shuffled map"
   assert.equal(s.dev_staff_layout(1), 0);
 });
 
-test("Each age transfers as one complete plan with the right terrain for the bridge", async () => {
-  for (const kind of ["plains", "coast", "lake"]) {
-    const alt = await generate(0, kind);
-    for (let age = 0; age < c.towns.length; age++) {
-      const home = c.townLayout(age),
-        copy = w.layoutOnMap(home, alt.field);
-      if (!copy) {
-        assert.ok(kind === "lake" && age >= 4);
-        continue;
+test("Every island accommodates the full town at every age, including on shuffled terrain", async () => {
+  for (const kind of ["plains", "coast", "river"])
+    for (const seed of [0, 17, 1192, 2273000652]) {
+      const alt = await generate(seed, kind);
+      for (let age = 0; age < c.towns.length; age++) {
+        const home = c.townLayout(age),
+          copy = w.layoutOnMap(home, alt.field);
+        assert.ok(copy, kind + " missing age " + age + " on seed " + seed);
+        assert.equal(copy.preset, home.preset);
+        const land = (plan) => plan.buildings.filter((b) => b.kind !== 3);
+        assert.deepEqual(
+          land(copy).map((b) => b.kind),
+          land(home).map((b) => b.kind),
+        );
+        assert.equal(
+          copy.buildings.length - land(copy).length,
+          Number(kind === "river"),
+        );
+        assert.ok(w.validLayout(copy));
+        const s = valley(age, alt);
+        s.restore_technologies(copy.technologies);
+        for (const [id, b] of copy.buildings.entries()) {
+          if (b.kind !== 3) assert.ok(alt.field.clearance(b.x, b.z) > 0);
+          assert.equal(
+            s.restore_building(b.kind, b.x, b.z, b.rotation, 1, 1, b.span ?? 0),
+            id,
+          );
+          if (b.mineLevel) s.restore_mine_level(id, b.mineLevel);
+          b.routes?.forEach((r, j) => r && s.set_trade_route(id, j, ...r));
+        }
+        c.deployTown(s, copy, true);
+        assert.equal(
+          s.dev_staff_layout(1),
+          0,
+          kind + " missing staff in age " + age + " seed " + seed,
+        );
+        assert.equal(home.map, "river");
       }
-      assert.equal(copy.preset, home.preset);
-      assert.deepEqual(
-        copy.buildings.map((b) => b.kind),
-        home.buildings.filter((b) => b.kind !== 3).map((b) => b.kind),
-      );
-      assert.ok(w.validLayout(copy));
-      assert.equal(home.map, "river");
     }
-  }
 });
 test("Modern preset preserves the original Rail City and cannot load at an earlier age", () => {
   const plan = c.townLayout(6);

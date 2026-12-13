@@ -12,21 +12,29 @@ export function frontierResources(field: Battlefield) {
   };
   function pair(x: number, z: number, kind: Obstacle["kind"], radius = 1.8) {
     if (Math.abs(x) > 137 || Math.abs(z) > 137 || x < radius + 0.7) return;
+    // Keep approaches free, even when the groves move on shuffled terrain.
+    if (
+      x < 34 &&
+      (field.fronts.some(([row]) => Math.abs(row - z) < 6) ||
+        (field.kind === "river" &&
+          (field.fordDistance(z) < 8 || Math.abs(z - 13) < 9)))
+    )
+      return;
     for (const side of [-1, 1]) {
       const px = x * side;
       if (
-        field.distance(px, z) < 5 ||
+        field.clearance(px, z) < 5 ||
         out.some(
           (o) => Math.hypot(o.x - px, o.z - z) < o.radius + radius + 0.65,
         )
       )
         return;
-      if (field.hasWater)
-        for (let j = 0; j < 20; j++) {
-          const a = (j * Math.PI) / 10;
-          if (field.distance(px + 4 * Math.cos(a), z + 4 * Math.sin(a)) < 1)
-            return;
-        }
+
+      for (let j = 0; j < 20; j++) {
+        const a = (j * Math.PI) / 10;
+        if (field.clearance(px + 4 * Math.cos(a), z + 4 * Math.sin(a)) < 1)
+          return;
+      }
     }
     for (const side of [-1, 1]) out.push({ x: x * side, z, kind, radius });
   }

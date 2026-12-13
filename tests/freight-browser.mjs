@@ -19,7 +19,7 @@ try {
       4,
     );
     try {
-      await p.goto("http://127.0.0.1:4173/?raids=off");
+      await p.goto("http://127.0.0.1:4173/?seed=0&raids=off");
       await p.waitForFunction(() => window.__rts?.ready);
       await p.evaluate(() => {
         const buildings = [
@@ -54,7 +54,7 @@ try {
       // Exercise manual rival catch-up separately from the loading defaults.
       await p.uncheck("#layout-match-rival");
       await p.click("#layout-accept");
-      await p.waitForFunction(() => window.__rts.age === 5);
+      await p.waitForFunction(() => window.__rts?.age === 5);
       await p.click("#enemy-toggle");
       await shot("rival-menu");
       await p.click("#dev-match-rival");

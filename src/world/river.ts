@@ -10,7 +10,8 @@ const requested =
 export const mapSeed =
   requested !== null
     ? Number(requested) >>> 0
-    : typeof window === "undefined"
+    : typeof window === "undefined" ||
+        !new URLSearchParams(location.search).has("map")
       ? 0
       : crypto.getRandomValues(new Uint32Array(1))[0] || 1;
 export const FRONTIER_SHIFT = 28;
@@ -21,7 +22,11 @@ const requestedMap =
     ? null
     : new URLSearchParams(location.search).get("map");
 // Old seed-only links and saves are always river games.
-export const mapKind = isMapKind(requestedMap) ? requestedMap : "river";
+export const mapKind = isMapKind(requestedMap)
+  ? requestedMap
+  : requestedMap === "lake"
+    ? "coast"
+    : "river";
 export const field = battlefield(mapKind, mapSeed);
 export const {
   fordRows,

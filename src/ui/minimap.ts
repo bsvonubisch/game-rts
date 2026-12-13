@@ -1,6 +1,6 @@
 import { enemySite, rivalRole, taskAt } from "../game/rival";
 import { EDGE, HALF_MAP, MAP_SIZE } from "../world/map-size";
-import { traceWater } from "../world/shoreline";
+import { traceWater, traceRidges } from "../world/shoreline";
 import { field, fordRows } from "../world/river";
 import { riverX, riverHalfWidth, resources } from "../world/world";
 import { BUILDINGS, halfWidth } from "../game/buildings";
@@ -147,6 +147,12 @@ function drawMinimap(
   ctx.fillStyle = "#86b3ac";
   traceWater(ctx, field, px, pz);
   ctx.fill();
+  traceRidges(ctx, field, px, pz);
+  ctx.fillStyle = "#736458";
+  ctx.fill();
+  ctx.strokeStyle = "#b5a68b";
+  ctx.lineWidth = 1;
+  ctx.stroke();
   ctx.fillStyle = "#ced6b1";
   for (const row of fordRows) {
     const left = px(riverX(row) - riverHalfWidth(row));

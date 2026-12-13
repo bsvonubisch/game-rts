@@ -13,7 +13,9 @@ import { VertexBuffer } from "@babylonjs/core/Buffers/buffer";
 import { VertexData } from "@babylonjs/core/Meshes/mesh.vertexData";
 import { Color3 } from "@babylonjs/core/Maths/math.color";
 import { ShadowGenerator } from "@babylonjs/core/Lights/Shadows/shadowGenerator";
-import { clayMaterial } from "../art/clay";
+import { field } from "./river";
+import { spur } from "./mountains";
+import { clayMaterial, Sculpt } from "../art/clay";
 import { height } from "./world";
 import {
   FoundationIndex,
@@ -25,6 +27,59 @@ import {
 } from "./building-ground";
 import { Roads } from "./roads";
 import { roadStyle } from "./road-style";
+
+// Small stands on the lower slopes stay inside the unwalkable contour.
+// Bake each ridge once so off-screen ranges cost no draw calls.
+function dressFoothills(scene: Scene) {
+  for (const range of field.ridges) {
+    const s = new Sculpt(scene);
+    for (let i = 0; i < 36; i++) {
+      const a = i * 2.4 + range.z * 0.1;
+      const inset = 1.1 + (i % 5) * 0.48;
+      const r = spur(a, range) - inset / Math.min(range.w, range.h);
+      const x = range.x + range.w * r * Math.cos(a),
+        z = range.z + range.h * r * Math.sin(a);
+      if (field.distance(x, z) < 3) continue;
+      const y = height(x, z);
+      if (i % 3 === 0 || Math.cos(a * 3 + range.x) < -0.64) {
+        s.rock(
+          i % 2 ? "#837864" : "#978e78",
+          x,
+          y - 0.23,
+          z,
+          1.8,
+          1.25,
+          2.1,
+          i,
+        );
+        continue;
+      }
+      const h = 1.65 + (1.6 * (1 + Math.cos(i * 7.3))) / 2;
+      s.log("#644529", [x, y - 0.55, z], [x, y + 0.57 * h, z], 0.105);
+      for (let j = 0; j < 3; j++) {
+        s.add(
+          MeshBuilder.CreateCylinder(
+            "fir",
+            {
+              height: h * 0.49,
+              diameterBottom: h * (0.62 - 0.1 * j),
+              diameterTop: 0.08,
+              tessellation: 7,
+            },
+            scene,
+          ),
+          ["#315745", "#406448", "#547548"][j],
+          x,
+          y + h * (0.42 + j * 0.19),
+          z,
+        );
+      }
+    }
+    // These vertices use world coordinates. Let Babylon cull the entire bounds
+    // instead of applying the small frozen-prop margin at the world origin.
+    if (s.parts.length) s.finish("alpine foothills");
+  }
+}
 
 export function createClayWorld(
   scene: Scene,
@@ -76,6 +131,7 @@ export function createClayWorld(
   distantEarth.fogEnabled = false;
   outside.material = distantEarth;
   outside.isPickable = false;
+  dressFoothills(scene);
   const river = createClayRiver(scene);
   const resourceArt = createResourceModels(scene, shadows);
   const grass = createMeadowDetails(scene);

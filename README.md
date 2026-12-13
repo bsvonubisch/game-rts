@@ -21,10 +21,9 @@ Prefer a quiet start? Turn off **Enemy raids** when you choose a map. The rival 
 
 | Map | What makes it different |
 | --- | --- |
-| **Amber Plains** | Open ground and central quarries. There’s room to expand in every direction. |
-| **Gull Coast** | A shared bay separates the beach route from the northern woods. |
-| **Mirror Lake** | Two shores lead around the lake. A quiet flank can turn busy quickly. |
-| **Frontier Valley** | A bridge and two shallow crossings connect the towns. Build another bridge to open a new route. |
+| **Crown Pass** | Three gaps in a basalt ridge connect the towns. Watch the narrow outer passes while you hold the center. |
+| **Twin Harbors** | Two coastal roads skirt a salt lagoon. Take one shore or divide your forces between both. |
+| **Splitwater** | A bridge and two shallow crossings connect the towns. Build another bridge to open a new route. |
 
 **Shuffle terrain** gives you a different landscape. To change maps during play, open **Layouts → Choose map**. Starting another match ends the current one.
 
@@ -34,7 +33,7 @@ Watch paths form where your workers walk. Roads connect buildings, gates and bri
 
 Choose a **Starting town** on the map screen or open **Layouts → Towns by age** during a match. Each town shows a different stage of the same city, with its own workforce, army and supply routes. Loading a town starts a new match and keeps your saved layout. Advancing normally leaves you in charge of how your city grows.
 
-The links below open staffed towns in Frontier Valley with raids off.
+The links below open staffed towns on Splitwater with raids off.
 
 | Age | Play a town | Something to try |
 | --- | --- | --- |

@@ -1,0 +1,88 @@
+import type { Scene } from "@babylonjs/core/scene";
+import { Mesh } from "@babylonjs/core/Meshes/mesh";
+import { VertexData } from "@babylonjs/core/Meshes/mesh.vertexData";
+import { HALF_MAP, MAP_SIZE } from "./map-size";
+import { field } from "./river";
+
+// Clip a single water surface to the signed shoreline. Joining river and
+// ocean here avoids overlapping, flickering planes at either river mouth.
+export function islandWater(scene: Scene) {
+  const water = new Mesh("flowing clay river", scene);
+  const data = new VertexData();
+  const positions: number[] = [],
+    indices: number[] = [],
+    normals: number[] = [],
+    uv: number[] = [],
+    colors: number[] = [];
+  const pitch = 1.25,
+    steps = Math.ceil(MAP_SIZE / pitch);
+  const point = (x: number, z: number) => ({ x, z, d: field.distance(x, z) });
+  type Point = ReturnType<typeof point> & { index?: number };
+  function vertex(p: Point) {
+    if (p.index !== undefined) return p.index;
+    const { x, z, d } = p;
+    const i = positions.length / 3;
+    positions.push(x, -0.12, z);
+    normals.push(0, 1, 0);
+    uv.push((x + HALF_MAP) / MAP_SIZE, (z + HALF_MAP) / MAP_SIZE);
+    const shelf = Math.max(0, 1 + d / 18) ** 2;
+    const ford =
+      field.channelDistance(x, z) < 0
+        ? Math.max(0, Math.min(1, (5.4 - field.fordDistance(z)) / 2))
+        : 0;
+    const v = 0.96 + 0.04 * Math.sin(z * 0.39 + x * 0.8);
+    colors.push(
+      v * (0.17 + 0.38 * shelf + 0.33 * ford),
+      v * (0.42 + 0.32 * shelf + 0.22 * ford),
+      v * (0.5 + 0.18 * shelf + 0.08 * ford),
+      1,
+    );
+    p.index = i;
+    return i;
+  }
+  function triangle(a: Point, b: Point, c: Point) {
+    if (a.d >= 0 && b.d >= 0 && c.d >= 0) return;
+    if (a.d < 0 && b.d < 0 && c.d < 0) {
+      indices.push(vertex(a), vertex(b), vertex(c));
+      return;
+    }
+    const poly: number[] = [];
+    for (const [p, q] of [
+      [a, b],
+      [b, c],
+      [c, a],
+    ]) {
+      if (p.d < 0) poly.push(vertex(p));
+      if (p.d < 0 !== q.d < 0) {
+        const t = p.d / (p.d - q.d);
+        poly.push(
+          vertex({ x: p.x + (q.x - p.x) * t, z: p.z + (q.z - p.z) * t, d: 0 }),
+        );
+      }
+    }
+    for (let k = 2; k < poly.length; k++)
+      indices.push(poly[0], poly[k - 1], poly[k]);
+  }
+  let prev: Point[] = [];
+  for (let j = 0; j <= steps; j++) {
+    const row: Point[] = [];
+    for (let i = 0; i <= steps; i++) {
+      const p = point(
+        (i * MAP_SIZE) / steps - HALF_MAP,
+        (j * MAP_SIZE) / steps - HALF_MAP,
+      );
+      row.push(p);
+      if (!i || !j) continue;
+      triangle(prev[i - 1], prev[i], p);
+      triangle(prev[i - 1], p, row[i - 1]);
+    }
+    prev = row;
+  }
+  data.positions = positions;
+  data.normals = normals;
+  data.indices = indices;
+  data.uvs = uv;
+  data.colors = colors;
+  data.applyToMesh(water);
+  return water;
+}

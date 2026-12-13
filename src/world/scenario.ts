@@ -19,7 +19,7 @@ export function startingSites(terrain: Battlefield) {
   }[];
 }
 export function generateObstacles(terrain: Battlefield) {
-  if (terrain.kind !== "river") return frontierResources(terrain);
+  if (!terrain.classic) return frontierResources(terrain);
   const nodes = valleyResources();
   placeResourcesOnDryLand(
     nodes,

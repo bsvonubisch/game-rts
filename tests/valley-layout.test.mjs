@@ -230,7 +230,7 @@ test("a legacy river town loads on all maps without editing its saved bridges or
   delete saved.map;
   saved.buildings[1].rally = [-7, 9];
   const before = structuredClone(saved);
-  for (const kind of ["plains", "coast", "lake"]) {
+  for (const kind of ["plains", "coast"]) {
     const target = await generate(17, kind);
     const copy = world.layoutOnMap(saved, target.field);
     assert.ok(world.validLayout(copy));
@@ -285,7 +285,7 @@ test("cross-map placement shifts the entire town inland and refuses impossible f
   const house = {
     ...layout.buildings[0],
     x: -84,
-    z: -102,
+    z: -163,
     rotation: Math.PI / 4,
   };
   layout.buildings.push(house);
@@ -300,7 +300,7 @@ test("cross-map placement shifts the entire town inland and refuses impossible f
         coast.field.distance(b.x, b.z) > 4,
     ),
   );
-  layout.buildings.push({ ...house, z: 134 });
+  layout.buildings.push({ ...house, z: 163 });
   assert.equal(world.layoutOnMap(layout, coast.field), undefined);
   assert.ok(world.validLayout(layout));
 });
@@ -339,7 +339,7 @@ test("a rival growing from scratch reaches Modern, builds its airport and keeps 
 });
 
 test("the rival funds an Industrial town and adds a working airport in Modern on every battlefield", async () => {
-  for (const kind of ["river", "plains", "coast", "lake"]) {
+  for (const kind of ["river", "plains", "coast"]) {
     const m = await generate(17, kind);
     const s = valley(5, m);
     s.enable_raids(0);
@@ -365,7 +365,7 @@ test("the rival funds an Industrial town and adds a working airport in Modern on
   }
 });
 
-for (const kind of ["plains", "coast", "lake"]) {
+for (const kind of ["plains", "coast"]) {
   test(
     kind + " has balanced resources, room for both towns and broad land routes",
     async () => {
@@ -395,7 +395,7 @@ for (const kind of ["plains", "coast", "lake"]) {
               "first trip " + type,
             );
         }
-        assert.equal(m.terrainBlocked.some(Boolean), kind !== "plains");
+        assert.ok(m.terrainBlocked.some(Boolean));
         for (const node of m.resources) {
           assert.ok(f.distance(node.x, node.z) > 4, "dry " + node.kind);
           assert.ok(
@@ -411,19 +411,20 @@ for (const kind of ["plains", "coast", "lake"]) {
             ),
             type,
           );
-        if (kind === "coast")
-          for (let x = -140; x <= 140; x += 2)
-            assert.ok(f.distance(x, -119) < -12, "continuous sea");
-        // Check complete horizontal corridors of usable land between the bases.
-        let clear = 0;
-        for (let row = 0; row < m.GRID_SIZE; row++)
-          if (
-            !m.terrainBlocked
-              .subarray(row * m.GRID_SIZE, (row + 1) * m.GRID_SIZE)
-              .some(Boolean)
-          )
-            clear++;
-        assert.ok(clear >= 80);
+        // Every outer edge is sea. Across the middle, each pass must
+        // stay open between the settlements even after shuffling the terrain.
+        for (let v = -175; v <= 175; v += 2)
+          for (const edge of [-175, 175]) {
+            assert.ok(f.distance(v, edge) < 0 && f.distance(edge, v) < 0);
+          }
+        assert.equal(f.fronts.length, kind === "coast" ? 2 : 3);
+        for (const [z] of f.fronts)
+          for (let x = f.homeX; x <= f.rivalX; x += 2)
+            assert.ok(
+              f.clearance(x, z) > 1,
+              kind + " blocked passage at " + x + "," + z,
+            );
+        assert.ok(f.clearance(0, 39) < 0);
         const s = valley(2, m);
         for (const b of m.ironTown.buildings) {
           assert.ok(

@@ -325,7 +325,9 @@ fn choose_job(s: &mut Simulation, grid: &Navigation, id: usize, home: usize) -> 
             .count();
         let limit = if s.battle.enemies[i].kind == AIRFIELD {
             4
-        } else if s.battle.town.age >= 3 && !forts::is_defense(s.battle.enemies[i].kind) {
+        } else if s.battle.town.age >= 5
+            || (s.battle.town.age >= 3 && !forts::is_defense(s.battle.enemies[i].kind))
+        {
             2
         } else {
             1

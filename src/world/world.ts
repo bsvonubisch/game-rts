@@ -1,3 +1,4 @@
+import { mountainHeight } from "./mountains";
 import {
   homeShift,
   field,
@@ -21,9 +22,19 @@ export function height(x: number, z: number) {
     0.12 * Math.sin(z * 0.23 + x * 0.08);
   const d = field.distance(x, z);
   const bank = Math.max(0, Math.min(1, (d + 0.8) / 1.3));
-  if (d >= 0.5) return h;
+  if (d >= 0.5)
+    return h + mountainHeight(field.ridges, x, z) * Math.min(1, (d - 0.5) / 3);
   const bed =
-    -0.65 + 0.49 * Math.min(1, Math.max(0, (6 - fordDistance(z)) / 2));
+    -0.65 +
+    0.49 *
+      Math.min(
+        1,
+        Math.max(
+          0,
+          (6 - (field.coastDistance(x, z) > 10 ? fordDistance(z) : Infinity)) /
+            2,
+        ),
+      );
   return bed + (h - bed) * bank * bank * (3 - 2 * bank);
 }
 export const STARTING_WARRIORS = 5;
@@ -81,10 +92,10 @@ for (let gz = 0; gz < GRID_SIZE; gz++) {
   for (let gx = 0; gx < GRID_SIZE; gx++) {
     const x = gx * 2 - EDGE,
       z = gz * 2 - EDGE;
-    const water = field.distance(x, z) < 0;
+    const water = field.clearance(x, z) < 0;
     terrainBlocked[gz * GRID_SIZE + gx] = Number(water);
     blocked[gz * GRID_SIZE + gx] = Number(
-      (water && fordDistance(z) >= 4) ||
+      (water && !(fordDistance(z) < 4 && field.channelDistance(x, z) < 0)) ||
         obstacles.some((o) => Math.hypot(x - o.x, z - o.z) < o.radius + 1) ||
         startingBuildings.some(
           (b) =>
