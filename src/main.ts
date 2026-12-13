@@ -308,6 +308,7 @@ let artTime = 0;
 let previousDrawCalls = 0;
 let repairPosts: Record<number, { x: number; z: number }> = {};
 let details = new Float32Array(0),
+  previousDetails = new Float32Array(0),
   remaining = new Float32Array(0),
   buildingState = new Float32Array(0);
 let stock = [0, 0, 0, 0];
@@ -1052,6 +1053,10 @@ function startSimulation() {
         }
         if (details[(i / 4) * 5] !== m.details[(i / 4) * 5]) changedKind = true;
       }
+      previousDetails =
+        m.tick !== 0 && details.length === m.details.length
+          ? details
+          : m.details;
       details = m.details;
       repairPosts = m.repairPosts;
       const oldSelected = selected.size;
@@ -4286,13 +4291,20 @@ function render() {
     const tower = garrison[i * 2 + 1] === 1 ? garrison[i * 2] : -1;
     const px = tower >= 0 ? current[at] : x,
       pz = tower >= 0 ? current[at + 1] : z;
+    const plane = details[i * 5] === 20;
+    const flying = plane || details[i * 5] === 21;
+    const lift = flying ? details[i * 5 + 3] : 0;
+    const lastLift =
+      flying && previousDetails[i * 5] === details[i * 5]
+        ? previousDetails[i * 5 + 3]
+        : lift;
+    const altitude = lastLift + (lift - lastLift) * blend;
     const py =
       tower >= 0
         ? economy.garrisonHeight(tower)
-        : details[i * 5] === 20 || details[i * 5] === 21
+        : flying
           ? unitSurface(x, z) +
-            (details[i * 5] === 20 ? 0.8 : 1.55) +
-            details[i * 5 + 3] * (details[i * 5] === 20 ? 12 : 8)
+            (plane ? 0.78 + altitude * 12 : 1.55 + altitude * 8)
           : airborne(details[i * 5])
             ? droneHeight(
                 x,
@@ -4326,7 +4338,17 @@ function render() {
       Math.sin(current[at + 2] - n.rotation.y),
       Math.cos(current[at + 2] - n.rotation.y),
     );
-    if (Math.abs(delta) > 0.0001) n.rotation.y += delta * Math.min(1, dt * 14);
+    if (Math.abs(delta) > 0.0001)
+      n.rotation.y += delta * Math.min(1, dt * (plane && !lift ? 30 : 14));
+    if (plane && !paused) {
+      // Pitch into the climb and bank into the return circuit. Keep the
+      // wheels level throughout taxiing and the ground roll.
+      const pitch =
+        Math.sign(lastLift - lift) * Math.sin(Math.PI * altitude) * 0.27;
+      const bank = -Math.max(-0.4, Math.min(0.4, delta * 2)) * altitude;
+      n.rotation.x += (pitch - n.rotation.x) * Math.min(1, dt * 15);
+      n.rotation.z += (bank - n.rotation.z) * Math.min(1, dt * 10);
+    }
     // Clay poses are sampled at 24 Hz, independently of position interpolation.
     if (newPose || !posed.has(clayRigs[i])) {
       posed.add(clayRigs[i]);

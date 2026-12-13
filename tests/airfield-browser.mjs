@@ -42,7 +42,7 @@ try {
       await route.fulfill({
         response,
         body:
-          "const timer=globalThis.setInterval;globalThis.setInterval=(cb,ms)=>timer(()=>{for(let i=0;i<14;i++)cb()},ms);\n" +
+          "let speed=14;globalThis.addEventListener('message',e=>{if(e.data.type==='move')speed=1});const timer=globalThis.setInterval;globalThis.setInterval=(cb,ms)=>timer(()=>{for(let i=0;i<speed;i++)cb()},ms);\n" +
           (await response.text()),
       });
     });
@@ -98,9 +98,45 @@ try {
         { timeout: 3500 },
       );
     }
+    // Issue a normal move with a plane selected. Training is accelerated above,
+    // but we watch the actual roll, climb, landing and taxi back at normal speed.
+    await p.mouse.click(1000, 310, { button: "right" });
+    await p.mouse.move(280, 230);
+    const roll = () =>
+      p.waitForFunction(
+        ({ x, z }) =>
+          window.__rts.units.some(
+            (u) =>
+              u.kind === 20 &&
+              Math.abs(u.z - z + 5.76) < 0.12 &&
+              Math.abs(u.x - x) < 9,
+          ),
+        b,
+        { timeout: 16000 },
+      );
+    await roll();
+    assert.match(await p.innerText("#unit-description"), /Taking off/);
+    await shot("runway");
+    await p.waitForFunction(
+      (x) => window.__rts.units.some((u) => u.kind === 20 && u.x > x + 16),
+      b.x,
+      { timeout: 5500 },
+    );
+    await roll();
+    assert.match(await p.innerText("#unit-description"), /Landing/);
+    await shot("landing");
+    await p.waitForFunction(
+      ([x, z]) =>
+        window.__rts.units.some(
+          (u) =>
+            u.kind === 20 && Math.hypot(u.x - x, u.z - z) < 0.05 && !u.moving,
+        ),
+      [craft[2][1], craft[2][2]],
+      { timeout: 14000 },
+    );
     assert.deepEqual(errors, []);
     console.log(
-      "Airport queue, fleet limits, bays and helipad passed",
+      "Airport queue, parking, takeoff, landing and return passed",
       gl ? "WebGL2" : "WebGPU",
     );
     await p.close();

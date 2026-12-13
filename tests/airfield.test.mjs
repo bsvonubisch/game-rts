@@ -68,14 +68,99 @@ test("A plane completes one ordered pass then returns, recharges and can fly aga
   assert.equal(s.attack_enemy(0, target), 1);
   tick(240);
   assert.equal(hp(), 240);
-  parked(0, -52.48, 0.62);
   assert.equal(s.attack_enemy(0, target), 0);
-  tick(330);
+  tick(300);
+  parked(0, -52.48, 0.62);
+  tick(60);
   assert.equal(s.attack_enemy(0, target), 1);
-  tick(270);
+  tick(570);
   assert.equal(hp(), 60);
   parked(0, -52.48, 0.62);
 });
+test("Two planes queue, taxi, roll and land on the rotated runway before returning to separate bays", () => {
+  const { s, b, tick, pos, parked } = city();
+  for (let i = 0; i < 2; i++) assert.equal(s.train(b, 20), 1);
+  tick(2400);
+  // Airport B is rotated a quarter turn. Measure progress in runway coordinates.
+  const sample = (id) => {
+    const [x, z] = pos(id);
+    return {
+      x: -z,
+      z: x - 50,
+      lift: new Float32Array(s.memory.buffer, s.details_ptr() + id * 20, 5)[3],
+    };
+  };
+  const tracks = [[], []];
+  assert.equal(s.move_unit(0, 6, 6, 0), 1);
+  assert.equal(s.move_unit(1, 8, 7, 0), 1);
+  const length = s.refresh_routes();
+  const routes = new Float32Array(s.memory.buffer, s.routes_ptr(), length);
+  let index = 0;
+  for (const [id, goal] of [
+    [0, [6, 6]],
+    [1, [8, 7]],
+  ]) {
+    assert.equal(routes[index++], id);
+    const count = routes[index++];
+    assert.ok(count > 4);
+    index += count * 2;
+    assert.ok(
+      Math.abs(routes[index - 4] - (50 - 5.76)) < 0.01,
+      "runway aligned before the destination",
+    );
+    assert.deepEqual([...routes.slice(index - 2, index)], goal);
+  }
+  assert.equal(index, length);
+  for (let frame = 0; frame < 1200; frame++) {
+    tick(1);
+    let onStrip = 0;
+    for (const [id, track] of tracks.entries()) {
+      const p = sample(id);
+      const old = track.at(-1);
+      if (old)
+        assert.ok(
+          Math.hypot(p.x - old.x, p.z - old.z) < 1,
+          "no jump from the bay or on final approach",
+        );
+      if (p.lift < 1 && p.lift > 0)
+        assert.ok(
+          Math.abs(p.z + 5.76) < 0.01,
+          "climb and descent follow the strip",
+        );
+      if (p.lift < 1 && Math.abs(p.z + 5.76) < 0.1) onStrip++;
+      track.push(p);
+    }
+    assert.ok(onStrip <= 1);
+  }
+  assert.ok(
+    tracks[1].slice(0, 100).every((p) => Math.abs(p.z - 0.62) < 0.01),
+    "second plane waits at its stand",
+  );
+  for (const track of tracks) {
+    const up = track.findIndex((p) => p.lift > 0);
+    const down = track.findIndex((p, i) => i > up && p.lift === 0);
+    assert.ok(up > 0 && down > up);
+    // The thresholds can fall between consecutive 30 Hz samples.
+    assert.ok(track[up - 1].x <= 3 && track[up].x > 3);
+    assert.ok(track[down - 1].x < -3 && track[down].x >= -3);
+    const groundRoll = (segment) =>
+      segment.filter((p) => Math.abs(p.z + 5.76) < 0.01 && p.lift === 0);
+    for (const segment of [track.slice(0, up), track.slice(down)]) {
+      const strip = groundRoll(segment);
+      assert.ok(strip.at(-1).x - strip[0].x > 14);
+    }
+    assert.ok(
+      track
+        .slice(down)
+        .some((p) => Math.abs(p.z + 2.62) < 0.01 && Math.abs(p.x) < 0.15),
+      "returns along the taxiway",
+    );
+    assert.ok(track.some((p) => p.lift === 1));
+  }
+  parked(0, 50.62, 12.48);
+  parked(1, 50.62, 8.54);
+});
+
 test("Four passengers can board the helipad, fly across blocked ground, unload, and leave the helicopter to return", () => {
   const { s, a, tick, parked, pos } = city();
   for (let i = 0; i < GRID_SIZE; i++) s.set_blocked(GRID_SIZE / 2, i, 1);

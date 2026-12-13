@@ -60,7 +60,7 @@ The other town pays for workers, housing, research and soldiers. It can expand b
 
 ### Visit the airport
 
-In [Rail City](https://bsvonubisch.github.io/game-rts/?map=river&seed=0&raids=off&demo=rail), look for the long runway. Build up to **two strike planes and one transport helicopter** across your airports. Queued aircraft reserve a place. Planes return to their hangars after a strike. Drones are still available separately.
+In [Rail City](https://bsvonubisch.github.io/game-rts/?map=river&seed=0&raids=off&demo=rail), look for the long runway. Build up to **two strike planes and one transport helicopter** across your airports. Queued aircraft reserve a place. Planes taxi out, use the runway one at a time and return to their own bays after landing. A returning plane circles if the runway is busy. Drones are still available separately.
 
 To cross the water, select up to four infantry and right-click the helicopter. Wait for them to board, select the helicopter, choose **Unload at…** and click open land. The empty helicopter returns to its helipad.
 

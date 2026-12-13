@@ -67,6 +67,12 @@ pub extern "C" fn refresh_routes() -> u32 {
                 u.x,
                 u.z,
             ]);
+            if u.kind == PLANE {
+                let start = s.route_output.len();
+                airfield::departure_route(u, &s.buildings, &mut s.route_output);
+                let extra = (s.route_output.len() - start) / 2;
+                s.route_output[start - 3] += extra as f32;
+            }
             for p in &u.path[u.cursor..] {
                 s.route_output.extend_from_slice(&[p.0, p.1]);
             }

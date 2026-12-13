@@ -806,7 +806,9 @@ pub fn snapshot_economy(s: &mut Simulation) {
     for u in &s.units {
         s.details.extend_from_slice(&[
             u.kind as f32,
-            if u.hidden && u.hp > 0. {
+            if u.kind == PLANE {
+                airfield::display_phase(u)
+            } else if u.hidden && u.hp > 0. {
                 27.
             } else {
                 u.phase as f32

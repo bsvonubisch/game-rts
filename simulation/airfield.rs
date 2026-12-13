@@ -1,6 +1,8 @@
 //! Airport parking and the town-wide fleet reservation. All coordinates
 //! below are local to the same 32 x 16 footprint as modern-buildings.ts.
 use super::*;
+mod runway;
+pub use runway::{departure_route, display_phase};
 
 pub fn limited(k: u32) -> bool {
     matches!(k, PLANE | HELICOPTER)
@@ -22,6 +24,7 @@ pub fn full(s: &Simulation, k: u32) -> bool {
 
 #[derive(Default)]
 pub struct Flight {
+    pub motion: runway::Motion,
     pub airport: Option<usize>,
     pub bay: usize,
     pub lift: f32,
@@ -37,7 +40,7 @@ fn stands(b: &Building, kind: u32, bay: usize) -> (f32, f32) {
     if kind == HELICOPTER {
         local(b, -2., 3.)
     } else {
-        local(b, [-12.48, -8.54][bay], 0.62)
+        runway::stand(b, bay)
     }
 }
 pub fn reserve(s: &Simulation, index: usize, kind: u32) -> Flight {
@@ -57,7 +60,12 @@ pub fn reserve(s: &Simulation, index: usize, kind: u32) -> Flight {
 
 pub fn recall(u: &mut Unit) {
     if let Some((x, z)) = u.flight.home {
-        u.path = unit_orders::flight(x, z);
+        if u.kind == PLANE {
+            // The plane must line up with the current runway, not the stand.
+            u.path.clear();
+        } else {
+            u.path = unit_orders::flight(x, z);
+        }
         u.cursor = 0;
         u.phase = 1;
         u.flight.returning = true;
@@ -109,17 +117,38 @@ pub fn advance(s: &mut Simulation, dt: f32) {
             }
         }
         let b = &s.buildings[airport.unwrap()];
+        let busy = s.units[id].kind == PLANE
+            && s.units.iter().enumerate().any(|(i, other)| {
+                id != i
+                    && other.hp > 0.
+                    && other.flight.airport == airport
+                    && other.flight.motion.occupies()
+            });
         let u = &mut s.units[id];
         let home = stands(b, u.kind, u.flight.bay);
         if u.flight.home != Some(home) {
             // A relocated airport takes parked aircraft with it. Airborne
             // orders keep their destinations and use the new return point.
             u.flight.home = Some(home);
-            if u.flight.lift == 0. && u.path.is_empty() {
+            if u.kind == PLANE {
+                u.flight.motion = runway::Motion::Free;
+                if u.flight.lift == 0. {
+                    (u.x, u.z) = home;
+                } else {
+                    u.flight.lift = 1.;
+                }
+                if u.flight.returning {
+                    recall(u);
+                }
+            } else if u.flight.lift == 0. && u.path.is_empty() {
                 (u.x, u.z) = home;
             } else if u.flight.returning {
                 recall(u);
             }
+        }
+        if u.kind == PLANE {
+            runway::advance(u, b, busy, dt);
+            continue;
         }
         let waiting = u.path.is_empty() && u.target < 0;
         let parked = waiting && (u.x - home.0).hypot(u.z - home.1) < 0.12;
@@ -133,7 +162,7 @@ pub fn advance(s: &mut Simulation, dt: f32) {
             u.flight.lift = (u.flight.lift + dt * 1.55).min(1.);
             if waiting && !passengers {
                 u.flight.idle += dt;
-                if u.flight.idle > if u.kind == PLANE { 1.5 } else { 6. } {
+                if u.flight.idle > 6. {
                     recall(u);
                 }
             } else {

@@ -407,7 +407,7 @@ pub extern "C" fn step(dt: f32) {
             if u.hp <= 0.0 || u.garrisoned || waiting[id] {
                 continue;
             }
-            if airfield::limited(u.kind) && u.flight.lift < 1. {
+            if airfield::limited(u.kind) && (u.flight.lift < 1. || u.flight.motion.occupies()) {
                 continue;
             }
             let (ax, az) = avoidance[id];
@@ -491,7 +491,11 @@ pub extern "C" fn step(dt: f32) {
                 u.x,
                 u.z,
                 u.angle,
-                if u.path.is_empty() { 0.0 } else { 1.0 },
+                if u.path.is_empty() && !u.flight.motion.moving() {
+                    0.0
+                } else {
+                    1.0
+                },
             ]);
         }
         snapshot_economy(s);

@@ -389,6 +389,17 @@ export const fighter = (kind: number) =>
   kind !== 12 &&
   kind !== 13 &&
   kind !== 14;
+// Aircraft activity codes from simulation/airfield/runway.rs.
+const planeActivity: Record<number, string> = {
+  28: "Waiting for the runway",
+  29: "Taxiing to the runway",
+  30: "Taking off",
+  31: "Returning to the airport",
+  32: "Circling for landing",
+  33: "Landing",
+  34: "Taxiing to the hangar",
+};
+
 export const specialistInfo = (
   kind: number,
   phase: number,
@@ -430,6 +441,12 @@ export const specialistInfo = (
     case 19:
       return "Strong against vehicles and buildings · Weak against infantry · Range 14";
     case 20:
+      if (planeActivity[phase])
+        return (
+          planeActivity[phase] +
+          (target > 0 ? " · Refitting " + Math.ceil(target) + "s" : "")
+        );
+      if (phase === 1 && target <= 0) return "In flight";
       return target > 0
         ? "Refitting · " + Math.ceil(target) + "s"
         : "Ready · Right-click an enemy for a strike and return";
