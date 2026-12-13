@@ -252,6 +252,8 @@ onmessage = (e: MessageEvent) => {
     snapshot();
     postMessage({
       type: "devResult",
+      accepted,
+      task: m.task,
       message: accepted
         ? `${accepted} workers assigned to nearest ${["construction", "wood", "stone", "bronze", "repair", "iron", "sulfur", "coal"][m.task]}`
         : m.task === 6 && api.age() < 4
@@ -274,6 +276,8 @@ onmessage = (e: MessageEvent) => {
     snapshot();
     postMessage({
       type: "devResult",
+      accepted,
+      task: 4,
       message: accepted
         ? `${accepted} workers assigned to repair`
         : "Choose a damaged, completed building that workers can reach.",
@@ -526,7 +530,12 @@ onmessage = (e: MessageEvent) => {
   if (m.type === "gather") {
     let accepted = 0;
     for (const id of m.ids) accepted += api.gather(id, m.node);
-    postMessage({ type: "gathered", accepted, total: m.ids.length });
+    postMessage({
+      type: "gathered",
+      node: m.node,
+      accepted,
+      total: m.ids.length,
+    });
   }
   if (m.type === "build") {
     if (paused) {

@@ -1,3 +1,4 @@
+import { buildingLabel } from "./buildings";
 import { knows, projects, cartCapacity } from "./technologies";
 export const buildIds = [
   "hut",
@@ -411,12 +412,14 @@ export const specialistInfo = (
       return (
         unitLabel(kind, age, tech) + " · Speed " + (knows(tech, 18) ? 11.5 : 10)
       );
-    case 12:
+    case 12: {
+      const school = buildingLabel(15, age, tech);
       return target < 0
-        ? "Stand within 12 of an academy to research"
+        ? `Stand within 12 of the ${school} to research`
         : active >= 0
           ? "Researching · " + projects[active][0]
-          : "Ready · Select a technology at the academy";
+          : `Ready · Select a technology at the ${school}`;
+    }
     case 10:
       return phase === 9
         ? "Repairing"

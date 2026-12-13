@@ -45,6 +45,9 @@ function scenario() {
     enemyInfo: [],
     rival: [1],
     rotations: [0],
+    workplaces: [],
+    rail: [],
+    research: [],
   };
   const step = (paused = false, road = false) =>
     game.update(
@@ -257,6 +260,59 @@ test("Modern infantry hits sound shorter and higher than Industrial volleys", ()
     assert.equal(!!heard[0].short, age === 6);
     assert.equal(heard[0].rate > 1.3, age === 6);
   }
+});
+test("research, rail travel and delivery respond to game events", () => {
+  const { step, state, heard } = scenario();
+  state.rail = [1, 0, 0, 3, -2, 0, 0];
+  step();
+  step();
+  assert.equal(heard.length, 0);
+  state.rail[0] = 1.5;
+  step();
+  state.rail[3] = 0;
+  step();
+  state.research = [1, -1, 2];
+  step();
+  step();
+  assert.deepEqual(
+    heard.map((h) => h.clip),
+    ["metal", "bell", "glass"],
+  );
+});
+test("working sites play their own cues and idle sites stay quiet", () => {
+  for (const [kind, expected] of [
+    [16, "coin"],
+    [17, "gravel"],
+    [18, "metal"],
+    [28, null],
+    [14, "boards"],
+    [8, "chip"],
+    [7, "chop2"],
+  ]) {
+    const { step, state, heard } = scenario();
+    state.buildings = [kind, 0, 0, 1];
+    state.workplaces = [0, 0, 0.5, -1, 0, -1, 0, -1, 0, 0];
+    state.details = [1, 3, 0, 0, -2];
+    step(true);
+    step();
+    if ([16, 17, 18].includes(kind)) assert.equal(heard.length, 0);
+    state.workplaces[2] = kind === 16 ? 0 : 0.65;
+    step();
+    assert.deepEqual(
+      heard.map((h) => h.clip),
+      expected ? [expected] : [],
+      "site " + kind,
+    );
+  }
+});
+test("footsteps cover the whole deck on a custom length bridge", () => {
+  const { step, state, heard } = scenario();
+  state.age = 2;
+  state.buildings = [3, 0, 0, 1];
+  state.workplaces[9] = 32;
+  state.state = [14, 0, 0, 1];
+  step();
+  assert.ok(heard.some((h) => h.clip === "boards"));
 });
 test("steps distinguish grass, paving and wooden decks", () => {
   for (const expected of ["boards", "pave", "step"]) {

@@ -1,8 +1,9 @@
 import type { Cue, Clip, Channel } from "./mixer";
+import { WORKPLACE_SIZE } from "../game/buildings";
 import { airborne } from "../game/roster";
 import { rivalUnit, enemySite, taskAt } from "../game/rival";
 import { field } from "../world/river";
-import { resources, riverHalfWidth, riverX } from "../world/world";
+import { resources } from "../world/world";
 
 type Snapshot = {
   tick: number;
@@ -19,6 +20,9 @@ type Snapshot = {
   battle: Float32Array;
   remaining: Float32Array;
   rotations: Float32Array;
+  workplaces: Float32Array;
+  rail: Float32Array;
+  research: number[];
 };
 type Camera = {
   target: { x: number; z: number };
@@ -64,19 +68,16 @@ function mounted(kind: number, age: number) {
   return age < 6 && (kind === 2 || kind === 8 || kind === 17);
 }
 function crossing(s: Snapshot, x: number, z: number) {
-  if (
-    field.kind !== "river" ||
-    Math.abs(x - riverX(z)) > riverHalfWidth(z) + 6.4
-  )
-    return false;
+  if (field.kind !== "river") return false;
   for (let i = 0; i < s.buildings.length; i += 4) {
     if (s.buildings[i] !== 3 || s.buildings[i + 3] < 1) continue;
-    const a = s.rotations[i / 4],
+    const span = s.workplaces[(i / 4) * WORKPLACE_SIZE + 9] || 12,
+      a = s.rotations[i / 4],
       dx = x - s.buildings[i + 1],
       dz = z - s.buildings[i + 2];
     if (
-      Math.abs(dx * Math.cos(a) - dz * Math.sin(a)) < 6.6 &&
-      Math.abs(dx * Math.sin(a) + dz * Math.cos(a)) < 2.9
+      Math.abs(dx * Math.cos(a) - dz * Math.sin(a)) < span / 2 + 0.2 &&
+      Math.abs(dx * Math.sin(a) + dz * Math.cos(a)) < 2.75
     )
       return true;
   }
@@ -85,6 +86,8 @@ function crossing(s: Snapshot, x: number, z: number) {
 type Result = {
   type: string;
   accepted?: number;
+  task?: number;
+  node?: number;
   result?: number;
   id?: number;
   cancel?: boolean;
@@ -138,9 +141,29 @@ export class GameSounds {
       case "rallyResult":
         this.command(m.accepted ? "paper" : "knock");
         break;
+      case "devResult":
+        if (m.task === undefined) break;
+        this.command(
+          !m.accepted
+            ? "knock"
+            : m.task === 0 || m.task === 4
+              ? "hammer"
+              : m.task === 1
+                ? "bush"
+                : "chip",
+        );
+        break;
       case "builders":
+        this.command(m.accepted ? "hammer" : "knock");
+        break;
       case "gathered":
-        this.command(m.accepted ? "bush" : "knock");
+        this.command(
+          !m.accepted
+            ? "knock"
+            : resources[m.node ?? -1]?.kind === "tree"
+              ? "bush"
+              : "chip",
+        );
         break;
       case "trainingResult":
         this.command(
@@ -208,6 +231,50 @@ export class GameSounds {
       this.local(clip, x, z, wood ? "wood" : "mining", wood ? 530 : 470, 0.72);
     } else if (phase === 6 || phase === 9)
       this.local("hammer", x, z, "hammer", 390, 0.79);
+  }
+  private workplace(
+    s: Snapshot,
+    prev: Snapshot,
+    id: number,
+    site: number,
+    x: number,
+    z: number,
+  ) {
+    const kind = s.buildings[site * 4];
+    // Idle refiners and traders have the same unit phase as active ones.
+    // The individual worker's progress tells us when a batch is running.
+    if (kind === 16 || kind === 17 || kind === 18) {
+      for (let slot = 0; slot < 3; slot++) {
+        const at = site * WORKPLACE_SIZE + 1 + 2 * slot;
+        if (s.workplaces[at] !== id) continue;
+        const now = s.workplaces[at + 1],
+          before = prev.workplaces[at + 1];
+        if (kind === 16) {
+          if (now < before && prev.workplaces[at] === id)
+            this.local("coin", x, z, "trade", 700, 0.64);
+        } else if (now > before) {
+          if (kind === 18) this.local("metal", x, z, "smelter", 1020, 0.52);
+          else this.local("gravel", x, z, "mill", 1250, 0.62);
+        }
+        break;
+      }
+    } else if (kind === 14) this.local("boards", x, z, "sawmill", 910, 0.54);
+    else if (kind === 8 || kind === 23)
+      this.local("chip", x, z, "mining", 510, 0.68);
+    else if (kind === 7) this.work(x, z, 3, 0);
+    // Depots play their cues on the actual train.
+  }
+  private railway(s: Snapshot, prev: Snapshot) {
+    // Engine pose, load count and wagon pose. Paused and waiting trains are quiet.
+    if (s.rail.length !== prev.rail.length) return;
+    for (let i = 0; i < s.rail.length; i += 7) {
+      const x = s.rail[i],
+        z = s.rail[i + 1];
+      if (prev.rail[i + 3] > 0 && s.rail[i + 3] === 0)
+        this.local("bell", x, z, "arrival", 2200, 0.48);
+      else if (x !== prev.rail[i] || z !== prev.rail[i + 1])
+        this.local("metal", x, z, "wheels", 420, 0.32);
+    }
   }
   private footfall(
     s: Snapshot,
@@ -361,6 +428,9 @@ export class GameSounds {
       return;
     }
     if (s.age > prev.age) this.command("bell", 1, 0.9);
+    else if (s.research[0] > (prev.research[0] ?? 0))
+      this.command("glass", 0.86, 1.08);
+    this.railway(s, prev);
     if (s.battle[0] > 0 && prev.battle[0] <= 0)
       this.emit(
         { clip: "horn", channel: "combat", volume: 0.92 },
@@ -407,21 +477,9 @@ export class GameSounds {
       if (prev.details[d + 2] > 0 && !s.details[d + 2])
         this.local("bag", x, z, "drop", 450, 0.84);
       if (s.state[i + 3] && !airborne(kind)) this.footfall(s, x, z, kind);
-      else if (
-        phase === 3 &&
-        s.details[d + 4] <= -2 &&
-        [16, 17].includes(s.buildings[(-2 - s.details[d + 4]) * 4])
-      ) {
-        if (prev.details[d + 1] !== 3)
-          this.local(
-            s.buildings[(-2 - s.details[d + 4]) * 4] === 16 ? "coin" : "metal",
-            x,
-            z,
-            "trade",
-            900,
-            0.64,
-          );
-      } else this.work(x, z, phase, s.details[d + 3]);
+      else if (phase === 3 && s.details[d + 4] <= -2)
+        this.workplace(s, prev, id, -2 - s.details[d + 4], x, z);
+      else this.work(x, z, phase, s.details[d + 3]);
     }
     for (let i = 0; i < s.enemies.length; i += 8) {
       const x = s.enemies[i],
@@ -513,7 +571,10 @@ export class GameSounds {
         cue.short = true;
         cue.rate *= key === "watch" ? 1.94 : 1.38;
       } else if (key === "skyBurst") cue.rate *= 1.26;
-      else if (key === "burst") {
+      else if (key === "wheels") {
+        cue.short = true;
+        cue.rate *= 0.76;
+      } else if (key === "burst") {
         cue.short = true;
         cue.rate *= 1.53;
       }

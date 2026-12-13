@@ -1,3 +1,4 @@
+import { catalog } from "../scripts/support/roster.mjs";
 import { useTool } from "./support/toolbar.mjs";
 import { ageTown } from "./support/age-town.mjs";
 import { chromium } from "playwright";
@@ -159,23 +160,37 @@ try {
           types: new Set(g.buildings.map((b) => b.kind)).size,
           roles: new Set(g.units.map((u) => u.kind)).size,
           guards: g.units.filter((u) => u.inTower).length,
-          workers: g.buildings.reduce(
-            (n, b) =>
-              n +
-              [1, 3, 5, 7].filter((slot) => workplace[b.id * 10 + slot] >= 0)
-                .length,
-            0,
-          ),
+          assignments: g.buildings.map((b) => [
+            b.kind,
+            ...Array.from(workplace.slice(b.id * 10, b.id * 10 + 10)),
+          ]),
           rival: g.inspectCombat().rival.at(-1),
         };
       });
-      assert.deepEqual(demo, {
+      // Automated sites have no crew. Verify each workplace, so a
+      // crew at the wrong site cannot cancel out a vacancy elsewhere.
+      const { assignments, ...summary } = demo;
+      const crew = new Set();
+      for (const [kind, ...row] of assignments) {
+        const assigned = [1, 3, 5, 7]
+          .map((slot) => row[slot])
+          .filter((id) => id >= 0);
+        const capacity = catalog.workplace(kind)
+          ? catalog.staffing(kind, row, 0).capacity
+          : 0;
+        assert.equal(assigned.length, capacity, catalog.buildingLabel(kind, 6));
+        for (const id of assigned) {
+          assert.ok(!crew.has(id), "a worker cannot staff two sites");
+          crew.add(id);
+        }
+      }
+      assert.equal(crew.size, 47);
+      assert.deepEqual(summary, {
         saved,
         buildings: 256,
         types: 37,
         roles: 14,
         guards: 20,
-        workers: 65,
         rival: 6,
       });
       assert.equal(

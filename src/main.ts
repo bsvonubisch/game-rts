@@ -3,6 +3,7 @@ import { ageRequirements } from "./ui/age-requirements";
 import { actionFeedback, missingStock } from "./ui/action-feedback";
 import {
   workplaceActivity,
+  mineSummary,
   buildingLabel,
   buildPrice,
   STATUE_BRONZE,
@@ -1421,6 +1422,9 @@ function rebuildUnits(count: number) {
     unitNodes[i] = rig.root;
     const ring = ringTemplate.createInstance("selection " + i);
     ring.isPickable = false;
+    // The parent unit already determines visibility each frame.
+    ring.doNotSyncBoundingInfo = true;
+    ring.alwaysSelectAsActiveMesh = true;
     ring.setEnabled(false);
     if (rider) ring.scaling.set(1.5, 1, 1.9);
     if (kind === 18) ring.scaling.set(2.8, 1.4, 2.8);
@@ -1694,17 +1698,7 @@ function updateBuildingStats() {
               : b.kind === 9 && knows(research[0], 30)
                 ? "Train field medics. Resting people within 12 units regain an extra 9 HP per second."
                 : b.kind === 8
-                  ? "Starts with stone and one worker. Upgrade for " +
-                    [
-                      "",
-                      "",
-                      "bronze and iron",
-                      "bronze and iron",
-                      "bronze, iron and sulfur",
-                      "bronze, iron, sulfur and coal",
-                      "bronze, iron, sulfur and coal",
-                    ][settlementAge] +
-                    "."
+                  ? mineSummary(settlementAge)
                   : b.kind >= 7
                     ? BUILDINGS[b.kind].description
                     : b.kind === 4
@@ -4612,7 +4606,12 @@ function render() {
           : moving
             ? `Combat units · ${moving} on the move`
             : [...selected].every((id) => details[id * 5] === 2)
-              ? "Mounted units · Speed 8"
+              ? unitGroup(2, settlementAge, research[0]).replace(
+                  /^./,
+                  (letter) => letter.toUpperCase(),
+                ) +
+                " · Speed " +
+                (knows(research[0], 18) ? "9.2" : "8")
               : [...selected].some((id) => details[id * 5] === 2)
                 ? "Mixed formation · Standing by"
                 : "Combat units · Standing by";

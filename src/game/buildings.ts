@@ -463,6 +463,19 @@ export function buildingLabel(kind: number, age: number, tech = 0): string {
   if (age === 1 && kind === 6) return "Chariot workshop";
   return BUILDINGS[kind].name;
 }
+export function mineSummary(age: number) {
+  const unlocks =
+    age >= 5
+      ? "bronze, iron, sulfur and coal"
+      : age >= 4
+        ? "bronze, iron and sulfur"
+        : "bronze and iron";
+  return (
+    "Starts with stone and one miner. Upgrade for " +
+    unlocks +
+    ". Each upgrade adds a miner, up to four."
+  );
+}
 export const buildPrice = (kind: number) =>
   kind === 20
     ? "20 stone · " + STATUE_BRONZE + " bronze"

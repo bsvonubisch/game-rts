@@ -1,6 +1,11 @@
-import { buildingLabel, hasBuilding } from "../game/buildings";
+import {
+  BUILDINGS,
+  buildingLabel,
+  hasBuilding,
+  mineSummary,
+} from "../game/buildings";
 import { rivalUnit } from "../game/rival";
-import { homeCapacity } from "../game/technologies";
+import { homeCapacity, projects } from "../game/technologies";
 import {
   retired,
   productionSummary,
@@ -13,7 +18,6 @@ import {
 import { portrait } from "./recruitment";
 import { hudIcon } from "./hud-icons";
 import { AGES } from "../game/ages";
-import { BUILDINGS } from "../game/buildings";
 
 let last = "";
 export function updateUnlocks(
@@ -62,6 +66,7 @@ export function updateUnlocks(
     button.classList.toggle("hidden", !hasBuilding(mask, k));
     if (!hasBuilding(mask, k)) continue;
     button.querySelector("strong")!.textContent = name(k);
+    if (k === 8) button.title = mineSummary(age);
     if (k === 22)
       button.title =
         age >= 6
@@ -110,12 +115,11 @@ export function updateUnlocks(
   const next = document.getElementById("age-unlocks")!;
   if (age === 5) {
     next.innerHTML =
-      "<strong>Electric power</strong><p>Power stations speed up vehicle plants and construction yards. Build an ICBM silo and anti-air towers. Rifle infantry upgrade to machine gun infantry and Industrial guards become snipers that stay hidden while stationary. Tractors become freight trucks. Field artillery becomes rocket trucks. Carriers escort infantry, tanks replace heavy artillery and scout cars reveal hidden snipers within 18 units. Build an Airport for single-use strike drones. Paid orders carry over. Research Grid control and Container shipping at the Research campus.</p>";
+      "<strong>Electric power</strong><p>Power stations speed up vehicle plants and construction yards. Build an ICBM silo and anti-air towers. Rifle infantry upgrade to machine gun infantry and Industrial guards become snipers that stay hidden while stationary. Tractors become freight trucks. Field artillery becomes rocket trucks. Carriers escort infantry, tanks replace heavy artillery and scout cars reveal hidden snipers within 18 units. The City barracks also trains RPG infantry. Build an Airport for single-use strike drones. Paid orders carry over. Research Grid control and Container shipping at the Research campus.</p>";
     return;
   }
   if (age === 4) {
-    next.innerHTML =
-      "<strong>Steam &amp; steel</strong><p>Build a Radar station to reveal the whole map. Unlock coal mining and 16 Academy projects. Refine iron at a smelter or import metal. Rifle infantry and guards defend the city. Cavalry and cuirassiers become mounted scouts. Freight wagons become tractors. Paid orders convert too. Research Steam power for new tractors. Build new vehicles in the Factory and Construction Yard.</p>";
+    next.innerHTML = `<strong>Steam &amp; steel</strong><p>Build a Radar station to reveal the whole map. Unlock coal mining and ${projects.filter((p) => p[4] === 5).length} research projects. Refine iron at a smelter or import metal. Rifle infantry and guards defend the city. Cavalry and cuirassiers become mounted scouts. Freight wagons become tractors. Paid orders convert too. Research Steam power for new tractors. Build new vehicles in the Factory and Construction Yard.</p>`;
     return;
   }
   const buildings = [

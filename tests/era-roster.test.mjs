@@ -22,6 +22,8 @@ const {
   metalYield,
   availableProjects,
   unitLabel,
+  mineSummary,
+  specialistInfo,
   queueTime,
   productionRate,
   recruitCost,
@@ -103,6 +105,20 @@ test("mounted and ranged roles follow the same historical progression through th
   assert.equal(unitLabel(17, 6), "Scout car");
   assert.equal(unitLabel(15, 6), "Armored carrier");
   assert.equal(unitLabel(16, 6), "Tank");
+});
+test("Mine and researcher guidance follows the current age", () => {
+  for (let age = 1; age < 7; age++) {
+    assert.ok(
+      specialistInfo(12, 0, 0, -1, age).includes(buildingLabel(15, age)),
+    );
+    assert.ok(
+      specialistInfo(12, 0, 0, 0, age).includes(buildingLabel(15, age)),
+    );
+    if (age >= 2) {
+      assert.equal(mineSummary(age).includes("sulfur"), age >= 4);
+      assert.equal(mineSummary(age).includes("coal"), age >= 5);
+    }
+  }
 });
 test("vehicle training times include progress, research and power without staff", () => {
   assert.deepEqual(queueTime([13], 0, 0), { next: 18, total: 18 });
