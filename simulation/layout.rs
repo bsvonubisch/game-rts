@@ -108,6 +108,17 @@ pub extern "C" fn dev_staff_layout(rail_city: u32) -> u32 {
         }
         towers::advance_garrisons(s);
         workplaces::update_mills(s);
+        if rail_city == 1 && s.age >= 6 {
+            // Resolve actual staffed routes first. A receiving depot alone
+            // cannot collect freight, even from a mine right next door.
+            rail::refresh(s);
+            for site in 0..s.buildings.len() {
+                if reserved_population(s) >= housing_capacity(s) || s.units.len() >= MAX_UNITS {
+                    break;
+                }
+                specialists::start_freight(s, site);
+            }
+        }
         vacant
     })
 }

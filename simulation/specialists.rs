@@ -44,6 +44,32 @@ fn pickup_route(s: &Simulation, id: usize, site: usize) -> Option<Vec<(f32, f32,
     fallback
 }
 
+// The staffed Rail City preset parks an assigned truck in a free pickup slot.
+pub(super) fn start_freight(s: &mut Simulation, site: usize) {
+    let b = &s.buildings[site];
+    if !workplace(s, site)
+        || b.production.staff == 0
+        || b.production.station.is_some()
+        || cart_at(s, site)
+    {
+        return;
+    }
+    let exit = building_exit(b.x, b.z, b.rotation);
+    let at = nearest(&s.blocked, exit.0, exit.1);
+    let id = s.units.len();
+    let mut truck = make_unit(TRACTOR, at.0, at.1, b.rotation);
+    truck.assignment = Some(site);
+    s.units.push(truck);
+    let Some(path) = pickup_route(s, id, site) else {
+        s.units.pop();
+        return;
+    };
+    if let Some(&(x, z, _)) = path.last() {
+        (s.units[id].x, s.units[id].z) = (x, z);
+    }
+    s.units[id].phase = 11;
+}
+
 #[no_mangle]
 pub extern "C" fn assign_support(unit: u32, target: u32) -> u32 {
     SIM.with(|store| {

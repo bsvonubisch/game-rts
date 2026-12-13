@@ -129,10 +129,31 @@ test("Staffed Rail city sustains two independent trains and full garrisons", asy
   const initial = [900, 750, 250, 300, 150, 100, 300, 120];
   initial.forEach((v, k) => s.dev_grant(k, v));
   assert.equal(s.dev_staff_layout(1), 0);
-  assert.equal(s.unit_count(), 208);
+  s.step(0);
+  const crew = () =>
+    new Float32Array(s.memory.buffer, s.details_ptr(), 5 * s.unit_count());
+  const trucks = Array.from({ length: s.unit_count() }, (_, i) => i).filter(
+    (i) => crew()[5 * i] === 13,
+  );
+  const uncovered = ids(8).filter((i) => sites[i].x > -40);
+  assert.deepEqual(
+    trucks.map((i) => crew()[5 * i + 4]),
+    uncovered,
+  );
+  assert.equal(trucks.length, 4);
+  assert.equal(s.unit_count(), 212);
+  const carrying = new Set(),
+    delivered = new Set();
   const routes = new Set();
   for (let n = 0; n < 30 * 300; n++) {
     s.step(1 / 30);
+    if (n % 15 === 0) {
+      const row = crew();
+      for (const i of trucks) {
+        if (row[5 * i + 2] > 0) carrying.add(i);
+        else if (carrying.has(i)) delivered.add(i);
+      }
+    }
     if (n % 30 === 0)
       for (const id of ids(28)) {
         const status = new Float32Array(
@@ -155,6 +176,27 @@ test("Staffed Rail city sustains two independent trains and full garrisons", asy
     stocks,
   );
   assert.equal(routes.size, 2);
+  // Walk from the avenue to the hospital entrance after the city is populated.
+  const hospital = sites[ids(9)[0]];
+  const x = hospital.x + 7 * Math.sin(hospital.rotation),
+    z = hospital.z + 7 * Math.cos(hospital.rotation);
+  const visitor = s.spawn_kind(4, -26, 6);
+  assert.equal(s.move_unit(visitor, x, z, 0), 1);
+  for (let i = 0; i < 180; i++) s.step(1 / 30);
+  const pos = new Float32Array(
+    s.memory.buffer,
+    s.state_ptr() + visitor * 16,
+    2,
+  );
+  assert.ok(
+    Math.hypot(pos[0] - x, pos[1] - z) < 0.6,
+    "hospital entrance must be accessible from the avenue",
+  );
+  assert.equal(
+    delivered.size,
+    trucks.length,
+    "each truck picks up and delivers freight",
+  );
   for (const i of stocks.keys()) assert.ok(stocks[i] > 0, "stock " + i);
   for (const id of ids(7)) assert.equal(s.sawyers(id), 3);
   const towers = new Float32Array(

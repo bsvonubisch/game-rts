@@ -109,7 +109,7 @@ fn deliver(stock: &mut [f32; STOCK_COUNT], buildings: &mut [Building], train: &m
         }
     }
 }
-fn refresh(s: &mut Simulation) {
+pub(super) fn refresh(s: &mut Simulation) {
     let mut previous = std::mem::take(&mut s.rail.trains);
     for b in &mut s.buildings {
         b.production.station = None;

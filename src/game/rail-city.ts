@@ -84,10 +84,11 @@ export function railCity(bridge: Layout["buildings"][number]): Layout {
     [-14, 46],
   ])
     add(36, x, z);
-  // Research, healthcare, processing and the trading square.
+  // Face the hospital onto the central avenue, clear of the government hall.
+  add(9, -36, 0, Math.PI / 2);
+  // Research, processing and the trading square.
   for (const [kind, x, z] of [
     [4, -34, 10],
-    [9, -36, 0],
     [15, -26, -32],
     [16, -14, -32],
     [17, -88, 10],

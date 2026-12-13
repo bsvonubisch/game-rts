@@ -44,7 +44,7 @@ Watch paths form where your workers walk. A timber route that starts with a few 
 
 [![Modern Rail City with freight tracks, busy workshops and paved streets](docs/rail-city.jpg)](https://bsvonubisch.github.io/game-rts/?map=river&seed=0&raids=off&demo=rail)
 
-**[Take a tour of Rail City](https://bsvonubisch.github.io/game-rts/?map=river&seed=0&raids=off&demo=rail)** to see two freight routes in action. The city has 13 apartment blocks, four tanks and four armored carriers near the east gate. Each carrier starts with a sniper, an RPG infantry unit and two machine gunners aboard. Raids start off and your saved layout stays intact.
+**[Take a tour of Rail City](https://bsvonubisch.github.io/game-rts/?map=river&seed=0&raids=off&demo=rail)** to see two freight trains in action. Four trucks collect ore from the mines beyond the rail pickup areas. The city has 13 apartment blocks, four tanks and four armored carriers near the east gate. Each carrier starts with a sniper, an RPG infantry unit and two machine gunners aboard. Raids start off and your saved layout stays intact.
 
 ## Controls worth knowing
 

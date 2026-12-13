@@ -32,6 +32,7 @@ try {
           sites: g.buildings.length,
           kinds: new Set(g.buildings.map((b) => b.kind)).size,
           pop: g.units.length,
+          trucks: g.units.filter((u) => u.kind === 13).length,
           tanks: g.units.filter((u) => u.kind === 16).length,
           crews: g.units.flatMap((u, id) =>
             u.kind === 15
@@ -49,7 +50,8 @@ try {
       assert.deepEqual(info, {
         sites: 222,
         kinds: 37,
-        pop: 208,
+        pop: 212,
+        trucks: 4,
         guards: 84,
         tanks: 4,
         crews: Array.from({ length: 4 }, () => [4, 19, 3, 3]),
