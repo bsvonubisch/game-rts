@@ -956,6 +956,7 @@ function startSimulation() {
       rival = m.rival;
       if (m.tick === 0) {
         combatView.casualties.clear();
+        combatView.projectiles.clear();
         airOrders.cancel();
         airEffects.reset();
       } else {

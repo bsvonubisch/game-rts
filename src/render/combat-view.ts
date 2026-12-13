@@ -7,10 +7,9 @@ import { bastionDeck } from "../art/gunpowder-buildings";
 import { taskAt, enemySite, rivalRole } from "../game/rival";
 import { Scene } from "@babylonjs/core/scene";
 import { ShadowGenerator } from "@babylonjs/core/Lights/Shadows/shadowGenerator";
-import { Mesh } from "@babylonjs/core/Meshes/mesh";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector";
 import { ClayUnits, type ClayRig } from "../art/clay-units";
-import { Sculpt, C } from "../art/clay";
+import { Projectiles } from "./projectiles";
 import { HealthBars, inspectHealthBar, type HealthBar } from "./health-bars";
 const shoots = new Set([3, 9, 11, 15, 16, 19]);
 function healthBarHeight(kind: number) {
@@ -32,20 +31,8 @@ export class CombatView {
   private friendlyBars: HealthBar[] = [];
   private enemyBars: HealthBar[] = [];
   private bars: HealthBars[];
-  private arrow: Mesh;
-  private stone: Mesh;
-  private rocket: Mesh;
-  private tracer: Mesh;
+  readonly projectiles: Projectiles;
   private swings = new Map<ClayRig, number>();
-  private arrows: {
-    mesh: ReturnType<Mesh["createInstance"]>;
-    from: Vector3;
-    to: Vector3;
-    time: number;
-    lob?: boolean;
-    burst?: boolean;
-    rocket?: boolean;
-  }[] = [];
   readonly casualties: Casualties;
   enemyLoss(
     id: number,
@@ -78,26 +65,7 @@ export class CombatView {
     this.bars = ["#6f9681", "#ae7562"].map(
       (color) => new HealthBars(scene, color),
     );
-    const arrow = new Sculpt(scene);
-    arrow.log(C.woodLight, [0, 0, -0.45], [0, 0, 0.4], 0.028);
-    arrow.rock("#eee0ba", 0, 0, 0.45, 0.12, 0.08, 0.25);
-    this.arrow = arrow.finish("flying arrow or bolt");
-    this.arrow.setEnabled(false);
-    const shot = new Sculpt(scene);
-    shot.rock("#716960", 0, 0, 0, 0.68, 0.71, 0.65, 4);
-    this.stone = shot.finish("Stone in flight");
-    this.stone.setEnabled(false);
-    const bolt = new Sculpt(scene);
-    bolt.log("#f4e3ba", [0, 0, -0.51], [0, 0, 0.45], 0.14);
-    bolt.ball("#ef6439", 0, 0, 0.46, 0.3, 0.3, 0.45);
-    bolt.ball("#ffbc3d", 0, 0, -0.9, 0.29, 0.29, 1.17);
-    bolt.ball("#fff4d5", 0, 0, -0.65, 0.36, 0.36, 0.55);
-    this.rocket = bolt.finish("Rocket volley");
-    this.rocket.setEnabled(false);
-    const streak = new Sculpt(scene);
-    streak.box("#ffe3a1", 0, 0, 0, 0.083, 0.083, 0.86);
-    this.tracer = streak.finish("Infantry burst");
-    this.tracer.setEnabled(false);
+    this.projectiles = new Projectiles(scene);
   }
   update(
     enemies: Float32Array,
@@ -254,14 +222,24 @@ export class CombatView {
                   buildings[building * 4 + 2],
                 )
               : null;
-        if (to) {
+        if (to && kind === 7 && theirAge >= 6)
+          this.projectiles.tank(r.root.position, to);
+        else if (to) {
           if (kind === 7) this.swings.set(r, 0);
-          this.fire(
+          const style =
+            kind === 7
+              ? theirAge === 3
+                ? "lob"
+                : "stone"
+              : theirAge >= 6
+                ? "tracer"
+                : theirAge >= 4
+                  ? "shot"
+                  : "arrow";
+          this.projectiles.add(
+            style,
             r.root.position.add(new Vector3(0, 1.5, 0)),
             to,
-            theirAge,
-            kind === 7,
-            (kind === 3 || kind === 0) && theirAge >= 6,
           );
         }
       }
@@ -293,66 +271,53 @@ export class CombatView {
         combat[at + 3] > 0 &&
         combat[at + 3] !== this.shots[i]
       ) {
-        const lob = units[i].kind === 9;
-        const cannon =
-          units[i].kind === 11 || units[i].kind === 16 || units[i].kind === 19;
-        const volley = units[i].kind === 11 && age >= 6;
-        if (!volley && (lob || cannon)) this.swings.set(units[i], 0);
+        const kind = units[i].kind,
+          volley = kind === 11 && age >= 6;
+        const tank = kind === 16 && age >= 6;
+        if (!volley && !tank && [9, 11, 16].includes(kind))
+          this.swings.set(units[i], 0);
         const target = combat[at + 2],
-          to = this.enemies[target]?.root.isEnabled()
-            ? this.enemies[target].root.position
-            : volley && enemies[target * 8 + 3] === 0 && this.enemies[target]
-              ? this.enemies[target].root.position
-              : null;
-        if (to && volley) {
-          // This short visual volley represents one simulation hit.
-          for (let j = 0; j < 3 && this.arrows.length < 64; j++) {
-            const offset = new Vector3((j - 1) * 0.63, 2.6, 0);
-            const mesh = this.rocket.createInstance("Rocket");
-            mesh.isPickable = false;
-            mesh.setEnabled(false);
-            this.arrows.push({
-              mesh,
-              from: units[i].root.position.add(offset),
-              to: to.add(new Vector3(0, 1.5, 0)),
-              time: -0.105 * j,
-              rocket: true,
-            });
-          }
+          hit = this.enemies[target];
+        // A finishing hit can arrive with a dead target in the same snapshot.
+        // Keep its last visible position. Hidden rivals have negative health.
+        const to =
+          hit && (hit.root.isEnabled() || enemies[target * 8 + 3] === 0)
+            ? hit.root.position.add(
+                new Vector3(0, enemySite(hit.kind) ? 2.4 : 1.3, 0),
+              )
+            : null;
+        if (to && tank) this.projectiles.tank(units[i].root.position, to);
+        else if (to && volley) {
+          for (let j = 0; j < 3; j++)
+            this.projectiles.add(
+              "rocket",
+              units[i].root.position.add(new Vector3((j - 1) * 0.63, 2.6, 0)),
+              to,
+              j * 0.105,
+            );
         } else if (to) {
-          const burst =
-            age >= 6 && (units[i].kind === 3 || units[i].kind === 4);
-          const mesh =
-            this.arrows.length < 64
-              ? (burst
-                  ? this.tracer
-                  : lob || age >= 4
-                    ? this.stone
-                    : this.arrow
-                ).createInstance("projectile")
-              : null;
-          if (mesh) {
-            mesh.isPickable = false;
-            if (!lob && !burst && age >= 4)
-              mesh.scaling.setAll(cannon ? 0.79 : 0.3);
-            this.arrows.push({
-              mesh,
-              lob,
-              burst,
-              from: (transport[i * 2 + 1] === 1
-                ? units[transport[i * 2]].root.position
-                : units[i].root.position
-              ).add(
-                new Vector3(
-                  0,
-                  transport[i * 2 + 1] === 1 ? 2.15 : lob ? 4.85 : 1.5,
-                  0,
-                ),
-              ),
-              to: to.add(new Vector3(0, 1.3, 0)),
-              time: 0,
-            });
-          }
+          const carrier =
+            transport[i * 2 + 1] === 1 ? units[transport[i * 2]] : undefined;
+          const from = (carrier ?? units[i]).root.position.add(
+            new Vector3(
+              0,
+              carrier ? 2.45 : kind === 9 ? 4.85 : kind === 19 ? 1.9 : 1.5,
+              0,
+            ),
+          );
+          const style =
+            kind === 19
+              ? "rpg"
+              : age >= 6 && [3, 4, 15].includes(kind)
+                ? "tracer"
+                : kind === 9
+                  ? "lob"
+                  : kind === 11 || kind === 16
+                    ? "stone"
+                    : age >= 4
+                      ? "shot"
+                      : "arrow";
+          this.projectiles.add(style, from, to);
         }
       }
       this.shots[i] = combat[at + 3] || 0;
@@ -367,32 +332,7 @@ export class CombatView {
         if (t >= 1) this.swings.delete(rig);
         else this.swings.set(rig, t);
       }
-    if (!paused)
-      for (let i = this.arrows.length - 1; i >= 0; i--) {
-        const a = this.arrows[i];
-        a.time += dt;
-        if (a.time < 0) continue;
-        if (a.rocket) a.mesh.setEnabled(true);
-        const t = Math.min(
-          1,
-          a.time / (a.rocket ? 0.69 : a.burst ? 0.14 : a.lob ? 0.84 : 0.35),
-        );
-        a.mesh.position.copyFrom(Vector3.Lerp(a.from, a.to, t));
-        if (a.rocket) {
-          a.mesh.position.y += t * (1 - t) * 23;
-          const tangent = a.to.subtract(a.from);
-          tangent.y += 23 * (1 - 2 * t);
-          a.mesh.lookAt(a.mesh.position.add(tangent));
-        } else {
-          if (!a.burst)
-            a.mesh.position.y += Math.sin(t * Math.PI) * (a.lob ? 4 : 0.5);
-          a.mesh.lookAt(a.to);
-        }
-        if (t === 1) {
-          a.mesh.dispose();
-          this.arrows.splice(i, 1);
-        }
-      }
+    if (!paused) this.projectiles.update(dt, wideView);
   }
   // The bar keeps this vector and updates it with the unit every render.
   // Badges can follow it even between throttled UI updates.
@@ -402,8 +342,7 @@ export class CombatView {
   inspect() {
     return {
       alive: this.enemies.filter((e) => e.root.isEnabled()).length,
-      projectiles: this.arrows.length,
-      rockets: this.arrows.filter((a) => a.rocket).length,
+      ...this.projectiles.inspect(),
       falling: this.casualties.count,
       droneBursts: this.casualties.bursts.inspect(),
       vehicleBursts: this.casualties.bursts.inspect(true),
@@ -412,27 +351,5 @@ export class CombatView {
       friendlyBarGeometry: this.friendlyBars.map(inspectHealthBar),
       enemyBarGeometry: this.enemyBars.map(inspectHealthBar),
     };
-  }
-  private fire(
-    from: Vector3,
-    to: Vector3,
-    age: number,
-    siege: boolean,
-    burst: boolean,
-  ) {
-    if (this.arrows.length >= 64) return;
-    const mesh = (
-      burst ? this.tracer : age >= 4 || siege ? this.stone : this.arrow
-    ).createInstance("rival projectile");
-    if (!burst && age >= 4) mesh.scaling.setAll(siege ? 0.79 : 0.3);
-    mesh.isPickable = false;
-    this.arrows.push({
-      mesh,
-      from,
-      to,
-      time: 0,
-      burst,
-      lob: siege && age === 3,
-    });
   }
 }

@@ -66,7 +66,9 @@ await build({
   target: "es2022",
   minify: true,
   sourcemap: false,
-  splitting: true,
+  // Keep the game and its worker self-contained. A missing shared module
+  // on the static host used to prevent even the map picker from starting.
+  splitting: false,
   logLevel: "info",
 });
 await Promise.all(
