@@ -83,6 +83,7 @@ import {
 import { TowerPanel } from "./ui/tower-panel";
 import { BuildingStatus } from "./ui/building-status";
 import { SelectionHealth } from "./ui/selection-health";
+import { townAge, townView, towns } from "./game/town-presets";
 import { isModernDemo } from "./game/modern-demo";
 import { MoveOverlay } from "./render/move-overlay";
 import { AirOrders } from "./ui/air-orders";
@@ -794,15 +795,21 @@ function createScene() {
   scene.fogMode = Scene.FOGMODE_EXP2;
   scene.fogDensity = 0.0025;
   scene.fogColor = new Color3(0.74, 0.77, 0.64);
-  const demo =
-    new URLSearchParams(location.search).get("demo") === "rail" ||
-    isModernDemo(new URLSearchParams(location.search), mapKind, mapSeed);
+  const params = new URLSearchParams(location.search);
+  const presetAge =
+    mapKind === "river" && mapSeed === 0 ? townAge(params.get("demo")) : -1;
+  const view =
+    presetAge >= 0
+      ? townView(presetAge)
+      : isModernDemo(params, mapKind, mapSeed)
+        ? townView(6)
+        : undefined;
   camera = new ArcRotateCamera(
     "commander",
     -Math.PI / 2 + 0.24,
     0.8,
-    demo ? 93 : 61,
-    new Vector3(demo ? -48 : homeShift - 2, 0, 4),
+    view?.radius ?? 61,
+    new Vector3(view?.x ?? homeShift - 2, 0, view?.z ?? 4),
     scene,
   );
   camera.minZ = 0.3;
@@ -1099,7 +1106,7 @@ function startSimulation() {
         unitNodes = [];
         rings = [];
         clayRigs = [];
-        if (settlementAge)
+        if (settlementAge && m.tick > 0)
           toast(
             settlementAge === 6
               ? "Modern Age reached · Electric power"
@@ -3274,13 +3281,22 @@ function reset(
     count === STARTING_WARRIORS ? 4 : 6,
   );
   camera.radius = count === STARTING_WARRIORS ? 61 : 94;
+  if (layout?.preset) {
+    const view = townView(layout.age, layout.buildings);
+    camera.target.set(view.x, 0, view.z);
+    camera.radius = view.radius;
+  }
   camera.alpha = -Math.PI / 2 + 0.24;
   camera.beta = 0.8;
   targetMarker.setEnabled(false);
   $("benchmark").textContent =
     count === 200 ? "Return to settlement" : "Test 200 units";
   toast(
-    count === 200 ? "200-unit performance test loaded" : "Battlefield reset",
+    count === 200
+      ? "200-unit performance test loaded"
+      : layout?.preset
+        ? towns[layout.age].name + " loaded"
+        : "Battlefield reset",
   );
 }
 let down: {

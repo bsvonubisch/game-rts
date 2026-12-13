@@ -111,14 +111,7 @@ export function railCity(bridge: Layout["buildings"][number]): Layout {
     [31, -32, 36],
   ])
     add(kind, x, z);
-  for (let i = 0; i < 30; i++) {
-    const kind = i % 6 === 0 ? 5 : i === 15 ? 11 : 10;
-    add(kind, -118 + 4 * i, -60);
-    add(kind, 2 - 4 * i, 60, Math.PI);
-    const vertical = i % 6 === 0 ? 5 : i === 19 ? 11 : 10;
-    add(vertical, 2, -60 + i * 4, Math.PI / 2);
-    add(i % 6 === 0 ? 5 : i === 15 ? 11 : 10, -118, 60 - i * 4, -Math.PI / 2);
-  }
+  encloseTown(add, -118, 60);
   return {
     version: 2,
     seed: 0,
@@ -128,4 +121,29 @@ export function railCity(bridge: Layout["buildings"][number]): Layout {
     buildings,
     preset: "rail",
   };
+}
+
+// Four-unit sections, a watchtower every sixth section and one road gate
+// on each side. The eastern approach stays aligned with the river crossing.
+export function encloseTown(
+  add: (kind: number, x: number, z: number, rotation: number) => void,
+  west: number,
+  halfDepth: number,
+) {
+  const section = (i: number, gate: boolean) =>
+    i % 6 === 0 ? 5 : gate ? 11 : 10;
+  const width = (2 - west) / 4;
+  const gateIndex = (n: number) => (n % 6 === 0 ? n + 2 : n);
+  for (let i = 0; i < Math.max(width, halfDepth / 2); i++) {
+    if (i < width) {
+      const kind = section(i, i === gateIndex(width / 2));
+      add(kind, west + 4 * i, -halfDepth, 0);
+      add(kind, 2 - 4 * i, halfDepth, Math.PI);
+    }
+    if (i < halfDepth / 2) {
+      const z = -halfDepth + i * 4;
+      add(section(i, z === 16), 2, z, Math.PI / 2);
+      add(section(i, i === gateIndex(halfDepth / 4)), west, -z, -Math.PI / 2);
+    }
+  }
 }

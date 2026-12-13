@@ -1,4 +1,5 @@
-import { railCity } from "./game/rail-city";
+import { townLayout, townAge } from "./game/town-presets";
+import { deployTown } from "./simulation/town-start";
 import {
   modernCity,
   cityFormation,
@@ -92,7 +93,7 @@ function reset(
     for (const b of startingBuildings)
       api.add_starting_building(b.kind, b.x, b.z, b.rotation, b.span);
   }
-  const convoy = layout?.preset === "rail" && api.dev_rail_army();
+  const convoy = layout?.preset && deployTown(api, layout, staffed);
   const positions = convoy ? [] : spawnPositions(count);
   for (const [i, p] of positions.entries())
     api.spawn_kind(
@@ -115,19 +116,14 @@ function reset(
         if (api.add_starting_building(0, x, z, 0) >= 0) capacity += 8;
       }
   }
-  if (count === STARTING_WARRIORS)
+  if (!convoy && count === STARTING_WARRIORS)
     for (const p of workerPositions) api.spawn_worker(p.x, p.z);
   // The benchmark runs without a rival. Normal matches always have one.
   if (!layout) raidsEnabled = defaultRaids;
   if (count === STARTING_WARRIORS) api.enable_raids(Number(raidsEnabled));
   tick = 0;
-  if (layout?.preset === "rail")
-    for (const [k, n] of [900, 750, 250, 300, 150, 100, 300, 120].entries())
-      api.dev_grant(k, n);
   const vacant =
-    layout && staffed
-      ? api.dev_staff_layout(Number(layout.preset === "rail"))
-      : 0;
+    layout && staffed ? api.dev_staff_layout(Number(!!layout.preset)) : 0;
   api.set_fog(Number(fog));
   const summary = vacant
     ? " · " + vacant + (vacant === 1 ? " unfilled post" : " unfilled posts")
@@ -588,18 +584,9 @@ try {
   const result = await WebAssembly.instantiate(await response.arrayBuffer());
   api = result.instance.exports as unknown as API;
   const bridge = startingBuildings.find((b) => b.kind === 3);
-  if (
-    bootParams.get("demo") === "rail" &&
-    mapKind === "river" &&
-    mapSeed === 0 &&
-    bridge
-  ) {
-    reset(
-      STARTING_WARRIORS,
-      railCity({ ...bridge, progress: 1, health: 1 }),
-      false,
-      true,
-    );
+  const age = townAge(bootParams.get("demo"));
+  if (age >= 0 && mapKind === "river" && mapSeed === 0 && bridge) {
+    reset(STARTING_WARRIORS, townLayout(age), false, true);
   } else if (isModernDemo(bootParams, mapKind, mapSeed) && bridge) {
     reset(
       STARTING_WARRIORS,

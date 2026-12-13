@@ -32,15 +32,19 @@ Prefer a quiet start? Turn off **Enemy raids** when you choose a map. The rival 
 
 Watch paths form where your workers walk. Roads connect buildings, gates and bridge ramps. The rival’s streets change as its settlement advances. A timber route that starts with a few trips to the woods can eventually carry freight by rail.
 
-| Age | Something to try |
-| --- | --- |
-| **I · Stone** | Build a forester’s lodge for a steady supply of wood. |
-| **II · Bronze** | Train researchers at the Academy and queue your first technologies. |
-| **III · Iron** | Open a mine, put a cart to work and build a gated wall around town. |
-| **IV · Medieval** | Place a staffed sawmill near your foresters and watch their output rise. |
-| **V · Gunpowder** | Use trade to cover shortages and refine iron into metal for the next age. |
-| **VI · Industrial** | Connect two staffed depots by rail, with a producer at one end and storage at the other. |
-| **VII · Modern** | Power your vehicle plant, build an airport and send drones across the map. |
+Choose a **Starting town** on the map screen or open **Layouts → Towns by age** during a match. Each town shows a different stage of the same city, with its own workforce, army and supply routes. Loading a town starts a new match and keeps your saved layout. Advancing normally leaves you in charge of how your city grows.
+
+The links below open staffed towns in Frontier Valley with raids off.
+
+| Age | Play a town | Something to try |
+| --- | --- | --- |
+| **I · Stone** | [Timber Village](https://bsvonubisch.github.io/game-rts/?map=river&seed=0&raids=off&demo=stone) | Follow the quarry workers and watch the forester replant trees. |
+| **II · Bronze** | [Copper Crossing](https://bsvonubisch.github.io/game-rts/?map=river&seed=0&raids=off&demo=bronze) | Follow the bronze miners back to town and look inside the Academy. |
+| **III · Iron** | [Ironhold](https://bsvonubisch.github.io/game-rts/?map=river&seed=0&raids=off&demo=iron) | Watch the carts bring ore through the walled town. |
+| **IV · Medieval** | [Millhaven](https://bsvonubisch.github.io/game-rts/?map=river&seed=0&raids=off&demo=medieval) | Check which foresters benefit from the sawmill. |
+| **V · Gunpowder** | [Foundry Town](https://bsvonubisch.github.io/game-rts/?map=river&seed=0&raids=off&demo=gunpowder) | Use trade to cover shortages and refine iron into metal for the next age. |
+| **VI · Industrial** | [Steam Junction](https://bsvonubisch.github.io/game-rts/?map=river&seed=0&raids=off&demo=industrial) | Trace both freight lines and find the mines served by tractors. |
+| **VII · Modern** | [Rail City](https://bsvonubisch.github.io/game-rts/?map=river&seed=0&raids=off&demo=rail) | Power your vehicle plant, build an airport and send drones across the map. |
 
 [![Modern Rail City with freight tracks, busy workshops and paved streets](docs/rail-city.jpg)](https://bsvonubisch.github.io/game-rts/?map=river&seed=0&raids=off&demo=rail)
 
@@ -67,7 +71,9 @@ Try grouping two training grounds. Click an archer once to queue one at each, th
 
 Select a **construction yard** to see two circles. Within 33 units, buildings repair themselves and construction and repairs run 50% faster. A construction vehicle can drive out to a damaged building within 54 units of its yard, then park back at the yard. Select the vehicle to see its yard’s reach and a blue circle that travels with it. When stopped, it doubles construction speed within 18 units. Park it away from a yard to automatically repair buildings within 18 units and return to the same spot. Place buildings with it or right-click a site to help.
 
-Use **Layouts → Save layout** before leaving. Refreshing or closing the page ends the match. **Load layout** starts a fresh game with your saved town, age and completed research in this browser. Stockpiles and queues reset. Choose **Load staffed** to fill workplaces and towers within your housing limit, or **Match rival to my age** for a developed opponent.
+A resource badge such as **Needs sulfur** marks a workplace waiting for supplies. It disappears when enough arrives for the next batch.
+
+Use **Layouts → Save** before leaving. Refreshing or closing the page ends the match. **Layouts → Load** starts a fresh game with your saved town, age and completed research in this browser. Stockpiles and queues reset. Choose **Load staffed** to fill workplaces and towers within your housing limit, or **Match rival to my age** for a developed opponent.
 
 If the battlefield goes blank while the menus still work, try **Layouts → Restore 3D view** before refreshing. It keeps the match running.
 

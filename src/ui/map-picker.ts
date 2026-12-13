@@ -5,7 +5,15 @@ import {
   type MapKind,
 } from "../world/battlefields";
 import { paintBattlefield } from "./map-preview";
-import { changeValley, loadTown, readLayout } from "./layout-controls";
+import { townLayout, towns } from "../game/town-presets";
+import { AGES } from "../game/ages";
+import { layoutOnMap, type Layout } from "../game/layout";
+import {
+  changeValley,
+  loadTown,
+  readLayout,
+  startLayout,
+} from "./layout-controls";
 
 const node = <T extends HTMLElement = HTMLElement>(id: string) =>
   document.getElementById(id) as T;
@@ -27,6 +35,19 @@ export function chooseMap(
     preview = node<HTMLCanvasElement>("map-preview");
   const toggle = node<HTMLInputElement>("map-raids");
   const back = node("map-back");
+  const town = node<HTMLSelectElement>("map-town");
+  const staff = node<HTMLInputElement>("map-staff");
+  const match = node<HTMLInputElement>("map-match");
+  const start = node<HTMLButtonElement>("map-start");
+  const brief = node("map-brief");
+  town.options.length = 1;
+  towns.forEach((t, i) =>
+    town.add(new Option(AGES[i].name + " · " + t.name, t.id)),
+  );
+  town.selectedIndex = 0;
+  staff.checked = true;
+  match.checked = false;
+  let plan: Layout | undefined;
   const tiles = new Map<MapKind, HTMLCanvasElement>();
   let selected = initial,
     seed = 0;
@@ -34,13 +55,24 @@ export function chooseMap(
     selected = kind;
     for (const tile of Array.from(list.querySelectorAll("button")))
       tile.setAttribute("aria-pressed", String(tile.dataset.map === kind));
-    node("map-brief").textContent = maps[kind].brief;
+    const field = battlefield(kind, seed);
+    const age = town.selectedIndex - 1;
+    const preset = towns[age];
+    plan = preset ? layoutOnMap(townLayout(age), field) : undefined;
+    node("map-town-options").hidden = !preset;
+    start.disabled = !!preset && !plan;
+    brief.classList.toggle("warning", start.disabled);
+    brief.textContent = start.disabled
+      ? preset.name +
+        " needs more dry land. Choose another battlefield or a smaller town."
+      : (preset?.feature ?? maps[kind].brief);
     preview.setAttribute(
       "aria-label",
       maps[kind].name + " starting positions and terrain",
     );
-    paintBattlefield(preview, battlefield(kind, seed), true);
+    paintBattlefield(preview, field, true, plan);
   };
+  town.onchange = () => choose(selected);
   function shuffle() {
     seed = crypto.getRandomValues(new Uint32Array(1))[0] || 1;
     for (const [kind, tile] of tiles)
@@ -75,8 +107,13 @@ export function chooseMap(
   };
   dialog.onclose = () => resume?.();
   back.onclick = () => dialog.close();
-  node("map-start").onclick = () =>
-    changeValley(selected, seed, toggle.checked);
+  start.onclick = () => {
+    if (!plan) return changeValley(selected, seed, toggle.checked);
+    if (!startLayout(plan, toggle.checked, match.checked, staff.checked)) {
+      brief.textContent = "Enable browser storage to start with a town.";
+      brief.classList.add("warning");
+    }
+  };
   node("map-reroll").onclick = shuffle;
   dialog.showModal();
   shuffle();

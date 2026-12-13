@@ -16,6 +16,7 @@ import {
   type Battlefield,
   type MapKind,
 } from "../world/battlefields";
+import { towns, type TownId } from "./town-presets";
 import { availableProjects } from "./technologies";
 import { HALF_MAP, EDGE } from "../world/map-size";
 import { AGES } from "./ages";
@@ -55,7 +56,7 @@ type Site = {
   rally?: [number, number];
 };
 export type Layout = {
-  preset?: "rail";
+  preset?: TownId;
   technologies?: number;
   version: 1 | 2;
   seed?: number;
@@ -175,9 +176,13 @@ export function layoutOnMap(
   const bridge = target.kind === "river" ? crossing(13, 0, 0, target) : null;
   // A town may have mined its original deposits. A fresh battlefield has
   // intact seams, so translate the entire copy away from them before loading.
-  const minerals = generateObstacles(target).filter(
-    (r) => r.kind !== "tree" && r.kind !== "hut",
-  );
+  // Built-in towns begin on cleared ground, like the original Rail City.
+  // Player saves still need a mineral-free site on a new map.
+  const minerals = layout.preset
+    ? []
+    : generateObstacles(target).filter(
+        (r) => r.kind !== "tree" && r.kind !== "hut",
+      );
   const bounds = sites.map((b) => {
     const cs = Math.cos(b.rotation),
       sn = Math.sin(b.rotation),
@@ -284,6 +289,7 @@ export function validLayout(value: unknown): value is Layout {
       (!isMapKind(layout.map) || layout.seed === undefined)) ||
     !Number.isInteger(layout.age) ||
     !AGES[layout.age] ||
+    (layout.preset !== undefined && layout.preset !== towns[layout.age].id) ||
     (layout.technologies !== undefined &&
       (!Number.isSafeInteger(layout.technologies) ||
         layout.technologies < 0 ||

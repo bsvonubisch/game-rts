@@ -44,11 +44,12 @@ fn pickup_route(s: &Simulation, id: usize, site: usize) -> Option<Vec<(f32, f32,
     fallback
 }
 
-// The staffed Rail City preset parks an assigned truck in a free pickup slot.
+// Staffed towns park a cart or motor vehicle at each off-rail producer.
 pub(super) fn start_freight(s: &mut Simulation, site: usize) {
     let b = &s.buildings[site];
     if !workplace(s, site)
-        || b.production.staff == 0
+        // Iron Age carts predate the sawmill's cached worker counts.
+        || !s.units.iter().any(|u| u.hp > 0. && matches!(u.job, Job::Produce(id, _) if id==site))
         || b.production.station.is_some()
         || cart_at(s, site)
     {
@@ -57,7 +58,7 @@ pub(super) fn start_freight(s: &mut Simulation, site: usize) {
     let exit = building_exit(b.x, b.z, b.rotation);
     let at = nearest(&s.blocked, exit.0, exit.1);
     let id = s.units.len();
-    let mut truck = make_unit(TRACTOR, at.0, at.1, b.rotation);
+    let mut truck = make_unit(contemporary(CART, s.age), at.0, at.1, b.rotation);
     truck.assignment = Some(site);
     s.units.push(truck);
     let Some(path) = pickup_route(s, id, site) else {

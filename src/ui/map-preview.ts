@@ -1,3 +1,5 @@
+import type { Layout } from "../game/layout";
+import { BUILDINGS, halfWidth } from "../game/buildings";
 import type { Battlefield } from "../world/battlefields";
 import { frontierResources } from "../world/frontier-resources";
 import { valleyResources } from "../world/valley-resources";
@@ -9,6 +11,7 @@ export function paintBattlefield(
   canvas: HTMLCanvasElement,
   field: Battlefield,
   detail: boolean,
+  town?: Layout,
 ) {
   const ctx = canvas.getContext("2d")!,
     size = canvas.width,
@@ -153,7 +156,23 @@ export function paintBattlefield(
     ctx.fillRect(-0.85, 0.1, 1.7, 3.3);
     ctx.restore();
   }
-  base(field.homeX, -2, "#54decb");
+  if (town) {
+    // Draw the same translated plan that will load on this terrain.
+    ctx.lineWidth = detail ? 0.8 : 1.3;
+    ctx.strokeStyle = "#123833";
+    for (const b of town.buildings) {
+      if (b.kind === 3) continue;
+      const w = halfWidth(b.kind),
+        h = BUILDINGS[b.kind].half;
+      ctx.save();
+      ctx.translate(px(b.x), py(b.z));
+      ctx.rotate(b.rotation);
+      ctx.fillStyle = b.kind === 4 ? "#ffda81" : "#65edde";
+      ctx.fillRect(-w, -h, 2 * w, 2 * h);
+      ctx.strokeRect(-w, -h, 2 * w, 2 * h);
+      ctx.restore();
+    }
+  } else base(field.homeX, -2, "#54decb");
   base(field.rivalX, 12, "#fb8662");
   ctx.restore();
 }

@@ -2,6 +2,36 @@
 //! A round per building prevents a single large workplace consuming all housing.
 use super::*;
 
+// A shuffled battlefield can put an obstacle just outside a restored
+// foundation, right on a worker's station. Reserve these spots only when
+// creating a built-in town, before anyone has been spawned.
+#[no_mangle]
+pub extern "C" fn dev_prepare_town() {
+    SIM.with(|store| {
+        let mut borrow = store.borrow_mut();
+        let Some(s) = borrow.as_mut() else { return };
+        if !s.units.is_empty() {
+            return;
+        }
+        let mut changed = false;
+        for b in s.buildings.iter().filter(|b| workplaces::available(b)) {
+            for &slot in workplaces::crew_slots(b) {
+                let (x, z) = workplaces::station(b, slot, 5.);
+                for r in &mut s.resources {
+                    if !r.cleared && (r.x - x).hypot(r.z - z) < r.radius + 1. {
+                        r.remaining = 0.;
+                        r.cleared = true;
+                        changed = true;
+                    }
+                }
+            }
+        }
+        if changed {
+            economy::rebuild_navigation(s);
+        }
+    })
+}
+
 // The avenue beside the original storehouse stays clear on every copy of Rail City.
 // Seat everyone before publishing the first frame, even when loaded paused.
 #[no_mangle]
@@ -37,7 +67,7 @@ pub extern "C" fn dev_rail_army() -> u32 {
     })
 }
 #[no_mangle]
-pub extern "C" fn dev_staff_layout(rail_city: u32) -> u32 {
+pub extern "C" fn dev_staff_layout(town_preset: u32) -> u32 {
     SIM.with(|store| {
         let mut borrow = store.borrow_mut();
         let Some(s) = borrow.as_mut() else { return 0 };
@@ -50,7 +80,7 @@ pub extern "C" fn dev_staff_layout(rail_city: u32) -> u32 {
                 }
                 let role = match b.kind {
                     5 | KEEP if towers::slots(s, id)[round] < 0 => {
-                        if rail_city == 1 && s.age >= 6 && b.kind == 5 {
+                        if town_preset == 1 && s.age >= 6 && b.kind == 5 {
                             [3, 3, SPEAR, RPG][round]
                         } else {
                             3
@@ -103,10 +133,12 @@ pub extern "C" fn dev_staff_layout(rail_city: u32) -> u32 {
         }
         towers::advance_garrisons(s);
         workplaces::update_mills(s);
-        if rail_city == 1 && s.age >= 6 {
+        if town_preset == 1 && s.age >= 2 {
             // Resolve actual staffed routes first. A receiving depot alone
             // cannot collect freight, even from a mine right next door.
-            rail::refresh(s);
+            if s.age >= 5 {
+                rail::refresh(s);
+            }
             for (id, b) in s.buildings.iter().enumerate() {
                 if b.kind != YARD
                     || !b.active

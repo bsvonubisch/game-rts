@@ -325,7 +325,7 @@ pub(crate) fn available(b: &Building) -> bool {
         )
 }
 
-fn station(b: &Building, slot: usize, d: f32) -> (f32, f32) {
+pub(crate) fn station(b: &Building, slot: usize, d: f32) -> (f32, f32) {
     let (sn, cs) = b.rotation.sin_cos();
     let x = if matches!(b.kind, MINE | COAL_MINE) {
         [-0.91, 0.91, -2.73, 2.73][slot]

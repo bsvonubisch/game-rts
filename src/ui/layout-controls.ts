@@ -1,5 +1,5 @@
-import { railCity } from "../game/rail-city";
-import { startingSites } from "../world/scenario";
+import { towns, townLayout } from "../game/town-presets";
+import { hudIcon } from "./hud-icons";
 import {
   battlefield,
   maps,
@@ -89,6 +89,22 @@ function confirmLayout(
   dialog.showModal();
 }
 
+// Hand the exact preview to the next page, without writing the player's save.
+export function startLayout(
+  layout: Layout,
+  raids: boolean,
+  match: boolean,
+  staff: boolean,
+) {
+  try {
+    sessionStorage.setItem(pending, JSON.stringify({ layout, match, staff }));
+    changeValley(layout.map ?? "river", layout.seed ?? 0, raids);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 // The same load controls work before the game starts and during a match.
 // Only an explicit save can replace the original layout in local storage.
 export function loadTown(
@@ -98,32 +114,36 @@ export function loadTown(
   preview?: { kind: MapKind; seed: number },
 ) {
   const original = saved.map ?? "river";
+  const town = saved.preset ? towns[saved.age] : undefined;
+  const placements = new Map<MapKind, Layout | undefined>();
   const list = node("layout-maps"),
     note = node("layout-note");
   let layout: Layout | undefined;
   function select(kind: MapKind) {
     for (const item of Array.from(list.querySelectorAll("button")))
       item.setAttribute("aria-pressed", String(item.dataset.map === kind));
-    layout = layoutOnMap(saved, terrain(kind));
+    layout = town ? placements.get(kind) : layoutOnMap(saved, terrain(kind));
     button("layout-accept").disabled = !layout;
     note.classList.toggle("warning", !layout);
     note.textContent = !layout
       ? "No clear site away from water and mineral deposits. Choose another map or the saved terrain."
-      : kind === original
-        ? saved.preset === "rail"
-          ? "Two freight lines, 13 apartment blocks, four tanks and four loaded armored carriers. Your saved layout is unchanged."
-          : "Original terrain and rally points. Supplies and queues reset."
-        : "Town positioned clear of deposits. " +
-          (kind === "river"
-            ? "Includes the valley’s starting bridge."
-            : "Bridges stay behind.") +
-          " Your save is unchanged.";
+      : town
+        ? town.feature
+        : kind === original
+          ? "Original terrain and rally points. Supplies and queues reset."
+          : "Town positioned clear of deposits. " +
+            (kind === "river"
+              ? "Includes the valley’s starting bridge."
+              : "Bridges stay behind.") +
+            " Your save is unchanged.";
   }
   function terrain(kind: MapKind) {
     const seed =
-      kind === original
-        ? (saved.seed ?? 0)
-        : (preview?.seed ?? (kind === mapKind ? mapSeed : (saved.seed ?? 0)));
+      town && kind === mapKind
+        ? mapSeed
+        : kind === original
+          ? (saved.seed ?? 0)
+          : (preview?.seed ?? (kind === mapKind ? mapSeed : (saved.seed ?? 0)));
     return battlefield(kind, seed);
   }
   list.replaceChildren();
@@ -131,15 +151,32 @@ export function loadTown(
     const tile = document.createElement("button");
     tile.type = "button";
     tile.dataset.map = kind;
+    const field = terrain(kind);
+    if (town) {
+      const placement = layoutOnMap(saved, field);
+      placements.set(kind, placement);
+      tile.disabled = !placement;
+    }
     tile.innerHTML =
       '<canvas aria-hidden="true" width="172" height="172"></canvas><strong>' +
       maps[kind].name +
       "</strong><small>" +
-      (kind === original ? "Saved map" : maps[kind].type) +
+      (tile.disabled
+        ? "No clear site"
+        : kind === original
+          ? town
+            ? "Home map"
+            : "Saved map"
+          : maps[kind].type) +
       "</small>";
     tile.onclick = () => select(kind);
     list.append(tile);
-    paintBattlefield(tile.querySelector("canvas")!, terrain(kind), false);
+    paintBattlefield(
+      tile.querySelector("canvas")!,
+      field,
+      false,
+      placements.get(kind),
+    );
   }
   confirmLayout(
     AGES[saved.age].name +
@@ -147,7 +184,7 @@ export function loadTown(
       saved.buildings.length +
       " structures" +
       (apply ? " · Replaces this match" : ""),
-    "Load layout",
+    town ? "Load town" : "Load layout",
     () => {
       if (!layout) return;
       const match = node<HTMLInputElement>("layout-match-rival").checked;
@@ -156,13 +193,7 @@ export function loadTown(
         map = layout.map ?? "river";
       if (apply && seed === mapSeed && map === mapKind)
         return apply(layout, match, staff);
-      try {
-        sessionStorage.setItem(
-          pending,
-          JSON.stringify({ layout, match, staff }),
-        );
-        changeValley(map, seed, raids);
-      } catch {
+      if (!startLayout(layout, raids, match, staff)) {
         node<HTMLDialogElement>("layout-confirm").showModal();
         note.textContent =
           "Enable browser storage to load a different battlefield.";
@@ -171,7 +202,8 @@ export function loadTown(
     },
     true,
   );
-  select(preview?.kind ?? original);
+  if (town) node("layout-heading").textContent = town.name;
+  select(preview?.kind ?? (placements.get(mapKind) ? mapKind : original));
 }
 
 export function confirmReset(reset: () => void) {
@@ -192,6 +224,14 @@ export function setupLayoutControls(
     load = button("dev-load-layout");
   function refresh() {
     const layout = readLayout();
+    node("layout-saved").textContent = layout
+      ? maps[layout.map ?? "river"].name +
+        "\n" +
+        AGES[layout.age].name +
+        " · " +
+        layout.buildings.length +
+        " structures"
+      : "No saved layout";
     load.disabled = !layout;
     load.title = layout
       ? describe(layout)
@@ -229,12 +269,34 @@ export function setupLayoutControls(
       toast("No compatible layout found in this browser.");
     }
   };
-  button("dev-rail-city").onclick = () => {
-    const bridge = startingSites(battlefield("river", 0)).find(
-      (b) => b.kind === 3,
-    )!;
-    loadTown(railCity({ ...bridge, progress: 1, health: 1 }), raids(), apply);
-  };
+  const icons = [
+    "house",
+    "academy",
+    "mine",
+    "keep",
+    "smelter",
+    "factory",
+    "track",
+  ];
+  const list = node("town-list");
+  list.replaceChildren();
+  towns.forEach((town, age) => {
+    const item = document.createElement("button");
+    item.type = "button";
+    item.id = "dev-" + town.id + "-city";
+    item.title = town.feature;
+    item.innerHTML =
+      hudIcon(icons[age]) +
+      "<strong>" +
+      town.name +
+      "<small>" +
+      AGES[age].symbol +
+      " · " +
+      AGES[age].name +
+      "</small></strong>";
+    item.onclick = () => loadTown(townLayout(age), raids(), apply);
+    list.append(item);
+  });
   button("dev-town").onclick = () => loadTown(ironTown, raids(), apply);
   window.addEventListener("storage", refresh);
   refresh();

@@ -713,17 +713,25 @@
       ><span class="dev-fps"><b id="fps">—</b> FPS</span>
       <button id="layout-toggle" popovertarget="layout-menu" aria-expanded="false" aria-controls="layout-menu">Layouts</button>
       <section id="layout-menu" class="toolbar-menu" popover aria-label="Layouts">
-        <h3>Settlement layouts</h3>
-        <button id="restore-view" title="Rebuild the battlefield in compatibility mode without resetting the match">Restore 3D view</button>
-        <button id="dev-fog" aria-pressed="true" title="Toggle fog of war without changing explored terrain">Fog of war on</button>
-        <button id="dev-valley" title="Choose a battlefield for a new match">Choose map</button>
-        <button id="dev-rail-city" title="Modern city with two freight routes, staffed defenses and powered production">Rail city</button>
-        <button id="dev-town" title="Start with an Iron Age town and two watchtowers">Iron town</button>
-      <button id="dev-save-layout" title="Save buildings and age in this browser">Save layout</button>
-      <button id="dev-load-layout" disabled>Load layout</button>
-        <button id="benchmark" title="Reset the battlefield with 200 warriors">
-        Test 200 units</button
-      >
+        <div>
+          <h3>Towns by age</h3>
+          <div id="town-list"></div>
+        </div>
+        <div class="layout-actions">
+          <h3>Your layout</h3>
+          <div id="layout-saved"></div>
+          <div class="layout-files">
+            <button id="dev-save-layout" title="Save buildings and age in this browser">Save</button>
+            <button id="dev-load-layout" disabled>Load</button>
+          </div>
+          <h3>Battlefield</h3>
+          <button id="dev-valley" title="Choose a battlefield for a new match">Choose map</button>
+          <button id="dev-fog" aria-pressed="true" title="Toggle fog of war without changing explored terrain">Fog of war on</button>
+          <button id="restore-view" title="Rebuild the battlefield in compatibility mode without resetting the match">Restore 3D view</button>
+          <h3>Quick tests</h3>
+          <button id="dev-town" title="Small Iron Age settlement with two watchtowers">Iron outpost</button>
+          <button id="benchmark" title="Reset the battlefield with 200 warriors">Test 200 units</button>
+        </div>
       </section>
       <button id="stock-toggle" popovertarget="stock-menu" aria-expanded="false" aria-controls="stock-menu">Resources</button>
       <section id="stock-menu" class="toolbar-menu" popover aria-label="Resources">
@@ -831,6 +839,13 @@
             <h1 id="map-heading">Choose a battlefield</h1>
             <div id="map-list" role="group" aria-label="Battlefields"></div>
             <p id="map-brief" aria-live="polite"></p>
+            <label class="atlas-town">Starting town
+              <select id="map-town"><option value="">New settlement</option></select>
+            </label>
+            <div class="atlas-tools" id="map-town-options" hidden>
+              <label><input id="map-staff" type="checkbox" checked />Load staffed</label>
+              <label><input id="map-match" type="checkbox" />Match rival to my age</label>
+            </div>
             <div class="atlas-tools">
               <label><input type="checkbox" id="map-raids" checked />Enemy raids</label>
               <button id="map-reroll" title="Generate a fresh variation of these maps">⟳ &nbsp;Shuffle terrain</button>
