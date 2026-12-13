@@ -294,15 +294,20 @@ onmessage = (e: MessageEvent) => {
     });
   }
   if (m.type === "setRally" || m.type === "clearRally") {
-    const accepted =
-      m.type === "setRally"
-        ? api.set_rally(m.building, m.x, m.z)
-        : api.clear_rally(m.building);
+    const buildings: number[] = m.buildings ?? [m.building];
+    let accepted = 0;
+    for (const id of buildings) {
+      accepted +=
+        m.type === "setRally"
+          ? api.set_rally(id, m.x, m.z)
+          : api.clear_rally(id);
+    }
     api.step(0);
     snapshot();
     postMessage({
       type: "rallyResult",
       accepted,
+      total: buildings.length,
       clear: m.type === "clearRally",
     });
   }

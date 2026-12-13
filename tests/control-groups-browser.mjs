@@ -162,6 +162,31 @@ try {
       await key("Shift+6");
       await key("F1");
       await key("6");
+      const destination = await page.evaluate(() =>
+        window.__rts.project(-3, 15),
+      );
+      const rally = (enabled) =>
+        page.waitForFunction(
+          (enabled) => {
+            const r = window.__rts.rallies;
+            return [1, 3].every(
+              (id) =>
+                r[id * 3] === Number(enabled) &&
+                (!enabled ||
+                  Math.hypot(r[id * 3 + 1] + 3, r[id * 3 + 2] - 15) < 0.6),
+            );
+          },
+          enabled,
+          { timeout: 3500 },
+        );
+      await page.mouse.click(destination.x, destination.y, { button: "right" });
+      await rally(true);
+      await page.locator("#building-secondary summary").click();
+      await page.locator("#clear-rally").click();
+      await rally(false);
+      await page.locator("#set-rally").click();
+      await page.mouse.click(destination.x, destination.y);
+      await rally(true);
       const train = page.locator("#train-worker");
       const counts = (a, b) =>
         page.waitForFunction(
@@ -190,6 +215,14 @@ try {
         /1 of 2.*housing/i,
       );
       assert.ok(await train.isDisabled());
+      await page.waitForFunction(
+        () =>
+          window.__rts.units
+            .slice(8)
+            .filter((u) => Math.hypot(u.x + 3, u.z - 15) < 3).length >= 2,
+        null,
+        { timeout: 20000 },
+      );
       await useTool(page, "#benchmark");
       await page.waitForFunction(() => window.__rts.units.length === 200);
       assert.equal(await page.locator("#control-groups button").count(), 0);

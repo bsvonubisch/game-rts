@@ -350,10 +350,13 @@ function cancelRally() {
   $("set-rally").setAttribute("aria-pressed", "false");
   canvas.classList.remove("moving-cursor");
 }
+function rallyProducers() {
+  return selectedSites.filter((id) => canTrain(siteKind(id) ?? null));
+}
 function requestRally(x: number, z: number) {
   const b = selectedBuilding ? getBuildingInfo(selectedBuilding) : null;
   if (b && canTrain(b.kind))
-    worker.postMessage({ type: "setRally", building: b.id, x, z });
+    worker.postMessage({ type: "setRally", buildings: rallyProducers(), x, z });
 }
 let towerPreview: { x: number; z: number } | undefined;
 let flipBend = false;
@@ -1153,9 +1156,12 @@ function startSimulation() {
       if (m.accepted) {
         cancelRally();
         toast(
-          m.clear
-            ? "Rally point cleared. Units will stay near the building."
-            : "Rally point set. New units will head there.",
+          m.total > 1
+            ? `Rally point ${m.clear ? "cleared" : "set"} for ${m.accepted} of ${m.total} buildings.` +
+                (m.accepted < m.total ? " Other exits cannot reach it." : "")
+            : m.clear
+              ? "Rally point cleared. Units will stay near the building."
+              : "Rally point set. New units will head there.",
         );
       } else toast("Choose open ground reachable from this building’s exit.");
       updateTraining();
@@ -2282,16 +2288,25 @@ function updateTraining() {
     ? "Details & rally point"
     : "Building details";
   if (!b || !producer) return;
+  const targets = rallyProducers();
+  const grouped = targets.length > 1;
   const hasRally = rallies[b.id * 3] === 1;
+  const active = targets.filter((id) => rallies[id * 3] === 1);
+  $("set-rally").textContent = grouped
+    ? `Set rally for ${targets.length}`
+    : "Set rally point";
+  $("clear-rally").textContent = grouped ? "Clear all" : "Clear";
   $("rally-status").textContent =
     rallyPlacement === b.id
-      ? b.kind === 33
+      ? b.kind === 33 && targets.every((id) => siteKind(id) === 33)
         ? "Click land or water to set a flight destination. Escape cancels."
         : "Click open ground to set a destination. Escape cancels."
-      : hasRally
-        ? `Rally point set · ${Math.round(rallies[b.id * 3 + 1])}, ${Math.round(rallies[b.id * 3 + 2])}`
-        : "New units wait near the building.";
-  $<HTMLButtonElement>("clear-rally").disabled = !hasRally;
+      : grouped
+        ? `${active.length} of ${targets.length} rally points set · Right-click to set all`
+        : hasRally
+          ? `Rally point set · ${Math.round(rallies[b.id * 3 + 1])}, ${Math.round(rallies[b.id * 3 + 2])}`
+          : "New units wait near the building.";
+  $<HTMLButtonElement>("clear-rally").disabled = !active.length;
   const housing = housingTotals(),
     reserved = population() + queuedPopulation();
   const producers = selectedProducers(b);
@@ -3881,7 +3896,7 @@ function setupControls() {
     const b = selectedBuilding ? getBuildingInfo(selectedBuilding) : null;
     if (b) {
       cancelRally();
-      worker.postMessage({ type: "clearRally", building: b.id });
+      worker.postMessage({ type: "clearRally", buildings: rallyProducers() });
     }
   };
   for (const [id, next] of [
