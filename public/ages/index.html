@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Seven ages · First Dawn</title>
+    <meta
+      name="description"
+      content="Tour seven playable settlements in First Dawn, from a village of thatched huts to a city built around the railway."
+    />
+    <link rel="stylesheet" href="tour.css" />
+    <script type="module" src="tour.js"></script>
+  </head>
+  <body>
+    <main>
+      <header>
+        <a href="../" class="brand">
+          <svg
+            viewBox="0 0 64 48"
+            width="46"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.6"
+            aria-hidden="true"
+          >
+            <path
+              d="M1 43H63M11 43a21 21 0 0 1 42 0M32 37V12l-8 9m8-9 8 9M6 17l7 6M51 23l7-6M32 0v7"
+            /></svg
+          >First Dawn
+        </a>
+        <h1>Seven ages</h1>
+        <a href="../">Start a new game <span aria-hidden="true">↗</span></a>
+      </header>
+      <section aria-label="Playable towns" aria-roledescription="carousel">
+        <figure>
+          <img
+            id="scene"
+            src="age-stone.jpg"
+            width="1600"
+            height="840"
+            alt="Thatched huts and timber lodges in the Stone Age"
+          />
+          <figcaption>
+            <div aria-live="polite" aria-atomic="true">
+              <strong id="age">I · Stone Age</strong>
+              <h2>Timber Village</h2>
+              <p id="description">
+                Follow the woodcutters home and see where the next trees are
+                going to grow.
+              </p>
+            </div>
+            <a
+              id="play"
+              href="../?map=river&amp;seed=17&amp;raids=off&amp;demo=stone"
+              >Play this town <span aria-hidden="true">▶</span></a
+            >
+          </figcaption>
+          <button id="prev" aria-label="Previous age">‹</button>
+          <button id="next" aria-label="Next age">›</button>
+        </figure>
+        <nav aria-label="Select age"></nav>
+      </section>
+      <footer>
+        In-game views <span>✦</span> Towns open with raids off
+        <span>✦</span> Play on desktop with a mouse and keyboard
+      </footer>
+    </main>
+  </body>
+</html>

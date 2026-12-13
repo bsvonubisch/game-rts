@@ -1,12 +1,39 @@
 # First Dawn
 
-**[▶ Play First Dawn](https://bsvonubisch.github.io/game-rts/)** · [Build without raids](https://bsvonubisch.github.io/game-rts/?map=river&seed=0&raids=off) · [Explore a Modern city](https://bsvonubisch.github.io/game-rts/?map=river&seed=0&raids=off&demo=rail)
+**[▶ Play First Dawn](https://bsvonubisch.github.io/game-rts/)** · [Browse all seven ages](https://bsvonubisch.github.io/game-rts/ages/index.html#stone) · [Build in peace](https://bsvonubisch.github.io/game-rts/?map=river&seed=17&raids=off)
 
-Start with three workers, a hut and a storehouse. By the seventh age, freight trains can carry ore across your city while drones fly over the same river your first rider crossed.
+Three workers, a hut and a storehouse. Choose where to build your second hut and it could become the heart of a railway city. Grow a settlement through seven ages, explore a miniature clay island and face a rival that builds a town of its own.
 
-First Dawn is a free, single-player real-time strategy game set in a miniature clay world. Play in a desktop browser with a mouse and keyboard. No download or account needed.
+**Free single-player strategy in your desktop browser.** Bring a mouse and keyboard. No download or account needed.
 
-[![An Iron Age town in First Dawn, with clay houses, a mounted patrol and two towers overlooking a river crossing](docs/frontier.jpg)](https://bsvonubisch.github.io/game-rts/)
+[![Ironhold from the river, with a timber gate, watchtowers and a patrol. Open the seven-age gallery.](public/ages/age-iron.jpg)](https://bsvonubisch.github.io/game-rts/ages/index.html#iron)
+
+## Seven ages, seven playable towns
+
+[Open the screenshot carousel](https://bsvonubisch.github.io/game-rts/ages/index.html#stone) and use the arrow keys or swipe to travel through the ages. Pick **Play this town** to step into the scene with a staffed settlement and raids off.
+
+<p align="center">
+<a href="https://bsvonubisch.github.io/game-rts/ages/index.html#stone"><img width="23%" alt="Stone Age · Timber Village" src="public/ages/age-stone.jpg" /></a>
+<a href="https://bsvonubisch.github.io/game-rts/ages/index.html#bronze"><img width="23%" alt="Bronze Age · Copper Crossing" src="public/ages/age-bronze.jpg" /></a>
+<a href="https://bsvonubisch.github.io/game-rts/ages/index.html#iron"><img width="23%" alt="Iron Age · Ironhold" src="public/ages/age-iron.jpg" /></a>
+<a href="https://bsvonubisch.github.io/game-rts/ages/index.html#medieval"><img width="23%" alt="Medieval Age · Millhaven" src="public/ages/age-medieval.jpg" /></a>
+<br />
+<a href="https://bsvonubisch.github.io/game-rts/ages/index.html#gunpowder"><img width="23%" alt="Gunpowder Age · Foundry Town" src="public/ages/age-gunpowder.jpg" /></a>
+<a href="https://bsvonubisch.github.io/game-rts/ages/index.html#industrial"><img width="23%" alt="Industrial Age · Steam Junction" src="public/ages/age-industrial.jpg" /></a>
+<a href="https://bsvonubisch.github.io/game-rts/ages/index.html#rail"><img width="23%" alt="Modern Age · Rail City" src="public/ages/age-rail.jpg" /></a>
+</p>
+
+| Age | Jump into a town | Try this first |
+| --- | --- | --- |
+| **I · Stone** | [Timber Village](https://bsvonubisch.github.io/game-rts/?map=river&seed=17&raids=off&demo=stone) | Watch a forester replace the trees your workers cut. |
+| **II · Bronze** | [Copper Crossing](https://bsvonubisch.github.io/game-rts/?map=river&seed=17&raids=off&demo=bronze) | Choose a research project at the Academy. |
+| **III · Iron** | [Ironhold](https://bsvonubisch.github.io/game-rts/?map=river&seed=17&raids=off&demo=iron) | Follow an ore cart through the gates. |
+| **IV · Medieval** | [Millhaven](https://bsvonubisch.github.io/game-rts/?map=river&seed=17&raids=off&demo=medieval) | Check which foresters work faster around the sawmill. |
+| **V · Gunpowder** | [Foundry Town](https://bsvonubisch.github.io/game-rts/?map=river&seed=17&raids=off&demo=gunpowder) | Trade for iron and refine it into metal for the next age. |
+| **VI · Industrial** | [Steam Junction](https://bsvonubisch.github.io/game-rts/?map=river&seed=17&raids=off&demo=industrial) | Trace two freight lines and find the mines served by tractors. |
+| **VII · Modern** | [Rail City](https://bsvonubisch.github.io/game-rts/?map=river&seed=17&raids=off&demo=rail) | Follow a train through the industrial district and check the power supply. |
+
+You can also choose a **Starting town** on the map screen or open **Layouts → Towns by age** in a match. Loading a town starts a new game and keeps your saved layout.
 
 ## Your first five minutes
 
@@ -27,27 +54,9 @@ Prefer a quiet start? Turn off **Enemy raids** when you choose a map. The rival 
 
 **Shuffle terrain** gives you a different landscape. To change maps during play, open **Layouts → Choose map**. Starting another match ends the current one.
 
-## Seven ages, one settlement
+### The rival grows too
 
-Watch paths form where your workers walk. Roads connect buildings, gates and bridge ramps. The rival’s streets change as its settlement advances. A timber route that starts with a few trips to the woods can eventually carry freight by rail.
-
-Choose a **Starting town** on the map screen or open **Layouts → Towns by age** during a match. Each town shows a different stage of the same city, with its own workforce, army and supply routes. Loading a town starts a new match and keeps your saved layout. Advancing normally leaves you in charge of how your city grows.
-
-The links below open staffed towns on Splitwater with raids off.
-
-| Age | Play a town | Something to try |
-| --- | --- | --- |
-| **I · Stone** | [Timber Village](https://bsvonubisch.github.io/game-rts/?map=river&seed=0&raids=off&demo=stone) | Follow the quarry workers and watch the forester replant trees. |
-| **II · Bronze** | [Copper Crossing](https://bsvonubisch.github.io/game-rts/?map=river&seed=0&raids=off&demo=bronze) | Follow the bronze miners back to town and look inside the Academy. |
-| **III · Iron** | [Ironhold](https://bsvonubisch.github.io/game-rts/?map=river&seed=0&raids=off&demo=iron) | Watch the carts bring ore through the walled town. |
-| **IV · Medieval** | [Millhaven](https://bsvonubisch.github.io/game-rts/?map=river&seed=0&raids=off&demo=medieval) | Check which foresters benefit from the sawmill. |
-| **V · Gunpowder** | [Foundry Town](https://bsvonubisch.github.io/game-rts/?map=river&seed=0&raids=off&demo=gunpowder) | Use trade to cover shortages and refine iron into metal for the next age. |
-| **VI · Industrial** | [Steam Junction](https://bsvonubisch.github.io/game-rts/?map=river&seed=0&raids=off&demo=industrial) | Trace both freight lines and find the mines served by tractors. |
-| **VII · Modern** | [Rail City](https://bsvonubisch.github.io/game-rts/?map=river&seed=0&raids=off&demo=rail) | Power your vehicle plant, build an airport and send drones across the map. |
-
-[![Modern Rail City with freight tracks, busy workshops and paved streets](docs/rail-city.jpg)](https://bsvonubisch.github.io/game-rts/?map=river&seed=0&raids=off&demo=rail)
-
-**[Take a tour of Rail City](https://bsvonubisch.github.io/game-rts/?map=river&seed=0&raids=off&demo=rail)** to see two freight trains in action. Four trucks collect ore from the mines beyond the rail pickup areas. Each construction yard has a vehicle ready to repair nearby buildings. The city has 13 apartment blocks, four tanks and four armored carriers near the east gate. Each carrier starts with a sniper, an RPG infantry unit and two machine gunners aboard. Raids start off and your saved layout stays intact.
+The other town pays for workers, housing, research and soldiers. It can expand beyond its original walls and replace losses. Later raids can take different routes or arrive from two sides. With **Match rival to my age** checked, a loaded city starts with an established neighbor.
 
 ## Controls worth knowing
 
@@ -68,7 +77,7 @@ Try grouping two training grounds. Click an archer once to queue one at each, th
 
 ## Keep your town
 
-Select a **construction yard** to see two circles. Within 33 units, buildings repair themselves and construction and repairs run 50% faster. A construction vehicle can drive out to a damaged building within 54 units of its yard, then park back at the yard. Select the vehicle to see its yard’s reach and a blue circle that travels with it. When stopped, it doubles construction speed within 18 units. Park it away from a yard to automatically repair buildings within 18 units and return to the same spot. Place buildings with it or right-click a site to help.
+Construction yards help nearby buildings recover. Select a yard or construction vehicle to see the area it covers.
 
 Select your government building to see the stock, cost and remaining amount of each resource for the next age. A resource badge such as **Needs sulfur** marks a workplace waiting for supplies. It disappears when enough arrives for the next batch.
 
