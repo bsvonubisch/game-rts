@@ -60,6 +60,7 @@ export class EconomyView {
     private scene: Scene,
     private shadows: ShadowGenerator,
     private ground: (x: number, z: number) => number = height,
+    private onWatchFire?: (x: number, z: number) => void,
   ) {
     this.healthBars = new HealthBars(scene, "#75b89a");
     const mat = (name: string, color: string) => {
@@ -527,7 +528,8 @@ export class EconomyView {
       b.shell.setEnabled(visible);
       if (visible && b.progress === 1) {
         b.workplace?.animate?.(time);
-        b.workplace?.track?.(time, b.root, aircraft);
+        if (b.workplace?.track?.(time, b.root, aircraft))
+          this.onWatchFire?.(b.root.position.x, b.root.position.z);
         b.workplace?.open?.(opening);
       }
     }

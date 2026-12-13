@@ -17,6 +17,7 @@ import { clayPuff } from "../render/puffs";
 import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial";
 import { clayMaterial } from "./clay";
 import { Mesh } from "@babylonjs/core/Meshes/mesh";
+import { MeshBuilder } from "@babylonjs/core/Meshes/meshBuilder";
 import { TransformNode } from "@babylonjs/core/Meshes/transformNode";
 import { ShadowGenerator } from "@babylonjs/core/Lights/Shadows/shadowGenerator";
 import { C, Sculpt } from "./clay";
@@ -44,13 +45,38 @@ export type ClayRig = {
   kind: number;
   workplace?: WorkplaceModel;
   appearance?: number;
-  cloak?: { a: number; parts: Mesh[] };
+  cloak?: { halo: Mesh; parts: Mesh[] };
   resting?: boolean;
   operator?: ReturnType<typeof attachOperator>;
 };
 export class ClayUnits {
   private serviceLight?: Mesh;
   private shimmer?: StandardMaterial;
+  private haloSource?: Mesh;
+  private haloLight?: StandardMaterial;
+  private friendlyCloak(root: TransformNode): NonNullable<ClayRig["cloak"]> {
+    if (!this.haloSource) {
+      this.shimmer = new StandardMaterial("Friendly concealment", this.scene);
+      this.shimmer.diffuseTexture = clayMaterial(this.scene).diffuseTexture;
+      this.shimmer.specularColor.setAll(0);
+      this.haloLight = new StandardMaterial("Stealth pulse", this.scene);
+      this.haloLight.disableLighting = true;
+      this.haloLight.emissiveColor.set(0.39, 1, 0.82);
+      this.haloLight.alpha = 0.6;
+      this.haloSource = MeshBuilder.CreateTorus(
+        "Stealth halo",
+        { diameter: 1.65, thickness: 0.075, tessellation: 24 },
+        this.scene,
+      );
+      this.haloSource.material = this.haloLight;
+      this.haloSource.isPickable = false;
+      this.haloSource.setEnabled(false);
+    }
+    const halo = this.haloSource.clone("Friendly stealth", root, true);
+    halo.position.y = 0.13;
+    halo.setEnabled(false);
+    return { halo, parts: [] };
+  }
   private bodies: Mesh[] = [];
   private specialists = new Map<number, ReturnType<typeof specialist>>();
   private vehicles = new Map<number, ReturnType<typeof equipment>>();
@@ -453,7 +479,7 @@ export class ClayUnits {
     torso.parent = root;
     const cloak: ClayRig["cloak"] =
       !this.enemy && kind === 4 && this.age >= 6
-        ? { a: 1, parts: [] }
+        ? this.friendlyCloak(root)
         : undefined;
     const part = (t: Mesh, parent: TransformNode) => {
       const m = t.createInstance(t.name + " " + id);
@@ -468,14 +494,10 @@ export class ClayUnits {
     // friendly visible when the rest of the concealed batch is outside the camera.
     const instance = (t: Mesh, parent: TransformNode) => {
       if (!cloak) return part(t, parent);
-      if (!this.shimmer) {
-        this.shimmer = new StandardMaterial("Friendly concealment", this.scene);
-        this.shimmer.diffuseTexture = clayMaterial(this.scene).diffuseTexture;
-        this.shimmer.specularColor.setAll(0);
-        this.shimmer.alpha = 0.9;
-      }
       const m = t.clone(t.name + " " + id, parent, true);
       m.setEnabled(true);
+      m.isVisible = true;
+      m.visibility = 1;
       m.isPickable = true;
       m.metadata = { unitId: id };
       this.shadows.addShadowCaster(m);
@@ -783,21 +805,26 @@ export class ClayUnits {
     paused: boolean,
     wideView = false,
   ) {
-    if (r.cloak && this.shimmer) {
-      const concealed = phase === 27;
-      if (concealed !== r.cloak.a < 1) {
-        for (const m of r.cloak.parts)
+    if (r.cloak && this.shimmer && this.haloLight) {
+      // Only the ground halo fades. Opaque bodies keep depth writes, even
+      // when a whole squad is concealed and the camera crosses a fog edge.
+      const concealed = phase === 27 && !(r.root.metadata?.tower >= 0);
+      const { halo, parts } = r.cloak;
+      if (concealed !== halo.isEnabled(false)) {
+        halo.setEnabled(concealed);
+        for (const m of parts)
           m.material = concealed ? this.shimmer : clayMaterial(this.scene);
       }
       if (concealed) {
         const p = 0.5 + 0.5 * Math.cos(time * 4.8);
-        this.shimmer.alpha = r.cloak.a = 0.64 + 0.35 * p;
-        this.shimmer.emissiveColor.set(0.06 * p, 0.44 * p, 0.36 * p);
-      } else r.cloak.a = 1;
+        this.haloLight.alpha = 0.35 + 0.6 * p;
+        halo.scaling.setAll(0.9 + 0.21 * p);
+        this.shimmer.emissiveColor.set(0.06 * p, 0.36 * p, 0.29 * p);
+      }
     }
     if (paused) return;
     // At city scale the idle bob is less than a pixel. Hold just the resting
-    // infantry pose between orders, keeping stealth opacity independent.
+    // infantry pose between orders, keeping the stealth pulse independent.
     const resting =
       wideView &&
       !walking &&

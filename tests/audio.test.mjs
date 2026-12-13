@@ -57,6 +57,33 @@ function scenario() {
   state.tick++;
   return { game, state, step, heard };
 }
+test("Air watch audio follows nearby firing, favors the nearest tower and stops on pause", () => {
+  const { game, heard, step } = scenario();
+  game.watchFire(70, 0);
+  step();
+  assert.equal(heard.length, 0);
+  game.watchFire(-6, 0);
+  step(true);
+  step();
+  assert.equal(heard.length, 0);
+  game.watchFire(-9, 0);
+  game.watchFire(2, 0);
+  step();
+  assert.deepEqual(
+    heard.map((c) => c.clip),
+    ["musket", "metal"],
+  );
+  assert.ok(
+    heard.every(
+      (c) => c.short && c.pan > 0 && c.channel === "combat" && c.rate > 1.2,
+    ),
+  );
+  game.skyBurst(-4, 0);
+  step();
+  assert.equal(heard.length, 3);
+  assert.equal(heard[2].clip, "cannon");
+  assert.ok(heard[2].pan < 0 && heard[2].channel === "combat");
+});
 test("Near drone strikes and interceptions sound once at the last visible position", () => {
   for (const rival of [false, true])
     for (const hit of [0, 1]) {

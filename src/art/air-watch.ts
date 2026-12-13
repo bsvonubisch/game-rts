@@ -222,6 +222,7 @@ export function airWatch(scene: Scene): WorkplaceModel {
         streak.scaling.z = Math.max(0.01, size);
         streak.position.z = 4.1 + size / 2 + Math.max(0, span - size) * pulse;
       } else rotor.position.z = 0;
+      return dt > 0 && firing && phase < 3;
     },
   };
 }

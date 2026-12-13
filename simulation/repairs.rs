@@ -1,8 +1,9 @@
 use super::*;
 
 const REPAIR_PER_SECOND: f32 = 12.0;
-const YARD_RADIUS: f32 = 22.;
-const DISPATCH_RADIUS: f32 = 36.;
+const YARD_RADIUS: f32 = 33.;
+const DISPATCH_RADIUS: f32 = 54.;
+pub(super) const BUILD_BOOST_RADIUS: f32 = 18.;
 
 fn yard(b: &Building) -> bool {
     b.active && b.kind == YARD && b.progress >= 1. && b.hp > 0.

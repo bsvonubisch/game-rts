@@ -171,6 +171,15 @@ export class GameSounds {
       ms,
     });
   }
+  // Match the visible burst on either side. Use the same nearest-source
+  // mixer as ground combat so a cluster of towers shares one sound.
+  readonly watchFire = (x: number, z: number) => {
+    this.local("musket", x, z, "watch", 82, 0.96, "combat");
+    this.local("metal", x, z, "watchRattle", 260, 0.54, "combat");
+  };
+  readonly skyBurst = (x: number, z: number) => {
+    this.local("cannon", x, z, "skyBurst", 180, 0.95, "combat");
+  };
   private droneBurst(x: number, z: number) {
     this.local("cannon", x, z, "airImpact", 150, 0.82, "combat");
   }
@@ -331,10 +340,14 @@ export class GameSounds {
     if (reset) {
       this.output.engine(0, 0, 1);
       this.next.clear();
+      this.nearby.clear();
       this.selection = "";
       return;
     }
-    if (paused) return;
+    if (paused) {
+      this.nearby.clear();
+      return;
+    }
     if (s.age > prev.age) this.command("bell", 1, 0.9);
     if (s.battle[0] > 0 && prev.battle[0] <= 0)
       this.emit(
@@ -460,7 +473,11 @@ export class GameSounds {
     );
     for (const [key, { cue, ms }] of this.nearby) {
       cue.rate = 0.92 + (this.variant++ % 7) * 0.026;
-      if (key === "burst") {
+      if (key === "watch" || key === "watchRattle") {
+        cue.short = true;
+        cue.rate *= key === "watch" ? 1.94 : 1.38;
+      } else if (key === "skyBurst") cue.rate *= 1.26;
+      else if (key === "burst") {
         cue.short = true;
         cue.rate *= 1.53;
       }

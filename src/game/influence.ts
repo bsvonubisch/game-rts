@@ -49,12 +49,12 @@ const depot: Zone[] = [
 const sawmill: Zone[] = [
   { label: "Lodges", radius: 20, color: "#8bf5bb", accepts: (k) => k === 7 },
 ];
-export const CONSTRUCTION_BOOST = 12;
+export const CONSTRUCTION_BOOST = 18;
 export const BOOST_COLOR = "#72eaff";
 export const yardZones: Zone[] = [
   {
     label: "Repair and construction",
-    radius: 22,
+    radius: 33,
     color: "#8bf5bb",
     accepts: () => true,
     includeSites: true,
@@ -62,10 +62,10 @@ export const yardZones: Zone[] = [
   },
   {
     label: "Vehicle dispatch",
-    radius: 36,
+    radius: 54,
     color: "#ffd66d",
     accepts: () => true,
-    beyond: 22,
+    beyond: 33,
   },
 ];
 

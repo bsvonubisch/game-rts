@@ -23,7 +23,7 @@ try {
           [1, 60, 8],
           [0, 20, 7],
           [0, 12, 7],
-          [0, 4, 7],
+          [0, -6, 7],
         ].map(([kind, x, z], id) => ({
           kind,
           x,
@@ -60,13 +60,13 @@ try {
       const site = await p.evaluate(() => window.__rts.project(36, 6));
       await p.mouse.click(site.x, site.y - 13);
       await p.waitForFunction(
-        () => window.__rts.inspectRange().radius === 36,
+        () => window.__rts.inspectRange().radius === 54,
         null,
         { timeout: 3000 },
       );
       assert.deepEqual(
         await p.evaluate(() => window.__rts.inspectRange().radii),
-        [22, 36],
+        [33, 54],
       );
       await p.waitForSelector("#home-ranges:visible");
       assert.ok(!(await p.isVisible("#boost-range")));
@@ -114,8 +114,8 @@ try {
         window.__rts.inspectRange(),
         window.__rts.inspectUnitRanges()[0],
       ]);
-      assert.deepEqual([yard.x, yard.z, yard.radius], [36, 6, 36]);
-      assert.equal(vehicle.radius, 12);
+      assert.deepEqual([yard.x, yard.z, yard.radius], [36, 6, 54]);
+      assert.equal(vehicle.radius, 18);
       assert.ok(Math.hypot(vehicle.x - u.x, vehicle.z - u.z) < 0.3);
       await p.screenshot({
         path: "test-results/screenshots/yard-" + gl + ".png",

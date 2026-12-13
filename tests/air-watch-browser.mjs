@@ -17,6 +17,15 @@ try {
     page.on("pageerror", (err) => errors.push(err.message));
     try {
       await page.addInitScript(() => {
+        window.watchCues = [];
+        const start = AudioBufferSourceNode.prototype.start;
+        AudioBufferSourceNode.prototype.start = function (...args) {
+          if (args[1] === 0.705 && this.playbackRate.value > 1.7)
+            window.watchCues.push("watch");
+          if (args[1] === 0 && this.playbackRate.value > 1.13)
+            window.watchCues.push("burst");
+          return start.apply(this, args);
+        };
         // Replay a blocked incoming flight without depending on the random outcome.
         window.Worker = class extends window.Worker {
           constructor(...args) {
@@ -97,6 +106,10 @@ try {
         null,
         { timeout: 6000 },
       );
+      assert.ok(await page.evaluate(() => window.watchCues.includes("watch")));
+      await page.evaluate(() => {
+        window.watchCues = [];
+      });
       await page.mouse.wheel(0, 420);
       await page.waitForTimeout(500);
       await page.evaluate(() => (window.blocked = true));
@@ -135,6 +148,13 @@ try {
         { timeout: 5000 },
       );
       assert.equal((await watch()).tracking, false);
+      await page.waitForFunction(
+        () =>
+          window.watchCues.includes("burst") &&
+          window.watchCues.includes("watch"),
+        null,
+        { timeout: 3500 },
+      );
       assert.deepEqual(errors, []);
       console.log(
         gl ? "WebGL2" : "WebGPU",

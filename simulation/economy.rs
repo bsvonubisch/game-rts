@@ -765,7 +765,7 @@ pub fn advance_economy(s: &mut Simulation, dt: f32) {
                                 u.kind == BUILDER
                                     && u.hp > 0.
                                     && u.path.is_empty()
-                                    && (u.x - b.x).hypot(u.z - b.z) <= 12.
+                                    && (u.x - b.x).hypot(u.z - b.z) <= repairs::BUILD_BOOST_RADIUS
                             })
                         {
                             2.

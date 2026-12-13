@@ -302,9 +302,9 @@ test("Yard coverage works without a crew, never stacks or repairs its own yard",
   const s = game();
   const add = (k, x, z) => s.restore_building(k, x, z, 0, 1, 0.5, 0);
   const yard = add(26, 0, 0),
-    inside = add(0, 14, 0),
-    outside = add(0, 23, 0);
-  building(s, 26, 12, 22);
+    inside = add(0, 33, 0),
+    outside = add(0, -34, 0);
+  building(s, 26, 32, 14);
   s.step(0);
   const hp = (i) =>
     new Float32Array(s.memory.buffer, s.building_health_ptr(), 8)[i * 2];
@@ -322,8 +322,8 @@ test("A construction vehicle repairs its district and parks back at its own yard
   assert.equal(s.train(home, 14), 1);
   run(s, 22);
   assert.equal(s.unit_count(), 1);
-  const local = s.restore_building(0, 30, 0, 0, 1, 0.25, 0),
-    remote = s.restore_building(0, 43, 0, 0, 1, 0.25, 0);
+  const local = s.restore_building(0, 54, 0, 0, 1, 0.25, 0),
+    remote = s.restore_building(0, 62, 0, 0, 1, 0.25, 0);
   s.step(0);
   const hp = (i) =>
     new Float32Array(s.memory.buffer, s.building_health_ptr(), 8)[2 * i];
@@ -339,7 +339,7 @@ test("A construction vehicle repairs its district and parks back at its own yard
       new Float32Array(s.memory.buffer, s.state_ptr(), 4)[0],
     );
   }
-  assert.ok(peak > 22 && peak < 37, "only leaves the yard for a local job");
+  assert.ok(peak > 46 && peak < 55, "only leaves the yard for a local job");
   assert.ok(working > 0);
   assert.equal(
     hp(local),
@@ -355,10 +355,11 @@ test("A construction vehicle repairs its district and parks back at its own yard
   );
 });
 test("A construction vehicle can build independently and benefits from nearby yards", () => {
-  const duration = (kind, yard) => {
+  const duration = (kind, yard, support = 0) => {
     const s = game();
     fund(s);
     if (yard) building(s, 26, -14);
+    if (support) s.spawn_kind(14, support, 0);
     const id = kind === 1 ? s.spawn_worker(0, 6) : s.spawn_kind(14, 0, 6);
     const site = s.build(id, 0, 0, 0);
     assert.ok(site >= 0);
@@ -378,6 +379,8 @@ test("A construction vehicle can build independently and benefits from nearby ya
   const worker = duration(1, false),
     vehicle = duration(14, false);
   assert.ok(vehicle < worker * 0.65);
+  assert.ok(duration(1, false, 18) < worker * 0.65);
+  assert.equal(duration(1, false, 19), worker);
   assert.ok(duration(14, true) < vehicle * 0.8);
 });
 test("An apartment fits 24 people and research gates special recruits", () => {

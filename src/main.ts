@@ -543,7 +543,17 @@ const debug = {
   }),
   inspectArt: (id = 0) => ({
     appearance: clayRigs[id]?.appearance,
-    opacity: clayRigs[id]?.cloak?.a ?? 1,
+    opacity: clayRigs[id]?.cloak?.parts[0]?.material?.alpha ?? 1,
+    stealthPulse: clayRigs[id]?.cloak?.halo.isEnabled()
+      ? clayRigs[id].cloak?.halo.material?.alpha
+      : 0,
+    solid: clayRigs[id]?.cloak?.parts.every(
+      (m) =>
+        m.isVisible &&
+        m.isEnabled() &&
+        m.visibility === 1 &&
+        m.material?.alpha === 1,
+    ),
     repairSparks: clayRigs[id]?.sparks?.some((s) => s.isEnabled()) ?? false,
     position: clayRigs[id]?.root.position.asArray(),
     rigId: clayRigs[id]?.root.uniqueId,
@@ -826,7 +836,12 @@ function createScene() {
   resourceView = new ResourceView(scene, shadows);
   fog = new FogOfWar(scene);
   buildUnitTemplates();
-  economy = new EconomyView(scene, shadows, clayWorld.groundAt);
+  economy = new EconomyView(
+    scene,
+    shadows,
+    clayWorld.groundAt,
+    sounds.watchFire,
+  );
   const markerMat = material("destination", "#efd291");
   markerMat.emissiveColor = new Color3(0.38, 0.25, 0.07);
   targetMarker = MeshBuilder.CreateTorus(
@@ -837,10 +852,10 @@ function createScene() {
   targetMarker.material = markerMat;
   targetMarker.isPickable = false;
   targetMarker.setEnabled(false);
-  combatView = new CombatView(scene, shadows);
+  combatView = new CombatView(scene, shadows, sounds.watchFire);
   moveOverlay = new MoveOverlay(scene);
   rallyView = new RallyView(scene);
-  airEffects = new AirEffects(scene, camera, toast);
+  airEffects = new AirEffects(scene, camera, toast, sounds.skyBurst);
   buildingRange = new BuildingRange(scene);
   unitRanges = new UnitRanges(scene);
 }

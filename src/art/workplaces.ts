@@ -18,7 +18,7 @@ export interface WorkplaceModel {
     time: number,
     root: TransformNode,
     aircraft: readonly VisibleAircraft[],
-  ): void;
+  ): boolean;
   watchState?(): {
     tracking: boolean;
     yaw: number;

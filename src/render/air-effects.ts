@@ -90,6 +90,7 @@ export class AirEffects {
     private scene: Scene,
     private camera: ArcRotateCamera,
     private signal: (message: string) => void,
+    private onSkyBurst: (x: number, z: number) => void,
   ) {
     this.preview = marker(scene, "#ffc967");
     this.flights = [marker(scene, "#ffb441"), marker(scene, "#ff6048")];
@@ -191,7 +192,10 @@ export class AirEffects {
       } else {
         const t = Math.min(1, aftermath / 1.3);
         // Sample the exact last pose even on a slow frame or when resuming.
-        if (blocked && aftermath <= dt) fly(BURST);
+        if (blocked && f.age - dt < duration) {
+          fly(BURST);
+          this.onSkyBurst(x, z);
+        }
         const y = blocked ? f.fx.position.y : h;
         f.fx.impact(x, y, z, aftermath, blocked);
         f.light.position.set(x, y + (blocked ? 0 : 1 + t * 3), z);

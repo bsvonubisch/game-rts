@@ -126,14 +126,15 @@ try {
           const id = g.units.findIndex(
             (u) => u.kind === 4 && u.alive && !u.inTower && u.x > 30,
           );
-          return id < 0
-            ? null
-            : { ...g.units[id], opacity: g.inspectArt(id).opacity };
+          return id < 0 ? null : { ...g.units[id], ...g.inspectArt(id) };
         });
       const samples = [];
       for (let j = 0; j < 10; j++) {
         const u = await pick();
-        if (u) samples.push(u.opacity);
+        if (u) {
+          assert.ok(u.solid);
+          samples.push(u.stealthPulse);
+        }
         await p.waitForTimeout(140);
       }
       assert.ok(
@@ -170,9 +171,9 @@ try {
       await p.waitForTimeout(950);
       const walking = await pick();
       assert.equal(walking.opacity, 1);
-      assert.ok(walking.moving);
+      assert.ok(walking.moving && walking.solid && walking.stealthPulse === 0);
       await p.waitForTimeout(3400);
-      assert.ok((await pick()).opacity < 1);
+      assert.ok((await pick()).stealthPulse > 0);
       const vacant = await p.screenshot({ clip: bounds });
       const changed = await p.evaluate(
         async (frames) => {
@@ -212,10 +213,15 @@ try {
         "The model must visibly pulse while stationary",
       );
       const stop = await pick();
+      await p.keyboard.press("Escape");
+      await clickMinimap(p, -84, -2);
+      await p.waitForTimeout(600);
       await clickMinimap(p, stop.x, stop.z);
       await p.mouse.move(720, 440);
       await p.mouse.wheel(0, -1600);
       await p.waitForTimeout(800);
+      const close = await pick();
+      assert.ok(close.solid && close.stealthPulse > 0 && close.opacity === 1);
       await p.screenshot({
         path: "test-results/screenshots/sniper-close-" + gl + ".png",
         clip: { x: 390, y: 120, width: 620, height: 580 },

@@ -56,7 +56,7 @@ export class UnitRanges {
               : SNIPER_RANGE;
         const { x, z } = nodes[id].position;
         const last = this.rings[count];
-        if (last?.radius !== radius) recolor = true;
+        if (last?.radius !== radius || last?.id !== id) recolor = true;
         if (
           !last ||
           last.id !== id ||
@@ -81,9 +81,9 @@ export class UnitRanges {
     if (recolor || count !== this.lines.length || !this.mesh) {
       this.rings.length = this.lines.length = count;
       this.mesh?.dispose();
-      const colors = this.rings.map(({ radius }) => {
+      const colors = this.rings.map(({ id, radius }) => {
         const color = Color4.FromHexString(
-          radius === CONSTRUCTION_BOOST
+          details[id * 5] === 14
             ? BOOST_COLOR + "ff"
             : radius === SNIPER_RANGE
               ? "#92ffc7ff"

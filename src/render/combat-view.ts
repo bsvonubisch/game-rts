@@ -61,6 +61,7 @@ export class CombatView {
   constructor(
     private scene: Scene,
     private shadows: ShadowGenerator,
+    private onWatchFire: (x: number, z: number) => void,
   ) {
     this.template = new ClayUnits(scene, shadows, 0, true);
     this.rivalModels.set(0, this.template);
@@ -195,7 +196,8 @@ export class CombatView {
         r.workplace.update(this.work, 0);
         if (!paused && phase !== 6) {
           r.workplace.animate?.(time);
-          r.workplace.track?.(time, r.root, this.friendlyAir);
+          if (r.workplace.track?.(time, r.root, this.friendlyAir))
+            this.onWatchFire(r.root.position.x, r.root.position.z);
         }
       }
       const cargo = rival[row + 2];
