@@ -24,6 +24,7 @@ export function roofColors(kind: number) {
     case 26:
     case 27:
     case 28:
+    case 33:
       return roofs.production;
     case 4:
     case 24:

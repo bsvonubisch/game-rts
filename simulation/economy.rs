@@ -154,6 +154,9 @@ pub(crate) fn clearance(kind: u32) -> f32 {
     }
 }
 pub(crate) fn half(kind: u32) -> f32 {
+    if kind == AIRPORT {
+        return 8.;
+    }
     if matches!(kind, FLAG | STATUE | GARDEN | FOUNTAIN | TORCHBEARER) {
         return 1.;
     }
@@ -195,6 +198,7 @@ pub(crate) fn cost(kind: u32) -> [f32; 2] {
         FOUNTAIN => return [10., 40.],
         TORCHBEARER => return [0., 60.],
         POWER => return [320., 260.],
+        AIRPORT => return [360., 280.],
         _ => {}
     }
     if kind == workplaces::LODGE {
@@ -337,7 +341,7 @@ pub(crate) fn rebuild_navigation(s: &mut Simulation) {
 }
 pub(crate) fn reroute_units(s: &mut Simulation) {
     for u in &mut s.units {
-        if u.path.is_empty() {
+        if u.kind == DRONE || u.path.is_empty() {
             continue;
         }
         let goals: Vec<_> = u.path[u.cursor..]
@@ -901,7 +905,7 @@ pub(crate) fn placement_geometry(
 // Ownership checks such as the single government hall apply to one town only.
 pub(crate) fn site_geometry(s: &Simulation, kind: u32, x: f32, z: f32, rotation: f32) -> bool {
     for b in &s.buildings {
-        if b.active && producer(b.kind) {
+        if b.active && producer(b.kind) && b.kind != AIRPORT {
             let p = building_exit(b.x, b.z, b.rotation);
             if inside(p.0, p.1, x, z, rotation, half(kind) + 1.4) {
                 return false;
@@ -971,7 +975,7 @@ pub(crate) fn site_geometry(s: &Simulation, kind: u32, x: f32, z: f32, rotation:
             return false;
         }
     }
-    if producer(kind) {
+    if producer(kind) && kind != AIRPORT {
         let p = building_exit(x, z, rotation);
         if !free(&s.blocked, p.0, p.1) {
             return false;
@@ -1049,7 +1053,7 @@ pub(crate) fn block_site(grid: &mut Navigation, x: f32, z: f32, rotation: f32, h
     }
 }
 pub(crate) fn site_contains(u: &Unit, x: f32, z: f32, rotation: f32, h: f32) -> bool {
-    if u.hp <= 0.0 || u.garrisoned {
+    if !u.on_ground() {
         return false;
     }
     let p = center(cell(u.x, u.z));
@@ -1230,6 +1234,9 @@ pub extern "C" fn build_rotated(
         }
         // Re-route in-flight orders around the new foundation before assigning its builder.
         for u in &mut s.units {
+            if u.kind == DRONE {
+                continue;
+            }
             if let Some(last) = u.path.last().copied() {
                 if let Some(p) = route(&s.blocked, (u.x, u.z), (last.0, last.1)) {
                     u.path = p;
@@ -1499,7 +1506,7 @@ pub extern "C" fn demolish(building: u32) -> u32 {
                 && b.kind == 3
                 && b.progress >= 1.0
                 && s.units.iter().any(|u| {
-                    u.hp > 0.0 && bridge_inside(u.x, u.z, b.x, b.z, b.rotation, b.span, 0.8)
+                    u.on_ground() && bridge_inside(u.x, u.z, b.x, b.z, b.rotation, b.span, 0.8)
                 })
             {
                 return 3;
@@ -1660,16 +1667,18 @@ pub extern "C" fn dev_spawn(kind: u32, x: f32, z: f32) -> i32 {
         let mut best = None;
         let mut distance = f32::INFINITY;
         for i in 0..CELLS {
-            if s.blocked[i] {
+            if kind != DRONE && s.blocked[i] {
                 continue;
             }
             let p = center(i);
             let d = (x - p.0).hypot(z - p.1);
             if d < distance
-                && !s
-                    .units
-                    .iter()
-                    .any(|u| u.hp > 0. && !u.garrisoned && (u.x - p.0).hypot(u.z - p.1) < 1.6)
+                && !s.units.iter().any(|u| {
+                    u.hp > 0.
+                        && !u.garrisoned
+                        && (kind == DRONE) == (u.kind == DRONE)
+                        && (u.x - p.0).hypot(u.z - p.1) < 1.6
+                })
             {
                 distance = d;
                 best = Some(p);

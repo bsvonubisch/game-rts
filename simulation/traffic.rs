@@ -21,7 +21,7 @@ pub fn separate_units(s: &mut Simulation) {
     let mut heads = [usize::MAX; SIDE * SIDE];
     let mut next = [usize::MAX; MAX_UNITS];
     for (id, u) in s.units.iter().enumerate() {
-        if u.hp > 0. && !u.garrisoned {
+        if u.on_ground() {
             let bin = bucket(u);
             next[id] = heads[bin];
             heads[bin] = id;
@@ -29,7 +29,7 @@ pub fn separate_units(s: &mut Simulation) {
     }
     for i in 0..count {
         let u = &s.units[i];
-        if u.hp <= 0. || u.garrisoned {
+        if !u.on_ground() {
             continue;
         }
         let key = bucket(u);
@@ -57,7 +57,7 @@ fn resolve_pair(s: &mut Simulation, i: usize, j: usize) {
     let (a, b) = s.units.split_at_mut(j);
     let u = &mut a[i];
     let v = &mut b[0];
-    if u.hp <= 0.0 || v.hp <= 0.0 || u.garrisoned || v.garrisoned {
+    if !u.on_ground() || !v.on_ground() {
         return;
     }
     if (u.x - v.x).abs() >= 2.0 || (u.z - v.z).abs() >= 2.0 {
@@ -104,7 +104,7 @@ pub fn clear_exit(s: &mut Simulation, building: usize) {
     }
     for id in 0..s.units.len() {
         let u = &s.units[id];
-        if u.hp <= 0.0 || u.garrisoned {
+        if !u.on_ground() {
             continue;
         }
         if (u.x - exit.0).hypot(u.z - exit.1) > 2.8 {
@@ -124,7 +124,7 @@ pub fn clear_exit(s: &mut Simulation, building: usize) {
                 d > 3.8
                     && d < 7.0
                     && !s.units.iter().enumerate().any(|(i, v)| {
-                        i != id && v.hp > 0. && !v.garrisoned && {
+                        i != id && v.on_ground() && {
                             let goal = v.path.last().map_or((v.x, v.z), |p| (p.0, p.1));
                             (goal.0 - p.0).hypot(goal.1 - p.1) < 1.8
                         }
@@ -251,7 +251,7 @@ pub fn separate_raiders(s: &mut Simulation, hostile: &Navigation, interact_with_
             continue;
         }
         for (j, u) in s.units.iter_mut().enumerate() {
-            if u.hp <= 0.0 || u.garrisoned || !u.fighting {
+            if !u.on_ground() || !u.fighting {
                 continue;
             }
             let gap = if matches!(
@@ -286,7 +286,7 @@ pub fn recover_routes(s: &mut Simulation, dt: f32) {
             u.route_wait = 0.0;
             continue;
         };
-        if u.hp <= 0.0 || u.garrisoned {
+        if !u.on_ground() {
             continue;
         }
         let distance = (p.0 - u.x).hypot(p.1 - u.z);
@@ -340,6 +340,9 @@ pub fn avoidance(s: &Simulation, dt: f32) -> Vec<(f32, f32)> {
         return offsets;
     }
     for (id, u) in s.units.iter().enumerate() {
+        if u.kind == DRONE {
+            continue;
+        }
         let Some(p) = u.path.get(u.cursor) else {
             continue;
         };
@@ -354,7 +357,7 @@ pub fn avoidance(s: &Simulation, dt: f32) -> Vec<(f32, f32)> {
         let mut strength: f32 = 0.0;
         let mut sign = 1.0;
         for (other_id, v) in s.units.iter().enumerate() {
-            if id == other_id || v.hp <= 0.0 || v.garrisoned {
+            if id == other_id || !v.on_ground() {
                 continue;
             }
             let (vx, vz) = (v.x - u.x, v.z - u.z);

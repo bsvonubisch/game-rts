@@ -1,5 +1,5 @@
 import { modernVehicle } from "./modern-vehicles";
-import { freightTruck, scoutCar } from "./modern";
+import { freightTruck, scoutCar, surveyDrone } from "./modern";
 import { steamTractor } from "./steam-tractor";
 import { createWorkerTemplate } from "./worker-models";
 import { rivalUnit } from "../game/rival";
@@ -328,12 +328,20 @@ export function equipment(
   kind: number,
   enemy: boolean,
   age = 0,
-): { frame: Mesh; wheel?: Mesh; moving?: Mesh; cargo?: Mesh; drone?: Mesh } {
+): {
+  frame: Mesh;
+  wheel?: Mesh;
+  moving?: Mesh;
+  cargo?: Mesh;
+  drone?: Mesh;
+  rotor?: Mesh;
+} {
   if (enemy && (kind >= 10 || kind === 8))
     return { frame: rivalBuilding(scene, kind, age) };
   if (enemy) kind = rivalUnit(kind, age);
   const s = new Sculpt(scene),
     accent = enemy ? red : C.cloth;
+  if (kind === 18 && age >= 6) return surveyDrone(scene);
   if (kind === 17 && age >= 6) return scoutCar(scene, enemy);
   if (kind === 13) return age >= 6 ? freightTruck(scene) : steamTractor(scene);
   if (age >= 6 && (kind === 11 || (kind >= 14 && kind <= 16)))

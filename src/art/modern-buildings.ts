@@ -454,10 +454,89 @@ function watch(s: Sculpt, k: number) {
   s.box(c[0], 0, h - 0.28, 0, 2 * edge + 0.41, 0.29, 2 * edge + 0.41);
   s.box(c[1], 0, h - 0.07, 0, 2 * edge + 0.26, 0.14, 2 * edge + 0.26);
 }
+function airport(s: Sculpt) {
+  const roof = roofColors(33);
+  s.box(concrete, 0, 0.09, 0, 15.82, 0.18, 15.82);
+  // Inset runway, threshold bars and raised edge lights.
+  s.box("#53616c", 4.66, 0.19, 0, 5.46, 0.06, 15.62);
+  for (const d of sides) {
+    s.box(ivory, 4.66 + d * 2.47, 0.23, 0, 0.11, 0.038, 15.2);
+    for (let i = -3; i <= 3; i++)
+      s.box(ivory, 4.66 + 0.6 * i, 0.23, 6.65 * d, 0.31, 0.033, 1.31);
+    for (let i = -4; i <= 4; i++)
+      s.ball(amber, 4.66 + 2.86 * d, 0.3, i * 1.72, 0.24, 0.21, 0.24);
+  }
+  for (let i = -3; i <= 3; i++)
+    s.box(ivory, 4.66, 0.23, i * 1.61, 0.17, 0.03, 0.87);
+  // Glazed operations wing and two hangar bays facing the apron.
+  s.box(ivory, -3.22, 1.83, -4.17, 8.25, 3.38, 6.25);
+  for (const x of [-5.19, -1.25]) {
+    s.box(steel, x, 1.7, -1, 3.68, 3.13, 0.14);
+    for (const side of sides) {
+      s.box("#839aa4", x + side * 0.88, 1.62, -0.91, 1.68, 2.77, 0.12);
+      s.box(glass, x + side * 0.88, 2.25, -0.84, 1.48, 0.61, 0.09);
+      s.box(amber, x + side * 1.83, 0.92, -0.68, 0.17, 1.45, 0.17);
+    }
+    for (const side of sides)
+      s.box(
+        roof[1],
+        x + side * 1.02,
+        3.79,
+        -4.17,
+        2.16,
+        0.22,
+        6.69,
+      ).rotation.z = side * -0.29;
+    for (let z = -7.19; z < -0.91; z += 0.91)
+      for (const d of sides)
+        s.box(roof[2], x + d * 1.02, 3.92, z, 2.14, 0.095, 0.105).rotation.z =
+          d * -0.29;
+    s.log(roof[0], [x, 4.11, -7.55], [x, 4.11, -0.72], 0.13);
+  }
+  for (const side of sides)
+    for (let i = 0; i < 5; i++)
+      s.box(
+        glass,
+        -3.22 + side * 4.14,
+        2.45,
+        -6.54 + i * 1.15,
+        0.095,
+        0.94,
+        0.87,
+      );
+  s.box(ivory, -6.03, 1.31, 1.09, 2.6, 2.3, 4.18);
+  s.box(roof[1], -6.03, 2.53, 1.09, 2.88, 0.21, 4.52);
+  for (const d of sides)
+    s.box(glass, -6.03 + d * 1.32, 1.71, 1, 0.09, 0.79, 3.36);
+  // Landing pad matches the launch point in simulation/training.rs.
+  s.ring(ivory, -2, 0.224, 3, 4.12, 0.2);
+  for (const d of sides)
+    s.box(ivory, -2 + d * 0.62, 0.226, 3, 0.26, 0.055, 2.13);
+  s.box(ivory, -2, 0.229, 3, 1.26, 0.056, 0.23);
+  for (const x of [-3.6, -0.4]) s.box(amber, x, 0.209, 6.42, 0.12, 0.046, 2.34);
+  // Red-and-white control tower with a glass lantern and beacon.
+  const x = -6,
+    z = 5.59;
+  s.log(ivory, [x, 0.16, z], [x, 5.48, z], 0.91);
+  for (const y of [0.64, 3.67, 4.69])
+    s.log("#c95642", [x, y, z], [x, y + 0.44, z], 0.94);
+  s.box(steel, x, 5.55, z, 3.17, 0.29, 3.12);
+  s.box(glass, x, 6.35, z, 2.7, 1.34, 2.63);
+  for (const j of sides)
+    for (const k of sides)
+      s.box(steel, x + j * 1.31, 6.35, z + k * 1.28, 0.15, 1.36, 0.15);
+  s.box(roof[1], x, 7.17, z, 3.23, 0.33, 3.14);
+  s.log(steel, [x, 7.24, z], [x, 8.2, z], 0.086);
+  s.ball(amber, x, 8.26, z, 0.39, 0.39, 0.39);
+}
+
 export function modernBuilding(scene: Scene, k: number, connections: number) {
   if (k === 32) return powerStation(scene);
   const s = new Sculpt(scene);
   switch (k) {
+    case 33:
+      airport(s);
+      break;
     case 0:
     case 25:
       homes(s, k);

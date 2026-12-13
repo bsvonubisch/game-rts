@@ -61,8 +61,10 @@ window.renderUnit = async (
     .getChildMeshes()
     .every((m) => sources.includes(m.sourceMesh));
   repeat.root.dispose();
-  const joints = () =>
-    [...rig.arms, ...rig.legs, ...rig.wheels].map((j) => j.rotation.x);
+  const joints = () => [
+    ...[...rig.arms, ...rig.legs, ...rig.wheels].map((j) => j.rotation.x),
+    ...(rig.rotors ?? []).map((r) => r.rotation.y),
+  ];
   units.animate(rig, 0.2, 0, true, 0, 0, 0, false);
   const before = joints();
   units.animate(rig, 0.4, 0, true, 0, 0, 0, false);

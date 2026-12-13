@@ -916,7 +916,7 @@ async function setup() {
         bridgeSpan,
       );
       if (m.routes) moveOverlay.updateRoutes(m.routes, unitSurface, selected);
-      clayWorld.updateTraffic(current);
+      clayWorld.updateTraffic(current, details);
       economy.update(
         buildingState,
         buildingRotations,
@@ -965,8 +965,8 @@ async function setup() {
         cancelRally();
         toast(
           m.clear
-            ? "Rally point cleared. New units will wait at the exit."
-            : "Rally point set. New recruits will walk there.",
+            ? "Rally point cleared. Units will stay near the building."
+            : "Rally point set. New units will head there.",
         );
       } else toast("Choose open ground reachable from this building’s exit.");
       updateTraining();
@@ -1151,6 +1151,7 @@ function rebuildUnits(count: number) {
     ring.isPickable = false;
     ring.setEnabled(false);
     if (rider) ring.scaling.set(1.5, 1, 1.9);
+    if (kind === 18) ring.scaling.set(2.8, 1.4, 2.8);
     rings[i] = ring;
   }
   updateArmyStatus();
@@ -1265,11 +1266,13 @@ function updateSelection() {
         : "Ready to explore"
     : "Select workers or combat units to begin.";
   $("selection-title").textContent = selected.size
-    ? workers === selected.size
-      ? "SELECTED WORKERS"
-      : workers
-        ? "SELECTED UNITS"
-        : "SELECTED WARBAND"
+    ? sameKind === 18
+      ? "SELECTED AIRCRAFT"
+      : workers === selected.size
+        ? "SELECTED WORKERS"
+        : workers
+          ? "SELECTED UNITS"
+          : "SELECTED WARBAND"
     : "SELECTED UNITS";
   $("unit-dots").innerHTML = Array.from(
     { length: Math.min(selected.size, 30) },
@@ -2037,10 +2040,12 @@ function updateTraining() {
   const hasRally = rallies[b.id * 3] === 1;
   $("rally-status").textContent =
     rallyPlacement === b.id
-      ? "Click open ground to set a destination. Escape cancels."
+      ? b.kind === 33
+        ? "Click land or water to set a flight destination. Escape cancels."
+        : "Click open ground to set a destination. Escape cancels."
       : hasRally
         ? `Rally point set · ${Math.round(rallies[b.id * 3 + 1])}, ${Math.round(rallies[b.id * 3 + 2])}`
-        : "New units wait at the exit.";
+        : "New units wait near the building.";
   $<HTMLButtonElement>("clear-rally").disabled = !hasRally;
   const housing = housingTotals(),
     reserved = population() + queuedPopulation();
@@ -2201,7 +2206,17 @@ function rotatedInside(
   }
   return Math.abs(dx * c - dz * s) < h && Math.abs(dx * s + dz * c) < h;
 }
-function exitPoint(x: number, z: number, rotation: number) {
+function exitPoint(
+  x: number,
+  z: number,
+  rotation: number,
+  kind?: number | null,
+) {
+  if (kind === 33) {
+    const sn = Math.sin(rotation),
+      cs = Math.cos(rotation);
+    return { x: x - 2 * cs + 3 * sn, z: z + 2 * sn + 3 * cs };
+  }
   return { x: x + Math.sin(rotation) * 7, z: z + Math.cos(rotation) * 7 };
 }
 function siteResources(kind: number, x: number, z: number, rotation: number) {
@@ -2275,7 +2290,7 @@ function validPlacement(
   for (let i = 0; i < buildingState.length; i += 4) {
     if (buildingState[i + 3] < 0 || i / 4 === replace) continue;
     const actualAngle = buildingRotations[i / 4] ?? 0;
-    if (canTrain(buildingState[i])) {
+    if (canTrain(buildingState[i]) && buildingState[i] !== 33) {
       const exit = exitPoint(
         buildingState[i + 1],
         buildingState[i + 2],
@@ -2407,7 +2422,7 @@ function validPlacement(
       )
         return false;
     }
-  if (canTrain(kind)) {
+  if (canTrain(kind) && kind !== 33) {
     const p = exitPoint(x, z, rotation);
     if (isBlocked(p.x, p.z)) return false;
   }
@@ -2578,7 +2593,9 @@ function refreshPlacement() {
     vertices: economy.preview.vertices,
     visible: economy.preview.visible,
     gridVisible: economy.preview.gridVisible,
-    exit: canTrain(placementKind) ? exitPoint(x, z, placementRotation) : null,
+    exit: canTrain(placementKind)
+      ? exitPoint(x, z, placementRotation, placementKind)
+      : null,
   };
 }
 function rotatePlacement(delta: number) {
@@ -2970,7 +2987,11 @@ function setupControls() {
           return;
         }
       }
-      if (start.button === 2 && !moveMode) {
+      if (
+        start.button === 2 &&
+        !moveMode &&
+        !(selected.size && [...selected].every((id) => details[id * 5] === 18))
+      ) {
         const hit = scene.pick(
           e.clientX,
           e.clientY,
@@ -3143,7 +3164,11 @@ function setupControls() {
           maxy = Math.max(start.y, e.clientY);
         unitNodes.forEach((u, i) => {
           if (!commandable(i)) return;
-          const p = project(u.position.x, u.position.y + 0.9, u.position.z);
+          const p = project(
+            u.position.x,
+            u.position.y + (details[i * 5] === 18 ? 0 : 0.9),
+            u.position.z,
+          );
           if (p.x >= minx && p.x <= maxx && p.y >= miny && p.y <= maxy)
             hits.push(i);
         });
@@ -3161,7 +3186,11 @@ function setupControls() {
             dist = 28;
           unitNodes.forEach((u, i) => {
             if (!commandable(i)) return;
-            const p = project(u.position.x, u.position.y + 0.95, u.position.z);
+            const p = project(
+              u.position.x,
+              u.position.y + (details[i * 5] === 18 ? 0 : 0.95),
+              u.position.z,
+            );
             const d = Math.hypot(e.clientX - p.x, e.clientY - p.y);
             if (d < dist) {
               best = i;
@@ -3689,7 +3718,11 @@ function render() {
     const tower = garrison[i * 2 + 1] === 1 ? garrison[i * 2] : -1;
     n.position.set(
       tower >= 0 ? current[at] : x,
-      tower >= 0 ? economy.garrisonHeight(tower) : unitSurface(x, z),
+      tower >= 0
+        ? economy.garrisonHeight(tower)
+        : details[i * 5] === 18
+          ? 10
+          : unitSurface(x, z),
       tower >= 0 ? current[at + 1] : z,
     );
     const visible = unitNodes.length < 80 || nearView(scene, n.position, 10);
@@ -3726,7 +3759,12 @@ function render() {
         paused,
       );
     }
-    if (selected.has(i)) rings[i].position.set(x, n.position.y + 0.06, z);
+    if (selected.has(i))
+      rings[i].position.set(
+        x,
+        n.position.y + (details[i * 5] === 18 ? -0.76 : 0.06),
+        z,
+      );
   }
   combatView.update(
     enemies,
@@ -3785,9 +3823,19 @@ function render() {
   );
   const shownExit =
     canTrain(placementKind) && placementPoint
-      ? exitPoint(placementPoint.x, placementPoint.z, placementRotation)
+      ? exitPoint(
+          placementPoint.x,
+          placementPoint.z,
+          placementRotation,
+          placementKind,
+        )
       : exitBuilding && canTrain(exitBuilding.kind)
-        ? exitPoint(exitBuilding.x, exitBuilding.z, exitBuilding.rotation)
+        ? exitPoint(
+            exitBuilding.x,
+            exitBuilding.z,
+            exitBuilding.rotation,
+            exitBuilding.kind,
+          )
         : null;
   const rallyTarget =
     exitBuilding && rallies[exitBuilding.id * 3] === 1
@@ -3905,7 +3953,12 @@ function render() {
     debug.units = unitNodes.map((n, i) => {
       const p = project(
         n.position.x,
-        n.position.y + ([2, 8, 9].includes(details[i * 5]) ? 1.7 : 0.95),
+        n.position.y +
+          (details[i * 5] === 18
+            ? 0
+            : [2, 8, 9].includes(details[i * 5])
+              ? 1.7
+              : 0.95),
         n.position.z,
       );
       return {

@@ -33,6 +33,7 @@ export const buildIds = [
   "fountain",
   "torchbearer",
   "power",
+  "airport",
 ];
 export const recruits = [
   {
@@ -207,6 +208,17 @@ export const recruits = [
     project: 0,
     age: 5,
   },
+  {
+    id: "drone",
+    producer: 33,
+    wood: 50,
+    stone: 0,
+    metal: 35,
+    fuel: 10,
+    seconds: 15,
+    project: 0,
+    age: 6,
+  },
 ];
 export const requiredProject = (k: number) =>
   recruits[k].project || (k === 10 ? 1 : k === 11 ? 2 : 0);
@@ -282,6 +294,7 @@ export const unitLabel = (kind: number, age: number, tech = 0) =>
     age >= 6 ? "Armored carrier" : "Armored carriage",
     age >= 6 ? "Tank" : "Heavy artillery",
     age >= 6 ? "Scout car" : "Mounted scout",
+    "Survey drone",
   ][kind];
 export function productionSummary(site: number, age: number, tech: number) {
   const offers = recruits.flatMap((r, k) =>
@@ -325,7 +338,8 @@ export const fighter = (kind: number) =>
   kind !== 10 &&
   kind !== 12 &&
   kind !== 13 &&
-  kind !== 14;
+  kind !== 14 &&
+  kind !== 18;
 export const specialistInfo = (
   kind: number,
   phase: number,
@@ -355,6 +369,8 @@ export const specialistInfo = (
       if (age >= 6)
         return "Mobile armor · Attacks units and buildings · Range 15";
       return "Heavy artillery · One operator · Range 26";
+    case 18:
+      return "Unarmed · Sight 48 · Right-click to fly over land or water";
     case 17:
       if (age >= 6) return "Survey drone · Reveals terrain within 42 units";
       return (

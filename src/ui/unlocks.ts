@@ -110,7 +110,7 @@ export function updateUnlocks(
   const next = document.getElementById("age-unlocks")!;
   if (age === 5) {
     next.innerHTML =
-      "<strong>Electric power</strong><p>Power stations speed up vehicle plants and construction yards. Tractors become freight trucks. Carriers escort infantry, tanks replace heavy artillery and scout cars deploy survey drones. Paid orders carry over. Research Grid control and Container shipping at the Research campus.</p>";
+      "<strong>Electric power</strong><p>Power stations speed up vehicle plants and construction yards. Tractors become freight trucks. Carriers escort infantry, tanks replace heavy artillery and scout cars deploy survey drones. Build an Airport for independent survey drones. Paid orders carry over. Research Grid control and Container shipping at the Research campus.</p>";
     return;
   }
   if (age === 4) {

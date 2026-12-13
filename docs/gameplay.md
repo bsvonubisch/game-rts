@@ -121,7 +121,11 @@ All Academies work together on one project. The table shows base times with one 
 
 **Armored carriers.** Move a carrier alongside infantry. Rifle infantry, guards, field medics and engineers within 8 units keep up with a moving carrier. The effect is automatic and multiple escorts provide the same speed. Tanks can engage units and buildings within 15 units.
 
-**Survey drones.** The Scout stables become a Scout garage. Each mounted scout upgrades to a scout car paired with a drone. Send the car to explore. The drone travels with it and increases sight from 32 to 42 units without a separate order or housing slot.
+**Scout cars.** The Scout stables become a Scout garage. Each mounted scout upgrades to a scout car paired with a drone. Send the car to explore. The drone travels with it and increases sight from 32 to 42 units without a separate order or housing slot.
+
+**Airport and survey drones.** In the Modern Age select a worker and choose **Economy → Airport**. Reserve 16 × 16 clear ground and pay 360 wood and 280 stone. Each independent drone takes 15 seconds at base speed, costs 50 wood, 35 refined metal and 10 coal before discounts, and reserves one housing place. The Research campus continues its own work separately.
+
+Select the Airport and right-click land or water to set its rally point. Drones launch from the marked pad and fly straight to it. Select a drone and right-click to scout, or Shift-right-click to queue waypoints. Double-click one to select the same type. Each drone reveals an area with a radius of 48. It can fly over walls, buildings and rivers without creating roads. It cannot fight and is vulnerable to ranged enemies.
 
 **Power stations.** Spend 320 wood and 260 stone to speed up vehicle production in vehicle plants and construction yards within 22 units. The boost is 25% and never stacks. Grid control increases it to 50% after 300 seconds of base research. The right panel shows how many sites receive power. You still need production workers.
 

@@ -68,6 +68,7 @@ pub(crate) fn recruit_price(kind: u32, age: u32, academy: &academy::Academy) -> 
             TRACTOR => (80., 30., 10.),
             BUILDER => (90., 35., 12.),
             CARRIAGE => (120., 60., 20.),
+            DRONE => (50., 35., 10.),
             _ => (150., 90., 30.),
         };
         c = [wood, 0., 0., 0., 0., 0., metal, fuel];
@@ -149,36 +150,45 @@ pub fn advance_training(s: &mut Simulation, dt: f32) {
         if s.buildings[index].training < duration || living(s) >= MAX_UNITS {
             continue;
         }
-        traffic::clear_exit(s, index);
+        if kind != DRONE {
+            traffic::clear_exit(s, index);
+        }
         let b = &s.buildings[index];
-        // Only use the marked area in front of this building. A blocked exit waits.
-        let exit = building_exit(b.x, b.z, b.rotation);
-        let spawn = std::iter::once(exit)
-            .chain(
-                site_cells(exit.0, exit.1, 0., 2.5)
-                    .filter(|&i| {
-                        let p = center(i);
-                        free(&s.blocked, p.0, p.1)
-                    })
-                    .map(center),
-            )
-            .filter(|p| {
-                let forward = (p.0 - b.x) * b.rotation.sin() + (p.1 - b.z) * b.rotation.cos();
-                free(&s.blocked, p.0, p.1)
-                    && forward >= 6.0
-                    && (p.0 - exit.0).hypot(p.1 - exit.1) <= 2.5
-                    && clear_segment(&s.blocked, exit, *p)
-                    && free(&s.blocked, exit.0, exit.1)
-                    && !s
-                        .units
-                        .iter()
-                        .any(|u| u.hp > 0. && !u.garrisoned && (u.x - p.0).hypot(u.z - p.1) < 1.8)
-            })
-            .min_by(|a, bp| {
-                (a.0 - exit.0)
-                    .hypot(a.1 - exit.1)
-                    .total_cmp(&(bp.0 - exit.0).hypot(bp.1 - exit.1))
-            });
+        let spawn = if kind == DRONE {
+            // Launch from the rotated landing pad. Mirror exitPoint in main.ts.
+            let (sn, cs) = b.rotation.sin_cos();
+            let pad = (b.x - 2. * cs + 3. * sn, b.z + 2. * sn + 3. * cs);
+            rally::air_slot(s, pad, false)
+        } else {
+            // Only ground production needs a clear exit in front of the building.
+            let exit = building_exit(b.x, b.z, b.rotation);
+            std::iter::once(exit)
+                .chain(
+                    site_cells(exit.0, exit.1, 0., 2.5)
+                        .filter(|&i| {
+                            let p = center(i);
+                            free(&s.blocked, p.0, p.1)
+                        })
+                        .map(center),
+                )
+                .filter(|p| {
+                    let forward = (p.0 - b.x) * b.rotation.sin() + (p.1 - b.z) * b.rotation.cos();
+                    free(&s.blocked, p.0, p.1)
+                        && forward >= 6.0
+                        && (p.0 - exit.0).hypot(p.1 - exit.1) <= 2.5
+                        && clear_segment(&s.blocked, exit, *p)
+                        && free(&s.blocked, exit.0, exit.1)
+                        && !s
+                            .units
+                            .iter()
+                            .any(|u| u.on_ground() && (u.x - p.0).hypot(u.z - p.1) < 1.8)
+                })
+                .min_by(|a, bp| {
+                    (a.0 - exit.0)
+                        .hypot(a.1 - exit.1)
+                        .total_cmp(&(bp.0 - exit.0).hypot(bp.1 - exit.1))
+                })
+        };
         if let Some((x, z)) = spawn {
             let rotation = b.rotation;
             let path = b

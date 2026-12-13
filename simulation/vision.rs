@@ -44,7 +44,9 @@ impl Vision {
             *value = (*value).min(1);
         }
         for u in units.iter().filter(|u| u.hp > 0.) {
-            let radius = if age >= 6 && u.kind == SCOUT {
+            let radius = if u.kind == DRONE {
+                48.
+            } else if age >= 6 && u.kind == SCOUT {
                 42.
             } else if u.garrisoned || u.kind == SCOUT {
                 32.

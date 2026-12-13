@@ -83,6 +83,47 @@ export function freightTruck(scene: Scene) {
   };
 }
 
+// A separate high-altitude survey aircraft. The rotating blades share one mesh.
+export function surveyDrone(scene: Scene) {
+  const frame = new Sculpt(scene),
+    blade = new Sculpt(scene);
+  frame.ball(graphite, 0, -0.06, 0, 1.34, 0.66, 1.8, 10);
+  frame.ball(cream, 0, 0.12, 0, 1.46, 0.63, 1.85, 10);
+  frame.ball(turquoise, 0, 0.27, -0.11, 1.12, 0.47, 1.42, 10);
+  frame.box(yellow, 0, 0.5, -0.05, 0.21, 0.08, 0.82);
+  frame.ball(graphite, 0, -0.31, 0.55, 0.79, 0.69, 0.76, 10);
+  frame.ball("#4ea4bd", 0, -0.31, 0.87, 0.51, 0.5, 0.18, 10);
+  frame.ball("#bbf4ee", -0.08, -0.24, 0.96, 0.16, 0.13, 0.06);
+  for (const side of [-1, 1]) {
+    frame.log(
+      graphite,
+      [side * 0.47, -0.15, -0.3],
+      [side * 0.65, -0.67, -0.38],
+      0.065,
+    );
+    frame.log(
+      cream,
+      [side * 0.65, -0.67, -0.71],
+      [side * 0.65, -0.67, 0.66],
+      0.085,
+    );
+    for (const end of [-1, 1]) {
+      const x = side * 1.14,
+        z = end * 0.98;
+      frame.log(graphite, [side * 0.32, 0, end * 0.37], [x, 0.13, z], 0.126);
+      frame.ring(turquoise, x, 0.25, z, 1.47, 0.125);
+      frame.log(cream, [x, 0.04, z], [x, 0.29, z], 0.2);
+      frame.ball(end === 1 ? yellow : "#eb7453", x, 0.28, z, 0.31, 0.24, 0.31);
+    }
+    blade.ball(graphite, side * 0.37, 0, 0, 0.66, 0.061, 0.17, 6);
+    blade.ball(yellow, side * 0.61, 0, 0, 0.145, 0.07, 0.124, 6);
+  }
+  return {
+    frame: frame.finish("Survey drone"),
+    rotor: blade.finish("Survey rotor"),
+  };
+}
+
 export function scoutCar(scene: Scene, enemy: boolean) {
   const s = new Sculpt(scene),
     wheel = new Sculpt(scene);

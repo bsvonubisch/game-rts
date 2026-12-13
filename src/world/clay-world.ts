@@ -119,7 +119,8 @@ export function createClayWorld(scene: Scene, shadows: ShadowGenerator) {
       // map for this counter during a live texture refresh.
       paintedVertices: countRoadVertices(),
     }),
-    updateTraffic: (units: Float32Array) => roads.track(units),
+    updateTraffic: (units: Float32Array, details: Float32Array) =>
+      roads.track(units, details),
     // Overlays and the placement cursor stay at grade above the excavation.
     groundAt: (x: number, z: number) =>
       settledGround(x, z, foundations.near(x, z), false),

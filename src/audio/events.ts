@@ -282,7 +282,7 @@ export class GameSounds {
         this.local("boards", x, z, "tower", 400);
       if (prev.details[d + 2] > 0 && !s.details[d + 2])
         this.local("bag", x, z, "drop", 450, 0.84);
-      if (s.state[i + 3]) this.footfall(s, x, z, kind);
+      if (s.state[i + 3] && kind !== 18) this.footfall(s, x, z, kind);
       else if (
         phase === 3 &&
         s.details[d + 4] <= -2 &&

@@ -380,11 +380,19 @@ export const BUILDINGS = [
     description:
       "Powers vehicle plants and construction yards within 22 units. Vehicle production is 25% faster. Additional stations do not stack.",
   },
+  {
+    name: "Airport",
+    wood: 360,
+    stone: 280,
+    half: 8,
+    description:
+      "Build survey drones. Right-click land or water to set a flight destination. Drones reveal fog within 48 units.",
+  },
 ];
 // Mirrors building_age  in simulation/roster.rs. Layouts are checked before
 // replacing an active game, including IDs from older versions.
 export function buildingAge(kind: number) {
-  if (kind === 32) return 6;
+  if (kind >= 32) return 6;
   if (kind >= 22) return 5;
   if ([5, 6, 9, 15, 19, 20, 21].includes(kind)) return 1;
   if ([8, 10, 11, 12].includes(kind)) return 2;
@@ -412,7 +420,7 @@ const modernNames: Record<number, string> = {
   24: "Communications center",
 };
 export function buildingLabel(kind: number, age: number, tech = 0): string {
-  if (kind === 32) return BUILDINGS[kind].name;
+  if (kind >= 32) return BUILDINGS[kind].name;
   if (age >= 6 && modernNames[kind]) return modernNames[kind];
   if (age >= 5)
     return kind === 9 && knows(tech, 30)

@@ -127,7 +127,7 @@ const expected = [
   [0, 1, 2, 3, 4, 5, 6, 8, 9, 12],
   [1, 2, 3, 4, 5, 6, 8, 10, 11, 12],
   [1, 3, 4, 5, 10, 11, 12, 13, 14, 15, 16, 17],
-  [1, 3, 4, 5, 10, 11, 12, 13, 14, 15, 16, 17],
+  [1, 3, 4, 5, 10, 11, 12, 13, 14, 15, 16, 17, 18],
 ];
 test("The player reference matches the current game catalog", async () => {
   assert.equal(
@@ -199,7 +199,7 @@ test("Every construction order spends exactly its menu price in each eligible ag
 });
 const html = await readFile("public/index.html", "utf8");
 test("Every building has a unique menu entry, description, name and unlock bit", () => {
-  assert.equal(BUILDINGS.length, 33);
+  assert.equal(BUILDINGS.length, 34);
   assert.equal(INDUSTRIAL_BUILDINGS.length, 32);
   assert.equal(new Set(buildIds).size, BUILDINGS.length);
   for (const [k, id] of buildIds.entries()) {

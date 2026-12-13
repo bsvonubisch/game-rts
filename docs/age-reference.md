@@ -206,6 +206,7 @@ Your only Stone Age rider starts on the map. The first trainable mounted unit is
 | New building | Build cost | Requirement |
 | --- | --- | --- |
 | Power station | 320 wood · 260 stone | — |
+| Airport | 360 wood · 280 stone | — |
 
 | Unit | Train at | Cost | Base time | Research |
 | --- | --- | --- | --- | --- |
@@ -221,6 +222,7 @@ Your only Stone Age rider starts on the map. The first trainable mounted unit is
 | Armored carrier | Vehicle plant | 120 wood · 60 refined metal · 20 coal | 26 s | Armored transport + Steam power |
 | Tank | Vehicle plant | 150 wood · 90 refined metal · 30 coal | 36 s | Heavy artillery + Steam power |
 | Scout car | Scout garage | 55 wood · 20 stone · 20 iron | 12 s | — |
+| Survey drone | Airport | 50 wood · 35 refined metal · 10 coal | 15 s | — |
 
 | New research | Effect | Base time |
 | --- | --- | --- |

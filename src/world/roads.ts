@@ -91,9 +91,9 @@ export class Roads {
     this.trails = planTrails(this.grid, this.streets, this.wear);
     this.routingDirty = true;
   }
-  track(units: Float32Array) {
+  track(units: Float32Array, details?: Float32Array) {
     for (let i = 0; i < units.length; i += 4) {
-      if (!units[i + 3]) continue;
+      if (!units[i + 3] || details?.[(i / 4) * 5] === 18) continue;
       const at = cell(units[i], units[i + 1]);
       if (this.last.get(i) === at) continue;
       this.lastUsed[at] = this.clock;

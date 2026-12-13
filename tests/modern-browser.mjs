@@ -73,6 +73,44 @@ try {
       assert.ok(await p.isVisible("#research-37"));
       assert.ok(await p.isVisible("#research-38"));
       await shot("academy");
+      assert.ok(await p.isHidden("#train-drone"));
+      await pan(-10, 48);
+      const airport = await build("airport", -10, 48);
+      await p.keyboard.press("Escape");
+      await select(airport);
+      assert.match(await p.innerText("#building-name"), /Airport/);
+      assert.match(await p.innerText("#train-drone"), /Survey drone/);
+      await p.click("#train-drone");
+      await shot("airport");
+      await p.waitForFunction(() =>
+        window.__rts.units.some((u) => u.kind === 18),
+      );
+      await p.keyboard.press("Escape");
+      await p.waitForTimeout(300);
+      const drone = await p.evaluate(() =>
+        window.__rts.units.find((u) => u.kind === 18),
+      );
+      await p.mouse.click(drone.screenX, drone.screenY);
+      await p.waitForFunction(
+        () =>
+          document
+            .querySelector("#unit-title")
+            .innerText.toLowerCase()
+            .includes("survey drone"),
+        null,
+        { timeout: 3500 },
+      );
+      const goal = await p.evaluate(() => window.__rts.project(-2, 39));
+      await p.mouse.click(goal.x, goal.y, { button: "right" });
+      await p.waitForFunction(
+        () =>
+          window.__rts.units.some(
+            (u) => u.kind === 18 && Math.hypot(u.x + 2, u.z - 39) < 2,
+          ),
+        null,
+        { timeout: 5000 },
+      );
+      await shot("drone");
       await useTool(p, "#dev-save-layout");
       await p.click("#layout-accept");
       await p.waitForFunction(
@@ -122,8 +160,8 @@ try {
       assert.deepEqual(demo, {
         saved,
         buildings: 256,
-        types: 33,
-        roles: 12,
+        types: 34,
+        roles: 13,
         guards: 20,
         workers: 65,
         rival: 6,

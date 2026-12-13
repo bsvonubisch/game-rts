@@ -66,9 +66,9 @@ Advance at the government hall and research technologies at the Academy. An arro
 | Age | New or upgraded buildings and units | What the player decides |
 | --- | --- | --- |
 | VI · Industrial | **Factory** → steam tractor, **rail depot** → freight train. Training grounds upgrade the ranged line to rifle infantry. Healer’s house becomes a **clinic** → field medic. | Use flexible road transport or link two fixed depots for large deliveries. Rail pays off over long distances and needs a continuous route. |
-| VII · Modern | **Vehicle plant** → freight truck, armored carrier and tank. **Scout garage** → scout car with a survey drone. Workers gain hard hats and safety vests. The **Research campus** offers Grid control and Container shipping. | Position staffed vehicle plants and construction yards inside the 22-unit power radius. Compare truck capacity upgrades with fixed rail routes. |
+| VII · Modern | **Vehicle plant** → freight truck, armored carrier and tank. **Scout garage** → scout car with a companion drone. **Airport** → independent survey drone. Workers gain hard hats and safety vests. The **Research campus** offers Grid control and Container shipping. | Position staffed vehicle plants and construction yards inside the 22-unit power radius. Compare truck capacity upgrades with fixed rail routes. |
 
-Existing factories, institutes and stables upgrade where they stand. Paid orders stay at their original exit, so the Artillery works can finish an existing order as a tank. All new tank orders go to the Vehicle plant. The power station gives a local production bonus. Drones travel with scout cars and use no additional housing.
+Existing factories, institutes and stables upgrade where they stand. Paid orders stay at their original exit, so the Artillery works can finish an existing order as a tank. All new tank orders go to the Vehicle plant. The power station gives a local production bonus. Each scout car includes a companion. The Airport produces independent survey drones that each reserve one housing slot.
 
 ## How players discover unlocks
 

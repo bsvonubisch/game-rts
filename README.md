@@ -63,7 +63,7 @@ The rival builds a staffed forester’s lodge from Bronze and a mine from Iron. 
 | **Medieval Age**   | Garrison a keep and train knights there. Archers gain crossbows, cavalry become light cavalry, spearmen become pikemen, rams become trebuchets and staffed sawmills speed up nearby forester’s lodges.  |
 | **Gunpowder Age**  | Refine sulfur and research trade, engineering and industrial improvements. Crossbows become musketeers, and cannons take over from trebuchets.                                                          |
 | **Industrial Age** | Mine coal or upgrade a mine to level 5. Research Steam power at the Academy for a staffed Factory. Refine metal and modernize the whole settlement. Try **Advance age** three times from **Iron town**. |
-| **Modern Age** | Staff the Vehicle plant to build trucks, armored carriers and tanks. Scout cars deploy survey drones. Research Grid control and Container shipping at the Research campus. |
+| **Modern Age** | Staff the Vehicle plant to build trucks, armored carriers and tanks. Build an Airport for independently controlled survey drones. Research Grid control and Container shipping at the Research campus. |
 
 Select the **government hall** to preview the next age’s buildings, units and training locations. Research upgrades your whole settlement while keeping orders and paid queues.
 
@@ -129,6 +129,8 @@ A new **musketeer** costs 5 gunpowder at the drill square. A **field cannon** co
 Choose **Iron town** from Layouts, then press **Advance age** four times. To advance through normal play, select the Industrial city hall and set aside **1,800 wood, 1,400 stone, 450 bronze, 650 iron, 350 refined metal and 200 coal**. The transition takes 150 seconds.
 
 Your **Factory** becomes a **Vehicle plant**. Armored carriages become carriers that help nearby infantry keep pace on the march. Heavy artillery becomes tanks. Any paid orders finish at their original building. Mounted scouts become scout cars with survey drones that reveal terrain up to 42 units away.
+
+Select a worker and choose **Economy → Airport**. Leave a clear **16 × 16** site. Select the airport to queue a **Survey drone**. Right-click land or water with the airport selected to set a rally point, or select an individual drone to fly it. A drone reveals fog within 48 units and can cross rivers without a bridge.
 
 Place a **Power station** within 22 units of a staffed vehicle plant or construction yard. The gold circle highlights which buildings will benefit. Production runs 25% faster, or 50% faster with **Grid control**. A second station cannot boost the same building twice. Freight trucks carry eight loads, plus two each from Reinforced wagons and Container shipping.
 

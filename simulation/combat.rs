@@ -83,7 +83,7 @@ pub fn max_health(kind: u32) -> f32 {
         KNIGHT => 230.,
         TREBUCHET => 150.,
         ENGINEER => 90.,
-        RESEARCHER => 65.,
+        RESEARCHER | DRONE => 65.,
         CANNON => 165.,
         TRACTOR => 155.,
         BUILDER => 165.,
@@ -440,7 +440,7 @@ fn sees_unit(kind: u32, age: u32, from: (f32, f32), u: &Unit) -> bool {
     let ranged = matches!(kind, 3 | MOTOR) || (kind == RAM && age >= 6);
     u.hp > 0.
         && (kind != RAM || age >= 6)
-        && (!u.garrisoned || ranged)
+        && (!u.elevated() || ranged)
         && (u.x - from.0).hypot(u.z - from.1)
             < if ranged {
                 attack_range(settlement::roster(kind, age), age) + 2.
@@ -481,7 +481,7 @@ fn raid_target(
     }
     let nearby = units.iter().enumerate().filter_map(|(id, u)| {
         let detected = if matches!(e.task, Task::Guard(_)) {
-            u.hp > 0. && (!u.garrisoned || e.kind == 3) && intruders.binary_search(&id).is_ok()
+            u.hp > 0. && (!u.elevated() || e.kind == 3) && intruders.binary_search(&id).is_ok()
         } else {
             sees_unit(e.kind, age, from, u)
         };
@@ -498,7 +498,7 @@ fn raid_target(
             } else {
                 reach
             },
-            needs_clear_path: !u.garrisoned,
+            needs_clear_path: !u.elevated(),
         })
     });
     let sites = buildings.iter().enumerate().filter_map(|(id, b)| {
@@ -712,7 +712,7 @@ pub fn advance_combat(s: &mut Simulation, dt: f32) {
         let u = &s.units[id];
         if matches!(
             u.kind,
-            HEALER | CART | TRACTOR | BUILDER | ENGINEER | RESEARCHER
+            HEALER | CART | TRACTOR | BUILDER | ENGINEER | RESEARCHER | DRONE
         ) {
             if u.recover_in <= 0. {
                 s.units[id].hp = (u.hp + dt * s.academy.recovery() as f32).min(max_health(u.kind));
@@ -1187,7 +1187,7 @@ pub extern "C" fn attack_enemy(id: u32, enemy: u32) -> u32 {
             u.hp > 0.0
                 && !matches!(
                     u.kind,
-                    1 | HEALER | CART | TRACTOR | BUILDER | ENGINEER | RESEARCHER
+                    1 | HEALER | CART | TRACTOR | BUILDER | ENGINEER | RESEARCHER | DRONE
                 )
                 && (!s.battle.enemies[enemy as usize].on_tower() || matches!(u.kind, 3 | CARRIAGE))
                 && (!siege(u.kind, s.age) || enemy_structure(s.battle.enemies[enemy as usize].kind))

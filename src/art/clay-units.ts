@@ -34,6 +34,7 @@ export type ClayRig = {
   sulfur?: TransformNode;
   wheels: TransformNode[];
   drone?: TransformNode;
+  rotors?: TransformNode[];
   freight?: TransformNode;
   kind: number;
   workplace?: WorkplaceModel;
@@ -477,6 +478,18 @@ export class ClayUnits {
         this.vehicles.set(kind, vehicle);
         for (const part of Object.values(vehicle)) part?.setEnabled(false);
       }
+      if (vehicle.rotor) {
+        instance(vehicle.frame, torso);
+        const rotors: TransformNode[] = [];
+        for (const x of [-1.14, 1.14])
+          for (const z of [-0.98, 0.98]) {
+            const rotor = instance(vehicle.rotor, torso);
+            rotor.position.set(x, 0.31, z);
+            rotor.rotation.y = x * z;
+            rotors.push(rotor);
+          }
+        return { root, torso, arms: [], legs: [], wheels, rotors, kind };
+      }
       instance(vehicle.frame, root);
       const drone = vehicle.drone ? instance(vehicle.drone, root) : undefined;
       drone?.position.set(-1.16, 3.13, 0.14);
@@ -722,6 +735,15 @@ export class ClayUnits {
       for (const wheel of r.wheels)
         wheel.rotation.x =
           t * (r.kind === 7 ? 4.7 : r.kind === 13 ? 7 / wheel.scaling.x : 10);
+    if (r.rotors) {
+      r.torso.position.y = 0.14 * Math.sin(t * 3 + id);
+      r.torso.rotation.x = walking ? 0.19 : 0.035 * Math.cos(t * 2 + id);
+      r.torso.rotation.z = 0.038 * Math.sin(t * 2.7 + id);
+      for (const blade of r.rotors)
+        blade.rotation.y =
+          Math.sign(blade.position.x * blade.position.z) * (t * 45 + id);
+      return;
+    }
     if (r.drone) {
       const orbit = t * 1.4 + id;
       r.drone.position.set(

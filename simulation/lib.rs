@@ -225,7 +225,14 @@ pub extern "C" fn spawn_kind(kind: u32, x: f32, z: f32) -> i32 {
         let Some(s) = b.as_mut() else {
             return -1;
         };
-        let p = nearest(&s.blocked, x, z);
+        let p = if kind == DRONE {
+            if s.age < 6 {
+                return -1;
+            }
+            (x.clamp(-EDGE, EDGE), z.clamp(-EDGE, EDGE))
+        } else {
+            nearest(&s.blocked, x, z)
+        };
         insert_unit(s, make_unit(contemporary(kind, s.age), p.0, p.1, 0.0))
     })
 }
@@ -253,12 +260,19 @@ pub extern "C" fn move_unit(id: u32, x: f32, z: f32, flags: u32) -> u32 {
         } else {
             (u.x, u.z)
         };
-        if let Some(p) = route(&s.blocked, from, (x, z)) {
-            let withdrawing = !matches!(u.kind, 1 | HEALER | CART | TRACTOR | BUILDER | ENGINEER)
-                && (u.fighting
-                    || u.target >= 0
-                    || u.withdrawing()
-                    || flags & unit_orders::WITHDRAW != 0);
+        let path = if u.kind == DRONE {
+            Some(unit_orders::flight(x, z))
+        } else {
+            route(&s.blocked, from, (x, z))
+        };
+        if let Some(p) = path {
+            let withdrawing = !matches!(
+                u.kind,
+                1 | HEALER | CART | TRACTOR | BUILDER | ENGINEER | DRONE
+            ) && (u.fighting
+                || u.target >= 0
+                || u.withdrawing()
+                || flags & unit_orders::WITHDRAW != 0);
             u.garrison = None;
             u.assignment = None;
             u.suppress_auto_repair = false;
@@ -376,7 +390,7 @@ pub extern "C" fn step(dt: f32) {
                 let m = travel.min(d);
                 let nx = u.x + dx / d * m;
                 let nz = u.z + dz / d * m;
-                if valid_step(&s.blocked, (u.x, u.z), (nx, nz)) {
+                if u.kind == DRONE || valid_step(&s.blocked, (u.x, u.z), (nx, nz)) {
                     u.x = nx;
                     u.z = nz;
                 } else {

@@ -100,7 +100,7 @@ test("Modern charges the full city hall bill once and takes 150 seconds", () => 
   assert.equal(s.unlock_word(1), 0);
   run(s, 1.1);
   assert.equal(s.age(), 6);
-  assert.equal(s.unlock_word(1), 1);
+  assert.equal(s.unlock_word(1), 3);
   assert.equal(s.advance_age(hall), -5);
 });
 test("Power has a 22-unit radius, never stacks, and Grid control raises the bonus", () => {

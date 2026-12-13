@@ -56,7 +56,7 @@ window.renderBuilding = async (age, kind, back = false) => {
     scene,
   );
   camera.mode = 1;
-  const extent = 6.4;
+  const extent = kind === 33 ? 9.8 : 6.4;
   camera.orthoTop = extent;
   camera.orthoBottom = -extent;
   camera.orthoLeft = -extent * 1.4;

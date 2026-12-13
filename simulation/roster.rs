@@ -14,12 +14,13 @@ pub const BUILDER: u32 = 14;
 pub const CARRIAGE: u32 = 15;
 pub const HEAVY: u32 = 16;
 pub const SCOUT: u32 = 17;
-pub const LAST_UNIT: u32 = SCOUT;
+pub const DRONE: u32 = 18;
+pub const LAST_UNIT: u32 = DRONE;
 pub fn hauler(kind: u32) -> bool {
     matches!(kind, CART | TRACTOR)
 }
 pub fn machine(kind: u32) -> bool {
-    matches!(kind, TRACTOR | BUILDER | CARRIAGE | HEAVY)
+    matches!(kind, TRACTOR | BUILDER | CARRIAGE | HEAVY | DRONE)
 }
 
 pub const POWDER: usize = 4;
@@ -57,7 +58,8 @@ pub const TRACK: u32 = 29;
 pub const FOUNTAIN: u32 = 30;
 pub const TORCHBEARER: u32 = 31;
 pub const POWER: u32 = 32;
-pub const LAST_BUILDING: u32 = POWER;
+pub const AIRPORT: u32 = 33;
+pub const LAST_BUILDING: u32 = AIRPORT;
 pub const STATUE_BRONZE: f32 = 30.;
 
 pub const TOWER: u32 = 5;
@@ -70,7 +72,7 @@ pub fn fortification(kind: u32) -> bool {
 pub fn producer(kind: u32) -> bool {
     matches!(
         kind,
-        1 | 2 | 6 | CLINIC | WORKSHOP | KEEP | ACADEMY | FACTORY | YARD
+        1 | 2 | 6 | CLINIC | WORKSHOP | KEEP | ACADEMY | FACTORY | YARD | AIRPORT
     )
 }
 pub fn building_age(kind: u32) -> u32 {
@@ -79,7 +81,7 @@ pub fn building_age(kind: u32) -> u32 {
         workplaces::MINE | WALL | GATE | WORKSHOP => 2,
         KEEP | SAWMILL => 3,
         TRADING_POST | POWDER_MILL | SMELTER => 4,
-        POWER => 6,
+        POWER | AIRPORT => 6,
         FACTORY..=TORCHBEARER => 5,
         _ => 0,
     }
@@ -130,7 +132,8 @@ pub fn unit_age(kind: u32) -> u32 {
         CART | RAM => 2,
         KNIGHT | TREBUCHET => 3,
         ENGINEER | CANNON => 4,
-        TRACTOR..=LAST_UNIT => 5,
+        TRACTOR..=SCOUT => 5,
+        DRONE => 6,
         _ => 0,
     }
 }
@@ -146,6 +149,7 @@ pub fn trains(building: u32, kind: u32, age: u32) -> bool {
             | (CLINIC, HEALER)
             | (WORKSHOP, RAM | TREBUCHET | CANNON | HEAVY)
             | (ACADEMY, ENGINEER | RESEARCHER)
+            | (AIRPORT, DRONE)
             | (KEEP, KNIGHT)
             | (6, SCOUT)
             | (FACTORY, TRACTOR | CARRIAGE)
@@ -175,6 +179,7 @@ fn speed(kind: u32, age: u32) -> f32 {
         HEAVY if age >= 6 => 5.2,
         HEAVY => 2.7,
         SCOUT => 10.,
+        DRONE => 15.,
         RAM => 2.8,
         KNIGHT => 6.15,
         TREBUCHET => 2.3,
@@ -198,6 +203,7 @@ pub fn duration(kind: u32) -> f32 {
         HEAVY => 36.,
         CARRIAGE => 26.,
         SCOUT => 12.,
+        DRONE => 15.,
         SPEAR => 10.0,
         _ => 8.0,
     }

@@ -96,7 +96,7 @@ fn defend(s: &mut Simulation, grid: &Navigation, center: (f32, f32), dt: f32) {
         if town
             .intruders
             .iter()
-            .any(|&id| !s.units[id].garrisoned || e.kind == 3)
+            .any(|&id| !s.units[id].elevated() || e.kind == 3)
         {
             if e.task != Task::Guard(i) {
                 e.assign(Task::Guard(i));

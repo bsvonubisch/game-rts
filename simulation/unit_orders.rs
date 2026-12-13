@@ -10,7 +10,18 @@ pub struct MoveOrder {
     pub withdrawing: bool,
 }
 
+// Air orders retain explicit waypoints but never enter the ground navigation grid.
+pub fn flight(x: f32, z: f32) -> Vec<(f32, f32, bool)> {
+    vec![(x.clamp(-EDGE, EDGE), z.clamp(-EDGE, EDGE), true)]
+}
+
 impl Unit {
+    pub fn on_ground(&self) -> bool {
+        self.hp > 0. && !self.garrisoned && self.kind != DRONE
+    }
+    pub fn elevated(&self) -> bool {
+        self.garrisoned || self.kind == DRONE
+    }
     pub fn withdrawing(&self) -> bool {
         self.move_order
             .as_ref()
