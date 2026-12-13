@@ -94,6 +94,8 @@ pub fn max_health(kind: u32) -> f32 {
         TREBUCHET => 150.,
         ENGINEER => 90.,
         RESEARCHER | DRONE => 65.,
+        PLANE => 135.,
+        HELICOPTER => 165.,
         CANNON => 165.,
         TRACTOR => 155.,
         BUILDER => 165.,
@@ -424,8 +426,8 @@ fn insert_enemy(s: &mut Simulation, kind: u32, p: (f32, f32), task: Task) -> usi
         // Never transfer the player's pursuit order to an unrelated unit.
         for u in &mut s.units {
             if u.target == i as i32 {
-                if u.kind == DRONE {
-                    air::cancel_drone(u);
+                if airborne(u.kind) {
+                    air::cancel_flight(u);
                 }
                 u.target = -1;
             }
@@ -822,7 +824,7 @@ fn lose_health(s: &mut Simulation, id: usize, amount: f32) {
                 follower.assignment = None;
             }
         }
-        if s.units[id].kind == CARRIAGE {
+        if transport_vehicle(s.units[id].kind) {
             transport::evacuate(s, id);
         }
         let u = &mut s.units[id];
@@ -913,8 +915,11 @@ pub fn advance_combat(s: &mut Simulation, dt: f32) {
         let u = &s.units[id];
         if matches!(
             u.kind,
-            HEALER | CART | TRACTOR | BUILDER | ENGINEER | RESEARCHER | DRONE
-        ) {
+            HEALER | CART | TRACTOR | BUILDER | ENGINEER | RESEARCHER | DRONE | PLANE | HELICOPTER
+        ) || u
+            .carrier
+            .is_some_and(|host| s.units[host].kind == HELICOPTER)
+        {
             if u.recover_in <= 0. {
                 s.units[id].hp = (u.hp + dt * s.academy.recovery() as f32).min(max_health(u.kind));
             }
@@ -1449,14 +1454,20 @@ pub extern "C" fn attack_enemy(id: u32, enemy: u32) -> u32 {
             u.hp > 0.0
                 && !matches!(
                     u.kind,
-                    1 | HEALER | CART | TRACTOR | BUILDER | ENGINEER | RESEARCHER
+                    1 | HEALER | CART | TRACTOR | BUILDER | ENGINEER | RESEARCHER | HELICOPTER
                 )
                 && eligible_position(u.kind, s.age, &s.battle.enemies[enemy as usize])
                 && (!siege(u.kind, s.age) || enemy_structure(s.battle.enemies[enemy as usize].kind))
         }) else {
             return 0;
         };
-        if u.kind == DRONE {
+        if airborne(u.kind) {
+            if u.kind == PLANE {
+                if u.cooldown > 0. {
+                    return 0;
+                }
+                u.flight.returning = false;
+            }
             u.move_order = None;
             u.path.clear();
             u.cursor = 0;

@@ -227,6 +227,8 @@ Your only Stone Age rider starts on the map. The first trainable mounted unit is
 | Scout car | Scout garage | 55 wood · 20 stone · 20 iron | 12 s | — |
 | Strike drone | Airport | 50 wood · 35 refined metal · 10 coal | 15 s | — |
 | RPG infantry | City barracks | 55 wood · 20 stone · 25 iron · 15 gunpowder | 18 s | — |
+| Strike plane | Airport | 180 wood · 120 refined metal · 40 coal | 38 s | — |
+| Transport helicopter | Airport | 110 wood · 70 refined metal · 25 coal | 28 s | — |
 
 | New research | Effect | Base time |
 | --- | --- | --- |

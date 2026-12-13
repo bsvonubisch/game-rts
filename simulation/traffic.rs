@@ -377,7 +377,7 @@ pub fn avoidance(s: &Simulation, dt: f32) -> Vec<(f32, f32)> {
         return offsets;
     }
     for (id, u) in s.units.iter().enumerate() {
-        if u.kind == DRONE {
+        if airborne(u.kind) {
             continue;
         }
         let Some(p) = u.path.get(u.cursor) else {

@@ -232,6 +232,26 @@ export const recruits = [
     metal: 25,
     seconds: 18,
   },
+  {
+    id: "plane",
+    producer: 33,
+    age: 6,
+    wood: 180,
+    stone: 0,
+    metal: 120,
+    fuel: 40,
+    seconds: 38,
+  },
+  {
+    id: "helicopter",
+    producer: 33,
+    age: 6,
+    wood: 110,
+    stone: 0,
+    metal: 70,
+    fuel: 25,
+    seconds: 28,
+  },
 ];
 export const requiredProject = (k: number) =>
   recruits[k].project || (k === 10 ? 1 : k === 11 ? 2 : 0);
@@ -323,6 +343,8 @@ export const unitLabel = (kind: number, age: number, tech = 0) =>
     age >= 6 ? "Scout car" : "Mounted scout",
     "Strike drone",
     "RPG infantry",
+    "Strike plane",
+    "Transport helicopter",
   ][kind];
 export function productionSummary(site: number, age: number, tech: number) {
   const offers = recruits.flatMap((r, k) =>
@@ -355,7 +377,10 @@ export function unitGroup(kind: number, age: number, tech: number) {
   return name === "man-at-arms" ? "men-at-arms" : name + "s";
 }
 
-export const airborne = (kind: number) => kind === 18;
+export const airborne = (kind: number) =>
+  kind === 18 || kind === 20 || kind === 21;
+export const fleetLimit = (kind: number) =>
+  kind === 20 ? 2 : kind === 21 ? 1 : Infinity;
 export const fighter = (kind: number) =>
   kind !== 1 &&
   kind !== 5 &&
@@ -404,6 +429,12 @@ export const specialistInfo = (
       return "Heavy artillery · One operator · Range 26";
     case 19:
       return "Strong against vehicles and buildings · Weak against infantry · Range 14";
+    case 20:
+      return target > 0
+        ? "Refitting · " + Math.ceil(target) + "s"
+        : "Ready · Right-click an enemy for a strike and return";
+    case 21:
+      return "Four seats · Select infantry and right-click to board.";
     case 18:
       return "Right-click an enemy on the ground for a single-use attack. Right-click terrain to fly or cancel.";
     case 17:

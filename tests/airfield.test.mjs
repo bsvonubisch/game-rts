@@ -1,0 +1,111 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { GRID_SIZE } from "./support/map.mjs";
+const wasm = await WebAssembly.compile(
+  await readFile("public/simulation.wasm"),
+);
+function city() {
+  const s = new WebAssembly.Instance(wasm).exports;
+  s.init();
+  s.enable_raids(0);
+  s.add_starting_building(0, -40, -27, 0);
+  for (let i = 0; i < 5; i++) s.dev_advance();
+  for (const kind of [20, 21]) assert.equal(s.dev_spawn(kind, -50, -15), -1);
+  s.dev_advance();
+  s.dev_grant_all();
+  const a = s.add_starting_building(33, -40, 0, 0),
+    b = s.add_starting_building(33, 50, 0, Math.PI / 2);
+  const tick = (n) => {
+    for (let i = 0; i < n; i++) s.step(1 / 30);
+  };
+  const pos = (id) =>
+    Array.from(new Float32Array(s.memory.buffer, s.state_ptr() + id * 16, 2));
+  const parked = (id, x, z) => {
+    const p = pos(id);
+    assert.ok(Math.hypot(p[0] - x, p[1] - z) < 0.1, p + " vs " + [x, z]);
+    assert.equal(
+      new Float32Array(s.memory.buffer, s.details_ptr() + id * 20, 5)[3],
+      0,
+    );
+  };
+  return { s, a, b, tick, pos, parked };
+}
+test("All airports and dev spawns share two plane slots and one helicopter slot, including reservations", () => {
+  const { s, a, b, tick, parked } = city();
+  const resources = () => [0, 6, 7].map((i) => s.stock(i));
+  assert.equal(s.train(a, 20), 1);
+  assert.equal(s.train(b, 20), 1);
+  const stock = resources();
+  assert.equal(s.train(a, 20), -8);
+  assert.equal(s.dev_spawn(20, 0, 8), -8);
+  assert.deepEqual(resources(), stock);
+  assert.equal(s.cancel_training(b), 1);
+  assert.equal(s.train(a, 20), 1);
+  assert.deepEqual(resources(), stock);
+  assert.equal(s.train(b, 21), 1);
+  assert.equal(s.train(a, 21), -8);
+  tick(2400);
+  assert.equal(s.unit_count(), 3);
+  parked(0, 53, 2);
+  parked(1, -52.48, 0.62);
+  parked(2, -48.54, 0.62);
+  assert.equal(s.train(b, 20), -8);
+  assert.equal(s.train(b, 18), 1);
+  assert.equal(s.relocate_building(a, -40, 45, Math.PI / 2, 0), 1);
+  tick(2);
+  parked(1, -39.38, 57.48);
+  parked(2, -39.38, 53.54);
+});
+test("A plane completes one ordered pass then returns, recharges and can fly again", () => {
+  const { s, a, tick, parked } = city();
+  assert.equal(s.train(a, 20), 1);
+  tick(1200);
+  const target = s.spawn_enemy_kind(8, -5, 18);
+  const hp = () =>
+    new Float32Array(s.memory.buffer, s.enemies_ptr() + target * 32, 8)[3];
+  tick(1);
+  assert.equal(s.attack_enemy(0, target), 1);
+  tick(240);
+  assert.equal(hp(), 240);
+  parked(0, -52.48, 0.62);
+  assert.equal(s.attack_enemy(0, target), 0);
+  tick(330);
+  assert.equal(s.attack_enemy(0, target), 1);
+  tick(270);
+  assert.equal(hp(), 60);
+  parked(0, -52.48, 0.62);
+});
+test("Four passengers can board the helipad, fly across blocked ground, unload, and leave the helicopter to return", () => {
+  const { s, a, tick, parked, pos } = city();
+  for (let i = 0; i < GRID_SIZE; i++) s.set_blocked(GRID_SIZE / 2, i, 1);
+  assert.equal(s.train(a, 21), 1);
+  tick(900);
+  parked(0, -42, 3);
+  const seat = (id) =>
+    new Int32Array(s.memory.buffer, s.transport_ptr() + id * 8, 2)[1];
+  const ids = [3, 4, 19, 5].map((k, i) => s.spawn_kind(k, -45 + 2 * i, 14));
+  for (const id of ids) assert.equal(s.board_unit(id, 0), 1);
+  tick(180);
+  assert.deepEqual(ids.map(seat), [1, 1, 1, 1]);
+  assert.equal(s.unload_at(0, 1, 22), 0);
+  assert.equal(s.unload_at(0, 28, 22), 1);
+  tick(260);
+  assert.deepEqual(ids.map(seat), [0, 0, 0, 0]);
+  for (const id of ids) assert.ok(pos(id)[0] > 20);
+  tick(420);
+  parked(0, -42, 3);
+});
+
+test("Losing aircraft frees their berths and the next replacements can queue", () => {
+  const { s, a, b, tick } = city();
+  const base = s.add_starting_building(35, -90, -50, 0);
+  for (const kind of [20, 20, 21]) assert.equal(s.train(a, kind), 1);
+  tick(3300);
+  assert.equal(s.train(b, 21), -8);
+  assert.equal(s.train(b, 20), -8);
+  assert.equal(s.launch(base, -46, 1), 1);
+  tick(200);
+  assert.equal(s.train(b, 21), 1);
+  assert.equal(s.train(b, 20), 1);
+});

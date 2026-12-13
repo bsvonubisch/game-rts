@@ -26,7 +26,7 @@ export function showCarrierHint(
   const pending = ids.length - types.length;
   // Pointer moves reposition the same tooltip. Reuse its portraits until
   // the roster or available action changes.
-  const key = [boarding, tech, pending, ...types].join(",");
+  const key = [details[car * 5], boarding, tech, pending, ...types].join(",");
   if (hint.firstElementChild?.getAttribute("data-manifest") === key)
     return open;
 
@@ -36,7 +36,7 @@ export function showCarrierHint(
   const header = document.createElement("strong");
   const count = document.createElement("span");
   count.textContent = types.length + " / " + seats + " aboard";
-  header.append(unitLabel(15, 6, tech), count);
+  header.append(unitLabel(details[car * 5], 6, tech), count);
   box.append(header);
   for (const kind of new Set(types)) {
     const row = document.createElement("div");
@@ -99,6 +99,7 @@ export class TransportPanel {
     const dropping = data[car * 2 + 1] === 2;
     const key = [
       car,
+      details[car * 5],
       aiming,
       dropping,
       tech,
@@ -114,8 +115,12 @@ export class TransportPanel {
         : ids.length > seated
           ? "Waiting for " + (ids.length - seated) + " to board"
           : seated
-            ? "Passengers fire automatically in range."
-            : "Select infantry and right-click this carrier.";
+            ? details[car * 5] === 21
+              ? "Unload on clear land to deploy these troops."
+              : "Passengers fire automatically in range."
+            : details[car * 5] === 21
+              ? "Board from the helipad or open ground."
+              : "Select infantry and right-click this carrier.";
     this.list.replaceChildren();
     for (const id of ids) {
       const inside = data[id * 2 + 1] === 1,

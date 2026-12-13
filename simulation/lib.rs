@@ -10,6 +10,7 @@ mod economy;
 use economy::*;
 mod training;
 use training::*;
+mod airfield;
 mod combat;
 mod roster;
 use roster::*;
@@ -57,6 +58,7 @@ struct Unit {
     fighting: bool,
     target: i32,
     last_enemy: i32,
+    flight: airfield::Flight,
     shot: u32,
     garrison: Option<(usize, usize)>,
     // Locked in a tower or seated in a vehicle. Only one host can reserve a unit.
@@ -198,6 +200,10 @@ fn make_unit(kind: u32, x: f32, z: f32, angle: f32) -> Unit {
         fighting: false,
         target: -1,
         last_enemy: -1,
+        flight: airfield::Flight {
+            lift: 1.,
+            ..Default::default()
+        },
         shot: 0,
         garrison: None,
         garrisoned: false,
@@ -238,7 +244,10 @@ pub extern "C" fn spawn_kind(kind: u32, x: f32, z: f32) -> i32 {
         let Some(s) = b.as_mut() else {
             return -1;
         };
-        let p = if kind == DRONE {
+        if airfield::full(s, kind) {
+            return -8;
+        }
+        let p = if airborne(kind) {
             if s.age < 6 {
                 return -1;
             }
@@ -273,7 +282,7 @@ pub extern "C" fn move_unit(id: u32, x: f32, z: f32, flags: u32) -> u32 {
         } else {
             (u.x, u.z)
         };
-        let path = if u.kind == DRONE {
+        let path = if airborne(u.kind) {
             Some(unit_orders::flight(x, z))
         } else {
             route(&s.blocked, from, (x, z))
@@ -281,7 +290,7 @@ pub extern "C" fn move_unit(id: u32, x: f32, z: f32, flags: u32) -> u32 {
         if let Some(p) = path {
             let withdrawing = !matches!(
                 u.kind,
-                1 | HEALER | CART | TRACTOR | BUILDER | ENGINEER | DRONE
+                1 | HEALER | CART | TRACTOR | BUILDER | ENGINEER | DRONE | PLANE | HELICOPTER
             ) && (u.fighting
                 || u.target >= 0
                 || u.withdrawing()
@@ -296,7 +305,8 @@ pub extern "C" fn move_unit(id: u32, x: f32, z: f32, flags: u32) -> u32 {
             u.after_construction = None;
             u.fighting = false;
             u.target = -1;
-            if u.kind == DRONE {
+            if airborne(u.kind) {
+                u.flight.returning = false;
                 u.last_enemy = -1;
             }
             u.grace = if u.kind == 1 { 3.0 } else { 0.0 };
@@ -339,6 +349,10 @@ pub extern "C" fn stop_unit(id: u32) {
             u.after_construction = None;
             u.fighting = false;
             u.target = -1;
+            if airfield::limited(u.kind) {
+                u.flight.returning = false;
+                u.flight.idle = 6.;
+            }
             u.grace = 3.0;
             u.path.clear();
             u.cursor = 0;
@@ -393,6 +407,9 @@ pub extern "C" fn step(dt: f32) {
             if u.hp <= 0.0 || u.garrisoned || waiting[id] {
                 continue;
             }
+            if airfield::limited(u.kind) && u.flight.lift < 1. {
+                continue;
+            }
             let (ax, az) = avoidance[id];
             if valid_step(&s.blocked, (u.x, u.z), (u.x + ax, u.z + az)) {
                 u.x += ax;
@@ -422,7 +439,7 @@ pub extern "C" fn step(dt: f32) {
                 let m = travel.min(d);
                 let nx = u.x + dx / d * m;
                 let nz = u.z + dz / d * m;
-                if u.kind == DRONE || valid_step(&s.blocked, (u.x, u.z), (nx, nz)) {
+                if airborne(u.kind) || valid_step(&s.blocked, (u.x, u.z), (nx, nz)) {
                     u.x = nx;
                     u.z = nz;
                 } else {
@@ -449,6 +466,7 @@ pub extern "C" fn step(dt: f32) {
             towers::advance_garrisons(s);
             transport::advance(s);
             advance_combat(s, dt);
+            airfield::advance(s, dt);
             specialists::advance(s, dt);
             traffic::face_travel(s, dt);
         }

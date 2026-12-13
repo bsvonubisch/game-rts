@@ -1,0 +1,144 @@
+//! Airport parking and the town-wide fleet reservation. All coordinates
+//! below are local to the same 32 x 16 footprint as modern-buildings.ts.
+use super::*;
+
+pub fn limited(k: u32) -> bool {
+    matches!(k, PLANE | HELICOPTER)
+}
+pub fn full(s: &Simulation, k: u32) -> bool {
+    if !limited(k) {
+        return false;
+    }
+    let living = s.units.iter().filter(|u| u.kind == k && u.hp > 0.).count();
+    let queued = s
+        .buildings
+        .iter()
+        .filter(|b| b.active && b.kind == AIRPORT)
+        .flat_map(|b| &b.queue)
+        .filter(|r| r.kind == k)
+        .count();
+    living + queued >= if k == PLANE { 2 } else { 1 }
+}
+
+#[derive(Default)]
+pub struct Flight {
+    pub airport: Option<usize>,
+    pub bay: usize,
+    pub lift: f32,
+    pub idle: f32,
+    pub returning: bool,
+    pub home: Option<(f32, f32)>,
+}
+fn local(b: &Building, x: f32, z: f32) -> (f32, f32) {
+    let (sn, cs) = b.rotation.sin_cos();
+    (b.x + x * cs + z * sn, b.z - x * sn + z * cs)
+}
+fn stands(b: &Building, kind: u32, bay: usize) -> (f32, f32) {
+    if kind == HELICOPTER {
+        local(b, -2., 3.)
+    } else {
+        local(b, [-12.48, -8.54][bay], 0.62)
+    }
+}
+pub fn reserve(s: &Simulation, index: usize, kind: u32) -> Flight {
+    let bay = usize::from(
+        kind == PLANE
+            && s.units.iter().any(|u| {
+                u.hp > 0. && u.kind == PLANE && u.flight.airport == Some(index) && u.flight.bay == 0
+            }),
+    );
+    Flight {
+        airport: Some(index),
+        bay,
+        home: Some(stands(&s.buildings[index], kind, bay)),
+        ..Default::default()
+    }
+}
+
+pub fn recall(u: &mut Unit) {
+    if let Some((x, z)) = u.flight.home {
+        u.path = unit_orders::flight(x, z);
+        u.cursor = 0;
+        u.phase = 1;
+        u.flight.returning = true;
+    }
+}
+// The pad sits on the solid foundation. Passengers use the apron entrance.
+pub fn passenger_stop(s: &Simulation, u: &Unit) -> (f32, f32) {
+    if u.kind == HELICOPTER && u.flight.lift < 0.05 {
+        if let Some(b) = u
+            .flight
+            .airport
+            .and_then(|i| s.buildings.get(i))
+            .filter(|b| b.active && b.kind == AIRPORT)
+        {
+            return local(b, -2., 9.4);
+        }
+    }
+    (u.x, u.z)
+}
+
+pub fn advance(s: &mut Simulation, dt: f32) {
+    if s.age < 6 {
+        return;
+    }
+    for id in 0..s.units.len() {
+        let u = &s.units[id];
+        if u.hp <= 0. || !limited(u.kind) {
+            continue;
+        }
+        let passengers = u.kind == HELICOPTER && s.units.iter().any(|p| p.carrier == Some(id));
+        let active = |b: &Building| b.active && b.kind == AIRPORT && b.progress >= 1.;
+        let mut airport = u
+            .flight
+            .airport
+            .filter(|&i| s.buildings.get(i).is_some_and(active));
+        if airport.is_none() {
+            airport = s.buildings.iter().position(active);
+            if let Some(i) = airport {
+                let mut next = reserve(s, i, u.kind);
+                next.lift = 1.;
+                s.units[id].flight = next;
+            } else {
+                let u = &mut s.units[id];
+                u.flight = Flight {
+                    lift: 1.,
+                    ..Default::default()
+                };
+                continue;
+            }
+        }
+        let b = &s.buildings[airport.unwrap()];
+        let u = &mut s.units[id];
+        let home = stands(b, u.kind, u.flight.bay);
+        if u.flight.home != Some(home) {
+            // A relocated airport takes parked aircraft with it. Airborne
+            // orders keep their destinations and use the new return point.
+            u.flight.home = Some(home);
+            if u.flight.lift == 0. && u.path.is_empty() {
+                (u.x, u.z) = home;
+            } else if u.flight.returning {
+                recall(u);
+            }
+        }
+        let waiting = u.path.is_empty() && u.target < 0;
+        let parked = waiting && (u.x - home.0).hypot(u.z - home.1) < 0.12;
+        if parked {
+            u.flight.lift = (u.flight.lift - dt * 1.35).max(0.);
+            u.flight.returning = false;
+            u.angle = b.rotation + std::f32::consts::PI;
+            u.phase = 0;
+            u.flight.idle = 0.;
+        } else {
+            u.flight.lift = (u.flight.lift + dt * 1.55).min(1.);
+            if waiting && !passengers {
+                u.flight.idle += dt;
+                if u.flight.idle > if u.kind == PLANE { 1.5 } else { 6. } {
+                    recall(u);
+                }
+            } else {
+                u.flight.idle = 0.;
+            }
+        }
+    }
+}

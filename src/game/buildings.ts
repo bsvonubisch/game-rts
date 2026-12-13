@@ -370,7 +370,7 @@ export const BUILDINGS = [
     half: 8,
     halfWidth: 16,
     description:
-      "Train strike drones. They scout within 48 units and are consumed on a successful attack. Right-click terrain to set a rally point.",
+      "Build drones, two reusable strike planes and one four-seat helicopter. All airports share the fleet limit. Idle planes and helicopters return to park.",
   },
   {
     name: "Radar station",

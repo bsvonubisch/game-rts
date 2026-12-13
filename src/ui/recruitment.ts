@@ -80,7 +80,7 @@ export function updateRecruitButton(
       )
     : 1;
   const cost = price.map((v) => v * Math.max(1, quantity));
-  const key = `${kind}:${age}:${tech}:${group?.total}:${quantity}:${cost.map((v, i) => stock[i] + 0.001 < v).join()}`;
+  const key = `${kind}:${name}:${age}:${tech}:${group?.total}:${quantity}:${cost.map((v, i) => stock[i] + 0.001 < v).join()}`;
   if (button.dataset.price !== key) {
     button.dataset.price = key;
     button.innerHTML = `<img class="recruit-portrait" src="${portrait(age, kind)}" alt="" width="256" height="192"><strong>${name}${group && quantity ? ` ×${quantity}` : ""}</strong><small>${cost.map((v, i) => (v ? `<span class="${stock[i] + 0.001 < v ? "missing" : ""}" title="${v} ${resources[i]}">${hudIcon(resources[i])}${v}</span>` : "")).join("")}</small>`;

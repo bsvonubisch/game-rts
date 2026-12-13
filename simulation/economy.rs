@@ -393,7 +393,7 @@ pub(crate) fn rebuild_navigation(s: &mut Simulation) {
 }
 pub(crate) fn reroute_units(s: &mut Simulation) {
     for u in &mut s.units {
-        if u.kind == DRONE || u.path.is_empty() {
+        if airborne(u.kind) || u.path.is_empty() {
             continue;
         }
         let goals: Vec<_> = u.path[u.cursor..]
@@ -814,7 +814,10 @@ pub fn snapshot_economy(s: &mut Simulation) {
             u.carry,
             // Builders carry no cargo. Keep their home available while the
             // job target in the next field changes to a damaged building.
-            if u.kind == BUILDER {
+            // Returning aircraft reuse the cargo fields for lift and cooldown.
+            if airfield::limited(u.kind) {
+                u.flight.lift
+            } else if u.kind == BUILDER {
                 if u.suppress_auto_repair {
                     -2.
                 } else {
@@ -824,6 +827,7 @@ pub fn snapshot_economy(s: &mut Simulation) {
                 u.cargo as f32
             },
             match u.job {
+                Job::None if airfield::limited(u.kind) => u.cooldown,
                 Job::None if u.kind == RESEARCHER => {
                     academy::station(s, u).map_or(-1., |i| i as f32)
                 }
@@ -1338,7 +1342,7 @@ pub extern "C" fn build_rotated(
         }
         // Re-route in-flight orders around the new foundation before assigning its builder.
         for u in &mut s.units {
-            if u.kind == DRONE {
+            if airborne(u.kind) {
                 continue;
             }
             if let Some(last) = u.path.last().copied() {
@@ -1753,6 +1757,14 @@ pub extern "C" fn dev_grant(kind: u32, amount: f32) -> u32 {
 }
 #[no_mangle]
 pub extern "C" fn dev_spawn(kind: u32, x: f32, z: f32) -> i32 {
+    if SIM.with(|store| {
+        store
+            .borrow()
+            .as_ref()
+            .is_some_and(|s| airfield::full(s, kind))
+    }) {
+        return -8;
+    }
     if kind > LAST_UNIT || !x.is_finite() || !z.is_finite() {
         return -1;
     }
@@ -1782,7 +1794,7 @@ pub extern "C" fn dev_spawn(kind: u32, x: f32, z: f32) -> i32 {
         let mut best = None;
         let mut distance = f32::INFINITY;
         for i in 0..CELLS {
-            if kind != DRONE && s.blocked[i] {
+            if !airborne(kind) && s.blocked[i] {
                 continue;
             }
             let p = center(i);
@@ -1791,7 +1803,7 @@ pub extern "C" fn dev_spawn(kind: u32, x: f32, z: f32) -> i32 {
                 && !s.units.iter().any(|u| {
                     u.hp > 0.
                         && !u.garrisoned
-                        && (kind == DRONE) == (u.kind == DRONE)
+                        && airborne(kind) == airborne(u.kind)
                         && (u.x - p.0).hypot(u.z - p.1) < 1.6
                 })
             {

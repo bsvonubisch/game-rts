@@ -115,7 +115,7 @@ export function updateUnlocks(
   const next = document.getElementById("age-unlocks")!;
   if (age === 5) {
     next.innerHTML =
-      "<strong>Electric power</strong><p>Power stations speed up vehicle plants and construction yards. Build an ICBM silo and anti-air towers. Rifle infantry upgrade to machine gun infantry and Industrial guards become snipers that stay hidden while stationary. Tractors become freight trucks. Field artillery becomes rocket trucks. Carriers escort infantry, tanks replace heavy artillery and scout cars reveal hidden snipers within 18 units. The City barracks also trains RPG infantry. Build an Airport for single-use strike drones. Paid orders carry over. Research Grid control and Container shipping at the Research campus.</p>";
+      "<strong>Electric power</strong><p>Power stations speed up vehicle plants and construction yards. Build an ICBM silo and anti-air towers. Rifle infantry upgrade to machine gun infantry and Industrial guards become snipers that stay hidden while stationary. Tractors become freight trucks. Field artillery becomes rocket trucks. Carriers escort infantry, tanks replace heavy artillery and scout cars reveal hidden snipers within 18 units. The City barracks also trains RPG infantry. Build an Airport for drones, two strike planes and a transport helicopter. Paid orders carry over. Research Grid control and Container shipping at the Research campus.</p>";
     return;
   }
   if (age === 4) {

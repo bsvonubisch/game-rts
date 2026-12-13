@@ -402,9 +402,11 @@ onmessage = (e: MessageEvent) => {
         id >= 0
           ? "Spawned " +
             unitLabel(m.kind, api.age(), api.research_info(0)).toLowerCase()
-          : id === -2
-            ? "No housing available. Complete another house first."
-            : "No room to spawn, or unit limit reached",
+          : id === -8
+            ? "Fleet full · Two planes and one helicopter per town"
+            : id === -2
+              ? "No housing available. Complete another house first."
+              : "No room to spawn, or unit limit reached",
     });
   }
   if (m.type === "demolish") {

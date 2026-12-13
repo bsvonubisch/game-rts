@@ -485,34 +485,32 @@ function airport(s: Sculpt) {
   }
   for (let i = -6; i <= 6; i++)
     s.box(ivory, i * 1.93, 0.235, strip, 0.99, 0.027, 0.119);
-  // Two ribbed hangars and service lanes.
-  s.box(ivory, -10.51, 1.83, 1.9, 8.25, 3.38, 6.25);
-  for (const x of [-12.48, -8.54]) {
-    s.box(steel, x, 1.7, 5.08, 3.68, 3.13, 0.14);
-    s.box(amber, x, 0.2, 6.54, 0.1, 0.031, 2.52);
-    for (const d of sides) {
-      s.box("#839aa4", x + d * 0.88, 1.62, 5.16, 1.68, 2.77, 0.12);
-      s.box(glass, x + d * 0.88, 2.25, 5.23, 1.48, 0.61, 0.09);
-      s.box(amber, x + d * 1.83, 0.92, 5.39, 0.17, 1.45, 0.17);
-      s.box(roof[1], x + d * 1.02, 3.79, 1.9, 2.16, 0.22, 6.69).rotation.z =
-        d * -0.29;
-      for (let z = -1.12; z < 5.16; z += 0.91)
-        s.box(roof[2], x + d * 1.02, 3.92, z, 2.14, 0.095, 0.105).rotation.z =
-          d * -0.29;
-    }
-    s.log(roof[0], [x, 4.11, -1.48], [x, 4.11, 5.35], 0.13);
+  // Two cutaway bays facing the runway. Keep parked units clickable from above.
+  s.box(ivory, -10.51, 1.58, 5.08, 8.26, 2.95, 0.23);
+  for (const x of [-14.45, -10.51, -6.57]) {
+    s.box(ivory, x, 1.56, 3.54, 0.21, 2.82, 3.05);
+    s.box(steel, x, 1.54, 2.04, 0.24, 2.86, 0.24);
+    s.box(amber, x, 0.8, 1.91, 0.25, 1.17, 0.08);
+    s.box(steel, x, 0.46, 0.31, 0.16, 0.52, 3.44);
+    s.box(amber, x, 0.74, 0.31, 0.17, 0.07, 3.44);
+    for (const z of [2.67, 3.58, 4.49])
+      s.box(glass, x, 2.23, z, 0.23, 0.7, 0.73);
   }
-  for (const d of sides)
-    for (let i = 0; i < 5; i++)
-      s.box(
-        glass,
-        -10.51 + d * 4.14,
-        2.45,
-        -0.47 + i * 1.15,
-        0.095,
-        0.94,
-        0.87,
-      );
+  for (const x of [-12.48, -8.54]) {
+    s.box("#536976", x, 0.2, 1.72, 3.71, 0.045, 6.52);
+    s.box(steel, x, 1.49, 4.91, 3.63, 2.48, 0.14);
+    s.box(amber, x, 0.245, -2.05, 0.1, 0.037, 1.19);
+    s.box(ivory, x, 2.94, 1.98, 3.82, 0.3, 0.28);
+    for (const d of sides) {
+      s.box(amber, x + d * 1.71, 0.23, 0.31, 0.07, 0.04, 3.44);
+      s.box(roof[1], x + d * 1.01, 3.27, 3.52, 2.14, 0.21, 3.42).rotation.z =
+        d * -0.28;
+      for (let z = 1.86; z < 5.24; z += 0.84)
+        s.box(roof[2], x + d * 1.01, 3.42, z, 2.15, 0.085, 0.098).rotation.z =
+          d * -0.28;
+    }
+    s.log(roof[0], [x, 3.6, 1.78], [x, 3.6, 5.26], 0.12);
+  }
   // Glazed terminal with a recessed upper storey and a covered drop-off.
   s.box(ivory, 9.98, 1.41, 3.04, 9.2, 2.54, 5.27);
   s.box(glass, 9.98, 1.7, 3.04, 9.29, 1.23, 5.34);

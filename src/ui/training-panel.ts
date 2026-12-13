@@ -1,5 +1,11 @@
 import { housingHint } from "./action-feedback";
-import { producerFor, recruits, retired, unitLocked } from "../game/roster";
+import {
+  fleetLimit,
+  producerFor,
+  recruits,
+  retired,
+  unitLocked,
+} from "../game/roster";
 import {
   productionRate,
   queueTime,
@@ -10,6 +16,7 @@ const $ = <T extends HTMLElement = HTMLElement>(id: string) =>
   document.getElementById(id) as T;
 
 interface QueueState {
+  fleet?: Map<number, number>;
   producers: number[];
   completed: number[];
   power: number;
@@ -26,6 +33,7 @@ interface QueueState {
   unitName: (kind: number) => string;
 }
 export function showQueue({
+  fleet,
   producers,
   completed,
   power,
@@ -107,20 +115,26 @@ export function showQueue({
     const enabled =
       b.kind === producerFor(kind, age) && age >= r.age && !retired(kind, age);
     button.classList.toggle("hidden", !enabled);
+    const capacity = fleetLimit(kind);
+    const used = fleet?.get(kind) ?? 0;
+    const free = capacity - used;
     if (enabled)
       updateRecruitButton(
         button,
         kind,
         age,
-        unitName(kind),
+        unitName(kind) +
+          (Number.isFinite(capacity) ? " · " + used + "/" + capacity : ""),
         stock,
-        reason || unitLocked(kind, tech, age),
+        free <= 0
+          ? "Fleet full · Includes queued aircraft at all airports"
+          : reason || unitLocked(kind, tech, age),
         rate(kind),
         tech,
         group
           ? {
               total: producers.length,
-              limit: Math.min(open, space, 512 - reserved),
+              limit: Math.min(open, space, 512 - reserved, free),
             }
           : undefined,
       );

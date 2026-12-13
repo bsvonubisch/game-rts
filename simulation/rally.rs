@@ -1,7 +1,7 @@
 use super::*;
 
 // The same spiral keeps both the launch pad and shared rally destinations
-// clear for queued drones. Count inbound orders when reserving a destination.
+// clear for queued aircraft. Count inbound orders when reserving a destination.
 pub(crate) fn air_slot(s: &Simulation, target: (f32, f32), reserve: bool) -> Option<(f32, f32)> {
     (0..64)
         .map(|i| {
@@ -13,7 +13,7 @@ pub(crate) fn air_slot(s: &Simulation, target: (f32, f32), reserve: bool) -> Opt
             p.0.abs() <= EDGE
                 && p.1.abs() <= EDGE
                 && !s.units.iter().any(|u| {
-                    if u.kind != DRONE || u.hp <= 0. {
+                    if !airborne(u.kind) || u.hp <= 0. {
                         return false;
                     }
                     let occupied = if reserve {
@@ -32,7 +32,7 @@ pub(crate) fn rally_route(
     target: (f32, f32),
     kind: u32,
 ) -> Option<Vec<(f32, f32, bool)>> {
-    if kind == DRONE {
+    if airborne(kind) {
         return air_slot(s, target, true).map(|p| unit_orders::flight(p.0, p.1));
     }
     let target = nearest(&s.blocked, target.0, target.1);

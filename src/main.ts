@@ -247,7 +247,9 @@ let transport = new Int32Array(0),
   dropoff = -1;
 const aboard = (id: number) => transport[id * 2 + 1] === 1;
 const isCarrier = (id: number) =>
-  settlementAge >= 6 && details[id * 5] === 15 && alive(id);
+  settlementAge >= 6 &&
+  (details[id * 5] === 15 || details[id * 5] === 21) &&
+  alive(id);
 function updateTransport() {
   const id = selected.size === 1 ? selected.values().next().value : undefined;
   const car = id !== undefined && isCarrier(id) ? id : -1;
@@ -1248,6 +1250,7 @@ function startSimulation() {
             "-5": "Not enough resources for another recruit.",
             "-6": "Resume the simulation before training.",
             "-7": "No housing available. Complete another house first.",
+            "-8": "Fleet full · Two planes and one helicopter per town, including queued aircraft.",
           } as Record<string, string>
         )[m.blocked || m.result] || "Unable to train this unit.";
       if (m.total > 1) {
@@ -1429,7 +1432,7 @@ function rebuildUnits(count: number) {
     ring.alwaysSelectAsActiveMesh = true;
     ring.setEnabled(false);
     if (rider) ring.scaling.set(1.5, 1, 1.9);
-    if (kind === 18) ring.scaling.set(2.8, 1.4, 2.8);
+    if (airborne(kind)) ring.scaling.set(2.8, 1.4, 2.8);
     rings[i] = ring;
   }
   updateArmyStatus();
@@ -1574,7 +1577,7 @@ function updateSelection() {
         : "Ready to explore"
     : "Select workers or combat units to begin.";
   $("selection-title").textContent = selected.size
-    ? sameKind === 18
+    ? airborne(sameKind)
       ? "SELECTED AIRCRAFT"
       : sameKind === 14
         ? "CONSTRUCTION"
@@ -2400,7 +2403,16 @@ function updateTraining() {
   const housing = housingTotals(),
     reserved = population() + queuedPopulation();
   const producers = selectedProducers(b);
+  const fleet = new Map<number, number>();
+  if (producers.some((id) => siteKind(id) === 33)) {
+    const count = (k: number) => fleet.set(k, (fleet.get(k) ?? 0) + 1);
+    for (let i = 0; i < details.length / 5; i++)
+      if (alive(i)) count(details[i * 5]);
+    for (let at = 0; at < training.length; at += 7)
+      for (let j = 0; j < training[at]; j++) count(training[at + 2 + j]);
+  }
   showQueue({
+    fleet,
     producers,
     completed: producers.filter((id) => buildingState[id * 4 + 3] >= 1),
     power: powerFactor(buildingState, b.id, research[0]),
@@ -4268,18 +4280,22 @@ function render() {
     const py =
       tower >= 0
         ? economy.garrisonHeight(tower)
-        : airborne(details[i * 5])
-          ? droneHeight(
-              x,
-              z,
-              enemies,
-              combatState[at + 2],
-              8,
-              0,
-              unitSurface,
-              enemySite(enemyInfo[combatState[at + 2] * 3]),
-            )
-          : unitSurface(x, z);
+        : details[i * 5] === 20 || details[i * 5] === 21
+          ? unitSurface(x, z) +
+            (details[i * 5] === 20 ? 0.8 : 1.55) +
+            details[i * 5 + 3] * (details[i * 5] === 20 ? 12 : 8)
+          : airborne(details[i * 5])
+            ? droneHeight(
+                x,
+                z,
+                enemies,
+                combatState[at + 2],
+                8,
+                0,
+                unitSurface,
+                enemySite(enemyInfo[combatState[at + 2] * 3]),
+              )
+            : unitSurface(x, z);
     if (!n.position.equalsToFloats(px, py, pz)) n.position.set(px, py, pz);
     const visible =
       !aboard(i) && (unitNodes.length < 80 || nearView(scene, n.position, 10));
@@ -4475,7 +4491,7 @@ function render() {
     worldBadges.update(
       clayRigs.map((r, id) => ({
         position:
-          r.kind === 15 || (!paused && healing[id] > 0)
+          r.kind === 15 || r.kind === 21 || (!paused && healing[id] > 0)
             ? combatView.healthAnchor(id)
             : {
                 x: r.root.position.x,
@@ -4624,7 +4640,9 @@ function render() {
         $("unit-description").textContent = [...selected].every((i) =>
           airborne(details[i * 5]),
         )
-          ? "Single-use attack · Right-click terrain to withdraw"
+          ? [...selected].some((i) => details[i * 5] === 20)
+            ? "Strike run · Right-click terrain to withdraw"
+            : "Single-use attack · Right-click terrain to withdraw"
           : "Engaging raider";
       if (selected.size === 1) {
         const id = [...selected][0];

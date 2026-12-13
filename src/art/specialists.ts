@@ -1,3 +1,4 @@
+import { strikePlane, transportHelicopter } from "./aircraft";
 import { modernVehicle } from "./modern-vehicles";
 import { freightTruck, scoutCar, strikeDrone } from "./modern";
 import { steamTractor } from "./steam-tractor";
@@ -380,12 +381,15 @@ export function equipment(
   cargo?: Mesh;
   drone?: Mesh;
   rotor?: Mesh;
+  tail?: Mesh;
 } {
   if (enemy && enemySite(kind))
     return { frame: rivalBuilding(scene, kind, age) };
   if (enemy) kind = rivalUnit(kind, age);
   const s = new Sculpt(scene),
     accent = enemy ? red : C.cloth;
+  if (!enemy && kind === 20) return strikePlane(scene);
+  if (!enemy && kind === 21) return transportHelicopter(scene);
   if (kind === 18 && (age >= 6 || enemy)) return strikeDrone(scene);
   if (kind === 17 && age >= 6) return scoutCar(scene, enemy);
   if (kind === 13) return age >= 6 ? freightTruck(scene) : steamTractor(scene);

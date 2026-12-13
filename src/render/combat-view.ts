@@ -11,7 +11,7 @@ import { Vector3 } from "@babylonjs/core/Maths/math.vector";
 import { ClayUnits, type ClayRig } from "../art/clay-units";
 import { Projectiles } from "./projectiles";
 import { HealthBars, inspectHealthBar, type HealthBar } from "./health-bars";
-const shoots = new Set([3, 9, 11, 15, 16, 19]);
+const shoots = new Set([3, 9, 11, 15, 16, 19, 20]);
 function healthBarHeight(kind: number) {
   return kind === 9
     ? 5.5
@@ -306,17 +306,19 @@ export class CombatView {
             ),
           );
           const style =
-            kind === 19
-              ? "rpg"
-              : age >= 6 && [3, 4, 15].includes(kind)
-                ? "tracer"
-                : kind === 9
-                  ? "lob"
-                  : kind === 11 || kind === 16
-                    ? "stone"
-                    : age >= 4
-                      ? "shot"
-                      : "arrow";
+            kind === 20
+              ? "stone"
+              : kind === 19
+                ? "rpg"
+                : age >= 6 && [3, 4, 15].includes(kind)
+                  ? "tracer"
+                  : kind === 9
+                    ? "lob"
+                    : kind === 11 || kind === 16
+                      ? "stone"
+                      : age >= 4
+                        ? "shot"
+                        : "arrow";
           this.projectiles.add(style, from, to);
         }
       }

@@ -160,37 +160,47 @@ fn impact(s: &mut Simulation, side: usize) {
     }
 }
 const DRONE_HIT: f32 = 145.;
-pub(super) fn cancel_drone(u: &mut Unit) {
+pub(super) fn cancel_flight(u: &mut Unit) {
     u.target = -1;
     u.last_enemy = -1;
     u.path.clear();
     u.cursor = 0;
     u.phase = 0;
+    airfield::recall(u);
 }
 
 // Airport units keep their normal flight orders until explicitly committed.
-// Only consume the unit on a successful hit. It never picks a replacement.
-fn drone_orders(s: &mut Simulation) {
+// Planes return to their own hangar. Only drones are consumed.
+fn flight_orders(s: &mut Simulation) {
     let mut changed = false;
     for id in 0..s.units.len() {
         let u = &mut s.units[id];
-        if u.kind != DRONE || u.hp <= 0. || u.target < 0 {
+        if !matches!(u.kind, DRONE | PLANE) || u.hp <= 0. || u.target < 0 {
             continue;
         }
         let target = u.target as usize;
         let Some(e) = s.battle.enemies.get(target).filter(|e| {
             e.hp > 0. && !e.hidden && s.vision.visible(e.x, e.z) && !e.airborne() && !e.on_tower()
         }) else {
-            cancel_drone(u);
+            cancel_flight(u);
             continue;
         };
-        if (e.x - u.x).hypot(e.z - u.z) > 0.8 {
+        if u.flight.lift < 1.
+            || (e.x - u.x).hypot(e.z - u.z) > if u.kind == PLANE { 4.0 } else { 0.8 }
+        {
             u.path.clear();
             u.path.push((e.x, e.z, true));
             u.cursor = 0;
             continue;
         }
         u.shot += 1;
+        if u.kind == PLANE {
+            u.cooldown = 14.;
+            u.target = -1;
+            airfield::recall(u);
+            changed |= hurt_enemy(s, target, 180.);
+            continue;
+        }
         let hp = u.hp;
         lose_health(s, id, hp);
         changed |= hurt_enemy(s, target, DRONE_HIT);
@@ -280,7 +290,7 @@ pub(super) fn advance(s: &mut Simulation, dt: f32) {
             }
         }
     }
-    drone_orders(s);
+    flight_orders(s);
     s.battle.air.pulse -= dt;
     if s.battle.air.pulse > 0. {
         return;

@@ -71,6 +71,8 @@ pub(crate) fn recruit_price(kind: u32, age: u32, academy: &academy::Academy) -> 
             BUILDER => (90., 35., 12.),
             CARRIAGE => (120., 60., 20.),
             DRONE => (50., 35., 10.),
+            PLANE => (180., 120., 40.),
+            HELICOPTER => (110., 70., 25.),
             _ => (150., 90., 30.),
         };
         c = [wood, 0., 0., 0., 0., 0., metal, fuel];
@@ -144,11 +146,14 @@ pub fn advance_training(s: &mut Simulation, dt: f32) {
         if s.buildings[index].training < duration || living(s) >= MAX_UNITS {
             continue;
         }
-        if kind != DRONE {
+        if !airborne(kind) {
             traffic::clear_exit(s, index);
         }
         let b = &s.buildings[index];
-        let spawn = if kind == DRONE {
+        let slot = airfield::limited(kind).then(|| airfield::reserve(s, index, kind));
+        let spawn = if let Some(flight) = &slot {
+            flight.home
+        } else if airborne(kind) {
             // Launch from the rotated landing pad. Mirror exitPoint in main.ts.
             let (sn, cs) = b.rotation.sin_cos();
             let pad = (b.x - 2. * cs + 3. * sn, b.z + 2. * sn + 3. * cs);
@@ -189,6 +194,9 @@ pub fn advance_training(s: &mut Simulation, dt: f32) {
                 .rally
                 .and_then(|target| rally::rally_route(s, (x, z), target, kind));
             let mut recruit = make_unit(kind, x, z, rotation);
+            if let Some(flight) = slot {
+                recruit.flight = flight;
+            }
             if kind == BUILDER && path.is_none() {
                 recruit.assignment = Some(index);
             }
@@ -222,6 +230,9 @@ pub extern "C" fn train(building: u32, kind: u32) -> i32 {
             || b.progress < 1.0
         {
             return -2;
+        }
+        if airfield::full(s, kind) {
+            return -8;
         }
         if b.queue.len() >= 5 {
             return -3;

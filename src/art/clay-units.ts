@@ -40,6 +40,7 @@ export type ClayRig = {
   wheels: TransformNode[];
   drone?: TransformNode;
   rotors?: TransformNode[];
+  aircraft?: boolean;
   freight?: TransformNode;
   sparks?: TransformNode[];
   kind: number;
@@ -540,6 +541,27 @@ export class ClayUnits {
         this.vehicles.set(kind, vehicle);
         for (const part of Object.values(vehicle)) part?.setEnabled(false);
       }
+      if (!this.enemy && (kind === 20 || kind === 21)) {
+        instance(vehicle.frame, torso);
+        const rotors: TransformNode[] = [];
+        if (vehicle.rotor && vehicle.tail) {
+          const main = instance(vehicle.rotor, torso),
+            tail = instance(vehicle.tail, torso);
+          main.position.y = 1.16;
+          tail.position.set(0.19, 0.7, -2.94);
+          rotors.push(main, tail);
+        }
+        return {
+          root,
+          torso,
+          arms: [],
+          legs: [],
+          wheels,
+          rotors,
+          kind,
+          aircraft: true,
+        };
+      }
       if (vehicle.rotor) {
         instance(vehicle.frame, torso);
         const rotors: TransformNode[] = [];
@@ -848,6 +870,20 @@ export class ClayUnits {
       for (const wheel of r.wheels)
         wheel.rotation.x =
           t * (r.kind === 7 ? 4.7 : r.kind === 13 ? 7 / wheel.scaling.x : 10);
+    if (r.aircraft) {
+      const lift = cargoKind;
+      const hovering = r.kind === 21;
+      r.torso.position.y =
+        lift * (hovering ? 0.14 : 0.062) * Math.sin(t * 3 + id);
+      r.torso.rotation.x = lift * (walking && hovering ? 0.15 : 0);
+      r.torso.rotation.z =
+        lift * (hovering ? 0.04 : 0.1) * Math.sin(t * 2 + id);
+      if (hovering && r.rotors && lift > 0) {
+        r.rotors[0].rotation.y = time * 22;
+        r.rotors[1].rotation.x = time * 29;
+      }
+      return;
+    }
     if (r.rotors) {
       r.torso.position.y = 0.14 * Math.sin(t * 3 + id);
       r.torso.rotation.x = walking ? 0.19 : 0.035 * Math.cos(t * 2 + id);

@@ -16,12 +16,17 @@ pub const HEAVY: u32 = 16;
 pub const SCOUT: u32 = 17;
 pub const DRONE: u32 = 18;
 pub const RPG: u32 = 19;
-pub const LAST_UNIT: u32 = RPG;
+pub const PLANE: u32 = 20;
+pub const HELICOPTER: u32 = 21;
+pub const LAST_UNIT: u32 = HELICOPTER;
+pub fn transport_vehicle(kind: u32) -> bool {
+    matches!(kind, CARRIAGE | HELICOPTER)
+}
 pub fn hauler(kind: u32) -> bool {
     matches!(kind, CART | TRACTOR)
 }
 pub fn machine(kind: u32) -> bool {
-    matches!(kind, TRACTOR | BUILDER | CARRIAGE | HEAVY | DRONE)
+    matches!(kind, TRACTOR | BUILDER | CARRIAGE | HEAVY) || airborne(kind)
 }
 
 pub const POWDER: usize = 4;
@@ -65,7 +70,7 @@ pub const ICBM: u32 = 35;
 pub const ANTI_AIR: u32 = 36;
 pub const LAST_BUILDING: u32 = ANTI_AIR;
 pub fn airborne(kind: u32) -> bool {
-    matches!(kind, DRONE)
+    matches!(kind, DRONE | PLANE | HELICOPTER)
 }
 pub const STATUE_BRONZE: f32 = 30.;
 
@@ -140,7 +145,7 @@ pub fn unit_age(kind: u32) -> u32 {
         KNIGHT | TREBUCHET => 3,
         ENGINEER | CANNON => 4,
         TRACTOR..=SCOUT => 5,
-        DRONE | RPG => 6,
+        DRONE | RPG | PLANE | HELICOPTER => 6,
         _ => 0,
     }
 }
@@ -156,7 +161,7 @@ pub fn trains(building: u32, kind: u32, age: u32) -> bool {
             | (CLINIC, HEALER)
             | (WORKSHOP, RAM | TREBUCHET | CANNON | HEAVY)
             | (ACADEMY, ENGINEER | RESEARCHER)
-            | (AIRPORT, DRONE)
+            | (AIRPORT, DRONE | PLANE | HELICOPTER)
             | (KEEP, KNIGHT)
             | (6, SCOUT)
             | (FACTORY, TRACTOR | CARRIAGE)
@@ -187,6 +192,8 @@ fn speed(kind: u32, age: u32) -> f32 {
         HEAVY => 2.7,
         SCOUT => 10.,
         DRONE => 15.,
+        PLANE => 23.,
+        HELICOPTER => 12.,
         RAM => 2.8,
         KNIGHT => 6.15,
         TREBUCHET => 2.3,
@@ -212,6 +219,8 @@ pub fn duration(kind: u32) -> f32 {
         CARRIAGE => 26.,
         SCOUT => 12.,
         DRONE => 15.,
+        PLANE => 38.,
+        HELICOPTER => 28.,
         RPG => 18.,
         SPEAR => 10.0,
         _ => 8.0,

@@ -340,7 +340,9 @@ export class GameSounds {
   }
   private strike(kind: number, x: number, z: number, age = 0) {
     // Each class gets one nearby voice per volley. They can sound together.
-    if (kind === 19) this.local("cannon", x, z, "rpg", 360, 0.7, "combat");
+    if (kind === 20)
+      this.local("cannon", x, z, "strike-plane", 250, 0.84, "combat");
+    else if (kind === 19) this.local("cannon", x, z, "rpg", 360, 0.7, "combat");
     else if (kind === 4 && age >= 6)
       this.local("musket", x, z, "sniper", 270, 0.79, "combat");
     else if (kind === 3 && age >= 6)
@@ -476,7 +478,11 @@ export class GameSounds {
         this.local(s.age >= 6 ? "step" : "boards", x, z, "tower", 400);
       if (prev.details[d + 2] > 0 && !s.details[d + 2])
         this.local("bag", x, z, "drop", 450, 0.84);
-      if (s.state[i + 3] && !airborne(kind)) this.footfall(s, x, z, kind);
+      if (kind === 20 && s.state[i + 3])
+        this.local("flight", x, z, "flyover", 650, 0.59);
+      else if (kind === 21 && s.details[d + 3] > 0)
+        this.local("engine", x, z, "rotor", 640, 0.38);
+      else if (s.state[i + 3] && !airborne(kind)) this.footfall(s, x, z, kind);
       else if (phase === 3 && s.details[d + 4] <= -2)
         this.workplace(s, prev, id, -2 - s.details[d + 4], x, z);
       else this.work(x, z, phase, s.details[d + 3]);

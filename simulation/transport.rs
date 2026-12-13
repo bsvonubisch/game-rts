@@ -15,7 +15,7 @@ fn vehicle(s: &Simulation, id: usize) -> bool {
     s.age >= 6
         && s.units
             .get(id)
-            .is_some_and(|u| u.kind == CARRIAGE && u.hp > 0.)
+            .is_some_and(|u| transport_vehicle(u.kind) && u.hp > 0.)
 }
 fn reset(u: &mut Unit) {
     u.carrier = None;
@@ -54,7 +54,11 @@ pub extern "C" fn board_unit(id: u32, car: u32) -> i32 {
             return -3;
         }
         let c = &s.units[car];
-        let Some(path) = route(&s.blocked, (u.x, u.z), (c.x, c.z)) else {
+        let stop = airfield::passenger_stop(s, c);
+        if c.kind == HELICOPTER && !free(&s.blocked, stop.0, stop.1) {
+            return -4;
+        }
+        let Some(path) = route(&s.blocked, (u.x, u.z), stop) else {
             return -4;
         };
         let u = &mut s.units[id];
@@ -71,11 +75,15 @@ pub extern "C" fn board_unit(id: u32, car: u32) -> i32 {
 // or railing. If the area is crowded, keep the remaining seats occupied.
 fn exit(s: &Simulation, car: usize, emergency: bool) -> Option<(f32, f32)> {
     let c = &s.units[car];
+    let (x, z) = airfield::passenger_stop(s, c);
+    if !emergency && c.kind == HELICOPTER && (!free(&s.blocked, x, z) || !c.path.is_empty()) {
+        return None;
+    }
     for radius in [2.4, 3.8, 5.2] {
         for k in 0..16 {
             let a = c.angle + std::f32::consts::PI * (1. + (k * 5 % 16) as f32 / 8.);
-            let at = (c.x + radius * a.sin(), c.z + radius * a.cos());
-            if clear_segment(&s.blocked, (c.x, c.z), at)
+            let at = (x + radius * a.sin(), z + radius * a.cos());
+            if clear_segment(&s.blocked, (x, z), at)
                 && !s
                     .units
                     .iter()
@@ -132,7 +140,14 @@ pub extern "C" fn unload_unit(car: u32, unit: u32) -> u32 {
 pub extern "C" fn unload_at(car: u32, x: f32, z: f32) -> u32 {
     let ready = SIM.with(|store| {
         store.borrow().as_ref().is_some_and(|s| {
-            vehicle(s, car as usize) && s.units.iter().any(|u| u.carrier == Some(car as usize))
+            vehicle(s, car as usize)
+                && (s.units[car as usize].kind != HELICOPTER
+                    || (x.is_finite()
+                        && z.is_finite()
+                        && x.abs() <= EDGE
+                        && z.abs() <= EDGE
+                        && free(&s.blocked, x, z)))
+                && s.units.iter().any(|u| u.carrier == Some(car as usize))
         })
     });
     if !ready || move_unit(car, x, z, unit_orders::WITHDRAW) == 0 {
@@ -146,9 +161,11 @@ pub fn advance(s: &mut Simulation) {
         let u = &s.units[id];
         let Some(car) = u.carrier else { continue };
         let c = &s.units[car];
-        let pos = (c.x, c.z);
+        let host_position = (c.x, c.z);
+        let pos = airfield::passenger_stop(s, c);
         if u.aboard()
-            || ((u.x - c.x).hypot(u.z - c.z) <= 2.9 && clear_segment(&s.blocked, (u.x, u.z), pos))
+            || ((u.x - pos.0).hypot(u.z - pos.1) <= 2.9
+                && clear_segment(&s.blocked, (u.x, u.z), pos))
         {
             let u = &mut s.units[id];
             if !u.garrisoned {
@@ -158,8 +175,7 @@ pub fn advance(s: &mut Simulation) {
                 u.move_order = None;
                 u.phase = 10;
             }
-            u.x = pos.0;
-            u.z = pos.1;
+            (u.x, u.z) = host_position;
         } else if u.repath <= 0.
             && u.path
                 .last()
