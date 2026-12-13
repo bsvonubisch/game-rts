@@ -43,7 +43,8 @@ Browser tests use local Edge on Windows when available; otherwise install Playwr
 
 | Command                              | Coverage                                                                                                                                                                   |
 | ------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `npm run test:air`                   | Rail city staffing, empty and occupied towers, entry cursors, flight effects and cleanup on both renderers |
+| `npm run test:display-recovery`      | Force a blank WebGPU frame stream and check manual WebGL recovery, restored pixels, camera, city and selection |
+| `npm run test:air`                   | Rail city staffing, empty and occupied towers, entry cursors, flight effects, midair drone bursts and cleanup on both renderers |
 | `npm run test:modern-orders`         | Drone and vehicle orders, visible sniper pixels during concealment, movement and reselection on both renderers |
 | `npm run test:browser`               | Startup, selection, camera, movement and 200-unit scenario                                                                                                                 |
 | `npm run test:economy-browser`       | Gathering, construction, stock and building details                                                                                                                        |

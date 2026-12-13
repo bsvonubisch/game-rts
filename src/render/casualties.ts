@@ -1,8 +1,11 @@
 import type { TransformNode } from "@babylonjs/core/Meshes/transformNode";
 import type { ClayRig } from "../art/clay-units";
 
-import { Sculpt } from "../art/clay";
+import { DroneBursts } from "./drone-bursts";
 type Ground = (x: number, z: number) => number;
+function impactHeight(ground: Ground, x: number, z: number, building: boolean) {
+  return ground(x, z) + (building ? 5.4 : 0.9);
+}
 export function droneHeight(
   x: number,
   z: number,
@@ -11,20 +14,21 @@ export function droneHeight(
   stride: number,
   offset: number,
   ground: Ground,
+  building: boolean,
 ) {
   const pos = id * stride + offset;
   if (id < 0 || pos + 1 >= locations.length) return 10;
   const d = Math.hypot(locations[pos] - x, locations[pos + 1] - z);
   if (d >= 11) return 10;
   const p = d / 11;
-  const h = ground(x, z) + 0.9;
+  const h = impactHeight(ground, x, z, building);
   return h + (10 - h) * p * p * (3 - 2 * p);
 }
 type Fall = {
   root: TransformNode;
   start: number;
   end: number;
-  style: "foot" | "mounted" | "vehicle" | "air" | "impact";
+  style: "foot" | "mounted" | "vehicle" | "air";
   side: number;
   age: number;
 };
@@ -32,45 +36,36 @@ type Fall = {
 // Keep just the last rendered pose. Simulation slots can be reused during a fall.
 // Cloned instances share the meshes and materials of the original clay model.
 export class Casualties {
+  readonly bursts = new DroneBursts();
   private falls: Fall[] = [];
   get count() {
     return this.falls.length;
   }
   clear() {
+    this.bursts.clear();
     for (const f of this.falls) f.root.dispose();
     this.falls.length = 0;
   }
-  add(rig: ClayRig | undefined, id: number, ground: Ground, impact = false) {
+  add(
+    rig: ClayRig | undefined,
+    id: number,
+    ground: Ground,
+    impact = false,
+    building = false,
+  ) {
     if (!rig?.root.isEnabled()) return;
-    if (impact && rig.rotors) {
-      const fx = new Sculpt(rig.root.getScene());
-      fx.ball("#fff4c2", 0, 0.41, 0, 2.1, 2.24, 2.1, 8);
-      for (let i = 0; i < 8; i++) {
-        const a = (i * Math.PI) / 4;
-        fx.ball(
-          i % 2 ? "#ffb441" : "#e96a39",
-          Math.sin(a),
-          i % 2 ? 0.35 : 0.1,
-          Math.cos(a),
-          1.35,
-          1.55,
-          1.41,
-          6,
-        );
-      }
-      const root = fx.finish("Drone impact");
-      root.isPickable = false;
-      const { x, z } = rig.root.position;
-      root.position.set(x, ground(x, z) + 0.48, z);
-      this.falls.push({
-        root,
-        style: "impact",
-        age: 0,
-        start: root.position.y,
-        end: 0,
-        side: 1,
-      });
-      return;
+    if (rig.rotors) {
+      // The simulation moves dead units off the board. Anchor the burst to
+      // the last rendered pose and let only intercepted wreckage fall.
+      const { x, y, z } = rig.root.position;
+      this.bursts.add(
+        rig.root.getScene(),
+        x,
+        impact ? impactHeight(ground, x, z, building) : y,
+        z,
+        !impact,
+      );
+      if (impact) return;
     }
     const root = rig.root.clone("Fallen unit", null);
     if (!root) return;
@@ -96,19 +91,14 @@ export class Casualties {
     });
   }
   update(dt: number) {
+    this.bursts.update(dt);
     for (let i = this.falls.length - 1; i >= 0; i--) {
       const f = this.falls[i],
         n = f.root;
       f.age += dt;
-      if (f.age >= (f.style === "impact" ? 0.56 : 1.55)) {
+      if (f.age >= 1.55) {
         n.dispose();
         this.falls.splice(i, 1);
-        continue;
-      }
-      if (f.style === "impact") {
-        const p = f.age / 0.56;
-        n.scaling.setAll(Math.sin(Math.PI * Math.sqrt(p)));
-        n.position.y = f.start + p * 1.25;
         continue;
       }
       const t = Math.floor(f.age * 30) / 30;

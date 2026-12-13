@@ -17,7 +17,7 @@ import {
 } from "./game/technologies";
 import { setupSound } from "./ui/sound-controls";
 import { setupMinimapDrag } from "./ui/minimap-drag";
-import { enemyHint } from "./game/rival";
+import { enemyHint, enemySite } from "./game/rival";
 import {
   GRID_SIZE,
   HALF_MAP,
@@ -932,6 +932,7 @@ function startSimulation() {
             i / 4,
             unitSurface,
             combatState[i + 3] > 0,
+            enemySite(enemyInfo[oldCombat[i + 2] * 3]),
           );
         if (combatState[i] > 0) {
           liveCount++;
@@ -4058,7 +4059,16 @@ function render() {
       tower >= 0
         ? economy.garrisonHeight(tower)
         : airborne(details[i * 5])
-          ? droneHeight(x, z, enemies, combatState[at + 2], 8, 0, unitSurface)
+          ? droneHeight(
+              x,
+              z,
+              enemies,
+              combatState[at + 2],
+              8,
+              0,
+              unitSurface,
+              enemySite(enemyInfo[combatState[at + 2] * 3]),
+            )
           : unitSurface(x, z),
       tower >= 0 ? current[at + 1] : z,
     );

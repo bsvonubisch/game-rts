@@ -57,6 +57,33 @@ function scenario() {
   state.tick++;
   return { game, state, step, heard };
 }
+test("Near drone strikes and interceptions sound once at the last visible position", () => {
+  for (const rival of [false, true])
+    for (const hit of [0, 1]) {
+      const { state, heard, step } = scenario();
+      if (rival) {
+        state.enemies = [-6, 0, 0, 65, 65, 0, 0, 0];
+        state.enemyInfo = [28, -1, -1];
+      } else {
+        state.details[0] = 18;
+        state.state[0] = 6;
+      }
+      step();
+      heard.length = 0;
+      if (rival) state.enemies = [1000, 1000, 0, 0, 65, 0, hit, 0];
+      else {
+        state.state[0] = 1000;
+        state.combat = [0, 65, -1, hit];
+      }
+      step();
+      step();
+      assert.deepEqual(
+        heard.map((c) => c.clip),
+        ["cannon"],
+      );
+      assert.equal(heard[0].pan < 0, rival);
+    }
+});
 test("Flight audio tracks both players, pauses, and ends once per outcome", () => {
   const { state, heard, step } = scenario();
   state.battle = [

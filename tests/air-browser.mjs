@@ -229,7 +229,12 @@ try {
         path: "test-results/screenshots/flight-" + gl + ".png",
       });
       await p.waitForFunction(
-        () => window.__rts.inspectCombat().visuals.falling > 0,
+        () => {
+          const v = window.__rts.inspectCombat().visuals;
+          return (
+            v.falling > 0 && v.droneBursts.some((d) => d.airborne && d.y > 8)
+          );
+        },
         null,
         { timeout: 18500 },
       );
@@ -240,9 +245,10 @@ try {
       await p.screenshot({
         path: "test-results/screenshots/air-" + gl + ".png",
       });
-      await p.waitForFunction(
-        () => window.__rts.inspectCombat().visuals.falling === 0,
-      );
+      await p.waitForFunction(() => {
+        const v = window.__rts.inspectCombat().visuals;
+        return !v.falling && !v.droneBursts.length;
+      });
       await p.waitForFunction(
         () => window.__rts.units.some((u) => u.kind === 19),
         null,

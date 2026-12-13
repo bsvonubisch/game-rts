@@ -1,8 +1,6 @@
 import type { Scene } from "@babylonjs/core/scene";
 import { TransformNode } from "@babylonjs/core/Meshes/transformNode";
-import { MeshBuilder } from "@babylonjs/core/Meshes/meshBuilder";
-import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial";
-import { Color3 } from "@babylonjs/core/Maths/math.color";
+import { clayPuff } from "./puffs";
 import { Vector3, Quaternion } from "@babylonjs/core/Maths/math.vector";
 import { clayRocket } from "../art/silo";
 
@@ -13,20 +11,9 @@ function puffs(
   parent: TransformNode,
   hex: string,
   count: number,
-  bright = false,
+  light?: Parameters<typeof clayPuff>[2],
 ) {
-  const m = new StandardMaterial("Plume", scene);
-  m.specularColor = Color3.Black();
-  if (bright) {
-    m.disableLighting = true;
-    m.emissiveColor = Color3.FromHexString(hex);
-  } else m.diffuseColor = Color3.FromHexString(hex);
-  const first = MeshBuilder.CreateSphere(
-    "Clay puff",
-    { segments: 5, diameter: 1 },
-    scene,
-  );
-  first.material = m;
+  const first = clayPuff(scene, hex, light);
   return Array.from({ length: count }, (_, i) => {
     const mesh = i ? first.createInstance("Puff") : first;
     mesh.isPickable = false;
@@ -54,19 +41,15 @@ export class Flight {
     this.rocket = clayRocket(scene);
     this.rocket.parent = this.root;
     this.rocket.rotationQuaternion = Quaternion.Identity();
-    this.flame = puffs(scene, this.rocket, "#ffcf53", 1, true)[0];
+    this.flame = puffs(scene, this.rocket, "#ffcf53", 1, "bright")[0];
     this.flame.position.y = -3.52;
     this.smoke = puffs(scene, this.root, "#d4cfc1", 29);
     this.debris = new TransformNode("Impact", scene);
     this.debris.parent = this.root;
     this.clouds = puffs(scene, this.debris, "#726660", 17);
-    this.sparks = puffs(scene, this.debris, "#ffb541", 18, true);
-    this.fire = puffs(scene, this.debris, "#ce4519", 12);
-    this.core = puffs(scene, this.debris, "#ffb126", 8);
-    for (const batch of [this.fire, this.core]) {
-      const m = batch[0].material as StandardMaterial;
-      m.emissiveColor = m.diffuseColor.scale(0.52);
-    }
+    this.sparks = puffs(scene, this.debris, "#ffb541", 18, "bright");
+    this.fire = puffs(scene, this.debris, "#ce4519", 12, "glowing");
+    this.core = puffs(scene, this.debris, "#ffb126", 8, "glowing");
     this.hide();
   }
   hide() {

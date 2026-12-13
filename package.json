@@ -10,6 +10,7 @@
     "test": "node scripts/test.mjs",
     "audit:balance": "node tests/balance-audit.mjs && node tests/balance-audit.mjs --double-stone",
     "test:render-lifecycle": "node tests/render-lifecycle-browser.mjs",
+    "test:display-recovery": "node tests/display-recovery-browser.mjs",
     "test:transport": "node tests/transport-browser.mjs",
     "test:air": "node tests/air-browser.mjs",
     "test:modern": "node tests/modern-browser.mjs",

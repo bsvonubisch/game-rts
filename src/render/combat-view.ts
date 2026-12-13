@@ -50,7 +50,7 @@ export class CombatView {
   ) {
     const rig = this.enemies[id];
     if (rig && !enemySite(rig.kind))
-      this.casualties.add(rig, id, ground, impact);
+      this.casualties.add(rig, id, ground, impact, true);
   }
   private shots: number[] = [];
   private enemyShots: number[] = [];
@@ -146,6 +146,7 @@ export class CombatView {
               4,
               1,
               ground,
+              true,
             )
           : ground(enemies[at], enemies[at + 1]),
         enemies[at + 1],
@@ -384,6 +385,7 @@ export class CombatView {
       projectiles: this.arrows.length,
       rockets: this.arrows.filter((a) => a.rocket).length,
       falling: this.casualties.count,
+      droneBursts: this.casualties.bursts.inspect(),
       friendlyHealthBars: this.friendlyBars.map((bar) => bar.isEnabled()),
       friendlyBarGeometry: this.friendlyBars.map(inspectHealthBar),
       enemyBarGeometry: this.enemyBars.map(inspectHealthBar),

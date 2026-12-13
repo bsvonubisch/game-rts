@@ -171,6 +171,9 @@ export class GameSounds {
       ms,
     });
   }
+  private droneBurst(x: number, z: number) {
+    this.local("cannon", x, z, "airImpact", 150, 0.82, "combat");
+  }
   private work(x: number, z: number, phase: number, cargo: number) {
     if (phase === 3) {
       const wood = cargo === 0;
@@ -348,12 +351,8 @@ export class GameSounds {
         kind = s.details[d],
         phase = s.details[d + 1];
       if (s.combat[i] <= 0) {
-        if (prev.combat[i] > 0 && airborne(kind) && s.combat[i + 3] > 0)
-          this.emit(
-            { clip: "cannon", channel: "combat", volume: 0.65, rate: 1.38 },
-            "airImpact",
-            200,
-          );
+        if (prev.combat[i] > 0 && airborne(kind))
+          this.droneBurst(prev.state[i], prev.state[i + 1]);
         else if (prev.combat[i] > 0)
           this.emit(
             { clip: "guard", channel: "combat", volume: 0.67, rate: 0.66 },
@@ -396,7 +395,9 @@ export class GameSounds {
         task = taskAt(i / 8);
       if (s.enemies[i + 3] < 0 || prev.enemies[i + 3] < 0) continue;
       if (s.enemies[i + 3] <= 0) {
-        if (prev.enemies[i + 3] > 0)
+        if (prev.enemies[i + 3] > 0 && kind === 28)
+          this.droneBurst(prev.enemies[i], prev.enemies[i + 1]);
+        else if (prev.enemies[i + 3] > 0)
           this.local(
             enemySite(kind) ? "rubble" : "gravel",
             x,

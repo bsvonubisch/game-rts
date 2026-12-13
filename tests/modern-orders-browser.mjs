@@ -65,12 +65,36 @@ try {
         target,
       );
       await p.mouse.click(pos.x, pos.y - 22, { button: "right" });
+      await p.mouse.move(820, 680);
       await p.waitForFunction(
         (id) => window.__rts.inspectCombat().enemies[id * 8 + 3] === 275,
         target.id,
       );
       await p.waitForFunction(
         () => !window.__rts.units.some((u) => u.kind === 18 && u.alive),
+      );
+      await p.waitForFunction(() =>
+        window.__rts
+          .inspectCombat()
+          .visuals.droneBursts.some((d) => !d.airborne && d.age > 0.14),
+      );
+      await p.keyboard.press("p");
+      const readBursts = () =>
+        p.evaluate(() => window.__rts.inspectCombat().visuals.droneBursts);
+      const impacts = await readBursts();
+      assert.equal(impacts.length, 1);
+      assert.ok(
+        impacts[0].y > 4 &&
+          Math.hypot(impacts[0].x - target.x, impacts[0].z - target.z) < 3,
+      );
+      await p.screenshot({
+        path: "test-results/screenshots/drone-impact-" + gl + ".png",
+        style: "#paused-banner {visibility:hidden}",
+      });
+      assert.deepEqual(await readBursts(), impacts);
+      await p.keyboard.press("p");
+      await p.waitForFunction(
+        () => !window.__rts.inspectCombat().visuals.droneBursts.length,
       );
       await useTool(p, "#dev-unit", "11");
       await useTool(p, "#dev-spawn");
