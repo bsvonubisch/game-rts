@@ -1,5 +1,5 @@
 import { useTool } from "./support/toolbar.mjs";
-import { minimapPoint } from "./support/map.mjs";
+import { clickMinimap } from "./support/map.mjs";
 import { reportPath } from "./support/output.mjs";
 import { browserExecutable } from "./support/browser.mjs";
 import { chromium } from "playwright";
@@ -35,12 +35,11 @@ try {
     });
     const state = () => page.evaluate(() => window.__rts);
     const pan = async (x, z) => {
-      const box = await page.locator("#minimap").boundingBox();
-      await page.mouse.click(...minimapPoint(box, x, z));
+      await clickMinimap(page, x, z);
       await page.waitForTimeout(750);
     };
     await page.goto(
-      process.env.BASE_URL || "http://127.0.0.1:4173/?raids=off",
+      process.env.BASE_URL || "http://127.0.0.1:4173/?seed=0&raids=off",
       { waitUntil: "networkidle" },
     );
     await page.waitForFunction(
@@ -49,7 +48,7 @@ try {
     assert.equal((await state()).age, 0);
     assert.equal(
       (await state()).resources.filter((r) => r.kind === "bronze").length,
-      5,
+      13,
     );
     await pan(6, -18);
     await page.keyboard.press("F1");

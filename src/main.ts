@@ -50,7 +50,7 @@ import {
 } from "./game/roster";
 import { updateUnlocks } from "./ui/unlocks";
 import { trackEdgePan } from "./ui/edge-pan";
-import { drawMinimap, minimapTarget } from "./ui/minimap";
+import { Minimap } from "./ui/minimap";
 import { setupLayoutControls, restoreValley } from "./ui/layout-controls";
 import { captureLayout, type Layout } from "./game/layout";
 import { WorkplacePanel } from "./ui/workplace-panel";
@@ -130,6 +130,7 @@ const $ = <T extends HTMLElement = HTMLElement>(id: string) =>
   document.getElementById(id) as T;
 const canvas = $<HTMLCanvasElement>("battlefield");
 const mini = $<HTMLCanvasElement>("minimap");
+const minimap = new Minimap(mini, $("north-pointer"));
 const overlayLayout = new OverlayLayout();
 const activityLog = new ActivityLog();
 const { mixer, sounds } = setupSound();
@@ -3487,7 +3488,7 @@ function setupControls() {
   setupMinimapDrag();
   mini.addEventListener("pointerdown", (e) => {
     if (e.button !== 0 || !e.isPrimary) return;
-    const p = minimapTarget(mini, e.clientX, e.clientY);
+    const p = minimap.target(e.clientX, e.clientY);
     if (p) {
       camera.target.set(p.x, 0, p.z);
       sounds.command("click", 0.65, 0.84);
@@ -3940,7 +3941,7 @@ function render() {
   miniTime += dt;
   if ((miniTime > 0.12 || camera.alpha !== miniAngle) && ready) {
     miniAngle = camera.alpha;
-    drawMinimap(mini, {
+    minimap.draw(camera.alpha, {
       fog: fog.mask,
       enemyInfo,
       growth,

@@ -80,7 +80,7 @@ The army is still the heaviest scene. Its 95th-percentile frame times were 33 ms
 - `npm run test:town` checks the smelter, three concurrent trade routes, saving and reloading, decorations, and feedback on disabled buttons.
 - `npm run test:academy` checks Bronze Academy construction, researcher portraits, activity badges, saving, queue editing, automatic handoff, upgrades and earlier projects in both renderers.
 - `npm run test:gunpowder-browser` checks paid Age V advancement, research, staffing, imports, refining, training, toolbar widths and saved layouts in both renderers.
-- `npm run test:minimap` checks the north-up terrain, camera orientation, click targets and draggable panel across rotations, reloads and resizes.
+- `npm run test:minimap` checks the painted bridge against the battlefield, fog, compass, clicks and panel position across camera rotations, reloads and resizes.
 - `npm run test:audio` checks local audio decoding, output levels, river ambience, work, pause, mute and saved levels on WebGPU and WebGL.
 - `npm run test:workplaces` exercises the lodge and mine in WebGPU and WebGL2, including assignment, upgrades, mineral delivery, saved layout, relocation and terrain restoration.
 

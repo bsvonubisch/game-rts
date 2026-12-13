@@ -22,7 +22,7 @@ You start with **3 workers, 2 melee warriors, 2 archers, 1 horse rider, a hut an
 
 Click or press a key to start the **Living village** soundscape. Pan toward the river to hear the current, follow a worker from a tree to the storehouse, or listen for the horn when you're under attack. Sounds follow the camera.
 
-The minimap keeps north at the top. The gold outline and arrow show your view and facing. Drag **Frontier Valley** to move the map. Double-click the title to return it to the top left.
+The minimap follows the camera in quarter turns. The **N** arrow points north. The gold outline and arrow show your view and exact facing. Click the map to move the camera. Drag **Frontier Valley** to move the map. Double-click the title to return it to the top left.
 
 The **speaker** on the top bar opens the master volume, mute and four sliders for nature, village activity, combat and orders. Settings stay in this browser. Pausing silences the game. There is no music. [Sound credits](docs/sounds.md)
 

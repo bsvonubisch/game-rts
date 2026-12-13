@@ -20,22 +20,57 @@ type MinimapState = {
   canvas: HTMLCanvasElement;
   viewGround: (x: number, y: number) => { x: number; z: number };
 };
-// North stays up. The camera footprint is projected into the same X/Z space.
-export function minimapTarget(
-  mini: HTMLCanvasElement,
-  clientX: number,
-  clientY: number,
-) {
-  const rect = mini.getBoundingClientRect();
-  const x =
-    ((clientX - rect.left - mini.clientLeft) / mini.clientWidth - 0.5) *
-    MAP_SIZE;
-  const z =
-    (0.5 - (clientY - rect.top - mini.clientTop) / mini.clientHeight) *
-    MAP_SIZE;
-  return Math.max(Math.abs(x), Math.abs(z)) > HALF_MAP ? null : { x, z };
+
+// Exact quarter turns keep the whole square visible at a constant scale.
+// The compass indicates where world north (+Z) appears on the map.
+const orientations = [
+  { c: 1, s: 0, north: "↑" },
+  { c: 0, s: 1, north: "→" },
+  { c: -1, s: 0, north: "↓" },
+  { c: 0, s: -1, north: "←" },
+];
+const quarterTurn = Math.PI / 2;
+const switchAt = Math.cos((51 * Math.PI) / 180);
+
+export class Minimap {
+  private turn = 0;
+  constructor(
+    private canvas: HTMLCanvasElement,
+    private compass: HTMLElement,
+  ) {}
+
+  draw(alpha: number, state: MinimapState) {
+    // At alpha = -π/2 the camera looks north. Allow six degrees either
+    // side of a diagonal so small mouse movements don't flip the map back.
+    const angle = alpha + quarterTurn;
+    if (Math.cos(angle - this.turn * quarterTurn) < switchAt) {
+      this.turn = ((Math.round(angle / quarterTurn) % 4) + 4) % 4;
+      this.compass.textContent = orientations[this.turn].north;
+    }
+    drawMinimap(this.canvas, state, orientations[this.turn]);
+  }
+
+  target(clientX: number, clientY: number) {
+    const mini = this.canvas;
+    const rect = mini.getBoundingClientRect();
+    const u =
+      ((clientX - rect.left - mini.clientLeft) / mini.clientWidth - 0.5) *
+      MAP_SIZE;
+    const v =
+      ((clientY - rect.top - mini.clientTop) / mini.clientHeight - 0.5) *
+      MAP_SIZE;
+    if (Math.max(Math.abs(u), Math.abs(v)) > HALF_MAP) return null;
+    // Undo the rotation of the last painted frame, then undo canvas Y-down.
+    const { c, s } = orientations[this.turn];
+    return { x: c * u + s * v, z: s * u - c * v };
+  }
 }
-export function drawMinimap(mini: HTMLCanvasElement, state: MinimapState) {
+
+function drawMinimap(
+  mini: HTMLCanvasElement,
+  state: MinimapState,
+  { c, s }: (typeof orientations)[number],
+) {
   const {
     growth,
     remaining,
@@ -51,14 +86,15 @@ export function drawMinimap(mini: HTMLCanvasElement, state: MinimapState) {
     canvas,
     viewGround,
   } = state;
-  const miniCtx = mini.getContext("2d")!;
-  const ctx = miniCtx,
+  const ctx = mini.getContext("2d")!,
     w = 224,
     h = w;
   const px = (x: number) => ((x + HALF_MAP) / MAP_SIZE) * w,
     pz = (z: number) => ((HALF_MAP - z) / MAP_SIZE) * h;
   ctx.save();
   ctx.scale(mini.width / w, mini.height / h);
+  ctx.transform(c, s, -s, c, w / 2, h / 2);
+  ctx.translate(-w / 2, -h / 2);
   ctx.fillStyle = "#4c6243";
   ctx.fillRect(0, 0, w, h);
   ctx.fillStyle = "#728a6c";

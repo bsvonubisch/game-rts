@@ -1,6 +1,7 @@
 import { chromium } from "playwright";
 import { browserExecutable } from "./support/browser.mjs";
-import { minimapPoint } from "./support/map.mjs";
+import { clickMinimap, MAP_SIZE } from "./support/map.mjs";
+import { useTool } from "./support/toolbar.mjs";
 import assert from "node:assert/strict";
 import { mkdir } from "node:fs/promises";
 await mkdir("test-results/screenshots", { recursive: true });
@@ -16,7 +17,11 @@ async function checkMap(p, mode) {
     await p.addInitScript(() =>
       Object.defineProperty(navigator, "gpu", { value: undefined }),
     );
-  await p.goto(process.env.BASE_URL || "http://127.0.0.1:4173/");
+  const url = new URL(process.env.BASE_URL || "http://127.0.0.1:4173/");
+  url.searchParams.set("seed", "0");
+  url.searchParams.set("raids", "off");
+  url.searchParams.set("fog", "off");
+  await p.goto(url.href);
   const ready = () =>
     p.waitForFunction(() => window.__rts?.ready && window.__rts.camera?.alpha);
   await ready();
@@ -33,7 +38,7 @@ async function checkMap(p, mode) {
   assert.doesNotMatch(await panel.innerText(), /rival|160/i);
 
   const pan = async (x, z) => {
-    await p.mouse.click(...minimapPoint(await map.boundingBox(), x, z));
+    await clickMinimap(p, x, z);
     await p.waitForFunction(
       ({ x, z }) =>
         Math.hypot(window.__rts.camera.x - x, window.__rts.camera.z - z) < 1.9,
@@ -41,63 +46,114 @@ async function checkMap(p, mode) {
       { timeout: 3500 },
     );
   };
-  // Capture the actual river's horizontal position on each scan line.
-  // Ignore the moving viewport outline and use a generous color threshold.
-  const scan = () =>
-    map.evaluate((map) => {
-      const { width: w, height: h } = map;
-      const pixels = map.getContext("2d").getImageData(0, 0, w, h).data;
-      const river = [];
-      let blank = 0;
-      for (let y = 0; y < h; y++) {
-        const row = [];
-        for (let x = 0; x < w; x++) {
-          const i = 4 * (y * w + x);
-          if (pixels[i + 3] < 255) blank++;
-          if (pixels[i + 2] > 145 && pixels[i + 2] > pixels[i] + 19)
-            row.push(x);
-        }
-        river.push(row.length >= 5 ? row[Math.floor(row.length / 2)] : null);
-      }
-      return { river, blank };
-    });
-  const start = await scan();
-  assert.equal(start.blank, 0);
-  assert.ok(
-    start.river.filter((x) => x !== null).length > start.river.length * 0.8,
+  const compass = p.locator("#north-pointer");
+  const orbit = async (dx) => {
+    await p.mouse.move(600, 420);
+    await p.mouse.down({ button: "middle" });
+    await p.mouse.move(600 + dx, 420, { steps: 8 });
+    await p.mouse.up({ button: "middle" });
+    await p.evaluate(
+      () =>
+        new Promise((resolve) =>
+          requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+        ),
+    );
+  };
+  const bridge = await p.evaluate(() =>
+    window.__rts.buildings.find((b) => b.kind === 3),
   );
-  for (const [i, dx] of [0, 263, 259, 268].entries()) {
-    if (dx) {
-      await p.mouse.move(600, 420);
-      await p.mouse.down({ button: "middle" });
-      await p.mouse.move(600 + dx, 420, { steps: 10 });
-      await p.mouse.up({ button: "middle" });
+  // Locate the actual painted bridge. The hut and storehouse are within
+  // 22 units of the origin, while the bridge is beyond that radius.
+  const scan = () =>
+    map.evaluate((map, size) => {
+      const w = map.width,
+        h = map.height;
+      const pixels = map.getContext("2d").getImageData(0, 0, w, h).data;
+      let x = 0,
+        y = 0,
+        count = 0,
+        blank = 0,
+        water = 0;
+      for (let i = 0; i < pixels.length; i += 4) {
+        const col = (i / 4) % w,
+          row = Math.floor(i / 4 / w);
+        if (pixels[i + 3] < 255) blank++;
+        if (pixels[i + 2] > 145 && pixels[i + 2] > pixels[i] + 19) water++;
+        if (
+          // Allow the faint gold tint inside the camera outline.
+          Math.abs(pixels[i] - 223) < 7 &&
+          Math.abs(pixels[i + 1] - 200) < 7 &&
+          Math.abs(pixels[i + 2] - 148) < 7 &&
+          Math.hypot(col - w / 2, row - h / 2) > (22 * w) / size
+        ) {
+          x += col + 0.5;
+          y += row + 0.5;
+          count++;
+        }
+      }
+      return { x: x / count / w, y: y / count / h, count, blank, water };
+    }, MAP_SIZE);
+  await orbit(40); // Align the opening view exactly with north.
+  await orbit(137);
+  assert.equal(
+    await compass.textContent(),
+    "↑",
+    "A tiny move past the diagonal keeps the map stable",
+  );
+  await orbit(-137);
+  for (const [i, north] of ["↑", "←", "↓", "→"].entries()) {
+    if (i) await orbit(262);
+    assert.equal(await compass.textContent(), north);
+    await pan(0, 0);
+    await p.waitForTimeout(200);
+    const mark = await scan();
+    assert.equal(mark.blank, 0);
+    assert.ok(
+      mark.count > 120 && mark.water > 5000,
+      JSON.stringify({ north, mark }),
+    );
+    const screen = await p.evaluate(({ x, z }) => {
+      const pos = window.__rts.project(x, z);
+      return [pos.x - innerWidth / 2, pos.y - innerHeight / 2];
+    }, bridge);
+    assert.equal(
+      Math.sign(mark.x - 0.5),
+      Math.sign(screen[0]),
+      "bridge on same side horizontally",
+    );
+    assert.equal(
+      Math.sign(mark.y - 0.5),
+      Math.sign(screen[1]),
+      "bridge on same side vertically",
+    );
+    if (i === 2) {
+      await useTool(p, "#dev-fog");
+      await p.waitForFunction(() => window.__rts.inspectSight(116, 12) === 0);
+      await p.waitForTimeout(220);
+      const fogged = await scan();
+      assert.ok(
+        fogged.water > 60 && fogged.water < mark.water / 4,
+        "explored river near bridge stays visible",
+      );
+      assert.ok(fogged.x < 0.5 && fogged.y > 0.5);
+      await p.screenshot({
+        path: "test-results/screenshots/minimap-south-" + mode + ".png",
+      });
+      await useTool(p, "#dev-fog");
+      await p.waitForFunction(() => window.__rts.inspectSight(116, 12) === 2);
     }
+    // Click what the player sees, independent of the test coordinate helper.
+    await p.mouse.click(
+      box.x + 1 + mark.x * (box.width - 2),
+      box.y + 1 + mark.y * (box.height - 2),
+    );
     await p.waitForFunction(
-      (i) =>
-        Math.cos(
-          window.__rts.camera.alpha - (-Math.PI / 2 + 0.24 - (i * Math.PI) / 2),
-        ) > 0.99,
-      i,
+      ({ x, z }) =>
+        Math.hypot(window.__rts.camera.x - x, window.__rts.camera.z - z) < 2.5,
+      bridge,
       { timeout: 3500 },
     );
-    await pan(...(i % 2 === 0 ? [-16, 18] : [34, -22]));
-    const now = await scan();
-    assert.equal(now.blank, 0);
-    const stable = now.river.filter(
-      (x, j) =>
-        x !== null &&
-        start.river[j] !== null &&
-        Math.abs(x - start.river[j]) < 4,
-    );
-    assert.ok(
-      stable.length > now.river.length * 0.8,
-      "Terrain stays fixed through camera rotation",
-    );
-    if (i === 2)
-      await p.screenshot({
-        path: "test-results/screenshots/minimap-fixed-" + mode + ".png",
-      });
+    await pan(-36, 28);
   }
   const drag = async (x, y) => {
     const r = await panel.boundingBox();
@@ -147,7 +203,7 @@ async function checkMap(p, mode) {
   assert.deepEqual(errors, []);
   console.log(
     mode,
-    "North-up river, four camera angles, targeting, dragging, storage, dock, resize and reset passed",
+    "Bridge and fog alignment, four camera angles, targeting, dragging, storage, dock, resize and reset passed",
   );
 }
 try {

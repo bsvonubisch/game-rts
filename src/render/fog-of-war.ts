@@ -7,7 +7,7 @@ import { Color3 } from "@babylonjs/core/Maths/math.color";
 import { GRID_SIZE as N, MAP_SIZE, cellIndex } from "../world/map-size";
 
 // One small mask for both views. The texture's first row faces negative Z,
-// so the north-up minimap draws the same canvas upside down.
+// so the minimap flips this canvas vertically before applying its rotation.
 export class FogOfWar {
   private cells = new Uint8Array(N * N);
   private texture: DynamicTexture;

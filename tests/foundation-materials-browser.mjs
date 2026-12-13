@@ -1,5 +1,5 @@
 import { useTool } from "./support/toolbar.mjs";
-import { minimapPoint, MAP_SIZE, HALF_MAP } from "./support/map.mjs";
+import { clickMinimap, MAP_SIZE, HALF_MAP } from "./support/map.mjs";
 import { reportPath } from "./support/output.mjs";
 import { browserExecutable } from "./support/browser.mjs";
 import { chromium } from "playwright";
@@ -74,8 +74,7 @@ try {
       () => window.__rts?.ready && window.__rts.resources.length > 0,
     );
     const pan = async (x, z) => {
-      const b = await p.locator("#minimap").boundingBox();
-      await p.mouse.click(...minimapPoint(b, x, z));
+      await clickMinimap(p, x, z);
       await p.waitForTimeout(500);
     };
     await pan(-13, -1);
