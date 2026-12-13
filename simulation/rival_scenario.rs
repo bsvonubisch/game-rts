@@ -18,7 +18,9 @@ fn missing_role(s: &Simulation) -> Option<u32> {
         }
     }
     if !field[3]
-        || stationed < 2 * forts::crew(&s.battle.town)
+        || stationed
+            < forts::planned_towers(age).max(count(s, forts::LOOKOUT)) as u32
+                * forts::crew(&s.battle.town)
             && !s.battle.enemies.iter().any(|e| e.kind == 3 && e.waiting())
     {
         return Some(3);
@@ -67,9 +69,12 @@ fn established(s: &Simulation) -> bool {
             _ => {}
         }
     }
-    guards >= 2 + age
+    guards >= army::posts(age) as u32
         && troops >= army::expedition_size(&s.battle.enemies)
-        && stationed >= 2 * forts::crew(&s.battle.town)
+        && count(s, forts::LOOKOUT) >= forts::planned_towers(age)
+        && stationed
+            >= forts::planned_towers(age).max(count(s, forts::LOOKOUT)) as u32
+                * forts::crew(&s.battle.town)
         && defenses >= forts::planned_count(age)
         && (age < 5 || vehicle)
 }
@@ -112,7 +117,7 @@ pub extern "C" fn dev_grow_rival(next: u32, match_crews: u32) -> i32 {
         // Bound the work on custom maps where a player may have occupied
         // a required plot or cut the town off from the remaining deposits.
         const DT: f32 = 0.1;
-        for _ in 0..5600 {
+        for _ in 0..if target == LAST_AGE { 7200 } else { 5600 } {
             if established(s) {
                 break;
             }

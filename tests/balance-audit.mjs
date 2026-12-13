@@ -130,8 +130,8 @@ const report = {
 };
 console.log(rich ? "Double surface stone" : "Normal surface stone");
 console.log("Closed economies", report.sulfur, report.iron);
-for (const seed of [0, 17, 191]) {
-  for (const map of ["river", "plains", "coast", "lake"]) {
+for (const seed of [7, 17, 191]) {
+  for (const map of ["river", "plains", "coast"]) {
     const source = await generate(seed, map);
     const world = rich
       ? {

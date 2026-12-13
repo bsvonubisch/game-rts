@@ -14,6 +14,25 @@ pub(in crate::combat) fn is_defense(kind: u32) -> bool {
 
 // The last 22 units of the outer district stay available for the long runway.
 pub(super) const OUTER_WALL: i32 = 106;
+// In Modern, convert selected wall sections to towers. The tower occupies
+// the same cell block, so nobody has to path through a temporary gap.
+const MODERN_POSTS: [(i32, i32); 8] = [
+    (-24, -46),
+    (-24, 30),
+    (-16, -62),
+    (20, -34),
+    (20, 18),
+    (-24, 54),
+    (-24, 82),
+    (20, 78),
+];
+pub(super) fn planned_towers(age: u32) -> usize {
+    match age {
+        0 => 0,
+        LAST_AGE => 2 + MODERN_POSTS.len(),
+        _ => 2,
+    }
+}
 struct Piece {
     kind: u32,
     x: f32,
@@ -21,7 +40,7 @@ struct Piece {
     angle: f32,
 }
 
-fn perimeter(expanded: bool) -> Vec<Piece> {
+fn perimeter(expanded: bool, districts: i32) -> Vec<Piece> {
     let mut pieces = Vec::new();
     let mut add = |kind, x: i32, z: i32, angle| {
         pieces.push(Piece {
@@ -70,6 +89,28 @@ fn perimeter(expanded: bool) -> Vec<Piece> {
         }
         add(CORNER, 20, OUTER_WALL, PI);
     }
+    for d in 1..=districts {
+        let back = -62 - d * 40;
+        for i in 1..10 {
+            add(
+                if i == 4 { LOOKOUT } else { MASONRY },
+                -24,
+                back + i * 4,
+                TURN,
+            );
+            add(
+                if i == 7 { LOOKOUT } else { MASONRY },
+                20,
+                back + i * 4,
+                TURN,
+            );
+        }
+        add(CORNER, -24, back, 0.);
+        for x in (-20..20).step_by(4) {
+            add(if x == -8 { PASSAGE } else { MASONRY }, x, back, 0.);
+        }
+        add(CORNER, 20, back, -TURN);
+    }
     pieces
 }
 
@@ -87,6 +128,14 @@ pub(in crate::combat) fn clear_of_line(s: &Simulation, x: f32, z: f32, size: Sit
     } else {
         -24.
     };
+    if z < -62. {
+        return x >= west + side
+            && x <= 20. - side
+            && (1..=s.battle.town.districts).any(|d| {
+                let back = -62. - d as f32 * 40.;
+                z >= back + margin && z <= back + 40. - margin
+            });
+    }
     x >= west + side
         && x <= 20. - side
         && z >= -62. + margin
@@ -101,7 +150,7 @@ pub(in crate::combat) fn clear_of_line(s: &Simulation, x: f32, z: f32, size: Sit
 // do before the last wall sections can be placed.
 pub(super) fn blocked_plots(s: &Simulation) -> Vec<usize> {
     let (x, z) = s.battle.town.origin;
-    let pieces = perimeter(s.battle.town.expanded);
+    let pieces = perimeter(s.battle.town.expanded, s.battle.town.districts);
     s.resources
         .iter()
         .enumerate()
@@ -117,11 +166,11 @@ pub(super) fn blocked_plots(s: &Simulation) -> Vec<usize> {
 pub(super) fn planned_count(age: u32) -> usize {
     match age {
         0 => 0,
-        1 => perimeter(false)
+        1 => perimeter(false, 0)
             .iter()
             .filter(|p| p.kind == LOOKOUT)
             .count(),
-        _ => perimeter(false).len(),
+        _ => perimeter(false, 0).len(),
     }
 }
 
@@ -143,17 +192,53 @@ pub(super) fn build(s: &mut Simulation, home: usize) -> bool {
         } else {
             0.
         };
-    for p in perimeter(town.expanded) {
+    // The scenario opens with housing in the annex. Finish its walls in play.
+    let mut pieces = perimeter(
+        town.expanded,
+        if town.dev_limit.is_some() {
+            0
+        } else {
+            town.districts
+        },
+    );
+    if town.age == LAST_AGE {
+        for p in &mut pieces {
+            if p.kind == MASONRY && MODERN_POSTS.contains(&(p.x as i32, p.z as i32)) {
+                p.kind = LOOKOUT;
+                p.angle = 0.;
+            }
+        }
+        // Fill a gap in tower coverage before extending the next wall.
+        pieces.sort_by_key(|p| p.kind != LOOKOUT);
+    }
+    for p in pieces {
         if matches!(p.kind, MASONRY | CORNER) && town.stock[1] < reserve + cost(WALL)[1] {
             continue;
         }
         // Keep enough stone for the district's actual businesses. Otherwise
         // every delivered load buys another wall section and growth stalls.
-        if p.z > 34. && town.stock[1] < reserve + 300. + cost(building_kind(p.kind))[1] {
+        if p.z > 34.
+            && p.kind != LOOKOUT
+            && town.stock[1] < reserve + 300. + cost(building_kind(p.kind))[1]
+        {
             continue;
         }
         let role = building_kind(p.kind);
         let (x, z) = (origin.0 + p.x, origin.1 + p.z);
+        if p.kind == LOOKOUT && town.age == LAST_AGE && afford(town, &cost(TOWER)) {
+            if let Some(wall) = s.battle.enemies.iter().position(|e| {
+                e.hp > 0. && e.kind == MASONRY && e.x == x && e.z == z && e.task == Task::Site(1.)
+            }) {
+                let e = &mut s.battle.enemies[wall];
+                e.kind = LOOKOUT;
+                e.task = Task::Site(0.);
+                e.angle = 0.;
+                e.hp = enemy_hp(LOOKOUT, e.task, LAST_AGE);
+                spend(&mut s.battle.town, &cost(TOWER));
+                s.battle.town.fort_delay = 10.;
+                return true;
+            }
+        }
         if !can_build(&town.academy, town.age, role)
             || s.battle.enemies.iter().any(|e| {
                 e.hp > 0.
@@ -244,7 +329,13 @@ pub(super) fn garrison(s: &mut Simulation, grid: &Navigation, dt: f32) {
     let age = s.battle.town.age;
     let slots = crew(&s.battle.town);
     let army = &mut s.battle.enemies;
+    // Most ticks every post is occupied. No new assignment is possible
+    // without an available recruit. Keep walking existing assignments below.
+    let mut available = army.iter().filter(|e| e.kind == 3 && e.waiting()).count();
     for id in 0..army.len() {
+        if available == 0 {
+            break;
+        }
         if army[id].kind != LOOKOUT || army[id].hp <= 0. || army[id].task != Task::Site(1.) {
             continue;
         }
@@ -273,6 +364,7 @@ pub(super) fn garrison(s: &mut Simulation, grid: &Navigation, dt: f32) {
                 break;
             };
             recruit.assign(Task::ToTower(id, slot));
+            available -= 1;
         }
     }
     for i in 0..army.len() {

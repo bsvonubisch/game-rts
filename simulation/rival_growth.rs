@@ -34,6 +34,28 @@ pub(super) fn open_district(s: &mut Simulation) {
         s.battle.town.blocked_deposits = forts::blocked_plots(s);
     }
 }
+// Share the last district's gate. Stop at water or the edge of the map.
+pub(super) fn annex(s: &mut Simulation) {
+    let t = &s.battle.town;
+    if t.coast_reached {
+        return;
+    }
+    let (x, z) = t.origin;
+    let back = z - 62. - 40. * (t.districts + 1) as f32;
+    if back < -BUILD_LIMIT + 2.
+        || (-26..=22).step_by(2).any(|dx| {
+            (0..=40)
+                .step_by(2)
+                .any(|dz| s.terrain[cell(x + dx as f32, back + dz as f32)])
+        })
+    {
+        s.battle.town.coast_reached = true;
+        return;
+    }
+    s.battle.town.districts += 1;
+    s.battle.town.blocked_deposits = forts::blocked_plots(s);
+}
+
 pub(super) fn expand(s: &mut Simulation) -> bool {
     let t = &s.battle.town;
     if t.age < 3 || t.next_expansion > 0. || !t.rebuild.is_empty() {
@@ -69,6 +91,61 @@ pub(super) fn expand(s: &mut Simulation) -> bool {
             return true;
         }
     }
+    invest(s)
+}
+
+// Each district uses the same paid workforce and local deliveries as the
+// original settlement. Replacements and the core town always come first.
+fn invest(s: &mut Simulation) -> bool {
+    let t = &s.battle.town;
+    if t.age != LAST_AGE
+        || t.dev_limit.is_some()
+        || !established(s)
+        || t.stock[0] < 400.
+        || t.stock[1] < 300.
+    {
+        return false;
+    }
+    let d = t.districts;
+    let (x, z) = t.origin;
+    let center = z - 42. - 40. * d as f32;
+    let plots = [
+        (STORAGE, -12., 0.),
+        (FORESTER, -12., -12.),
+        (TIMBER_MILL, 0., -12.),
+        (EXCHANGE, 10., 10.),
+        (COLLIERY, 0., 10.),
+        (AIR_GUARD, 10., -12.),
+        (FLATS, 0., 0.),
+    ];
+    s.battle.town.next_expansion = 20.;
+    if d > 0 {
+        for (kind, dx, dz) in plots {
+            if s.battle
+                .enemies
+                .iter()
+                .any(|e| e.hp > 0. && e.kind == kind && (e.z - center).abs() < 20.)
+            {
+                continue;
+            }
+            if can_build(&s.battle.town.academy, LAST_AGE, building_kind(kind))
+                && place(s, kind, (x + dx, center + dz))
+            {
+                return true;
+            }
+        }
+        // Give the crews time to finish the enclosure before another extension.
+        if s.battle
+            .enemies
+            .iter()
+            .filter(|e| e.hp > 0. && forts::is_defense(e.kind) && (e.z - center).abs() <= 20.)
+            .count()
+            < 30
+        {
+            return false;
+        }
+    }
+    annex(s);
     false
 }
 
@@ -98,7 +175,13 @@ pub(super) fn extra_crew(s: &Simulation) -> usize {
         3..=5 => 3,
         _ => 0,
     };
-    field.max((stations + 6).saturating_sub(target))
+    field.max((stations + 6).saturating_sub(target)).max(
+        if s.battle.town.dev_limit.is_none() && s.battle.town.age == LAST_AGE {
+            1 + 6 * s.battle.town.districts as usize
+        } else {
+            0
+        },
+    )
 }
 
 // Only trade a surplus for a shortage. Use the same lot sizes and delay as
@@ -131,31 +214,32 @@ pub(super) fn trade(t: &mut Town, w: &mut Labor, dt: f32) {
 }
 
 pub(super) fn drop_off(s: &Simulation, id: usize, home: usize) -> usize {
-    let Some(store) = site(s, STORAGE).filter(|&i| s.battle.enemies[i].task == Task::Site(1.))
-    else {
-        return home;
-    };
     let worker = &s.battle.enemies[id];
-    let distance = |i: usize| {
-        let b = &s.battle.enemies[i];
-        (worker.x - b.x).hypot(worker.z - b.z - 4.9)
-    };
-    if s.battle.enemies[home].hp <= 0. || distance(store) < distance(home) {
-        store
-    } else {
-        home
-    }
+    s.battle
+        .enemies
+        .iter()
+        .enumerate()
+        .filter(|(i, e)| (*i == home || e.kind == STORAGE) && e.hp > 0. && e.task == Task::Site(1.))
+        .min_by(|(_, a), (_, b)| {
+            let distance = |e: &Raider| (worker.x - e.x).hypot(worker.z - e.z - 4.9);
+            distance(a).total_cmp(&distance(b))
+        })
+        .map_or(home, |(i, _)| i)
 }
 
 pub(super) fn sawyers(s: &Simulation, lodge: usize) -> u8 {
-    let Some(id) = site(s, TIMBER_MILL) else {
-        return 0;
-    };
     let a = &s.battle.enemies[lodge];
-    let b = &s.battle.enemies[id];
-    if (a.x - b.x).hypot(a.z - b.z) <= workplaces::MILL_REACH {
-        staff(s, TIMBER_MILL) as u8
-    } else {
-        0
-    }
+    s.battle
+        .enemies
+        .iter()
+        .enumerate()
+        .filter(|(_, b)| {
+            b.kind == TIMBER_MILL
+                && b.hp > 0.
+                && b.task == Task::Site(1.)
+                && (a.x - b.x).hypot(a.z - b.z) <= workplaces::MILL_REACH
+        })
+        .map(|(i, _)| production::staff_at(s, i) as u8)
+        .max()
+        .unwrap_or(0)
 }

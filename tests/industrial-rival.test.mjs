@@ -249,12 +249,15 @@ test("A stationary sniper engages visible guards in a tower without moving", () 
   const start = read("state_ptr", 4 * s.unit_count()).slice(4 * id, 4 * id + 2);
   assert.equal(s.attack_enemy(id, guard), 1);
   const hp = enemy(guard)[3];
-  for (let f = 0; f < 110; f++) s.step(1 / 30);
-  assert.ok(enemy(guard)[3] < hp, "explicit guard order");
-  assert.ok(
-    guards.filter((i) => enemy(i)[3] < hp).length >= 2,
-    "follows up on another guard",
-  );
+  // A fallen unit's slot can be reused by the next building. Record
+  // damage while the original occupant is still in the snapshot.
+  const hit = new Set();
+  for (let f = 0; f < 110; f++) {
+    s.step(1 / 30);
+    for (const i of guards) if (enemy(i)[3] < hp) hit.add(i);
+  }
+  assert.equal(hit.values().next().value, guard, "explicit guard order");
+  assert.ok(hit.size >= 2, "follows up on another guard");
   assert.deepEqual(
     read("state_ptr", 4 * s.unit_count()).slice(4 * id, 4 * id + 2),
     start,
@@ -298,7 +301,9 @@ test("A matched rival expands beyond the original walls, staffs the second distr
   }
   const { plots, workers } = read();
   assert.equal(s.raid_wave(), 0);
-  assert.equal(workers, start.workers);
+  assert.ok(workers > start.workers);
+  assert.ok(plots.length > start.plots.length);
+  assert.ok(plots.some((b) => b.kind === 33 && b.z < home.z - 62));
   for (const kind of [29, 30, 31, 32, 33, 34, 35, 36, 37])
     assert.ok(
       plots.some((b) => b.kind === kind),
@@ -308,7 +313,7 @@ test("A matched rival expands beyond the original walls, staffs the second distr
     assert.equal(worked.has(kind), false, "automatic site took a worker");
   for (const kind of [30, 31, 34])
     assert.ok(worked.has(kind), "never staffed " + kind);
-  assert.equal(plots.filter((b) => b.kind === 23).length, 2);
+  assert.ok(plots.filter((b) => b.kind === 23).length >= 3);
   assert.ok(plots.some((b) => b.kind === 19 && b.z > home.z + 34));
   const runway = plots.find((b) => b.kind === 35);
   assert.ok(runway.z > home.z + 34);
@@ -392,8 +397,13 @@ test("Match rival builds a working settlement in every era without advancing the
           age >= from,
           "role " + k + " at " + age,
         );
-    assert.equal(roles.filter((v) => v === 4).length, 2 * Math.min(age, 4));
-    assert.equal(roles.filter((v) => v === 1).length, age + 2);
+    const towers = kinds.filter((k) => k === 21).length;
+    if (age === 6) assert.ok(towers >= 10);
+    assert.equal(
+      roles.filter((v) => v === 4).length,
+      towers * Math.min(age, 4),
+    );
+    assert.equal(roles.filter((v) => v === 1).length, age === 6 ? 14 : age + 2);
     assert.ok(
       roles.filter((v) => v === 0).length >= [3, 4, 6, 7, 10, 12, 12][age],
     );

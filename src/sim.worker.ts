@@ -46,6 +46,7 @@ function reset(
 ) {
   api.init();
   api.set_rival_start(field.rivalX);
+  api.set_raid_seed(crypto.getRandomValues(new Uint32Array(1))[0]);
   for (const [z, exitX, exitZ] of field.fronts) api.add_front(z, exitX, exitZ);
   for (let z = 0; z < GRID_SIZE; z++)
     for (let x = 0; x < GRID_SIZE; x++)
@@ -585,7 +586,7 @@ try {
   const bridge = startingBuildings.find((b) => b.kind === 3);
   const town = demoTown(bootParams.get("demo"));
   if (town) {
-    reset(STARTING_WARRIORS, town, false, true);
+    reset(STARTING_WARRIORS, town, raidsEnabled, true);
   } else if (isModernDemo(bootParams, mapKind, mapSeed) && bridge) {
     reset(
       STARTING_WARRIORS,

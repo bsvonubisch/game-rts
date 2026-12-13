@@ -307,18 +307,26 @@ fn outpost_site(
     // Prefer open land. A full town can clear timber inside its walls just like a player.
     // In the outer district, clear trees on the reserved plot before
     // displacing a workplace into the path of a later building.
-    let reserved = within_town && s.battle.town.expanded && z > s.battle.town.origin.1 + 34.;
+    let district = within_town && z < s.battle.town.origin.1 - 62.;
+    let reserved =
+        district || within_town && s.battle.town.expanded && z > s.battle.town.origin.1 + 34.;
     for clear in [false, true] {
         if reserved && !clear {
             continue;
         }
-        for r in 0i32..=22 {
+        for r in 0i32..=if district { 10 } else { 22 } {
             for dx in -r..=r {
                 for dz in -r..=r {
                     if dx.abs().max(dz.abs()) != r {
                         continue;
                     }
                     let (x, z) = (origin.0 + 2. * dx as f32, origin.1 + 2. * dz as f32);
+                    if district
+                        && ((s.battle.town.origin.1 - 62. - z) / 40.).floor()
+                            != ((s.battle.town.origin.1 - 62. - origin.1) / 40.).floor()
+                    {
+                        continue;
+                    }
                     if (!within_town || settlement::forts::clear_of_line(s, x, z, h))
                         && site_geometry(s, role, x, z, 0.)
                         && (clear
@@ -586,7 +594,7 @@ fn raid_target(
         if u.aboard() || u.hidden || marksman && !infantry(u.kind) && u.kind != 1 {
             return None;
         }
-        let detected = if matches!(e.task, Task::Guard(_)) {
+        let detected = if matches!(e.task, Task::Guard(_) | Task::Relief) {
             u.hp > 0.
                 && (!u.elevated() || e.kind == 3 || (marksman && u.on_tower()))
                 && intruders.binary_search(&id).is_ok()
@@ -619,19 +627,21 @@ fn raid_target(
         } else {
             (b.x, b.z)
         };
-        (!matches!(e.task, Task::Guard(_)) && b.active && b.kind != 3).then_some(RaidTarget {
-            id,
-            unit: false,
-            position,
-            range: if e.task == Task::Practice && e.kind == 3 {
-                12.
-            } else if e.task == Task::Practice && e.kind == 0 {
-                half(b.kind) + 1.2
-            } else {
-                reach + half(b.kind) - 0.2
+        (!matches!(e.task, Task::Guard(_) | Task::Relief) && b.active && b.kind != 3).then_some(
+            RaidTarget {
+                id,
+                unit: false,
+                position,
+                range: if e.task == Task::Practice && e.kind == 3 {
+                    12.
+                } else if e.task == Task::Practice && e.kind == 0 {
+                    half(b.kind) + 1.2
+                } else {
+                    reach + half(b.kind) - 0.2
+                },
+                needs_clear_path: false,
             },
-            needs_clear_path: false,
-        })
+        )
     });
     let nearest = |a: &RaidTarget, b: &RaidTarget| {
         a.distance_squared(from)

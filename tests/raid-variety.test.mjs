@@ -26,6 +26,7 @@ test("Modern raids reach Rail City by the bridge and both fords while keeping a 
   s.dev_rail_army();
   s.dev_staff_layout();
   s.enable_raids(1);
+  s.set_raid_seed(55);
 
   assert.equal(s.dev_grow_rival(0, 1), 1);
   const crossings = [new Set(), new Set()];

@@ -46,7 +46,7 @@ fn inland(s: &Simulation, west: f32, z: f32) -> (f32, f32) {
     let Some(&(_, best)) = exits.first() else {
         return direct;
     };
-    if s.battle.wave % 3 == 2 {
+    if s.battle.town.raid_roll % 3 == 2 {
         if let Some((_, other)) = exits
             .iter()
             .find(|(score, p)| *score <= exits[0].0 + 22. && (p.0 - best.0).abs() > 21.)
@@ -82,7 +82,8 @@ pub(in crate::combat) fn approaches(s: &Simulation) -> Vec<Approach> {
     }
 
     let n = routes.len();
-    routes.rotate_left(s.battle.wave as usize % n);
+    let mut roll = s.battle.town.raid_roll;
+    routes.rotate_left((roll as usize + s.battle.wave as usize) % n);
     // Reconsider defenses every wave, but don't repeat the same route
     // forever just because it has one fewer defender. Compare whole lanes.
     let history = s.battle.town.last_approaches;
@@ -98,9 +99,19 @@ pub(in crate::combat) fn approaches(s: &Simulation) -> Vec<Approach> {
             })
             .sum::<u32>();
         let recent = |i: usize| history[i].is_some_and(|z| (z - r.via.1).abs() < 18.);
-        risk.min(80)
+        let variation = if roll == 0 {
+            0
+        } else {
+            roll = roll.wrapping_mul(1664525).wrapping_add(1013904223);
+            (roll >> 16) % 46
+        };
+        (if roll == 0 {
+            risk.min(80)
+        } else {
+            risk.min(80) / 4
+        }) + variation
             + if recent(0) {
-                100
+                130
             } else if recent(1) {
                 24
             } else {

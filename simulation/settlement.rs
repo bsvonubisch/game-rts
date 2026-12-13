@@ -52,7 +52,10 @@ pub(super) struct Town {
     // Keep the defenses anchored even if a replacement needs a different plot.
     pub(super) origin: (f32, f32),
     pub(super) expanded: bool,
+    districts: i32,
+    coast_reached: bool,
     next_expansion: f32,
+    raid_roll: u32,
     last_approaches: [Option<f32>; 2],
     rebuild: Vec<(u32, (f32, f32))>,
     dev_limit: Option<u32>,
@@ -82,6 +85,7 @@ pub(super) enum Task {
     Returning,
     Sentry(usize),
     Guard(usize),
+    Relief,
     ToTower(usize, usize),
     Tower(usize, usize),
     Site(f32),
@@ -105,8 +109,10 @@ enum JobSite {
 impl Raider {
     pub(super) fn deployed(&self) -> bool {
         self.hp > 0.
-            && (matches!(self.task, Task::Raid | Task::Guard(_) | Task::Practice)
-                || (self.on_tower() && self.attacking))
+            && (matches!(
+                self.task,
+                Task::Raid | Task::Guard(_) | Task::Relief | Task::Practice
+            ) || (self.on_tower() && self.attacking))
     }
     fn waiting(&self) -> bool {
         self.hp > 0. && self.task == Task::Forming
@@ -869,7 +875,7 @@ pub(super) fn snapshot(b: &mut Battle) {
             Task::Sentry(_) => [14., 0., 1., 1.],
             Task::ToTower(id, _) => [14., 0., 3., id as f32],
             Task::Tower(id, _) => [14., 0., 4., id as f32],
-            Task::Guard(_) => [0., 0., 1., 1.],
+            Task::Guard(_) | Task::Relief => [0., 0., 1., 1.],
             _ => [0., 0., 0., 1.],
         };
         output.extend_from_slice(&row);

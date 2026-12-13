@@ -235,6 +235,11 @@ pub fn separate_raiders(s: &mut Simulation, hostile: &Navigation, interact_with_
             {
                 continue;
             }
+            // No steering or overlap rule reaches beyond 1.4 world units.
+            // Avoid trigonometry and square roots on the far side of town.
+            if (e.x - other.x).abs() >= 1.4 || (e.z - other.z).abs() >= 1.4 {
+                continue;
+            }
             // Incoming loads and outgoing gatherers favor their own right
             // when passing on a shared route around the depot.
             let hauling = e.kind == 1 || other.kind == 1;
@@ -278,7 +283,12 @@ pub fn separate_raiders(s: &mut Simulation, hostile: &Navigation, interact_with_
             continue;
         }
         for (j, u) in s.units.iter_mut().enumerate() {
-            if !u.on_ground() || !u.fighting || sniper(u.kind, s.age) {
+            if !u.fighting
+                || (e.x - u.x).abs() >= 1.4
+                || (e.z - u.z).abs() >= 1.4
+                || !u.on_ground()
+                || sniper(u.kind, s.age)
+            {
                 continue;
             }
             let gap = if matches!(

@@ -4,7 +4,7 @@ use super::*;
 
 // Offsets from the storehouse, in the lanes between the rival's buildings.
 // Each age opens one more post. A guard returns to the same post after a fight.
-const POSTS: [(u32, f32, f32); 8] = [
+const POSTS: [(u32, f32, f32); 14] = [
     (3, -6., 3.),
     (0, -6., -1.),
     (3, -6., -10.),
@@ -13,7 +13,29 @@ const POSTS: [(u32, f32, f32); 8] = [
     (3, -6., -22.),
     (0, -6., 25.),
     (3, 5., -15.),
+    (RAM, -17., -30.),
+    (RAM, -16., 22.),
+    (RAM, -6., -51.),
+    (RAM, -6., 50.),
+    (3, 5., 39.),
+    (3, 5., 65.),
 ];
+pub(super) fn posts(age: u32) -> usize {
+    if age == LAST_AGE {
+        POSTS.len()
+    } else {
+        2 + age as usize
+    }
+}
+
+#[no_mangle]
+pub extern "C" fn set_raid_seed(seed: u32) {
+    SIM.with(|store| {
+        if let Some(s) = store.borrow_mut().as_mut() {
+            s.battle.seed = seed.max(1);
+        }
+    });
+}
 
 impl Raider {
     fn post(&self) -> Option<usize> {
@@ -38,14 +60,21 @@ impl Raider {
 }
 
 fn muster(s: &mut Simulation, center: (f32, f32)) -> usize {
-    let count = 2 + s.battle.town.age as usize;
+    let count = posts(s.battle.town.age);
     let mut filled = [false; POSTS.len()];
+    let mut remaining = count;
     for e in &s.battle.enemies {
         if e.hp > 0. {
             if let Some(i) = e.post() {
+                if i < count && !filled[i] {
+                    remaining -= 1;
+                }
                 filled[i] = true;
             }
         }
+    }
+    if remaining == 0 {
+        return count;
     }
     for (i, &(kind, _, _)) in POSTS[..count].iter().enumerate() {
         if filled[i] {
@@ -58,7 +87,11 @@ fn muster(s: &mut Simulation, center: (f32, f32)) -> usize {
             .rev()
             .filter(|e| {
                 e.waiting()
-                    && !matches!(e.kind, RAM | MOTOR)
+                    && if kind == RAM {
+                        e.kind == RAM
+                    } else {
+                        !matches!(e.kind, RAM | MOTOR)
+                    }
                     && (e.x - center.0).hypot(e.z - center.1) < 36.
             })
             .min_by_key(|e| (e.kind != kind, e.kind == 2));
@@ -87,7 +120,11 @@ fn defend(s: &mut Simulation, grid: &Navigation, center: (f32, f32), dt: f32) {
                     e.hp > 0.
                         && matches!(e.task, Task::Site(_))
                         && !(forts::MASONRY..=forts::CORNER).contains(&e.kind)
-                        && (u.x - e.x).hypot(u.z - e.z) <= footprint(e.kind) + 17. + warning
+                        && {
+                            let radius = footprint(e.kind) + 17. + warning;
+                            let (dx, dz) = (u.x - e.x, u.z - e.z);
+                            dx * dx + dz * dz <= radius * radius
+                        }
                 })
             {
                 town.intruders.push(i);
@@ -95,10 +132,17 @@ fn defend(s: &mut Simulation, grid: &Navigation, center: (f32, f32), dt: f32) {
         }
     }
     for e in &mut s.battle.enemies {
-        let Some(i) = e.post() else { continue };
         if e.hp <= 0. {
             continue;
         }
+        // Troops assembling at the yard join the defence when the town
+        // comes under attack, then return to the muster point.
+        if e.task == Task::Relief && town.intruders.is_empty() {
+            e.assign(Task::Returning);
+        } else if e.waiting() && town.age >= 2 && !town.intruders.is_empty() {
+            e.assign(Task::Relief);
+        }
+        let Some(i) = e.post() else { continue };
         if town.intruders.iter().any(|&id| {
             !s.units[id].elevated()
                 || e.kind == 3
@@ -149,7 +193,7 @@ pub(in crate::combat) fn recall(s: &mut Simulation) {
             continue;
         }
         match e.task {
-            Task::Raid => e.assign(Task::Returning),
+            Task::Raid | Task::Relief => e.assign(Task::Returning),
             Task::Guard(post) => e.assign(Task::Sentry(post)),
             Task::Tower(_, _) => e.assign(e.task),
             _ => {}
@@ -228,7 +272,7 @@ pub(super) fn advance(s: &mut Simulation, grid: &Navigation, home: usize, dt: f3
             Task::Forming if modern && e.kind == 0 => specialists += 1,
             Task::Forming => ready += 1,
             Task::Raid | Task::Returning => active += 1,
-            Task::Guard(_) | Task::Sentry(_) => guards += 1,
+            Task::Guard(_) | Task::Sentry(_) | Task::Relief => guards += 1,
             _ => {}
         }
     }
@@ -272,11 +316,16 @@ pub(super) fn advance(s: &mut Simulation, grid: &Navigation, home: usize, dt: f3
     if modern && (ready == sniper_slots || (active > 0 && target < 4)) {
         return;
     }
+    if pressure >= 2 {
+        s.battle.town.raid_roll = (next_random(&mut s.battle) * 16777216.) as u32;
+    }
     let routes = approaches(s);
     let count = target.min(ready);
     // Concentrate most attacks. Occasionally send a smaller group on a
     // separate approach so the city needs cover on two sides.
-    let divide = count >= 8 && routes.len() > 1 && s.battle.wave % 3 == 1;
+    let roll = s.battle.town.raid_roll;
+    let divide = count >= 8 && routes.len() > 1 && roll % 100 < 48;
+    let interval = 2 + ((roll / 100) % 3) as usize;
     let mut primary = None;
     for slot in 0..count {
         let preferred = if pressure == 0 && s.battle.town.age > 0 && s.battle.wave < 5 {
@@ -313,7 +362,7 @@ pub(super) fn advance(s: &mut Simulation, grid: &Navigation, home: usize, dt: f3
             sniper_slots -= 1;
         }
         e.assign(Task::Raid);
-        let wing = usize::from(divide && slot % 3 == 1);
+        let wing = usize::from(divide && slot % interval == 1);
         for &front in routes.iter().cycle().skip(wing).take(routes.len()) {
             if flank(e, grid, front) {
                 if slot == 0 {

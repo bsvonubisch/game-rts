@@ -148,12 +148,24 @@ pub(super) fn develop(s: &mut Simulation, home: usize) {
     // Leave room for queued troops and researchers, including the next wave.
     let homes = count(s, HOUSE);
     if beds(s) <= reserved(s) && !s.battle.town.rebuild.iter().any(|(k, _)| *k == HOUSE) {
-        place(
-            s,
-            HOUSE,
-            (x + 10., z + [2., -10., 14., -22., 26., -34.][homes.min(5)]),
-        );
-        return;
+        let flats = age == LAST_AGE && can_build(&s.battle.town.academy, age, APARTMENT);
+        let kind = if flats { FLATS } else { HOUSE };
+        if !afford(&s.battle.town, &cost(building_kind(kind))) {
+            return;
+        }
+        let mut plot = (x + 10., z + [2., -10., 14., -22., 26., -34.][homes.min(5)]);
+        if flats && count(s, FLATS) > 0 {
+            if s.battle.town.districts == 0 {
+                growth::annex(s);
+            }
+            if s.battle.town.districts > 0 {
+                plot = (x + 10., z - 46. - 40. * s.battle.town.districts as f32);
+            }
+        }
+        if place(s, kind, plot) {
+            return;
+        }
+        // A blocked housing plot must not starve the rest of the queue.
     }
     if age == LAST_AGE {
         growth::open_district(s);
@@ -350,6 +362,9 @@ pub(super) fn jobs(t: &Town, kind: u32) -> usize {
 }
 pub(super) fn staff(s: &Simulation, kind: u32) -> usize {
     let Some(i) = site(s, kind) else { return 0 };
+    staff_at(s, i)
+}
+pub(super) fn staff_at(s: &Simulation, i: usize) -> usize {
     s.battle
         .enemies
         .iter()
