@@ -24,7 +24,7 @@ export function setupToolbars(closeEconomyInfo: () => void) {
       if (!menu.matches(":popover-open")) return;
       const anchor = trigger.getBoundingClientRect();
       const edge = trigger
-        .closest(".topbar, .dev-bar")!
+        .closest(".topbar, .dev-bar, #group-dock")!
         .getBoundingClientRect();
       const left = top ? anchor.right - menu.offsetWidth : anchor.left;
       menu.style.left =
@@ -54,7 +54,7 @@ export function setupToolbars(closeEconomyInfo: () => void) {
     (event) => {
       if (event.key === "Escape") {
         const open = document.querySelector<HTMLElement>(
-          ".toolbar-menu:popover-open",
+          ".toolbar-menu:popover-open, #group-picker:popover-open",
         );
         if (!open) return;
         event.preventDefault();

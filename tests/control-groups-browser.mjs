@@ -65,7 +65,8 @@ try {
       assert.equal(await slot(2).locator("b").innerText(), "3");
       await clickSite(0);
       assert.equal(await building(), "built:0");
-      await key("Control+3");
+      await page.locator("#save-group").click();
+      await page.locator('#group-picker [data-key="3"]').click();
       await page.keyboard.down("Shift");
       await clickSite(1);
       await page.keyboard.up("Shift");

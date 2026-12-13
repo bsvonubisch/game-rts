@@ -151,7 +151,7 @@ Place a **Power station** within 22 units of a staffed vehicle plant or construc
 | Select a unit or building             | Left-click                                                                          |
 | Select a group                        | Drag with the left mouse button; Shift adds to the selection                        |
 | Select multiple buildings             | Shift-click buildings. Choose one in the panel to manage it.                         |
-| Save or replace a control group       | Ctrl + 1–9 or 0. Shift + number also works if your browser reserves Ctrl.            |
+| Save or replace a control group       | Shift + 1–9 or 0, or click **+ Group** and choose a number.            |
 | Recall / focus a group                | Press its number or click its portrait. Repeat quickly to focus.                     |
 | Clear a group                         | Right-click its portrait or save the group with nothing selected.                    |
 | Select the same unit type             | Double-click a friendly unit                                                        |

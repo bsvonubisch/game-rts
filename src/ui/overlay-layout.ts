@@ -27,7 +27,7 @@ export class OverlayLayout {
     for (const selector of [
       ".topbar",
       ".dev-bar",
-      "#control-groups:not([hidden])",
+      "#group-dock:not([hidden])",
       ".minimap-panel",
       "#economy-info",
       "#sound-panel",

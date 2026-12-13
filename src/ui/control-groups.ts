@@ -42,6 +42,8 @@ export function groupPicture(counts: number[], age: number, buildings = false) {
 }
 
 export class ControlGroups {
+  private picker = document.getElementById("group-picker")!;
+  private saveButton = document.getElementById("save-group")!;
   private slots = new Map<string, ControlGroup>();
   private lastKey = "";
   private lastTime = 0;
@@ -49,6 +51,23 @@ export class ControlGroups {
     private bar: HTMLElement,
     private controls: Controls,
   ) {
+    for (const key of "1234567890") {
+      const button = document.createElement("button");
+      button.textContent = key;
+      button.dataset.key = key;
+      button.onclick = () => this.save(key);
+      this.picker.querySelector("div")!.append(button);
+    }
+    this.picker.addEventListener("beforetoggle", () => {
+      this.picker.querySelectorAll("button").forEach((button) => {
+        const key = button.dataset.key!;
+        const group = this.slots.get(key);
+        button.title = group
+          ? `Replace group ${key} · ${group.ids.length} ${group.type}`
+          : `Save group ${key}`;
+        button.classList.toggle("occupied", !!group);
+      });
+    });
     bar.onclick = (e) => {
       const key = (e.target as Element).closest<HTMLElement>("[data-key]")
         ?.dataset.key;
@@ -76,18 +95,21 @@ export class ControlGroups {
       return false;
     e.preventDefault();
     if (e.repeat) return true;
-    if (save) {
-      this.lastKey = "";
-      const group = this.controls.selection();
-      if (group.ids.length) {
-        this.slots.set(digit, group);
-        this.draw(digit, group);
-        this.mark();
-        this.controls.notify(`Group ${digit} saved`);
-      } else if (this.slots.has(digit)) this.remove(digit);
-      else this.controls.notify("Select units or buildings to save a group");
-    } else this.recall(digit);
+    if (save) this.save(digit);
+    else this.recall(digit);
     return true;
+  }
+  private save(digit: string) {
+    this.picker.hidePopover();
+    this.lastKey = "";
+    const group = this.controls.selection();
+    if (group.ids.length) {
+      this.slots.set(digit, group);
+      this.draw(digit, group);
+      this.mark();
+      this.controls.notify(`Group ${digit} saved`);
+    } else if (this.slots.has(digit)) this.remove(digit);
+    else this.controls.notify("Select units or buildings to save a group");
   }
   private recall(key: string) {
     const group = this.slots.get(key);
@@ -102,6 +124,7 @@ export class ControlGroups {
     this.slots.delete(key);
     this.bar.querySelector(`[data-key="${key}"]`)?.remove();
     this.bar.hidden = !this.slots.size;
+    this.mark();
     this.controls.notify(`Group ${key} cleared`);
   }
   // Snapshot slots can be recycled. Remove casualties immediately, but retain
@@ -125,8 +148,11 @@ export class ControlGroups {
     if (changed) this.mark();
   }
   mark() {
-    if (!this.slots.size) return;
     const selection = this.controls.selection();
+    this.saveButton.hidden = !selection.ids.length;
+    this.bar.parentElement!.hidden = this.saveButton.hidden && !this.slots.size;
+    if (this.saveButton.hidden) this.picker.hidePopover();
+    if (!this.slots.size) return;
     const ids = new Set(selection.ids);
     for (const [key, group] of this.slots) {
       const match =

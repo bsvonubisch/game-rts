@@ -200,8 +200,8 @@
         <p>Select your warriors separately</p>
       </div>
       <div>
-        <kbd>Ctrl + 1–0</kbd>
-        <p>Save units or buildings. Shift + number also works.</p>
+        <kbd>Shift + 1–0</kbd>
+        <p>Save your selection or click + Group.</p>
       </div>
       <p class="guide-note">
         Drag to select. Double-click selects all units of that type. Shift adds
@@ -211,7 +211,14 @@
       </p>
       <button id="begin" class="accent-button">Begin your settlement</button>
     </aside>
-    <nav id="control-groups" hidden aria-label="Control groups"></nav>
+    <div id="group-dock" hidden>
+      <nav id="control-groups" hidden aria-label="Control groups"></nav>
+      <button id="save-group" popovertarget="group-picker" title="Save selection · Shift + number">+ Group</button>
+    </div>
+    <div id="group-picker" popover>
+      <strong>Save group</strong><small>Shift + number</small>
+      <div role="group" aria-label="Choose a group number"></div>
+    </div>
     <div id="toast" role="status" aria-live="polite"></div>
     <button id="attack-notice" hidden aria-live="assertive" aria-label="Under attack. Focus the fight."><strong>Under attack</strong><small>Click to focus the fight</small></button>
     <div id="recovery-notice" hidden role="status"></div>
