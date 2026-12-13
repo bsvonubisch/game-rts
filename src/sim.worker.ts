@@ -307,18 +307,30 @@ onmessage = (e: MessageEvent) => {
     });
   }
   if (m.type === "train" || m.type === "cancelTraining") {
-    const result = paused
-      ? -6
-      : m.type === "train"
-        ? api.train(m.building, m.kind)
-        : m.recruit !== undefined
-          ? api.cancel_recruit(m.building, m.recruit)
-          : api.cancel_training(m.building);
+    // Check each reservation against the latest stock and housing, then send one snapshot.
+    let queued = 0,
+      blocked = 0;
+    const buildings: number[] =
+      m.type === "train" ? (m.buildings ?? [m.building]) : [m.building];
+    for (const id of buildings) {
+      const result = paused
+        ? -6
+        : m.type === "train"
+          ? api.train(id, m.kind)
+          : m.recruit !== undefined
+            ? api.cancel_recruit(id, m.recruit)
+            : api.cancel_training(id);
+      if (result > 0) queued++;
+      else blocked = result;
+    }
     api.step(0);
     snapshot();
     postMessage({
       type: "trainingResult",
-      result,
+      result: queued || blocked,
+      queued,
+      total: buildings.length,
+      blocked,
       cancel: m.type === "cancelTraining",
     });
   }

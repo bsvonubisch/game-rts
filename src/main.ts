@@ -1161,22 +1161,31 @@ function startSimulation() {
       updateTraining();
     }
     if (m.type === "trainingResult") {
-      toast(
-        m.result > 0
-          ? m.cancel
-            ? "Recruit cancelled. Resources refunded."
-            : "Recruit added to the training queue."
-          : (
-              {
-                "-2": "Finish construction before training.",
-                "-3": "Training queue is full.",
-                "-4": "Unit limit reached.",
-                "-5": "Not enough resources for this recruit. Check the displayed cost.",
-                "-6": "Resume the simulation before training.",
-                "-7": "No housing available. Complete another house first.",
-              } as Record<string, string>
-            )[String(m.result)] || "Unable to train this unit.",
-      );
+      const reason =
+        (
+          {
+            "-2": "Finish construction before training.",
+            "-3": "Training queue is full.",
+            "-4": "Unit limit reached.",
+            "-5": "Not enough resources for another recruit.",
+            "-6": "Resume the simulation before training.",
+            "-7": "No housing available. Complete another house first.",
+          } as Record<string, string>
+        )[m.blocked || m.result] || "Unable to train this unit.";
+      if (m.total > 1) {
+        toast(
+          `Queued at ${m.queued} of ${m.total} buildings.` +
+            (m.blocked ? " " + reason : ""),
+        );
+      } else {
+        toast(
+          m.result > 0
+            ? m.cancel
+              ? "Recruit cancelled. Resources refunded."
+              : "Recruit added to the training queue."
+            : reason,
+        );
+      }
       updateTraining();
     }
     if (m.type === "ready") {
@@ -2245,6 +2254,16 @@ function updateAgeUI() {
       ? "Mine the nearest reachable iron deposit"
       : "Requires the Iron Age";
 }
+// Each recruit has one producer type per age. Tabs still manage individual queues and rally points.
+function selectedProducers(b: { id: number; kind: number }) {
+  return selectedSites
+    .filter((id) => siteKind(id) === b.kind)
+    .sort(
+      (a, c) =>
+        training[a * 7] - training[c * 7] ||
+        Number(c === b.id) - Number(a === b.id),
+    );
+}
 function updateTraining() {
   const b = selectedBuilding ? getBuildingInfo(selectedBuilding) : null;
   const producer = !!b && showTraining(b.kind, b.id);
@@ -2275,7 +2294,10 @@ function updateTraining() {
   $<HTMLButtonElement>("clear-rally").disabled = !hasRally;
   const housing = housingTotals(),
     reserved = population() + queuedPopulation();
+  const producers = selectedProducers(b);
   showQueue({
+    producers,
+    completed: producers.filter((id) => buildingState[id * 4 + 3] >= 1),
     power: powerFactor(buildingState, b.id, research[0]),
     stock,
     b,
@@ -2295,7 +2317,11 @@ function updateTraining() {
 function requestTraining(kind: number) {
   const b = selectedBuilding ? getBuildingInfo(selectedBuilding) : null;
   if (b && canTrain(b.kind))
-    worker.postMessage({ type: "train", building: b.id, kind });
+    worker.postMessage({
+      type: "train",
+      buildings: selectedProducers(b),
+      kind,
+    });
 }
 function workerDescription(ids: number[]) {
   const states = [

@@ -11,6 +11,8 @@ const $ = <T extends HTMLElement = HTMLElement>(id: string) =>
   document.getElementById(id) as T;
 
 interface QueueState {
+  producers: number[];
+  completed: number[];
   power: number;
   b: { kind: number; id: number; progress: number };
   training: Float32Array;
@@ -27,6 +29,8 @@ interface QueueState {
   unitName: (kind: number) => string;
 }
 export function showQueue({
+  producers,
+  completed,
   power,
   stock,
   b,
@@ -88,11 +92,18 @@ export function showQueue({
       ? (paused ? "Paused · " : "") + estimate.total + "s total"
       : "";
   $("queue-count").textContent = `${count} / 5`;
+  const group = producers.length > 1;
+  const open = completed.filter((id) => training[id * 7] < 5).length;
+  $("group-production").hidden = !group;
+  if (group)
+    $("group-production").textContent =
+      `${open} of ${producers.length} ready · One per building`;
+  $("queue-label").textContent = group ? "This building" : "Training queue";
   const reason = paused
     ? "Game paused"
-    : b.progress < 1
+    : !completed.length
       ? "Complete construction first"
-      : count >= 5
+      : !open
         ? "Training queue full. Wait or cancel a queued unit"
         : space === 0
           ? housingHint
@@ -114,6 +125,12 @@ export function showQueue({
         reason || unitLocked(kind, tech, age),
         rate(kind),
         tech,
+        group
+          ? {
+              total: producers.length,
+              limit: Math.min(open, space, 512 - reserved),
+            }
+          : undefined,
       );
   }
   $<HTMLButtonElement>("cancel-training").disabled = paused || !count;

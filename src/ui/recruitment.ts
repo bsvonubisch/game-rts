@@ -89,12 +89,26 @@ export function updateRecruitButton(
   reason: string,
   rate = 1,
   tech = 0,
+  group?: { total: number; limit: number },
 ) {
-  const cost = recruitCost(kind, age, tech);
-  const key = `${kind}:${age}:${tech}:${cost.map((v, i) => stock[i] + 0.001 < v).join()}`;
+  const price = recruitCost(kind, age, tech);
+  const quantity = group
+    ? Math.max(
+        0,
+        price.reduce(
+          (n, value, i) =>
+            value
+              ? Math.min(n, Math.floor(((stock[i] ?? 0) + 0.001) / value))
+              : n,
+          group.limit,
+        ),
+      )
+    : 1;
+  const cost = price.map((v) => v * Math.max(1, quantity));
+  const key = `${kind}:${age}:${tech}:${group?.total}:${quantity}:${cost.map((v, i) => stock[i] + 0.001 < v).join()}`;
   if (button.dataset.price !== key) {
     button.dataset.price = key;
-    button.innerHTML = `<img class="recruit-portrait" src="${portrait(age, kind)}" alt="" width="256" height="192"><strong>${name}</strong><small>${cost.map((v, i) => (v ? `<span class="${stock[i] + 0.001 < v ? "missing" : ""}" title="${v} ${resources[i]}">${hudIcon(resources[i])}${v}</span>` : "")).join("")}</small>`;
+    button.innerHTML = `<img class="recruit-portrait" src="${portrait(age, kind)}" alt="" width="256" height="192"><strong>${name}${group && quantity ? ` ×${quantity}` : ""}</strong><small>${cost.map((v, i) => (v ? `<span class="${stock[i] + 0.001 < v ? "missing" : ""}" title="${v} ${resources[i]}">${hudIcon(resources[i])}${v}</span>` : "")).join("")}</small>`;
   }
   const costText = cost
     .map((v, i) => (v ? `${v} ${resources[i]}` : ""))
@@ -103,7 +117,11 @@ export function updateRecruitButton(
   const blocked = reason || missingStock(cost, stock);
   button.dataset.blocked = blocked;
   button.disabled = !!blocked;
-  button.title = `${blocked ? blocked + (blocked.endsWith(".") ? " " : ". ") : ""}Train ${name.toLowerCase()} · ${costText} · ${rate ? Math.ceil(recruits[kind].seconds / rate) + "s" : "Waiting for staff"} · 1 housing`;
+  const hint =
+    group && !blocked
+      ? `Queue ${quantity} of ${group.total} · ${quantity < group.total ? (quantity < group.limit ? "Limited by resources" : "Check housing or available queues") + " · " : ""}`
+      : "";
+  button.title = `${hint}${blocked ? blocked + (blocked.endsWith(".") ? " " : ". ") : ""}Train ${name.toLowerCase()} · ${costText} · ${rate ? Math.ceil(recruits[kind].seconds / rate) + "s" : "Waiting for staff"} · ${Math.max(1, quantity)} housing`;
   button.setAttribute("aria-label", button.title);
 }
 

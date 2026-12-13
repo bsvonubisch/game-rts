@@ -126,6 +126,70 @@ try {
       await page.waitForFunction(() =>
         document.querySelector("#control-groups img").src.includes("age-1"),
       );
+      // Two storehouses share the command, but each owns its queue and refund.
+      await page.evaluate(() => {
+        const buildings = [
+          [0, -19, -1],
+          [1, -10, -2],
+          [0, -27, -1],
+          [1, 8, -2],
+        ].map(([kind, x, z]) => ({
+          kind,
+          x,
+          z,
+          rotation: 0,
+          progress: 1,
+          health: 1,
+        }));
+        localStorage.setItem(
+          "first-dawn.layout.v1",
+          JSON.stringify({ version: 1, age: 0, buildings }),
+        );
+      });
+      await page.reload();
+      await page.waitForFunction(() => window.__rts?.ready);
+      await useTool(page, "#dev-load-layout");
+      await page.uncheck("#layout-with-staff");
+      await page.click("#layout-accept");
+      await page.waitForFunction(
+        () => window.__rts.selectableBuildings.length >= 4,
+      );
+      await useTool(page, "#dev-wood");
+      await clickSite(1);
+      await page.keyboard.down("Shift");
+      await clickSite(3);
+      await page.keyboard.up("Shift");
+      await key("Shift+6");
+      await key("F1");
+      await key("6");
+      const train = page.locator("#train-worker");
+      const counts = (a, b) =>
+        page.waitForFunction(
+          ([a, b]) =>
+            window.__rts.training[7] === a && window.__rts.training[21] === b,
+          [a, b],
+          { timeout: 4000 },
+        );
+      assert.match(await train.innerText(), /×2/);
+      await train.click();
+      await counts(1, 1);
+      assert.equal(await page.evaluate(() => window.__rts.stock[0]), 440);
+      await page.locator("#training-queue button").first().click();
+      await counts(0, 1);
+      assert.equal(await page.evaluate(() => window.__rts.stock[0]), 470);
+      for (let i = 1; i <= 3; i++) {
+        await train.click();
+        await counts(i, i + 1);
+      }
+      assert.match(await train.innerText(), /×1/);
+      await train.click();
+      await counts(4, 4);
+      assert.equal(await page.evaluate(() => window.__rts.stock[0]), 260);
+      assert.match(
+        await page.locator("#toast").innerText(),
+        /1 of 2.*housing/i,
+      );
+      assert.ok(await train.isDisabled());
       await useTool(page, "#benchmark");
       await page.waitForFunction(() => window.__rts.units.length === 200);
       assert.equal(await page.locator("#control-groups button").count(), 0);
