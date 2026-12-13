@@ -26,7 +26,11 @@ import {
 import { Roads } from "./roads";
 import { roadStyle } from "./road-style";
 
-export function createClayWorld(scene: Scene, shadows: ShadowGenerator) {
+export function createClayWorld(
+  scene: Scene,
+  shadows: ShadowGenerator,
+  roads = new Roads(),
+) {
   const foundations = new FoundationIndex();
   const ground = MeshBuilder.CreateGround(
     "terrain",
@@ -89,7 +93,6 @@ export function createClayWorld(scene: Scene, shadows: ShadowGenerator) {
         Math.abs(dx * s + dz * c) < 2.9
       );
     });
-  const roads = new Roads();
   let style = roadStyle(0),
     repaintRoads = true;
   let roadTime = 0;

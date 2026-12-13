@@ -10,6 +10,8 @@ Grow a small Stone Age settlement into a Modern city in a handcrafted clay diora
 
 ## Choose a battlefield
 
+If the battlefield goes blank while the menus are still visible, wait a few seconds for the game to restore the view. You can also choose **Layouts → Restore 3D view** to switch to compatibility mode and keep playing the same match. Reloading the page starts a new match.
+
 Pick a map, check the preview and select **Start match**. The teal marker is your starting town. **Shuffle terrain** changes groves and shorelines. During a match, **Layouts → Choose map** pauses the game until you resume or start over.
 
 **Already have a town?** Refresh and open **Layouts → Load layout**. Choose one of the four map previews. You can also use **Load layout** on the opening screen. The **Saved map** tile restores your exact terrain. The other tiles move a copy of your settlement to that battlefield, keeping the buildings together. Bridges belong to Frontier Valley. If the town won’t fit, you can pick another map without losing your save.

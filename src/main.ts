@@ -84,6 +84,7 @@ import { isModernDemo } from "./game/modern-demo";
 import { MoveOverlay } from "./render/move-overlay";
 import { AirOrders } from "./ui/air-orders";
 import { AirEffects } from "./render/air-effects";
+import { watchDisplay } from "./render/display-health";
 import { RallyView } from "./render/rally-view";
 import { ConstructionView } from "./ui/construction-view";
 import {
@@ -146,7 +147,7 @@ import {
 } from "./game/buildings";
 const $ = <T extends HTMLElement = HTMLElement>(id: string) =>
   document.getElementById(id) as T;
-const canvas = $<HTMLCanvasElement>("battlefield");
+let canvas = $<HTMLCanvasElement>("battlefield");
 const mini = $<HTMLCanvasElement>("minimap");
 const minimap = new Minimap(mini, $("north-pointer"));
 const overlayLayout = new OverlayLayout();
@@ -205,7 +206,7 @@ let targetMarker: Mesh;
 let markerTime = -10;
 let toastTimer: ReturnType<typeof setTimeout>;
 const keys = new Set<string>();
-const edgePan = trackEdgePan(canvas);
+const edgePan = trackEdgePan(() => canvas);
 const groups = new Map<string, number[]>();
 let ground: Mesh;
 let ringTemplate: Mesh;
@@ -537,6 +538,7 @@ const debug = {
   ageHall: -1,
   ready: false,
   renderer: "",
+  displayRestores: [] as string[],
   fps: 0,
   simMs: 0,
   selected: [] as number[],
@@ -679,8 +681,15 @@ function cursorGround(x: number, y: number) {
     return new Vector3(buildingState[id * 4 + 1], 0, buildingState[id * 4 + 2]);
   return point ?? null;
 }
+function replaceCanvas(next: HTMLCanvasElement) {
+  const focused = document.activeElement === canvas;
+  canvas.replaceWith(next);
+  canvas = next;
+  if (focused) canvas.focus({ preventScroll: true });
+}
 async function setup() {
-  if (navigator.gpu) {
+  const renderer = new URLSearchParams(location.search).get("renderer");
+  if (navigator.gpu && renderer !== "webgl") {
     try {
       const gpu = new WebGPUEngine(canvas, {
         antialias: true,
@@ -690,16 +699,26 @@ async function setup() {
       engine = gpu;
       debug.renderer = "WebGPU";
     } catch {
-      engine = new Engine(canvas, true, {
-        stencil: true,
-        preserveDrawingBuffer: false,
-      });
+      // The old canvas may already be bound to a WebGPU context.
+      replaceCanvas(canvas.cloneNode(false) as HTMLCanvasElement);
+      engine = new Engine(canvas, true, { stencil: true });
       debug.renderer = "WebGL2";
     }
   } else {
     engine = new Engine(canvas, true, { stencil: true });
     debug.renderer = "WebGL2";
   }
+  createScene();
+  airOrders = new AirOrders((building, point) =>
+    worker.postMessage({ type: "launch", building, ...point }),
+  );
+  startSimulation();
+  setupControls();
+  debug.project = (x, z) => project(x, height(x, z), z);
+  startDisplay();
+  window.addEventListener("resize", () => engine.resize());
+}
+function createScene() {
   engine.setHardwareScalingLevel(Math.max(1, window.devicePixelRatio / 1.5));
   scene = new Scene(engine);
   // Manual hover picking already handles our world and UI predicates.
@@ -779,11 +798,73 @@ async function setup() {
   combatView = new CombatView(scene, shadows);
   moveOverlay = new MoveOverlay(scene);
   rallyView = new RallyView(scene);
-  airOrders = new AirOrders((building, point) =>
-    worker.postMessage({ type: "launch", building, ...point }),
-  );
   airEffects = new AirEffects(scene, camera, toast);
   buildingRange = new BuildingRange(scene);
+}
+let restoringView = false;
+let lastRestore = -Infinity;
+function startDisplay() {
+  const active = engine;
+  watchDisplay(engine, canvas, (reason) => {
+    if (engine !== active) return;
+    if (performance.now() - lastRestore < 30000) {
+      if (!paused) pause();
+      toast("Graphics unavailable · Use Layouts → Restore 3D view");
+      return;
+    }
+    restoreDisplay(reason);
+  });
+  engine.runRenderLoop(render);
+}
+// Only replace the display. The worker, selection, orders, HUD and road wear
+// live outside the scene. The next complete snapshot repopulates every view,
+// including when the player paused before the graphics failure.
+function restoreDisplay(reason: string) {
+  if (restoringView || !ready) return;
+  const replacement = canvas.cloneNode(false) as HTMLCanvasElement;
+  let fallback: Engine;
+  try {
+    fallback = new Engine(replacement, true, { stencil: true });
+  } catch (error) {
+    if (!paused) pause();
+    console.warn("Could not start compatibility mode", error);
+    toast("Unable to restore graphics · Try Layouts → Restore 3D view again");
+    return;
+  }
+  restoringView = true;
+  lastRestore = performance.now();
+  debug.displayRestores.push(debug.renderer + " · " + reason);
+  const { alpha, beta, radius } = camera;
+  const target = camera.target.clone();
+  cancelPlacement();
+  clearMovePreview();
+  down = null;
+  box.style.display = "none";
+  engine.stopRenderLoop();
+  engine.dispose();
+  replaceCanvas(replacement);
+  engine = fallback;
+  engine.resize();
+  debug.renderer = "WebGL2";
+  unitTemplates.clear();
+  unitNodes = [];
+  rings = [];
+  clayRigs = [];
+  createScene();
+  camera.setTarget(target);
+  camera.alpha = alpha;
+  camera.beta = beta;
+  camera.radius = radius;
+  clayWorld.setAge(settlementAge);
+  economy.setAge(settlementAge);
+  if (settlementAge) {
+    clayUnits = new ClayUnits(scene, shadows, settlementAge);
+    unitTemplates.set(settlementAge, clayUnits);
+  }
+  setupCanvas();
+  worker.postMessage({ type: "refreshView" });
+}
+function startSimulation() {
   const workerURL = new URL("./sim.worker.js", import.meta.url);
   workerURL.search = location.search;
   workerURL.searchParams.set("seed", String(mapSeed));
@@ -1005,6 +1086,11 @@ async function setup() {
       lastSnapshot = performance.now();
       if (changedKind || ageChanged) rebuildUnits(current.length / 4);
       else if (previousCount !== liveCount) updateArmyStatus();
+      if (restoringView) {
+        restoringView = false;
+        startDisplay();
+        toast("3D view restored · Compatibility mode");
+      }
     }
     if (m.type === "ageResult")
       toast(
@@ -1164,13 +1250,9 @@ async function setup() {
       "The simulation could not start. Reload the page to try again.";
     debug.errors.push(e.message);
   };
-  setupControls();
-  debug.project = (x, z) => project(x, height(x, z), z);
-  engine.runRenderLoop(render);
-  window.addEventListener("resize", () => engine.resize());
 }
 function buildWorld() {
-  const world = createClayWorld(scene, shadows);
+  const world = createClayWorld(scene, shadows, clayWorld?.roads);
   clayWorld = world;
   ground = world.ground;
   animateWorld = world.animate;
@@ -2993,18 +3075,18 @@ function reset(
     count === 200 ? "200-unit performance test loaded" : "Battlefield reset",
   );
 }
-function setupControls() {
-  let down: {
-    x: number;
-    y: number;
-    button: number;
-    alpha: number;
-    beta: number;
-    rotation: number;
-    ground: { x: number; z: number } | null;
-  } | null = null;
+let down: {
+  x: number;
+  y: number;
+  button: number;
+  alpha: number;
+  beta: number;
+  rotation: number;
+  ground: { x: number; z: number } | null;
+} | null = null;
+const box = $("selection-box");
+function setupCanvas() {
   let dragged = false;
-  const box = $("selection-box");
   canvas.addEventListener("contextmenu", (e) => e.preventDefault());
   canvas.addEventListener("pointerleave", () => {
     placementCursor.active = false;
@@ -3493,6 +3575,10 @@ function setupControls() {
     },
     { passive: false },
   );
+}
+function setupControls() {
+  setupCanvas();
+  $("restore-view").onclick = () => restoreDisplay("Manual restore");
   window.addEventListener("keydown", (e) => {
     if (document.querySelector("dialog[open]")) return;
     if (

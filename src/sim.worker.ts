@@ -152,6 +152,7 @@ function growRival(next: boolean, matchCrews = false, summary = "") {
 onmessage = (e: MessageEvent) => {
   if (!api) return;
   const m = e.data;
+  if (m.type === "refreshView") return snapshot(true);
   if (m.type === "devGrowRival") return growRival(m.next);
   if (m.type === "fog") {
     fog = !!m.enabled;

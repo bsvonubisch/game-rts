@@ -1,6 +1,6 @@
 // The canvas fills the viewport. The top and bottom bars cover two of its
 // edges, so listen across the window but ignore controls and captured drags.
-export function trackEdgePan(canvas: HTMLCanvasElement) {
+export function trackEdgePan(canvas: () => HTMLCanvasElement) {
   const guide = document.getElementById("guide");
   const modal = document.querySelector<HTMLDialogElement>("#layout-confirm");
   const pan = { right: 0, forward: 0 };
@@ -34,7 +34,7 @@ export function trackEdgePan(canvas: HTMLCanvasElement) {
       )
         return;
       if (
-        target !== canvas &&
+        target !== canvas() &&
         !(
           target instanceof Element &&
           target.closest(".topbar, .dev-bar") &&
