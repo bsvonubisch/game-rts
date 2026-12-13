@@ -38,6 +38,32 @@ const {
   "data:text/javascript;base64," +
     Buffer.from(outputFiles[0].text).toString("base64")
 );
+test("mounted and ranged roles follow the same historical progression through the first six ages", () => {
+  assert.deepEqual(
+    [0, 1, 2, 3, 4, 5].map((a) => unitLabel(2, a)),
+    [
+      "Horse rider",
+      "Chariot",
+      "Iron cavalry",
+      "Light cavalry",
+      "Dragoon",
+      "Mounted scout",
+    ],
+  );
+  assert.deepEqual(
+    [0, 1, 2, 3, 4, 5].map((a) => unitLabel(3, a)),
+    [
+      "Archer",
+      "Archer",
+      "Archer",
+      "Crossbow unit",
+      "Musketeer",
+      "Rifle infantry",
+    ],
+  );
+  assert.equal(buildingLabel(6, 1), "Chariot workshop");
+  assert.equal(buildingLabel(6, 2), "Cavalry stable");
+});
 const expected = [
   [0, 1, 3],
   [0, 1, 2, 3, 4, 5, 12],

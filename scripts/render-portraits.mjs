@@ -56,11 +56,18 @@ try {
   await page.addScriptTag({ content: bundle.outputFiles[0].text });
   await mkdir("public/portraits", { recursive: true });
   let rendered = 0;
-  for (let age = Number(process.env.FIRST_AGE ?? 0); age < 6; age++)
+  for (
+    let age = Number(process.env.FIRST_AGE ?? 0);
+    age <= Number(process.env.LAST_AGE ?? 5);
+    age++
+  )
     for (let kind = 0; kind < 18; kind++) {
       if (kind === 12 ? age === 0 : kind >= [4, 6, 8, 10, 12, 18][age])
         continue;
-      if (process.env.ONLY_UNIT && kind !== Number(process.env.ONLY_UNIT))
+      if (
+        process.env.ONLY_UNIT &&
+        !process.env.ONLY_UNIT.split(",").map(Number).includes(kind)
+      )
         continue;
       rendered++;
       const url = await page.evaluate(

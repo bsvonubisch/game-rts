@@ -168,7 +168,7 @@ export class ClayUnits {
           a.ball(C.straw, 0, -0.12, 0.46, 0.2, 0.17, 0.18, 6);
         }
       } else if (side === -1) {
-        if (age) {
+        if (age === 3) {
           a.log(
             age >= 2 ? C.leather : C.wood,
             [0, -0.4, -0.05],
@@ -198,7 +198,13 @@ export class ClayUnits {
           a.log("#eee0ba", [0, -1, 0.24], [0, 0.44, 0.24], 0.012);
         }
       } else a.log(C.woodLight, [0, -0.4, -0.2], [0, -0.4, 0.7], 0.018);
-      const mesh = a.finish(age ? "sculpted crossbow arm" : "sculpted bow arm");
+      const mesh = a.finish(
+        age >= 4
+          ? "infantry arm"
+          : age === 3
+            ? "sculpted crossbow arm"
+            : "sculpted bow arm",
+      );
       mesh.setEnabled(false);
       this.rangedArms.push(mesh);
     }
@@ -245,7 +251,7 @@ export class ClayUnits {
       for (const x of [-0.47, 0.47]) {
         h.ball(unitCloth(age, 0, enemy), x, 1.23, -0.14, 0.16, 0.81, 1.25, 6);
         h.ball(age >= 2 ? IRON : "#b98643", x, 1.42, -0.1, 0.13, 0.7, 1.1);
-        if (age === 1)
+        if (age === 2)
           for (let row = 0; row < 2; row++)
             for (let j = 0; j < 4; j++)
               h.ball(
@@ -357,18 +363,20 @@ export class ClayUnits {
       }
       this.mixedOre = load.finish("carried stone, bronze and iron");
       this.mixedOre.setEnabled(false);
+    }
+    if (age === 1) {
       const cart = new Sculpt(scene);
       cart.box(C.woodLight, 0, 0.62, -1.6, 1.45, 0.17, 1.2);
       for (const x of [-0.72, 0.72]) {
         cart.box(C.wood, x, 0.96, -1.6, 0.12, 0.7, 1.15);
         cart.log(C.wood, [x, 0.7, -1.6], [x * 0.6, 0.9, 0.55], 0.075);
-        cart.log(IRON, [x, 1.34, -2.13], [x, 1.34, -1.05], 0.065);
+        cart.log("#c68d45", [x, 1.34, -2.13], [x, 1.34, -1.05], 0.065);
       }
       cart.box(C.cloth, 0, 0.98, -1, 1.35, 0.65, 0.1);
-      this.chariot = cart.finish("Iron horse drawn chariot");
+      this.chariot = cart.finish("Bronze horse drawn chariot");
       this.chariot.setEnabled(false);
       const wheel = new Sculpt(scene);
-      const rim = wheel.ring(IRON, 0, 0, 0, 1.18, 0.13);
+      const rim = wheel.ring("#916138", 0, 0, 0, 1.18, 0.13);
       rim.rotation.x = Math.PI / 2;
       for (let i = 0; i < 6; i++) {
         const a = (i * Math.PI) / 3;
@@ -379,7 +387,7 @@ export class ClayUnits {
           0.045,
         );
       }
-      wheel.ball(IRON, 0, 0, 0, 0.22, 0.22, 0.22);
+      wheel.ball("#cd9548", 0, 0, 0, 0.22, 0.22, 0.22);
       this.wheel = wheel.finish("chariot spoked wheel");
       this.wheel.setEnabled(false);
     }
@@ -561,10 +569,10 @@ export class ClayUnits {
     if (rider) {
       torso.position.set(
         0,
-        kind === 6 || (kind === 2 && this.age === 2) ? 0.68 : 1.12,
-        kind === 6 || (kind === 2 && this.age === 2) ? -1.65 : -0.2,
+        kind === 6 || (kind === 2 && this.age === 1) ? 0.68 : 1.12,
+        kind === 6 || (kind === 2 && this.age === 1) ? -1.65 : -0.2,
       );
-      if (kind === 2 && this.age === 2 && this.chariot && this.wheel) {
+      if (kind === 2 && this.age === 1 && this.chariot && this.wheel) {
         instance(this.chariot, root);
         for (const side of [-1, 1]) {
           const wheel = new TransformNode("rolling chariot wheel", this.scene);
@@ -689,7 +697,7 @@ export class ClayUnits {
     }
     r.torso.position.y =
       (r.horse
-        ? r.kind === 6 || (r.kind === 2 && this.age === 2)
+        ? r.kind === 6 || (r.kind === 2 && this.age === 1)
           ? 0.68
           : 1.12
         : 0) + bob;

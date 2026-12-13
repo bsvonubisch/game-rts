@@ -100,7 +100,7 @@ export function updateUnlocks(
   const next = document.getElementById("age-unlocks")!;
   if (age === 4) {
     next.innerHTML =
-      "<strong>Steam &amp; steel</strong><p>Unlock coal mining and 16 Academy projects. Refine iron at a smelter or import metal. Rifle infantry and guards defend the city. Cavalry become mounted scouts and freight wagons become tractors. Build new vehicles in the Factory and Construction Yard.</p>";
+      "<strong>Steam &amp; steel</strong><p>Unlock coal mining and 16 Academy projects. Refine iron at a smelter or import metal. Rifle infantry and guards defend the city. Cavalry and cuirassiers become mounted scouts. Freight wagons become tractors. Paid orders convert too. Research Steam power for new tractors. Build new vehicles in the Factory and Construction Yard.</p>";
     return;
   }
   const buildings = [
@@ -116,5 +116,5 @@ export function updateUnlocks(
       : BUILDINGS[recruits[k].producer].name;
   next.innerHTML = !buildings
     ? ""
-    : `<strong>New buildings</strong><div class="next-sites">${buildings.map((k) => `<span>${hudIcon(buildIds[k])}${BUILDINGS[k].name}</span>`).join("")}</div><strong>New recruits</strong><div class="next-units">${units.map((k) => `<span title="Trained at ${producer(k)}"><img src="${portrait(age + 1, k)}" alt="">${unitLabel(k, age + 1)}<small>${producer(k)}</small></span>`).join("")}</div><p>${age === 0 ? "Build an academy to research forestry, masonry and medicine. Your rider gains armor and archers become crossbow units." : age === 1 ? "Research mining, carts and repairs at the academy. Armored riders become chariots. Workers can gather iron." : age === 3 ? "Crossbows become musketeers. Pikemen replace men-at-arms. Cannons replace trebuchets. Refine sulfur in a powder mill. Train researchers at the academy to unlock trade, engineers and cannons." : "Academies can improve housing, training and research speed. Spearmen become pikemen. Light cavalry replaces chariots and trebuchets replace rams."}</p>`;
+    : `<strong>New buildings</strong><div class="next-sites">${buildings.map((k) => `<span>${hudIcon(buildIds[k])}${BUILDINGS[k].name}</span>`).join("")}</div><strong>New recruits</strong><div class="next-units">${units.map((k) => `<span title="Trained at ${producer(k)}"><img src="${portrait(age + 1, k)}" alt="">${unitLabel(k, age + 1)}<small>${producer(k)}</small></span>`).join("")}</div><p>${age === 0 ? "Build an academy to research forestry, masonry and medicine. Your rider becomes a charioteer. Archers gain reach." : age === 1 ? "Research mining, carts and repairs at the academy. Chariots become Iron cavalry. Workers can gather iron." : age === 3 ? "Crossbows become musketeers. Pikemen replace men-at-arms. Existing and queued trebuchets become cannons. Research Artillery for new cannons. Refine sulfur in a powder mill. Train researchers at the academy to unlock trade, engineers and cannons." : "Academies can improve housing, training and research speed. Spearmen become pikemen. Archers gain crossbows. Light cavalry and trebuchets replace Iron cavalry and rams."}</p>`;
 }

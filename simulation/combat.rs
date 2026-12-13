@@ -171,7 +171,7 @@ fn attack_damage(kind: u32, age: u32, target: u32) -> f32 {
         CARRIAGE => 37.,
         3 if age == 5 => 36.,
         SPEAR if age == 5 => {
-            if target == 2 {
+            if matches!(target, 2 | SCOUT | KNIGHT) {
                 51.
             } else {
                 22.

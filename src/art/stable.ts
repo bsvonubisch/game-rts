@@ -43,7 +43,7 @@ export function createStable(scene: Scene, age: number) {
     s.log(C.wood, [1.45, 0, 2.9], [1.45, 2.25, 2.9], 0.12);
     s.box(C.leather, 1.45, 1.85, 3, 0.8, 0.7, 0.08);
   } else if (age === 1) {
-    // Two adobe stall wings surround a shaded courtyard for armored horses.
+    // Two adobe stall wings surround the chariot yard.
     batteredWall(s, "#c89560", -2.45, -1.15, 1.65, 3.8, 2.9);
     batteredWall(s, "#c89560", 2.45, -1.15, 1.65, 3.8, 2.9);
     s.box("#dfbd82", 0, 1.3, -2.85, 6.1, 2.6, 0.4);
@@ -54,6 +54,8 @@ export function createStable(scene: Scene, age: number) {
       s.box(C.wood, side * 2.15, 0.35, 0.9, 1.15, 0.5, 0.65);
       s.ball(C.straw, side * 2.15, 0.63, 0.9, 1, 0.2, 0.5, 6);
     }
+    wheel(s, -1.85, 1.05, 1.85, 0.82);
+    wheel(s, 1.85, 1.05, 1.85, 0.82);
     shade(s, 0, -1.4, 3.15, 2.6, 2.85, roofs.army[1]);
     s.box(C.wood, 2.9, 1.25, 1.8, 0.12, 1.7, 0.8);
     s.ball("#b47b3d", 2.8, 1.8, 1.8, 0.16, 0.9, 0.8, 8);
@@ -89,7 +91,7 @@ export function createStable(scene: Scene, age: number) {
     s.box("#aaa69b", x, y - 2.17, z, 0.85, 4, 0.85);
     s.box("#c5bfb0", x, y - 0.12, z, 1, 0.2, 1);
     s.box(C.dark, x, y, z, 0.55, 0.04, 0.55);
-    // Chariot sits beside the clear central exit, with shafts pointing toward the yard.
+    // Freight cart sits beside the clear central exit, with shafts pointing toward the yard.
     s.box(C.wood, 1.65, 1.05, 1.85, 1.4, 0.2, 1.5);
     s.box(C.woodLight, 1.65, 1.5, 1.18, 1.4, 0.75, 0.13);
     for (const side of [-1, 1]) {
@@ -117,8 +119,8 @@ export function createStable(scene: Scene, age: number) {
   return s.finish(
     [
       "Stone horse corral",
-      "Bronze cavalry courtyard",
-      "Iron wheelwright and chariot workshop",
+      "Bronze chariot courtyard",
+      "Iron cavalry and freight stable",
       "Medieval carriage house",
     ][age],
   );

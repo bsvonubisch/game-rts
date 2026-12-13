@@ -31,7 +31,7 @@ try {
       });
     });
     await page.goto(
-      process.env.BASE_URL || "http://127.0.0.1:4173/?raids=off",
+      process.env.BASE_URL || "http://127.0.0.1:4173/?seed=0&raids=off",
       { waitUntil: "networkidle" },
     );
     await page.waitForFunction(
@@ -95,7 +95,7 @@ try {
     }
     assert.equal(
       (await state()).resources.filter((r) => r.kind === "iron").length,
-      5,
+      14,
     );
     await page.waitForTimeout(300);
     assert.equal(await page.locator(".world-badge.idle").count(), 3);
@@ -120,6 +120,9 @@ try {
     assert.equal(await page.locator("#age-name").innerText(), "Bronze Age");
     assert.ok(await page.locator("#dev-advance").isEnabled());
     assert.ok(await page.locator("#advance-age").isEnabled());
+    const chariot = await page.evaluate(() => window.__rts.inspectArt(4));
+    assert.ok(chariot.models.some((n) => n.includes("horse drawn chariot")));
+    assert.equal(chariot.wheels.length, 2);
     const bronzeWorker = await page.evaluate(
       () => window.__rts.inspectArt(5).models,
     );
@@ -193,11 +196,11 @@ try {
       ),
     );
     const mounted = await page.evaluate(() => window.__rts.inspectArt(4));
-    assert.ok(mounted.models.some((n) => n.includes("horse drawn chariot")));
-    assert.equal(mounted.wheels.length, 2);
+    assert.ok(!mounted.models.some((n) => n.includes("horse drawn chariot")));
+    assert.equal(mounted.wheels.length, 0);
     await selectBuilding(stable);
-    assert.match(await page.locator("#building-name").innerText(), /Chariot/);
-    assert.match(await page.locator("#train-rider").innerText(), /chariot/i);
+    assert.match(await page.locator("#building-name").innerText(), /Cavalry/);
+    assert.match(await page.locator("#train-rider").innerText(), /cavalry/i);
     await useTool(page, "#dev-iron");
     const before = (await state()).units.length;
     await page.locator("#train-rider").click();
@@ -287,8 +290,8 @@ try {
       checks: [
         "paid Stone-Bronze-Iron advancement",
         "distinct models and builders",
-        "stable recruitment and chariots",
-        "five iron deposits and age-gated mining",
+        "stable recruitment and cavalry",
+        "valley iron deposits and age-gated mining",
         "selected worker routes",
         "idle and age-ready badges",
         "tower selection and hover range",

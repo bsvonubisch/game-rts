@@ -56,7 +56,7 @@ Start with zero resources. Assign some workers to trees and others to stone depo
 | Government hall  | 120 wood + 80 stone  | Researches Bronze, Iron, Medieval and Gunpowder advancement                                                  |
 | Bridge    | 80 wood + 30 stone   | Opens a walkable crossing once both banks are connected                                     |
 | Forester’s lodge | 80 wood + 40 stone | After finishing the hall, employ up to three foresters |
-| Stable | 120 wood + 60 stone | Bronze · Armored riders, then chariots and freight carts in Iron |
+| Stable | 120 wood + 60 stone | Bronze · Chariots, then cavalry and freight carts in Iron |
 | Defense tower | 160 wood + 100 stone | Bronze · Room for four existing archers, adds 4 range |
 | Healer’s house | 100 wood + 60 stone | Bronze · Train healers |
 | Academy | 220 wood + 180 stone | Bronze · Train researchers and choose technologies for your town |
@@ -73,7 +73,7 @@ Start with zero resources. Assign some workers to trees and others to stone depo
 | Smelter | 180 wood + 140 stone | Gunpowder · Assign up to three workers to refine iron into metal |
 | Powder mill | 160 wood + 120 stone | Gunpowder · Assign up to three refiners |
 
-You begin with a single horse rider. Your first chance to replace that rider comes when you unlock the stable in Bronze. The government hall shows the next age’s buildings, new recruits and training locations. Existing riders upgrade automatically to armored riders in Bronze and chariots in Iron. Research preserves active orders and paid queues.
+You begin with a single horse rider. Your first chance to replace that rider comes when you unlock the stable in Bronze. The government hall shows the next age’s buildings, new recruits and training locations. Existing riders upgrade automatically to chariots in Bronze and cavalry in Iron. Research preserves active orders and paid queues.
 
 Research Bronze at the government hall for 300 wood and 200 stone in 25 seconds. Iron costs 500 wood, 400 stone and 200 bronze and takes 40 seconds. In Iron, select the civic hall and choose **Advance to Medieval Age**. Pay 750 wood, 600 stone, 200 bronze and 300 iron. After 60 seconds spearmen become pikemen with extra reach, and new recruits at the garrison yard use the upgraded form too.
 

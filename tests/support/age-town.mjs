@@ -124,6 +124,11 @@ export async function ageTown(p, mode, age, labelPrefix, speed = 6) {
     await p.waitForFunction((id) => window.__rts.selected.includes(id), unit, {
       timeout: 3500,
     });
+    // The practice target is across the fog boundary. Hidden HP (-1)
+    // is not damage, and a blind click gives a movement order.
+    const fog =
+      (await p.locator("#dev-fog").getAttribute("aria-pressed")) === "true";
+    if (fog) await useTool(p, "#dev-fog");
     await useTool(p, "#dev-enemy-kind", "8");
     await useTool(p, "#dev-enemy");
     // Both the rival storehouse and practice outpost use kind 8. Only
@@ -143,17 +148,25 @@ export async function ageTown(p, mode, age, labelPrefix, speed = 6) {
     );
     await p.mouse.click(post.x, post.y, { button: "right" });
     await p.waitForFunction(
-      (at) => window.__rts.inspectCombat().enemies[at + 3] < 420,
+      (at) => {
+        const hp = window.__rts.inspectCombat().enemies[at + 3];
+        return hp >= 0 && hp < 420;
+      },
       at,
       { timeout: 18000 },
     );
     await p.mouse.move(700, 650);
     await shot("outpost");
     await p.waitForFunction(
-      (at) => window.__rts.inspectCombat().enemies[at + 3] === 0,
+      (at) => {
+        // The rival can immediately reuse the slot after the marker dies.
+        const { rival, enemies } = window.__rts.inspectCombat();
+        return enemies[at + 3] === 0 || rival[7 + at / 2] !== 15;
+      },
       at,
       { timeout: 7000 },
     );
+    if (fog) await useTool(p, "#dev-fog");
   };
   return {
     errors,

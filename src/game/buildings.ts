@@ -174,7 +174,7 @@ export const BUILDINGS = [
     stone: 60,
     half: 4,
     description:
-      "Train armored riders in Bronze, then chariots and freight carts in Iron.",
+      "Train chariots in Bronze, then cavalry and freight carts in Iron.",
   },
   {
     name: "Forester’s lodge",
@@ -385,12 +385,13 @@ export function buildingLabel(kind: number, age: number, tech = 0): string {
       ? "Hospital"
       : INDUSTRIAL_BUILDINGS[kind];
   if (age === 4) return GUNPOWDER_BUILDINGS[kind];
+  if(age===1 && kind===15) return "Scribal academy";
   if (kind >= 7) return BUILDINGS[kind].name;
   if (age === 3) return MEDIEVAL_BUILDINGS[kind];
-  if (age === 2) return kind === 6 ? "Chariot workshop" : IRON_BUILDINGS[kind];
+  if (age === 2) return kind === 6 ? "Cavalry stable" : IRON_BUILDINGS[kind];
   if (kind === 3) return age ? "Timber bridge" : "Earthen causeway";
   if (age === 1 && kind === 0) return "Adobe house";
-  if (age === 1 && kind === 6) return "Cavalry stable";
+  if (age === 1 && kind === 6) return "Chariot workshop";
   return BUILDINGS[kind].name;
 }
 export const buildPrice = (kind: number) =>

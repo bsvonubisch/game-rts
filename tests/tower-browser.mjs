@@ -233,7 +233,7 @@ try {
   await towerClick(3);
   assert.match(
     await page.locator("#building-purpose").textContent(),
-    /crossbow guards.*Range 18/,
+    /archers.*Range 18/,
   );
   assert.equal((await towers()).models[0].crew, 4);
   await page.screenshot({

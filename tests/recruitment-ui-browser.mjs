@@ -296,7 +296,7 @@ try {
     await select(stable);
     assert.ok(
       await page.locator("#train-rider").isDisabled(),
-      "Chariots need iron even when bronze is available",
+      "Iron cavalry need iron even when bronze is available",
     );
     await useTool(page, "#dev-iron");
     for (const kind of [0, 1, 2, 3]) await checkRecruit(kind, 2);
@@ -304,7 +304,7 @@ try {
     await page.locator("#train-rider").click();
     await page.locator("#train-rider").click();
     await page.screenshot({
-      path: `test-results/screenshots/recruitment-chariot-${fallback ? "webgl" : "webgpu"}.png`,
+      path: `test-results/screenshots/recruitment-cavalry-${fallback ? "webgl" : "webgpu"}.png`,
     });
     const before = (await state()).units.length;
     await page.waitForFunction(
@@ -337,7 +337,7 @@ try {
         "secondary details expandable",
         "government foundation uniqueness and replacement",
         "world advancement bar while deselected, pause and completion",
-        "Iron chariot recruitment",
+        "Iron cavalry recruitment",
       ],
     });
     await page.close();

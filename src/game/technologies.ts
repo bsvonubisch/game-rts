@@ -26,7 +26,7 @@ export const projects = [
   ["Field care", "Healers restore 8 HP/s instead of 5", 135, "healer", 2],
   ["Water wheels", "Each sawyer boosts timber by 30%", 135, "sawmill", 3],
   ["Relay stables", "Mounted troops move 15% faster", 150, "stable", 3],
-  ["Merchant guilds", "Traders exchange lots every 9s", 180, "trade", 4],
+  ["Trade networks", "Traders exchange lots every 9s", 180, "trade", 4],
   [
     "Efficient refining",
     "Refiners finish batches in 8s",
@@ -37,7 +37,7 @@ export const projects = [
   ["Steam power", "Unlock the Factory and steam tractors", 240, "factory", 5],
   ["Mechanized mining", "Mines produce 35% faster", 240, "mine", 5],
   ["Improved metallurgy", "Smelters produce 30% more metal", 300, "metal", 5],
-  ["Assembly lines", "Produce machinery 30% faster", 300, "factory", 5],
+  ["Standardized parts", "Produce machinery 30% faster", 300, "factory", 5],
   ["Mass production", "Reduce machinery costs by 20%", 360, "factory", 5],
   ["Railway engineering", "Unlock depots, track and trains", 300, "store", 5],
   ["Urban planning", "Build apartments for 24 people", 240, "house", 5],

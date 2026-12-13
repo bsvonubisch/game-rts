@@ -231,7 +231,7 @@ export const unitLabel = (kind: number, age: number, tech = 0) =>
     [
       "Warrior",
       "Bronze warrior",
-      "Legionary",
+      "Heavy infantry",
       "Man-at-arms",
       "Pikeman",
       "Industrial guard",
@@ -239,8 +239,8 @@ export const unitLabel = (kind: number, age: number, tech = 0) =>
     "Worker",
     [
       "Horse rider",
-      "Armored horse rider",
       "Chariot",
+      "Iron cavalry",
       "Light cavalry",
       "Dragoon",
       "Mounted scout",
@@ -249,7 +249,7 @@ export const unitLabel = (kind: number, age: number, tech = 0) =>
       ? "Rifle infantry"
       : age >= 4
         ? "Musketeer"
-        : age
+        : age >= 3
           ? "Crossbow unit"
           : "Archer",
     age === 5 ? "Industrial guard" : age >= 3 ? "Pikeman" : "Spearman",
@@ -279,7 +279,7 @@ export function productionSummary(site: number, age: number, tech: number) {
         ? "rifle infantry"
         : age === 4
           ? "musketeers"
-          : age
+          : age >= 3
             ? "crossbow guards"
             : "archers") +
       ". Range " +

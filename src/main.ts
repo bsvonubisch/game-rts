@@ -1680,7 +1680,7 @@ function updateEconomyInfo() {
           : "Reach the Iron Age at a government hall to unlock iron mining."
         : kind === 2
           ? settlementAge
-            ? "Workers deliver bronze to a storehouse. Research and Gunpowder Age trade require bronze."
+            ? "Workers collect copper and tin. Each delivery adds bronze to your stockpile."
             : "Reach the Bronze Age at a government hall to unlock bronze mining."
           : kind === 0
             ? "Felled trees disappear. Staff a forester’s lodge to plant and harvest a steady supply of wood."
@@ -1932,7 +1932,7 @@ function updateAgeUI() {
   $("dev-advance").textContent = latest ? "Industrial ✓" : "Advance age";
   $<HTMLButtonElement>("task-bronze").disabled = settlementAge === 0;
   $("task-bronze").title = settlementAge
-    ? "Mine the nearest reachable bronze deposit"
+    ? "Gather copper and tin for bronze at the nearest reachable deposit"
     : "Requires the Bronze Age";
   $<HTMLButtonElement>("task-iron").disabled = settlementAge < 2;
   $("task-iron").title =
@@ -3020,7 +3020,7 @@ function setupControls() {
               toast(
                 resources[data.resourceId].kind === "iron"
                   ? "Iron mining requires Iron Age workers. Advance at a government hall."
-                  : "Only Bronze Age workers can mine bronze. Advance at a government hall.",
+                  : "Workers need the Bronze Age to gather copper and tin. Advance at a government hall.",
               );
             else if (remaining[data.resourceId] <= 0.001)
               toast(

@@ -14,7 +14,7 @@ try {
   for (const mode of ["gpu", "gl"]) {
     const p = await browser.newPage({ viewport: { width: 1440, height: 960 } });
     const { errors, shot, pan, workers, select, build, train, attackOutpost } =
-      await ageTown(p, mode, 3, "gunpowder");
+      await ageTown(p, mode, 3, "gunpowder", 16);
     try {
       await p.goto("http://127.0.0.1:4173/?seed=0&raids=off");
       await p.waitForFunction(() => window.__rts?.ready);

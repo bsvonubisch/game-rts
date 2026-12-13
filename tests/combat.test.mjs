@@ -55,7 +55,7 @@ test("ground defenders keep space between each other and their opponent", async 
       );
 });
 
-test("bows fire at range, Bronze Age crossbows gain reach and damage, and pause freezes combat", async () => {
+test("bows fire at range, Bronze Age archers gain reach and damage, and pause freezes combat", async () => {
   for (const age of [0, 1]) {
     const s = await setup();
     if (age) s.dev_advance();
