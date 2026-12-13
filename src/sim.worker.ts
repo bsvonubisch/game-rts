@@ -581,7 +581,9 @@ onmessage = (e: MessageEvent) => {
   if (m.type === "pause") paused = m.paused;
 };
 try {
-  const response = await fetch("./simulation.wasm");
+  const simulation = new URL("./simulation.wasm", self.location.href);
+  simulation.searchParams.set("build", bootParams.get("build") ?? "local");
+  const response = await fetch(simulation);
   if (!response.ok) throw new Error("Simulation could not be loaded");
   const result = await WebAssembly.instantiate(await response.arrayBuffer());
   api = result.instance.exports as unknown as API;

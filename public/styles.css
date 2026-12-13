@@ -1,4 +1,3 @@
-@import url("https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=DM+Sans:wght@400;500;600;700&display=swap");
 #recovery-notice {
   position: absolute;
   z-index: 4;
@@ -999,6 +998,14 @@ kbd {
   align-items: center;
   flex-direction: column;
   transition: opacity 0.5s;
+}
+#load-retry {
+  color: var(--gold);
+  border: 1px solid currentColor;
+  background: transparent;
+  border-radius: 6px;
+  padding: 9px 18px;
+  cursor: pointer;
 }
 #loading .sun-mark {
   font-size: 56px;

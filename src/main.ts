@@ -51,7 +51,7 @@ import { nearView, limitSceneWork } from "./render/visibility";
 import { updateUnlocks } from "./ui/unlocks";
 import { trackEdgePan } from "./ui/edge-pan";
 import { Minimap } from "./ui/minimap";
-import { chooseMap, needsMapChoice } from "./ui/map-picker";
+import { chooseMap } from "./ui/map-picker";
 import { maps } from "./world/battlefields";
 import {
   confirmReset,
@@ -749,7 +749,7 @@ function replaceCanvas(next: HTMLCanvasElement) {
   canvas = next;
   if (focused) canvas.focus({ preventScroll: true });
 }
-async function setup() {
+export async function startGame() {
   const renderer = new URLSearchParams(location.search).get("renderer");
   if (navigator.gpu && renderer !== "webgl") {
     try {
@@ -927,6 +927,11 @@ function startSimulation() {
   const workerURL = new URL("./sim.worker.js", import.meta.url);
   workerURL.search = location.search;
   workerURL.searchParams.set("seed", String(mapSeed));
+  workerURL.searchParams.set(
+    "build",
+    new URL(import.meta.url).searchParams.get("build") ?? "local",
+  );
+  $("load-message").textContent = "Starting the simulation…";
   worker = new Worker(workerURL, {
     type: "module",
   });
@@ -1345,12 +1350,14 @@ function startSimulation() {
     }
     if (m.type === "error") {
       $("load-message").textContent = m.message;
+      $("load-retry").hidden = false;
       debug.errors.push(m.message);
     }
   };
   worker.onerror = (e) => {
     $("load-message").textContent =
       "The simulation could not start. Reload the page to try again.";
+    $("load-retry").hidden = false;
     debug.errors.push(e.message);
   };
 }
@@ -4681,12 +4688,3 @@ function render() {
     miniTime = 0;
   }
 }
-if (needsMapChoice()) chooseMap("plains", true);
-else
-  setup().catch((error) => {
-    debug.errors.push(String(error));
-    $("load-message").textContent =
-      "The 3D scene could not start. Reload to try again. Details: " +
-      String(error instanceof Error ? error.message : error);
-    console.error(error);
-  });

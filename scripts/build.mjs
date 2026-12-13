@@ -1,5 +1,14 @@
 import { build } from "esbuild";
-import { mkdir, copyFile, access, rm, cp } from "node:fs/promises";
+import { createHash } from "node:crypto";
+import {
+  mkdir,
+  copyFile,
+  access,
+  rm,
+  cp,
+  readFile,
+  writeFile,
+} from "node:fs/promises";
 import { spawnSync } from "node:child_process";
 import path from "node:path";
 const root = process.cwd();
@@ -71,17 +80,38 @@ await build({
   splitting: false,
   logLevel: "info",
 });
-await Promise.all(
-  [
-    "index.html",
-    "styles.css",
-    "dock.css",
-    "recruitment.css",
-    "toolbars.css",
-    "battlefields.css",
-    "simulation.wasm",
-  ].map((file) => copyFile(`public/${file}`, `dist/${file}`)),
+// The menu is self-contained, including saved layout selection. It should
+// still open if the 3D bundle, simulation or font service is unavailable.
+await copyFile("public/simulation.wasm", "dist/simulation.wasm");
+const version = createHash("sha256");
+for (const name of ["main.js", "sim.worker.js", "simulation.wasm"])
+  version.update(await readFile(path.join(output, name)));
+const menu = await build({
+  entryPoints: ["src/start.ts"],
+  bundle: true,
+  write: false,
+  format: "esm",
+  minify: true,
+  target: "es2022",
+  define: {
+    FIRST_DAWN_BUILD: JSON.stringify(version.digest("hex").slice(0, 16)),
+  },
+});
+let html = await readFile("public/index.html", "utf8");
+for (const [, file] of html.matchAll(
+  /<link rel="stylesheet" href="\.\/([\w-]+\.css)" \/>/g,
+)) {
+  const css = await readFile(path.join("public", file), "utf8");
+  html = html.replace(
+    `<link rel="stylesheet" href="./${file}" />`,
+    () => `<style>${css}</style>`,
+  );
+}
+html = html.replace(
+  '<script type="module" src="./start.js"></script>',
+  () => `<script type="module">${menu.outputFiles[0].text}</script>`,
 );
+await writeFile("dist/index.html", html);
 await cp("public/portraits", "dist/portraits", { recursive: true });
 await cp("public/audio", "dist/audio", { recursive: true });
 console.log("First Dawn built successfully.");
