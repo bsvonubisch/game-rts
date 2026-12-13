@@ -21,7 +21,7 @@ try {
   await useTool(page, "#dev-wood");
   await useTool(page, "#dev-stone");
   await page.keyboard.press("F1");
-  await page.locator("#build-hut").click();
+  await useTool(page, "#build-hut");
   const p = await page.evaluate(() => window.__rts.project(5, 27));
   await page.mouse.move(p.x, p.y);
   await page.waitForTimeout(100);
@@ -68,7 +68,7 @@ try {
     "unfinished buildings remain marked without selection",
   );
   await page.keyboard.press("F1");
-  await page.locator("#task-build").click();
+  await useTool(page, "#task-build");
   await page.waitForFunction(
     () => window.__rts.buildings[3].progress === 1,
     null,
@@ -81,7 +81,7 @@ try {
   await useTool(page, "#dev-wood");
   await useTool(page, "#dev-stone");
   await page.keyboard.press("F1");
-  await page.locator("#build-hut").click();
+  await useTool(page, "#build-hut");
   const q = await page.evaluate(() => window.__rts.project(5, 27));
   await page.mouse.move(q.x, q.y);
   await page.mouse.click(q.x, q.y);

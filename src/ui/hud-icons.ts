@@ -136,14 +136,12 @@ export function decorateHUD() {
     const stock = document.getElementById(`building-stored-${kind}`);
     stock?.insertAdjacentHTML("beforebegin", hudIcon(kind));
   }
-  const workers = document.getElementById("worker-summary")!;
-  document.getElementById("sound-toggle")!.before(workers);
   const dock = document.querySelector(".hud")!;
   dock.prepend(document.getElementById("guide")!);
   for (const [id, icon] of [
     ["task-build", "construction"],
-    ["task-repair", "repair"],
-    ["task-wood", "wood"],
+    ["task-repair", ""],
+    ["task-wood", ""],
     ["task-stone", "stone"],
     ["task-bronze", "bronze"],
     ["task-iron", "iron"],
@@ -151,7 +149,7 @@ export function decorateHUD() {
     ["task-sulfur", "sulfur"],
   ]) {
     const button = document.getElementById(id)!;
-    button.insertAdjacentHTML("afterbegin", hudIcon(icon));
+    if (icon) button.insertAdjacentHTML("afterbegin", hudIcon(icon));
     button.insertAdjacentHTML(
       "beforeend",
       `<strong class="task-count" id="${id}-count" aria-label="0 workers assigned">0</strong>`,

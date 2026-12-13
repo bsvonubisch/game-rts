@@ -69,6 +69,7 @@ try {
     const workers = async () => {
       await p.keyboard.press("Escape");
       await p.keyboard.press("F1");
+      await p.click("#open-build");
     };
     const select = async (id, button = "left") => {
       const b = await p.evaluate(
@@ -87,7 +88,7 @@ try {
     const build = async (name, x, z, endX = x) => {
       await workers();
       const id = await p.evaluate(() => window.__rts.buildings.length);
-      await p.click("#build-" + name);
+      await useTool(p, "#build-" + name);
       const a = await at(x, z);
       await p.mouse.move(a.x, a.y);
       await p.waitForTimeout(160);
@@ -156,6 +157,7 @@ try {
       await workers();
       assert.ok(await p.isVisible("#build-forester"));
       assert.ok(await p.isHidden("#build-stable"));
+      await p.keyboard.press("Escape");
       await select(hall);
       await shot("hall");
       assert.equal(await p.locator(".next-units img").count(), 4);

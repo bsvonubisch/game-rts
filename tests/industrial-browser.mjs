@@ -92,7 +92,7 @@ try {
       await shot("steelworks");
       await pan(1, 24);
       await workers();
-      await p.click("#build-track");
+      await useTool(p, "#build-track");
       const a = await at(-10, 20),
         b = await at(2, 20);
       await p.mouse.move(a.x, a.y);
@@ -150,6 +150,7 @@ try {
       await pan(-16, 5);
       await shot("defenses");
       await workers();
+      await p.click("#open-build");
       for (const id of ["statue", "torchbearer", "fountain"])
         assert.ok(await p.isVisible("#build-" + id), id);
       assert.match(await p.innerText("#build-statue"), /Bronze statue/);

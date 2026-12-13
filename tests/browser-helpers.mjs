@@ -12,7 +12,7 @@ export async function testHouse(page, x = 5, z = 27) {
   await pan(-2, 4);
   await page.locator("#battlefield").focus();
   await page.keyboard.press("F1");
-  await page.locator("#build-hut").click();
+  await useTool(page, "#build-hut");
   const point = await page.evaluate(
     ([x, z]) => window.__rts.project(x, z),
     [x, z],

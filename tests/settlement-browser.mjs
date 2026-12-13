@@ -95,7 +95,7 @@ try {
     ["info-population", "Your people"],
     ["housing-summary", "Settlement housing"],
   ]) {
-    await page.locator("#" + id).click();
+    await useTool(page, "#" + id);
     assert.equal(await page.locator("#economy-info-title").innerText(), title);
     assert.ok(await page.locator("#economy-info").isVisible());
     const info = await page.locator("#economy-info").boundingBox(),
@@ -129,8 +129,8 @@ try {
   await testHouse(page);
   for (const kind of [1, 0, 2]) {
     const count = (await state()).units.length;
-    await page.locator("#dev-unit").selectOption(String(kind));
-    await page.locator("#dev-spawn").click();
+    await useTool(page, "#dev-unit", String(kind));
+    await useTool(page, "#dev-spawn");
     await page.waitForFunction(
       (n) => window.__rts.units.length === n,
       count + 1,
@@ -211,7 +211,7 @@ try {
   await page.waitForFunction(() => window.__rts.stock[0] === 500);
   // Place directly over a worker through the real preview and input flow.
   await page.keyboard.press("F1");
-  await page.locator("#build-hut").click();
+  await useTool(page, "#build-hut");
   let occupiedPoint = await point(0, 0);
   assert.ok(
     (await state()).placement.valid,
@@ -238,14 +238,14 @@ try {
     "occupied previews remain valid and workers move clear before building",
   );
   await page.keyboard.press("F1");
-  await page.locator("#build-hut").click();
+  await useTool(page, "#build-hut");
   await point(14.35, 3.55);
   s = await state();
   assert.equal(s.placement.mode, "grid");
   assert.ok(s.placement.gridVisible);
   assert.equal((s.placement.x - 3) % 2, 0);
   assert.equal((s.placement.z - 3) % 2, 0);
-  await page.locator("#placement-free").click();
+  await useTool(page, "#placement-free");
   s = await state();
   assert.equal(s.placement.mode, "free");
   assert.equal(s.placement.gridVisible, false);
@@ -285,8 +285,8 @@ try {
       !window.__rts.buildings.some((b) => b.id === 0),
   );
   await page.keyboard.press("F1");
-  await page.locator("#placement-grid").click();
-  await page.locator("#build-hut").click();
+  await useTool(page, "#placement-grid");
+  await useTool(page, "#build-hut");
   p = await point(-19, -1);
   assert.ok((await state()).placement.valid);
   await page.mouse.click(p.x, p.y);
@@ -304,7 +304,7 @@ try {
     "grid/free toggle and grid visibility, fractional placement, housing removal, starting footprint rebuild and stable slot reuse",
   );
   await page.keyboard.press("F1");
-  await page.locator("#build-storehouse").click();
+  await useTool(page, "#build-storehouse");
   p = await point(-12, 26);
   assert.ok((await state()).placement.valid);
   await page.mouse.click(p.x, p.y);
@@ -349,8 +349,8 @@ try {
     ["build-hut", 5, 27, 4],
   ]) {
     await page.keyboard.press("F1");
-    await page.locator("#placement-grid").click();
-    await page.locator("#" + button).click();
+    await useTool(page, "#placement-grid");
+    await useTool(page, "#" + button);
     const p = await point(x, z);
     assert.ok((await state()).placement.valid);
     await page.mouse.click(p.x, p.y);

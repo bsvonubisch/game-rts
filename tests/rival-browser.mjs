@@ -1,3 +1,4 @@
+import { useTool } from "./support/toolbar.mjs";
 import { chromium } from "playwright";
 import { minimapPoint } from "./support/map.mjs";
 import { browserExecutable } from "./support/browser.mjs";
@@ -117,7 +118,7 @@ try {
       );
       assert.equal(ready.rival[6], 0);
       assert.ok(ready.rival[3] > 3);
-      await p.click("#dev-raids");
+      await useTool(p, "#dev-raids");
       await p.waitForFunction(
         (id) => {
           const c = window.__rts.inspectCombat();
@@ -131,7 +132,7 @@ try {
       assert.equal(after.enemyInfo[id * 3], 0);
       await p.waitForTimeout(200);
       assert.ok(await redMarkers(), "A raider crossing the river is visible");
-      await p.click("#dev-raids");
+      await useTool(p, "#dev-raids");
       await p.waitForFunction((id) => {
         const c = window.__rts.inspectCombat();
         return (
@@ -143,7 +144,7 @@ try {
       for (const worker of p.workers())
         await worker.evaluate(() => (globalThis.testSpeed = 95));
       for (let age = 1; age <= 4; age++) {
-        await p.click("#dev-advance");
+        await useTool(p, "#dev-advance");
         await p.waitForFunction((n) => window.__rts.age === n, age);
       }
       assert.ok(
@@ -162,7 +163,7 @@ try {
       const mature = await read();
       for (const kind of [8, 10, 11, 12, 13, 14, 15])
         assert.ok(mature.enemyInfo.some((k, i) => i % 3 === 0 && k === kind));
-      await p.click("#dev-advance");
+      await useTool(p, "#dev-advance");
       await p.waitForFunction(() => window.__rts.age === 5);
       for (const worker of p.workers())
         await worker.evaluate(() => (globalThis.testSpeed = 95));

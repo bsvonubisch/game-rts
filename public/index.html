@@ -14,6 +14,7 @@
     <link rel="stylesheet" href="./recruitment.css" />
     <link rel="stylesheet" href="./toolbars.css" />
     <link rel="stylesheet" href="./battlefields.css" />
+    <link rel="stylesheet" href="./foundry.css" />
   </head>
   <body>
     <canvas
@@ -30,6 +31,7 @@
     </div>
     <div id="selection-box"></div>
     <header class="topbar">
+      <div class="era-plate">
       <div class="brand">
         <svg viewBox="0 0 42 42" aria-hidden="true">
           <path
@@ -49,38 +51,6 @@
           ><span id="age-subtitle">THE FIRST FRONTIER</span>
         </div>
       </div>
-      <div
-        id="worker-summary"
-        class="topbar-workers"
-        aria-label="Worker activity"
-      >
-        <button id="workers-toggle" popovertarget="workers-menu" aria-expanded="false" aria-controls="workers-menu" title="Worker assignments">
-          <strong id="worker-total">3</strong><span>Workers</span>
-        </button>
-        <button id="cycle-idle" title="Select and focus the next idle worker">
-          <strong id="idle-count">3</strong><span>Idle</span>
-        </button>
-        <section id="workers-menu" popover class="toolbar-menu" aria-label="Worker assignments">
-          <h3>Worker assignments</h3>
-          <button id="cycle-all"><strong id="all-worker-count">3</strong><span>All workers</span></button>
-          <button id="cycle-build"><strong id="build-worker-count">0</strong><span>Construction</span></button>
-          <button id="cycle-repair"><strong id="repair-worker-count">0</strong><span>Repairs</span></button>
-          <button id="cycle-wood" title="Select and focus the next woodcutter">
-          <strong id="wood-worker-count">0</strong><span>Woodcutters</span>
-        </button>
-        <button id="cycle-stone" title="Cycle stone workers, including deep miners">
-          <strong id="stone-worker-count">0</strong><span>Stone workers</span>
-        </button>
-        <button id="cycle-bronze" title="Cycle bronze miners, including deep miners">
-          <strong id="bronze-worker-count">0</strong><span>Bronze miners</span>
-        </button>
-        <button id="cycle-iron" title="Cycle iron miners, including deep miners">
-          <strong id="iron-worker-count">0</strong><span>Iron miners</span>
-        </button>
-        <button id="cycle-coal" class="hidden" title="Cycle coal miners"><strong id="coal-worker-count">0</strong><span>Coal miners</span></button>
-<button id="cycle-sulfur" class="hidden" title="Cycle sulfur miners, including deep miners"><strong id="sulfur-worker-count">0</strong><span>Sulfur miners</span></button>
-          <p>Click a job to find the next worker. Deep miners can gather several resources.</p>
-        </section>
       </div>
       <div class="top-actions">
         <button
@@ -122,14 +92,6 @@
           <strong id="gunpowder-count">0</strong><small>Gunpowder</small>
         </button>
         <button
-          id="info-population"
-          class="stat-button"
-          aria-expanded="false"
-          title="Population details"
-        >
-          <strong id="population">8</strong><small>People</small>
-        </button>
-        <button
           id="housing-summary"
           class="stat-button"
           aria-expanded="false"
@@ -141,6 +103,49 @@
           </div>
           <small>Housing</small>
         </button>
+      </div>
+      <div class="game-tools">
+      <div
+        id="worker-summary"
+        class="topbar-workers"
+        aria-label="Worker activity"
+      >
+        <button id="workers-toggle" popovertarget="workers-menu" aria-expanded="false" aria-controls="workers-menu" title="Worker assignments">
+          <strong id="worker-total">3</strong><span>Workers</span>
+        </button>
+        <button id="cycle-idle" title="Select and focus the next idle worker">
+          <strong id="idle-count">3</strong><span>Idle</span>
+        </button>
+        <section id="workers-menu" popover class="toolbar-menu" aria-label="Worker assignments">
+          <h3>Worker assignments</h3>
+        <button
+          id="info-population"
+          class="stat-button"
+          aria-expanded="false"
+          title="Population details"
+        >
+          <strong id="population">8</strong><small>People</small>
+        </button>
+          <button id="cycle-all"><strong id="all-worker-count">3</strong><span>All workers</span></button>
+          <button id="cycle-build"><strong id="build-worker-count">0</strong><span>Construction</span></button>
+          <button id="cycle-repair"><strong id="repair-worker-count">0</strong><span>Repairs</span></button>
+          <button id="cycle-wood" title="Select and focus the next woodcutter">
+          <strong id="wood-worker-count">0</strong><span>Woodcutters</span>
+        </button>
+        <button id="cycle-stone" title="Cycle stone workers, including deep miners">
+          <strong id="stone-worker-count">0</strong><span>Stone workers</span>
+        </button>
+        <button id="cycle-bronze" title="Cycle bronze miners, including deep miners">
+          <strong id="bronze-worker-count">0</strong><span>Bronze miners</span>
+        </button>
+        <button id="cycle-iron" title="Cycle iron miners, including deep miners">
+          <strong id="iron-worker-count">0</strong><span>Iron miners</span>
+        </button>
+        <button id="cycle-coal" class="hidden" title="Cycle coal miners"><strong id="coal-worker-count">0</strong><span>Coal miners</span></button>
+<button id="cycle-sulfur" class="hidden" title="Cycle sulfur miners, including deep miners"><strong id="sulfur-worker-count">0</strong><span>Sulfur miners</span></button>
+          <p>Click a job to find the next worker. Deep miners can gather several resources.</p>
+        </section>
+      </div>
         <button id="sound-toggle" class="icon-button" aria-label="Sound settings" aria-expanded="false" aria-controls="sound-panel" title="Sound settings">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M3 9h4l5-4v14l-5-4H3Z"/>
@@ -286,6 +291,7 @@
             </svg>
           </div>
           <div class="unit-info">
+            <div class="unit-kicker"><span id="unit-age"></span> · <span id="unit-role"></span></div>
             <h3 id="unit-title">Awaiting your command</h3>
             <p id="unit-description">Select warriors to begin exploring.</p>
             <div id="unit-health" hidden>
@@ -575,29 +581,29 @@
 
       <section id="worker-panel" class="glass worker-panel hidden">
         <div class="panel-title"><span>WORKERS</span><span>F1</span></div>
-        <div class="task-section">
-          <div class="dock-heading">
-            Nearest task <span>Each selected worker</span>
-          </div>
-          <div class="worker-tasks">
+        <div class="job-line"><span id="jobs-label">Assign work</span><button id="worker-focus">Focus <kbd>Space</kbd></button></div>
+        <div class="job-row">
+          <button id="open-build" popovertarget="building-book" aria-expanded="false" aria-controls="building-book">Build</button>
             <button
-              id="task-build"
-              title="Work on the nearest reachable unfinished building"
+              id="task-wood"
+              title="Gather from the nearest reachable tree"
             >
-              Construction
+              Cut wood
             </button>
+          <button id="open-mine" popovertarget="mining-book" aria-expanded="false" aria-controls="mining-book">Mine</button>
             <button
               id="task-repair"
               title="Repair the nearest reachable damaged, completed building. Restores 12 HP/s per worker with no resource cost."
             >
               Repair
             </button>
-            <button
-              id="task-wood"
-              title="Gather from the nearest reachable tree"
-            >
-              Wood
-            </button>
+          <button id="worker-stop" title="Stop work (X)">Stop</button>
+        </div>
+        <div id="mining-book" class="order-book task-section" popover aria-label="Assign miners">
+          <div class="dock-heading">
+            Mine nearest deposit <button popovertarget="mining-book" popovertargetaction="hide" aria-label="Close deposits">×</button>
+          </div>
+          <div class="worker-tasks">
             <button
               id="task-stone"
               title="Gather from the nearest reachable stone deposit"
@@ -614,12 +620,22 @@
           </div>
         </div>
 
+        <div id="building-book" class="order-book" popover aria-label="Build structures">
+          <div class="build-tools">
+            <button
+              id="task-build"
+              title="Work on the nearest reachable unfinished building"
+            >
+              Finish nearest site
+            </button>
         <div class="placement-mode" aria-label="Building placement mode">
           <span>Placement</span
           ><button id="placement-grid" aria-pressed="true">Grid</button
           ><button id="placement-free" aria-pressed="false">Free</button
           ><kbd>G</kbd>
         </div>
+          <button popovertarget="building-book" popovertargetaction="hide" aria-label="Close construction">×</button>
+          </div>
         <div id="construction-controls" class="hidden">
           <div class="build-heading">
             CONSTRUCTION <span>Workers required</span>
@@ -706,15 +722,11 @@
             </button>
           </div>
         </div>
-        <div class="worker-actions">
-          <button id="worker-stop">Stop work <kbd>X</kbd></button
-          ><button id="worker-focus">Focus <kbd>Space</kbd></button>
         </div>
       </section>
     </footer>
     <div class="bottom-strip dev-bar" aria-label="Developer tools">
-      <span class="dev-label">DEV</span
-      ><span class="dev-fps"><b id="fps">—</b> FPS</span>
+      <button id="dev-toggle" title="Show or hide developer tools" aria-expanded="false"><span class="dev-fps"><b id="fps">—</b> FPS</span><span>Developer tools</span></button>
       <button id="layout-toggle" popovertarget="layout-menu" aria-expanded="false" aria-controls="layout-menu">Layouts</button>
       <section id="layout-menu" class="toolbar-menu" popover aria-label="Layouts">
         <div>
@@ -798,7 +810,7 @@
       </section>
       <button id="dev-raids" title="Turn raids off to recall attackers. The rival keeps gathering, building, training and researching.">Raids on</button
       >
-      <span class="prototype">PROTOTYPE 0.69.0</span>
+      <span class="prototype">PROTOTYPE 0.70.0</span>
     </div>
     <dialog id="layout-confirm" aria-labelledby="layout-heading">
       <form method="dialog">

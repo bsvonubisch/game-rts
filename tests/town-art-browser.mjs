@@ -1,3 +1,4 @@
+import { useTool } from "./support/toolbar.mjs";
 import { minimapPoint } from "./support/map.mjs";
 import { build } from "esbuild";
 import fs from "node:fs/promises";
@@ -51,7 +52,7 @@ try {
     await p.mouse.up({ button: "middle" });
     await p.mouse.wheel(0, -500);
     for (let age = 0; age < 3; age++) {
-      if (age) await p.locator("#dev-advance").click();
+      if (age) await useTool(p, "#dev-advance");
       await p.waitForFunction((a) => window.__rts.age === a, age);
       await p.mouse.move(20, 500);
       await p.waitForTimeout(age === 2 ? 4300 : 3200);

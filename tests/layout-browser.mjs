@@ -63,7 +63,7 @@ try {
     assert.ok(await p.isHidden("#layout-match-rival"));
     await p.click('#layout-confirm button[value="no"]');
     // A live toggle overrides the initial URL even across a layout reset.
-    await p.click("#dev-raids");
+    await useTool(p, "#dev-raids");
     await p.waitForFunction(
       () => document.querySelector("#dev-raids").textContent === "Raids on",
     );
@@ -80,7 +80,7 @@ try {
     assert.deepEqual(await sites(), initial);
     assert.equal(await rivalAge(), 2);
     assert.equal(await p.innerText("#dev-raids"), "Raids on");
-    await p.click("#dev-raids");
+    await useTool(p, "#dev-raids");
     await useTool(p, "#dev-advance-rival");
     await p.waitForFunction(
       () => window.__rts.inspectCombat().rival.at(-1) === 3,

@@ -66,7 +66,7 @@ try {
       );
     const build = async (name, x, z, id) => {
       await p.keyboard.press("F1");
-      await p.click("#build-" + name);
+      await useTool(p, "#build-" + name);
       const pt = await at(x, z);
       await p.mouse.move(pt.x, pt.y);
       await p.waitForTimeout(240);
@@ -100,7 +100,7 @@ try {
       assert.ok(await p.isDisabled("#build-mine"));
       await shot("workplace-menu");
       assert.ok(await p.isHidden("#build-forester"));
-      await p.click("#dev-advance");
+      await useTool(p, "#dev-advance");
       await p.waitForFunction(() => window.__rts.age === 1);
       await build("forester", -8, 12, 3);
       await select(3);
@@ -114,7 +114,7 @@ try {
       assert.equal(await p.locator(".world-badge.unstaffed").count(), 0);
       assert.ok(await warning.isHidden());
       assert.ok(await p.isDisabled("#build-mine"));
-      await p.click("#dev-advance");
+      await useTool(p, "#dev-advance");
       await p.waitForFunction(() => window.__rts.age === 2);
       await p.keyboard.press("F1");
       await p.click("#worker-stop");

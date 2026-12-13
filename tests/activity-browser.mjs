@@ -51,8 +51,8 @@ try {
   );
   assert.equal(await p.locator("#activity-unread").isVisible(), false);
   await p.locator("#activity-close").click();
-  await p.locator("#dev-unit").selectOption("0");
-  await p.locator("#dev-spawn").click();
+  await useTool(p, "#dev-unit", "0");
+  await useTool(p, "#dev-spawn");
   await p.waitForFunction(
     () => document.querySelector("#activity-unread").textContent === "1",
   );

@@ -29,7 +29,7 @@ try {
         page.evaluate(() => localStorage.getItem("first-dawn.layout.v1"));
       const previous = await save();
       assert.ok(previous);
-      await page.click("#layout-toggle");
+      await useTool(page, "#layout-toggle");
       assert.equal(await page.locator("#town-list button").count(), 7);
       await page.waitForTimeout(200);
       if (!gl)

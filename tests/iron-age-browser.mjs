@@ -67,7 +67,7 @@ try {
       await pan(-2, 10);
       await page.locator("#battlefield").focus();
       await page.keyboard.press("F1");
-      await page.locator("#build-" + ids[kind]).click();
+      await useTool(page, "#build-" + ids[kind]);
       for (const [x, z] of positions) {
         const p = await page.evaluate(
           ([x, z]) => window.__rts.project(x, z),
@@ -212,7 +212,7 @@ try {
     await page.locator("#battlefield").focus();
     await page.keyboard.press("F1");
     const ironBeforeMining = (await state()).stock[3];
-    await page.locator("#task-iron").click();
+    await useTool(page, "#task-iron");
     await page.waitForFunction(() => window.__rts.workerCounts.iron === 3);
     await page.waitForFunction(
       () => window.__rts.inspectOrders().routes.length > 0,
@@ -268,9 +268,9 @@ try {
     await page.waitForFunction(
       () => window.__rts.units.length === 200 && window.__rts.age === 0,
     );
-    await page.locator("#dev-advance").click();
+    await useTool(page, "#dev-advance");
     await page.waitForFunction(() => window.__rts.age === 1);
-    await page.locator("#dev-advance").click();
+    await useTool(page, "#dev-advance");
     await page.waitForFunction(() => window.__rts.age === 2);
     await page.locator("#battlefield").focus();
     await page.keyboard.press("F2");

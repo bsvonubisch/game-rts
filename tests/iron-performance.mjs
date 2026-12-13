@@ -23,7 +23,7 @@ try {
     await useTool(p, "#benchmark");
     await p.waitForFunction(() => window.__rts.units.length === 200);
     for (let age = 1; age <= 2; age++) {
-      await p.locator("#dev-advance").click();
+      await useTool(p, "#dev-advance");
       await p.waitForFunction((age) => window.__rts.age === age, age);
     }
     await p.locator("#battlefield").focus();

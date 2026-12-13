@@ -71,8 +71,8 @@ try {
       "starting workers differ",
     );
     await testHouse(page);
-    await page.locator("#dev-unit").selectOption("1");
-    for (let i = 0; i < 3; i++) await page.locator("#dev-spawn").click();
+    await useTool(page, "#dev-unit", "1");
+    for (let i = 0; i < 3; i++) await useTool(page, "#dev-spawn");
     await page.waitForFunction(() => window.__rts.units.length === 11);
     const original = (await identities()).map(({ id, appearance }) => ({
       id,
@@ -89,7 +89,7 @@ try {
     await page.waitForFunction(() => window.__rts.workerCounts.wood === 6);
     const woodBefore = await page.evaluate(() => window.__rts.stock[0]);
     for (let age = 1; age <= 2; age++) {
-      await page.locator("#dev-advance").click();
+      await useTool(page, "#dev-advance");
       await page.waitForFunction((a) => window.__rts.age === a, age);
       await page.waitForTimeout(600);
       const current = await identities();
@@ -122,7 +122,7 @@ try {
     const samples = [];
     for (let age = 0; age < 3; age++) {
       if (age) {
-        await page.locator("#dev-advance").click();
+        await useTool(page, "#dev-advance");
         await page.waitForFunction((a) => window.__rts.age === a, age);
       }
       const people = await identities();

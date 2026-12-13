@@ -46,7 +46,7 @@ try {
       () => window.__rts.buildings.find((b) => b.kind === 3).x,
     );
     for (let age = 0; age < 3; age++) {
-      if (age) await p.locator("#dev-advance").click();
+      if (age) await useTool(p, "#dev-advance");
       await pan(x, 13);
       const point = await p.evaluate(() => {
         const b = window.__rts.buildings.find((b) => b.kind === 3);

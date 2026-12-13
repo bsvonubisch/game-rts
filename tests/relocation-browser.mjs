@@ -1,3 +1,4 @@
+import { useTool } from "./support/toolbar.mjs";
 import { minimapPoint } from "./support/map.mjs";
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
@@ -106,9 +107,9 @@ try {
     await p.keyboard.press("Escape");
     await pan(0, 15);
     await p.keyboard.press("F1");
-    await p.locator("#dev-advance").click();
+    await useTool(p, "#dev-advance");
     await p.waitForFunction(() => window.__rts.age === 1);
-    await p.locator("#build-tower").click();
+    await useTool(p, "#build-tower");
     let chosen;
     for (const [x, z] of [
       [2, 12],
@@ -151,7 +152,7 @@ try {
         (fallback ? "webgl" : "webgpu") +
         ".png",
     });
-    await p.locator("#dev-advance").click();
+    await useTool(p, "#dev-advance");
     await p.waitForFunction(() => window.__rts.inspectRange().radius === 18);
     await p.locator("#move-building").click();
     const pt = await point(-4, 22);

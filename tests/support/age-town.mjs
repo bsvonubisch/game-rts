@@ -88,7 +88,7 @@ export async function ageTown(p, mode, age, labelPrefix, speed = 6) {
   const build = async (name, x, z) => {
     await workers();
     const id = await p.evaluate(() => window.__rts.buildings.length);
-    await p.click("#build-" + name);
+    await useTool(p, "#build-" + name);
     const a = await at(x, z);
     await p.mouse.move(a.x, a.y);
     await p.waitForTimeout(160);

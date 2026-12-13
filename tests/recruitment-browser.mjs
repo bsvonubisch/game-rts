@@ -103,10 +103,10 @@ try {
   await page.keyboard.press("F1");
   await page.locator("#worker-stop").click();
   await page.waitForFunction(() => window.__rts.units.every((u) => !u.moving));
-  await page.locator("#dev-advance").click();
+  await useTool(page, "#dev-advance");
   await page.waitForFunction(() => window.__rts.age === 1);
   await useTool(page, "#dev-bronze");
-  await page.locator("#build-stable").click();
+  await useTool(page, "#build-stable");
   const pos = await page.evaluate(() => window.__rts.project(-12, 26));
   await page.mouse.click(pos.x, pos.y);
   await page.waitForFunction(() => window.__rts.buildings.length === 4);

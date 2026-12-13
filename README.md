@@ -33,11 +33,11 @@ Three workers, a hut and a storehouse. Choose where to build your second hut and
 | **VI · Industrial** | [Steam Junction](https://bsvonubisch.github.io/game-rts/?map=river&seed=17&raids=off&demo=industrial) | Trace two freight lines and find the mines served by tractors. |
 | **VII · Modern** | [Rail City](https://bsvonubisch.github.io/game-rts/?map=river&seed=17&raids=off&demo=rail) | Follow a train through the industrial district and check the power supply. |
 
-You can also choose a **Starting town** on the map screen or open **Layouts → Towns by age** in a match. Loading a town starts a new game and keeps your saved layout.
+You can also choose a **Starting town** on the map screen or open **Developer tools → Layouts → Towns by age** in a match. Loading a town starts a new game and keeps your saved layout.
 
 ## Your first five minutes
 
-1. **Split the work.** Select two workers and right-click a tree. Send the third to a stone deposit. They bring each load back to the storehouse. Click the yellow **Idle** counter to find anyone waiting for a job.
+1. **Split the work.** Select two workers and right-click a tree. Send the third to a stone deposit. They bring each load back to the storehouse. Click the yellow **Idle** counter to find anyone waiting for a job. In the bottom dock, **Mine** lets you choose a deposit and **Build** opens the construction menu.
 2. **Build a second hut.** Your first eight people fill the starting hut. Once the new one is finished, select the storehouse to train more workers.
 3. **Explore close to home.** Send your rider to lift the fog. Keep your two warriors and two archers close enough to protect the workers. Click **Under attack** or the red ring on the minimap to jump to a fight.
 4. **Build a government hall.** Save 300 wood and 200 stone to enter the Bronze Age. Your people and buildings change with the town, and the Academy opens up new research.
@@ -52,7 +52,7 @@ Prefer a quiet start? Turn off **Enemy raids** when you choose a map. The rival 
 | **Twin Harbors** | Two coastal roads skirt a salt lagoon. Take one shore or divide your forces between both. |
 | **Splitwater** | A bridge and two shallow crossings connect the towns. Build another bridge to open a new route. |
 
-**Shuffle terrain** gives you a different landscape. To change maps during play, open **Layouts → Choose map**. Starting another match ends the current one.
+**Shuffle terrain** gives you a different landscape. To change maps during play, open **Developer tools → Layouts → Choose map**. Starting another match ends the current one.
 
 ### The rival grows too
 
@@ -71,7 +71,7 @@ The other town pays for workers, housing, research and soldiers. It can expand b
 
 ### Give a group one order
 
-Select units or Shift-click several buildings. Press **Shift + 1** to save group 1, or click **+ Group** and choose a number. The portrait at the bottom shows who’s in the group. Press **1** to recall it, press twice to center the camera, or right-click the portrait to clear it. You have ten slots, 1–9 and 0. Keep units and buildings in separate groups.
+Select units or Shift-click several buildings. Press **Shift + 1** to save group 1, or click the **+** beside the command dock and choose a number. The portrait at the bottom shows who’s in the group. Press **1** to recall it, press twice to center the camera, or right-click the portrait to clear it. You have ten slots, 1–9 and 0. Keep units and buildings in separate groups.
 
 Try grouping two training grounds. Click an archer once to queue one at each, then right-click the map to give both a rally point. The buttons show how many recruits you can afford and house. Open a building’s tab to review its queue or cancel a recruit for a refund.
 
@@ -81,8 +81,8 @@ Construction yards help nearby buildings recover. Select a yard or construction 
 
 Select your government building to see the stock, cost and remaining amount of each resource for the next age. A resource badge such as **Needs sulfur** marks a workplace waiting for supplies. It disappears when enough arrives for the next batch.
 
-Use **Layouts → Save** before leaving. Refreshing or closing the page ends the match. **Layouts → Load** starts a fresh game with your saved town, age and completed research in this browser. Stockpiles and queues reset. Both **Load staffed** and **Match rival to my age** start checked. Clear the first for empty workplaces and towers, or the second to let the rival start small.
+Use **Developer tools → Layouts → Save** before leaving. Refreshing or closing the page ends the match. **Developer tools → Layouts → Load** starts a fresh game with your saved town, age and completed research in this browser. Stockpiles and queues reset. Both **Load staffed** and **Match rival to my age** start checked. Clear the first for empty workplaces and towers, or the second to let the rival start small.
 
-If the battlefield goes blank while the menus still work, try **Layouts → Restore 3D view** before refreshing. It keeps the match running.
+If the battlefield goes blank while the menus still work, try **Developer tools → Layouts → Restore 3D view** before refreshing. It keeps the match running.
 
 [Player guide](docs/gameplay.md) · [Ages and research](docs/age-reference.md) · [Concept art](docs/age-art/README.md) · [Sound credits](docs/sounds.md) · [Report a bug or suggest an idea](https://github.com/bsvonubisch/game-rts/issues)

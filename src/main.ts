@@ -106,6 +106,7 @@ import {
 } from "./world/river";
 import { bridgeSurface } from "./art/clay-bridge";
 import { showCoverage } from "./ui/coverage";
+import { setupFoundry } from "./ui/foundry";
 import { setupToolbars } from "./ui/toolbars";
 import { decorateHUD } from "./ui/hud-icons";
 import { Engine } from "@babylonjs/core/Engines/engine";
@@ -171,6 +172,7 @@ const updateRequirements = ageRequirements(
   formatCount,
 );
 decorateHUD();
+const updateFoundry = setupFoundry();
 setupToolbars(closeEconomyInfo);
 let engine: Engine | WebGPUEngine;
 let clayWorld: ReturnType<typeof createClayWorld>;
@@ -1509,6 +1511,7 @@ function updateSelection() {
   $("selection-count").textContent = `${selected.size} SELECTED`;
   const workers = workerIds().length;
   const combat = [...selected].filter((id) => fighter(details[id * 5])).length;
+  updateFoundry(!building && selected.size > 0, workers, combat, ageName());
   const riders = [...selected].filter((id) => details[id * 5] === 2).length;
   $("training-panel").classList.toggle(
     "hidden",
@@ -1549,7 +1552,9 @@ function updateSelection() {
       ? unitName(details[[...selected][0] * 5])
       : counts
           .map((n, k) =>
-            n ? `${n} ${unitGroup(k, settlementAge, research[0])}` : null,
+            n
+              ? `${n} ${n === 1 ? unitName(k).toLowerCase() : unitGroup(k, settlementAge, research[0])}`
+              : null,
           )
           .filter(Boolean)
           .join(" · ");
@@ -1564,7 +1569,7 @@ function updateSelection() {
               ? "Gather wood, stone, bronze or iron."
               : "Gather wood, stone or bronze."
         : "Gather wood or stone. Bronze mining requires the Bronze Age."
-      : riders
+      : riders === selected.size && settlementAge < 6
         ? "Mounted units · Faster movement"
         : "Ready to explore"
     : "Select workers or combat units to begin.";

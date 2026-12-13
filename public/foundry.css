@@ -1,0 +1,216 @@
+/* Foundry. Three floating plates leave the edges open for panning. */
+:root {
+  --trim: #c99f61;
+  --gold: #f3cb81;
+  --text: #fff3dc;
+  --muted: #c1ccca;
+  --plate: linear-gradient(165deg, #314043fa, #162528fa 65%);
+  --rim: 0 3px 8px #2c231688, inset 0 1px 0 #ffe6aa69;
+  --inset: clamp(10px,1.45vw,24px);
+  --plate-top: calc(var(--inset) + 82px);
+  --foot: var(--inset);
+  --deck: min(840px,calc(100vw - 418px));
+}
+body.show-tools { --foot: 52px; }
+body .topbar, body.industrial .topbar {
+  position:fixed; inset:var(--inset) var(--inset) auto;
+  display:flex; justify-content:space-between; gap:12px; align-items:stretch;
+  height:72px; width:auto; overflow:visible; pointer-events:none;
+  padding:0; border:0; box-shadow:none; background:none; backdrop-filter:none;
+}
+.topbar > div, body .minimap-panel, body .hud:has(> :is(section,#guide):not(.hidden)),
+body :is(.toolbar-menu,.order-book,#group-picker,#sound-panel, #layout-confirm),
+#control-groups button, body #save-group {
+  border:1px solid #141718; outline:1px solid var(--trim); outline-offset:-4px;
+  background:var(--plate); border-radius:4px; box-shadow:var(--rim);
+  color:var(--text); pointer-events:auto;
+}
+.topbar > div {display:flex; align-items:center; flex:none; margin:0; gap:0; padding:0 12px;}
+.topbar .era-plate {position:relative; padding:0 18px; gap:11px;}
+.topbar .era-plate .brand, .era-plate .age {
+  padding:0; margin:0; display:contents; border:none;
+}
+.era-plate .brand > div {position:absolute; left:73px; top:14px;}
+.topbar .era-plate .brand svg {display:block; width:44px; height:44px; color:var(--gold); stroke:currentColor;}
+.topbar .era-plate .brand h1, .topbar .top-actions .stat-button small,
+.hud .unit-kicker, .hud .job-line, .minimap-panel #minimap-handle {
+  display:block; font:700 11px/1.2 system-ui,sans-serif; text-transform:uppercase;
+  letter-spacing:1.35px; white-space:nowrap; color:var(--gold); margin:0;
+}
+.era-plate .brand span,.era-plate #age-subtitle {display:none;}
+.era-plate #age-name {display:block; padding-top:16px; font:bold clamp(17px,1.47vw,24px)/1 Georgia,serif; color:var(--text); white-space:nowrap;}
+.era-plate #age-symbol {display:block; order:3; color:var(--gold); font:normal 27px Georgia,serif; margin-left:8px; border:none; background:none; width:auto; height:auto;}
+.era-plate #attack-alert:not([hidden]) {position:absolute; inset:auto 8px -17px auto; z-index:2; margin:0;}
+.topbar .top-actions {flex:0 1 auto; justify-content:safe center; min-width:0; padding:0 10px; overflow-x:auto; scrollbar-width:thin;}
+.topbar .top-actions .stat-button:not(.hidden) {
+  display:grid; align-items:center; justify-items:start; justify-content:center; flex:1 0 auto;
+  grid-template: 16px 21px / auto auto; column-gap:clamp(7px,.8vw,16px);
+  min-width:clamp(100px,8.7vw,154px); padding:0 clamp(10px,1.35vw,25px); height:43px; border:0;
+  border-radius:0; font-size:18px; line-height:1; white-space:nowrap;
+}
+.topbar .top-actions .stat-button:not(.hidden) ~ .stat-button:not(.hidden) {border-left:1px solid #f3e7ca35;}
+.topbar .top-actions .stat-button .hud-icon {grid-area:1/1/3/2; width:29px; height:30px;}
+.topbar .top-actions .stat-button > :is(strong,div) {grid-area:2/2; color:var(--text); font-size:inherit; font-weight:700; font-variant-numeric:tabular-nums;}
+.topbar .top-actions .stat-button strong {font-size:inherit; line-height:1;}
+.topbar .top-actions .stat-button small {grid-area:1/2; letter-spacing:1px; font-size:10px;}
+.topbar .game-tools {gap:3px; padding:0 10px;}
+.game-tools #worker-summary {display:flex; align-items:center; width:auto; gap:7px; padding:0; margin-right:4px; border:0;}
+.topbar .game-tools #worker-summary > button:is(#workers-toggle,#cycle-idle) {display:flex; flex-direction:row; align-items:center; gap:6px; min-width:0; margin:0; padding:0 7px; height:38px; border:none;}
+.topbar .game-tools #worker-summary #cycle-idle:enabled {background:#d39d3326; border-radius:2px; color:var(--gold);}
+.game-tools #worker-summary #workers-toggle span {display:none;}
+.topbar .game-tools #worker-summary #cycle-idle span {display:inline; margin:0; font-size:12px;}
+.topbar .game-tools #worker-summary > button .hud-icon {color:var(--gold);}
+.game-tools #worker-summary > button .hud-icon {width:21px; height:21px;}
+.game-tools #worker-summary > button strong {font-size:18px;}
+.topbar .game-tools .icon-button {width:30px; height:36px; border:0; background:none; color:var(--text); font-size:19px; padding:0;}
+.game-tools .icon-button:hover,.game-tools .icon-button[aria-expanded=true] {background:#ffcf7526; color:var(--gold);}
+.game-tools #workers-menu #info-population {display:flex; width:100%; min-width:0; padding:6px 9px; gap:8px; height:32px; border:none;}
+#workers-menu #info-population small {font-size:13px;}
+.topbar:has(#info-gunpowder:not(.hidden)) .stat-button:not(.hidden) {padding:0 11px; min-width:0; column-gap:7px;}
+.topbar:has(#info-gunpowder:not(.hidden)) .stat-button .hud-icon {width:22px; height:24px;}
+body .minimap-panel {display:flex; flex-direction:column-reverse; gap:7px; padding:11px; left:var(--inset); top:var(--plate-top); width:clamp(168px,14vw,224px);}
+.minimap-panel #minimap {width:100%;height:auto; margin:0; aspect-ratio:1; outline:2px solid #0d1d1b;}
+.minimap-panel #minimap-handle {display:flex; width:100%; padding:3px 3px 2px; border:none; color:var(--text); justify-content:space-between; background:none;}
+#minimap-handle::before {display:none;}
+.minimap-panel #minimap-handle .north {margin:0; color:var(--gold); font-size:12px;}
+body .hud {top:var(--plate-top); right:var(--inset); bottom:max(62px,var(--foot)); height:fit-content; max-height:calc(100vh - var(--plate-top) - 66px); scrollbar-gutter:auto;}
+body .hud:has(> :is(section,#guide):not(.hidden)) {padding:6px;}
+.hud #building-name,.hud .building-detail-heading h3 {font:bold 23px/1.12 Georgia,serif; color:var(--text);}
+.hud .panel-title,.hud .dock-heading,.hud .build-heading {color:var(--gold);}
+body .toolbar-menu {padding:12px;}
+body .hud #building-details button:not(:disabled):hover {border-color:var(--gold);}
+.hud .building-emblem {color:var(--gold);}
+.hud #building-details :is(.training-buttons button,.production-action,#assign-idle) {border-radius:3px; background-color:#354547;}
+body .hud :is(button:focus-visible,select:focus-visible),.game-tools button:focus-visible,.top-actions button:focus-visible {outline:2px solid #ffdc93; outline-offset:-3px;}
+
+/* The unit strip and its books share a single bottom anchor. Long
+   building queues, help and activity retain their vertical scroll area. */
+body .hud.unit-deck:not(:has(> :is(#guide,#activity-log,#economy-info):not(.hidden))) {
+  inset:auto auto var(--foot) 50%; transform:translateX(-50%); flex-direction:row;
+  flex-wrap:nowrap; align-items:center; gap:18px; max-height:calc(100vh - var(--plate-top) - 14px);
+  width:var(--deck); padding:16px 24px; min-height:146px; overflow:visible;
+}
+body .unit-deck:has(> :is(#guide,#activity-log,#economy-info):not(.hidden)) > :is(#selection-panel,#orders-panel,#worker-panel){display:none;}
+.unit-deck::before,.unit-deck::after {content:""; width:13px; height:13px; background:#d9b677; border:3px double #302721; position:absolute; top:calc(50% - 9px); left:-10px; transform:rotate(45deg);}
+.unit-deck::after {left:auto; right:-10px;}
+.hud.unit-deck #selection-panel {flex:1 1 43%; min-width:0; position:relative;}
+.unit-deck #selection-panel > .panel-title {display:none;}
+.hud.unit-deck .army-body {padding:0; gap:15px; align-items:center; display:flex;}
+.hud.unit-deck #selection-panel .unit-emblem {width:98px; height:110px; min-width:98px; border:1px solid #aa8b52; border-radius:0; background:radial-gradient(ellipse at 50% 70%,#81613c,#373932); overflow:hidden;}
+.hud.unit-deck #selected-portrait {width:100%;height:100%;object-fit:cover;}
+.hud.unit-deck .unit-info {display:flex; flex-flow:column; gap:4px; min-width:0;}
+.hud.unit-deck .unit-info h3 {font:normal clamp(20px,1.85vw,31px)/1.07 Georgia,serif; margin:0; color:var(--text); max-height:66px; overflow:auto; overflow-wrap:anywhere; scrollbar-width:thin;}
+.hud.unit-deck .unit-info:has(#unit-health[hidden]) h3 {font-size:20px;}
+.hud.unit-deck #unit-description {font-size:13px; line-height:1.22; color:var(--gold); max-height:48px; overflow:auto; scrollbar-width:thin;}
+.unit-deck #unit-health:not([hidden]) {order:-1; display:flex; flex-wrap:wrap; align-items:center; gap:9px; margin:0;}
+.unit-deck .unit-kicker {order:-3;}
+.unit-deck #unit-title {order:-2;}
+.unit-deck #unit-health .unit-health-heading {order:1; font-size:12px; margin:0;}
+.unit-deck #unit-health-label {display:none;}
+.unit-deck #unit-health #unit-health-bar {width:45%; margin:0; height:5px;}
+.unit-deck #unit-health-status {order:2; margin:0;}
+.unit-deck .army-footer {display:none;}
+.hud #selection-panel .unit-emblem #selected-portrait {object-fit:cover; transform:scale(1.13);}
+.hud.unit-deck:not(:has(> :is(#guide,#activity-log,#economy-info):not(.hidden))) #unit-title {font-size:clamp(20px,1.95vw,32px);}
+.hud.unit-deck #selection-panel:has(#selected-squad:not([hidden])) #unit-title {font-size:17px;}
+.hud.unit-deck #orders-panel .command-buttons button {padding-inline:4px;}
+.hud.unit-deck:not(:has(#worker-panel:not(.hidden),#orders-panel:not(.hidden))) {max-width:460px;}
+.unit-deck #yard-ranges {font-size:11px; margin:0 0 6px; padding:0;}
+.hud.unit-deck :is(#worker-panel,#orders-panel) {border-top:none; border-left:1px solid #e8ba7244; padding:0 0 0 20px; flex:1 1 57%; min-width:0;}
+.hud .job-line,.unit-deck #orders-panel > .panel-title {display:flex; align-items:center; justify-content:space-between; gap:10px; margin:0 0 9px; padding:0; border:0;}
+.job-line::after {content:"";height:1px;background:linear-gradient(90deg,#ffcb7566,transparent); flex:1;}
+.job-line #worker-focus {order:1;color:#d4d8c6; font-size:11px; padding:0;}
+.job-row,.unit-deck #orders-panel .command-buttons {display:grid; grid-template-columns:repeat(4,1fr) .81fr; gap:7px; padding:0;}
+.job-row button,.unit-deck #orders-panel .command-buttons button {
+  display:flex; flex-direction:column; align-items:center; justify-content:center; gap:7px; position:relative;
+  border:1px solid #52615b; border-bottom:3px solid #111c21; border-radius:3px; height:80px;
+  background:linear-gradient(#3a4b4c,#263538); padding:3px; color:var(--text); font-size:13px; font-weight:600;
+}
+.job-row button::after {display:none;}
+.job-row svg, .unit-deck #orders-panel .command-buttons svg {color:var(--gold);stroke:currentColor; width:30px; height:30px;}
+.job-row button:hover,.job-row button[aria-expanded=true],.job-row #open-build,.unit-deck .command-buttons button:hover {border-color:#e4bb70; background:linear-gradient(#746044,#493c2d); color:#fff3d4;}
+.job-row #open-build:hover,.job-row #open-build[aria-expanded=true] {filter:brightness(1.24);}
+.job-row .task-count {position:absolute; right:3px; top:2px; color:#ffdf97; background:none; padding:0; min-width:0; font-size:10px;}
+.hud.builders-only :is(#task-wood,#open-mine,#task-repair,#task-build) {display:none;}
+.builders-only .job-row {grid-template-columns:1fr 1fr;}
+.unit-deck #orders-panel .command-buttons {grid-template-columns:repeat(3,1fr);}
+.unit-deck #orders-panel .command-buttons button {height:59px; flex-direction:row;}
+.unit-deck #orders-panel .command-buttons svg {width:22px; height:22px;}
+.unit-deck #orders-panel .command-footer {padding:6px 0 0; border:0;}
+.unit-deck #orders-panel .formation-help {display:none;}
+.unit-deck #orders-panel #passenger-panel {max-height:28vh; overflow:auto; padding:8px 0;}
+.order-book {position:fixed; inset:auto 0 180px; margin:0 auto; max-height:calc(100vh - 320px); width:var(--deck); padding:14px; overflow:auto; scrollbar-width:thin;}
+.order-book button[popovertargetaction] {font-size:21px; padding:0 6px;}
+.order-book button[popovertargetaction]::after {display:none;}
+#mining-book {width:min(380px,90vw); padding:17px;}
+.hud .build-tools {display:flex; align-items:center; justify-content:space-between; gap:8px; position:sticky; top:-14px; z-index:3; background:#202f31; padding:8px;}
+.hud .build-tools .placement-mode {padding:0; display:flex; margin-left:auto; border:0;}
+#task-build {display:flex; gap:7px; align-items:center; padding:7px; font-size:13px; color:var(--gold);}
+.hud #worker-panel #construction-controls .build-heading {display:none;}
+.hud #worker-panel #construction-controls .building-buttons {padding:0; display:grid; grid-template-columns:repeat(auto-fit,minmax(234px,1fr)); gap:5px;}
+.hud .building-buttons .build-group {grid-column:1/-1; color:var(--gold); text-transform:uppercase; font-size:11px; letter-spacing:1px; padding:10px 0 3px;}
+.hud #worker-panel #construction-controls .building-buttons button {min-width:0; grid-template-columns:24px minmax(0,1fr) auto; gap:4px; border-radius:2px;}
+.hud #worker-panel #construction-controls button:hover {border-color:var(--trim); background-color:#ffffff12;}
+
+/* The developer rail can be pinned. Keep it out of the way in a new game. */
+body .bottom-strip.dev-bar {height:42px; z-index:12;}
+body .dev-bar > #dev-toggle {display:flex; align-items:center; gap:6px; border:0; border-left:3px solid var(--trim); background:#132024ef; border-radius:0; height:35px; color:var(--text); padding:0 11px; font-weight:600;}
+body .dev-bar #dev-toggle .dev-fps {white-space:nowrap; margin:0 5px 0 0; display:inline; color:var(--text);}
+body.show-tools #dev-toggle span:last-child {font-size:0;}
+body.show-tools #dev-toggle span:last-child::after {content:"×"; font-size:18px;}
+body:not(.show-tools) .bottom-strip.dev-bar {inset:auto var(--inset) var(--inset) auto; width:auto; height:auto; padding:0; background:none; border:0; overflow:visible;}
+body:not(.show-tools) .dev-bar > :not(#dev-toggle,:popover-open) {display:none;}
+body #group-dock:not([hidden]) {left:var(--inset); bottom:var(--foot); background:none; padding:0; border:0; box-shadow:none; max-width:calc((100vw - var(--deck)) / 2 - var(--inset) - 24px);}
+body #control-groups:not([hidden]) {overflow:auto; scrollbar-width:thin; gap:5px;}
+body #control-groups button {border-radius:3px; width:54px; min-width:54px; height:56px;}
+body #save-group {font-size:0; width:38px; height:56px; padding:0;}
+body #save-group::before {content:"+";font-size:22px;}
+body #loss-feed {max-width:calc((100vw - var(--deck)) / 2 - var(--inset) - 20px); left:var(--inset); border-left:3px solid var(--gold); border-radius:0; background:linear-gradient(90deg,#142327fa,#142327cf 92%,transparent);}
+body #group-dock:not([hidden]) ~ #loss-feed:not([hidden]) {bottom:calc(var(--foot) + 70px);}
+@media(max-width:1790px) {
+  .topbar .era-plate {padding:0 12px; gap:6px;}
+  .era-plate .brand > div {left:62px;}
+  .era-plate #age-symbol {font-size:21px;}
+  .topbar:has(#info-gunpowder:not(.hidden)) .stat-button:not(.hidden){font-size:14px;padding:0 5px;column-gap:4px;}
+  .topbar:has(#info-gunpowder:not(.hidden)) .stat-button .hud-icon{width:18px;}
+  .topbar .game-tools {gap:0; padding:0 7px;}
+  .topbar .game-tools .icon-button {width:26px;}
+}
+@media(max-width:1450px) {
+  .topbar:has(#info-gunpowder:not(.hidden)) .stat-button small {font-size:9px;letter-spacing:.5px;}
+}
+@media(max-width:1390px) {
+  :root {--deck:min(810px,calc(100vw - 324px));}
+  body:not(.show-tools) #dev-toggle span:last-child {font-size:0;}
+  body:not(.show-tools) #dev-toggle span:last-child::after {content:"Tools"; font-size:12px;}
+  .topbar .top-actions .stat-button:not(.hidden) {min-width:0;padding:0 12px;}
+  .topbar:has(#info-gunpowder:not(.hidden)) .stat-button:not(.hidden) {display:flex; flex-direction:column; gap:2px; align-items:center; height:55px; padding:0 6px;}
+  .topbar:has(#info-gunpowder:not(.hidden)) .stat-button small {display:none;}
+  .topbar:has(#info-gunpowder:not(.hidden)) .stat-button .hud-icon {width:23px; height:24px;}
+}
+@media(max-width:1110px) {
+  .topbar:has(#info-gunpowder:not(.hidden)) .stat-button:not(.hidden) {font-size:13px; padding:0 4px;}
+  :root {--deck:calc(100vw - 274px);}
+  .era-plate #age-symbol,.topbar .era-plate .brand svg {display:none;}
+  .era-plate .brand > div {left:13px;}
+  .topbar .game-tools #worker-summary > button:is(#workers-toggle,#cycle-idle) {gap:4px; padding:0 3px;}
+  .topbar .game-tools .icon-button {width:23px;}
+  .hud.unit-deck #selection-panel .unit-emblem {width:70px; min-width:70px; height:93px;}
+  .job-row button {font-size:11px;}
+  .hud.unit-deck :is(#worker-panel,#orders-panel) {padding-left:12px;}
+  body .hud.unit-deck:not(:has(> :is(#guide,#activity-log,#economy-info):not(.hidden))) {gap:10px; padding:12px;}
+  .unit-deck #orders-panel .command-buttons kbd {display:none;}
+}
+@media(max-width:934px) {
+  :root {--deck:calc(100vw - 40px); --foot:68px;}
+  body.show-tools {--foot:106px;}
+  body #group-dock:not([hidden]) {bottom:calc(var(--foot) - 60px); max-width:60vw;}
+  body #group-dock:not([hidden]) ~ #loss-feed:not([hidden]) {bottom:calc(var(--foot) + 170px);}
+  body #loss-feed {max-width:200px;}
+  .topbar .top-actions {justify-content:start;}
+  .topbar .top-actions .stat-button:not(.hidden) {font-size:13px; padding:0 6px;}
+  .topbar .top-actions .stat-button small {font-size:8px;}
+  .topbar .top-actions .stat-button .hud-icon {width:18px;}
+  .topbar .game-tools .icon-button {width:21px;}
+  body .minimap-panel {width:144px;}
+}

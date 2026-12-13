@@ -87,7 +87,7 @@ try {
     await p.mouse.wheel(0, -400);
     const styles = ["Packed earth", "Compacted clay", "Gravel and stone"];
     for (let age = 0; age < 3; age++) {
-      if (age) await p.locator("#dev-advance").click();
+      if (age) await useTool(p, "#dev-advance");
       await p.waitForFunction(
         (style) => window.__rts.inspectRoads().foundationStyle === style,
         styles[age],
@@ -107,8 +107,8 @@ try {
     await pan(5, 27);
     await p.locator("#battlefield").focus();
     await p.keyboard.press("F1");
-    await p.locator("#placement-free").click();
-    await p.locator("#build-hut").click();
+    await useTool(p, "#placement-free");
+    await useTool(p, "#build-hut");
     const target = await p.evaluate(() => window.__rts.project(5, 27));
     await p.mouse.move(target.x, target.y);
     await p.keyboard.down("e");

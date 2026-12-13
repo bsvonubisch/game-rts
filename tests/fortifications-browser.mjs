@@ -78,7 +78,7 @@ try {
     };
     const tool = async (name) => {
       await workers();
-      await p.click("#build-" + name);
+      await useTool(p, "#build-" + name);
     };
     const preview = async () => {
       const q = await p.evaluate(() => window.__rts.placement);

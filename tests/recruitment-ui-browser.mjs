@@ -65,20 +65,19 @@ try {
     async function build(kind, positions) {
       await workers();
       await pan(-2, 10);
-      await page
-        .locator(
-          "#build-" +
-            [
-              "hut",
-              "storehouse",
-              "training",
-              "bridge",
-              "government",
-              "tower",
-              "stable",
-            ][kind],
-        )
-        .click();
+      await useTool(
+        page,
+        "#build-" +
+          [
+            "hut",
+            "storehouse",
+            "training",
+            "bridge",
+            "government",
+            "tower",
+            "stable",
+          ][kind],
+      );
       for (const [x, z] of positions) {
         const p = await page.evaluate(
           ([x, z]) => window.__rts.project(x, z),

@@ -85,11 +85,11 @@ try {
   );
   await useTool(page, "#dev-wood");
   await useTool(page, "#dev-stone");
-  await page.locator("#dev-advance").click();
+  await useTool(page, "#dev-advance");
   await page.waitForFunction(() => window.__rts.age === 1);
   await pan(0, 15);
   await page.keyboard.press("F1");
-  await page.locator("#build-tower").click();
+  await useTool(page, "#build-tower");
   let chosen;
   for (const [x, z] of [
     [2, 12],
@@ -124,9 +124,9 @@ try {
   assert.equal(await page.locator("#tower-count").innerText(), "0 / 4");
   assert.equal(await page.locator("#tower-release-all").isDisabled(), true);
   await testHouse(page);
-  await page.locator("#dev-unit").selectOption("3");
-  await page.locator("#dev-spawn").click();
-  await page.locator("#dev-spawn").click();
+  await useTool(page, "#dev-unit", "3");
+  await useTool(page, "#dev-spawn");
+  await useTool(page, "#dev-spawn");
   await page.waitForFunction(() => window.__rts.units.length === 10);
   const population = (await state()).housing.population;
   // The first spawned recruit can be hidden behind the tower roof.
@@ -214,8 +214,7 @@ try {
     remainingCrew,
   );
   if (remainingCrew < 4) {
-    for (let i = remainingCrew; i < 4; i++)
-      await page.locator("#dev-spawn").click();
+    for (let i = remainingCrew; i < 4; i++) await useTool(page, "#dev-spawn");
     await page.waitForTimeout(750);
     const recruit = (await state()).units.findIndex(
       (u) => u.kind === 3 && u.alive && !u.inTower,
@@ -239,7 +238,7 @@ try {
   await page.screenshot({
     path: "test-results/screenshots/defense-tower-bronze.png",
   });
-  await page.locator("#dev-advance").click();
+  await useTool(page, "#dev-advance");
   await page.waitForFunction(() => window.__rts.age === 2);
   await page.waitForTimeout(750);
   await towerClick(3);

@@ -98,7 +98,7 @@ try {
   await page.keyboard.press("F1");
   await page.locator("#worker-stop").click();
   await page.waitForFunction(() => window.__rts.units.every((u) => !u.moving));
-  await page.locator("#dev-advance").click();
+  await useTool(page, "#dev-advance");
   await page.waitForFunction(() => window.__rts.age === 1);
   await useTool(page, "#dev-bronze");
   await page.waitForFunction(() => window.__rts.stock[2] > 0);
@@ -108,7 +108,7 @@ try {
     ["build-storehouse", 1],
     ["build-stable", 6],
   ]) {
-    await page.locator("#" + button).click();
+    await useTool(page, "#" + button);
     await movePointer(-4, 26);
     const p = (await state()).placement;
     assert.equal(p.kind, kind);
@@ -127,7 +127,7 @@ try {
   checks.push(
     "finished-model previews for every building, correct exit visibility, free cancellation",
   );
-  await page.locator("#build-stable").click();
+  await useTool(page, "#build-stable");
   const point = await movePointer(-4, 26);
   const camera = (await state()).camera;
   await page.mouse.wheel(0, 100);
@@ -194,7 +194,7 @@ try {
     "full housing blocks recruitment",
   );
   await page.keyboard.press("F1");
-  await page.locator("#build-hut").click();
+  await useTool(page, "#build-hut");
   const housePoint = await movePointer(14, 3);
   await page.mouse.wheel(0, 210);
   await page.waitForTimeout(150);

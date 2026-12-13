@@ -39,7 +39,9 @@ try {
       bar = await page.locator(".topbar").boundingBox(),
       counts = await page.locator("#worker-summary").boundingBox();
     assert.ok(map.x < 30 && map.y >= bar.height && map.y < 120);
-    assert.ok(counts.y >= bar.y && counts.y + counts.height <= bar.height);
+    assert.ok(
+      counts.y >= bar.y && counts.y + counts.height <= bar.height + bar.y,
+    );
     await page.screenshot({
       path: `test-results/screenshots/hud-empty-${viewport.width}.png`,
     });
@@ -49,6 +51,9 @@ try {
     assert.equal(await page.isVisible("#cycle-wood"), true);
     await page.keyboard.press("Escape");
     assert.equal(await page.isVisible("#workers-menu"), false);
+    assert.ok(await page.isVisible("#dev-toggle"));
+    assert.equal(await page.isVisible("#stock-toggle"), false);
+    await page.click("#dev-toggle");
     await page.click("#stock-toggle");
     await page.click("#dev-wood");
     await page.click("#dev-wood");
@@ -63,8 +68,22 @@ try {
     assert.equal(await page.locator("#orders-panel").isVisible(), false);
     const panel = await page.locator("#selection-panel").boundingBox(),
       worker = await page.locator("#worker-panel").boundingBox();
-    assert.ok(panel.x > viewport.width - 370);
-    assert.ok(worker.x > viewport.width - 370);
+    assert.ok(panel.x + panel.width <= worker.x);
+    assert.ok(
+      panel.y > viewport.height - 230 && worker.y > viewport.height - 230,
+    );
+    assert.ok(
+      worker.y + worker.height <
+        (await page.locator(".dev-bar").boundingBox()).y,
+    );
+    await page.click("#open-build");
+    assert.ok(await page.isVisible("#build-hut"));
+    await page.keyboard.press("Escape");
+    assert.ok(!(await page.isVisible("#build-hut")));
+    await page.click("#open-mine");
+    assert.ok(await page.isVisible("#task-stone"));
+    await page.keyboard.press("Escape");
+    assert.ok(await page.isVisible("#task-wood"));
     assert.equal(
       await page
         .locator("#worker-panel")
@@ -78,7 +97,7 @@ try {
     assert.equal(await page.locator("#worker-panel").isVisible(), false);
     assert.equal(await page.locator("#orders-panel").isVisible(), true);
     const orders = await page.locator("#orders-panel").boundingBox();
-    assert.ok(orders.x > viewport.width - 370);
+    assert.ok(orders.x > panel.x && orders.y > viewport.height - 245);
     await page.screenshot({
       path: `test-results/screenshots/hud-army-${viewport.width}.png`,
     });
@@ -119,7 +138,7 @@ try {
         "no empty selection panel",
         "minimap top left",
         "worker counts in top bar and tools on right",
-        "selection and orders on right",
+        "selection and orders in the bottom dock",
         "deselect hides controls",
         "optional help",
       ],

@@ -40,7 +40,7 @@ const build = async (kind, x, z, rotate = false) => {
   await pan(-2, 14);
   await page.locator("#battlefield").focus();
   await page.keyboard.press("F1");
-  await page.locator("#build-" + kind).click();
+  await useTool(page, "#build-" + kind);
   const p = await page.evaluate(([x, z]) => window.__rts.project(x, z), [x, z]);
   await page.mouse.move(p.x, p.y);
   if (rotate) await page.mouse.wheel(0, 200);
@@ -91,22 +91,21 @@ try {
     "Stone government pavilion",
   ])
     assert.ok(names.includes(name), name);
-  await page.locator("#dev-unit").selectOption("0");
-  await page.locator("#dev-spawn").click();
+  await useTool(page, "#dev-unit", "0");
+  await useTool(page, "#dev-spawn");
   await page.waitForFunction(() => window.__rts.units.length === 9);
   await select(1);
   // Housing reservations are checked in the Rust tests; check player-facing space and icon order here.
   assert.equal((await state()).housing.capacity, 16);
   assert.equal((await state()).housing.needed, 0);
   const order = await page
-    .locator(".top-actions > button.stat-button")
+    .locator(".top-actions > button.stat-button:visible")
     .evaluateAll((nodes) => nodes.map((n) => n.id));
   assert.deepEqual(order, [
     "info-wood",
     "info-stone",
     "info-bronze",
     "info-iron",
-    "info-population",
     "housing-summary",
   ]);
   for (const id of [
@@ -134,7 +133,7 @@ try {
   await page.mouse.wheel(0, -200);
   await page.waitForTimeout(350);
   await page.screenshot({ path: "docs/stone-age-buildings.png" });
-  await page.locator("#dev-advance").click();
+  await useTool(page, "#dev-advance");
   await page.waitForFunction(() => window.__rts.age === 1);
   await page.waitForTimeout(750);
   await ground();
@@ -159,7 +158,7 @@ try {
   await useTool(page, "#benchmark");
   await page.waitForFunction(() => window.__rts.units.length === 200);
   assert.ok((await state()).housing.capacity >= 200);
-  await page.locator("#dev-advance").click();
+  await useTool(page, "#dev-advance");
   await page.waitForFunction(() => window.__rts.age === 1);
   await page.waitForTimeout(1200);
   const perf = await state();

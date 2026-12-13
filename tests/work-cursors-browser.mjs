@@ -121,7 +121,7 @@ try {
       await useTool(page, "#dev-wood");
       await useTool(page, "#dev-stone");
       await page.keyboard.press("F1");
-      await page.click("#build-hut");
+      await useTool(page, "#build-hut");
       await page.mouse.move(590, 330);
       await page.waitForTimeout(650);
       const shot = await page.screenshot({

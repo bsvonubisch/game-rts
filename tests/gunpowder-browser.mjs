@@ -43,6 +43,7 @@ try {
 
       await pan(-4, 12);
       await workers();
+      await p.click("#open-build");
       assert.ok(await p.isHidden("#build-trade"));
       assert.ok(await p.isVisible("#build-academy"));
       assert.ok(await p.isHidden("#info-gunpowder"));
@@ -71,6 +72,7 @@ try {
       await p.keyboard.press("Escape");
       await pan(4, 8);
       await workers();
+      await p.click("#open-build");
       assert.equal(
         await p.locator(".building-buttons button:visible").count(),
         21,

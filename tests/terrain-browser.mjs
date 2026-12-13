@@ -54,7 +54,7 @@ try {
     await pan(-2, 10);
     await p.locator("#battlefield").focus();
     await p.keyboard.press("F1");
-    await p.locator("#build-training").click();
+    await useTool(p, "#build-training");
     const point = await p.evaluate(() => window.__rts.project(-4, 14));
     await p.mouse.move(point.x, point.y);
     await p.waitForTimeout(150);
@@ -74,7 +74,7 @@ try {
     const ages = [];
     for (let age = 0; age < 7; age++) {
       if (age) {
-        await p.locator("#dev-advance").click();
+        await useTool(p, "#dev-advance");
         await p.waitForFunction((age) => window.__rts.age === age, age);
         await p.waitForTimeout(800);
       }
@@ -118,9 +118,9 @@ try {
     );
     await useTool(p, "#benchmark");
     await p.waitForFunction(() => window.__rts.units.length === 200);
-    await p.locator("#dev-advance").click();
+    await useTool(p, "#dev-advance");
     await p.waitForFunction(() => window.__rts.age === 1);
-    await p.locator("#dev-advance").click();
+    await useTool(p, "#dev-advance");
     await p.waitForFunction(() => window.__rts.age === 2);
     await p.locator("#battlefield").focus();
     await p.keyboard.press("F2");

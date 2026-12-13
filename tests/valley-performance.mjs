@@ -77,7 +77,7 @@ try {
     await useTool(p, "#benchmark");
     await p.waitForFunction(() => window.__rts.units.length === 200);
     for (let i = 1; i <= 2; i++) {
-      await p.click("#dev-advance");
+      await useTool(p, "#dev-advance");
       await p.waitForFunction((a) => window.__rts.age === a, i);
     }
     await p.focus("#battlefield");

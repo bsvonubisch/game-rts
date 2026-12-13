@@ -35,7 +35,7 @@ try {
   await page.mouse.click(...minimapPoint(map, 34, 4));
   await page.locator("#battlefield").focus();
   await page.keyboard.press("F1");
-  await page.locator("#build-bridge").click();
+  await useTool(page, "#build-bridge");
   const p = await page.evaluate(() => window.__rts.project(34, -4));
   await page.mouse.move(p.x, p.y);
   await page.waitForTimeout(100);

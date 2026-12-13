@@ -4,7 +4,7 @@ import { hudIcon } from "./hud-icons";
 // battlefield without being clipped by a narrow toolbar.
 export function setupToolbars(closeEconomyInfo: () => void) {
   for (const [id, icon] of [
-    ["workers-toggle", "construction"],
+    ["workers-toggle", "population"],
     ["cycle-all", "population"],
     ["cycle-build", "construction"],
     ["cycle-repair", "repair"],
@@ -16,6 +16,7 @@ export function setupToolbars(closeEconomyInfo: () => void) {
   for (const trigger of Array.from(
     document.querySelectorAll<HTMLButtonElement>("[popovertarget]"),
   )) {
+    if (trigger.closest("#worker-panel")) continue;
     const menu = document.getElementById(
       trigger.getAttribute("popovertarget")!,
     )!;
@@ -54,7 +55,7 @@ export function setupToolbars(closeEconomyInfo: () => void) {
     (event) => {
       if (event.key === "Escape") {
         const open = document.querySelector<HTMLElement>(
-          ".toolbar-menu:popover-open, #group-picker:popover-open",
+          ".toolbar-menu:popover-open, #group-picker:popover-open, .order-book:popover-open",
         );
         if (!open) return;
         event.preventDefault();

@@ -104,7 +104,7 @@ try {
         box.x + box.width < (await page.locator(".hud").boundingBox()).x,
       );
       assert.ok(
-        box.y + box.height < (await page.locator(".dev-bar").boundingBox()).y,
+        box.x + box.width < (await page.locator(".dev-bar").boundingBox()).x,
       );
       await slot(0).click({ button: "right" });
       assert.equal(await slot(0).count(), 0);
@@ -122,7 +122,7 @@ try {
       await page.waitForTimeout(170);
       await key("1");
       assert.deepEqual(await selection(), army.slice(1));
-      await page.locator("#dev-advance").click();
+      await useTool(page, "#dev-advance");
       await page.waitForFunction(() =>
         document.querySelector("#control-groups img").src.includes("age-1"),
       );

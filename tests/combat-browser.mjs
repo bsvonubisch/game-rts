@@ -52,7 +52,7 @@ try {
   await page.locator("#task-wood").click();
   await page.waitForFunction(() => window.__rts.workerCounts.wood === 3);
   await page.waitForFunction(() => window.__rts.stock[0] >= 30);
-  await page.locator("#task-stone").click();
+  await useTool(page, "#task-stone");
   await page.waitForFunction(() => window.__rts.workerCounts.stone === 3);
   await page.waitForFunction(() => window.__rts.stock[1] >= 10);
   assert.ok(
@@ -106,11 +106,11 @@ try {
       (await combat()).units[3 * 4 + 3] > 0,
     "ranged units fired",
   );
-  await page.locator("#dev-advance").click();
+  await useTool(page, "#dev-advance");
   await page.waitForFunction(() => window.__rts.age === 1);
   await page.keyboard.press("F1");
   assert.ok(await page.locator("#task-bronze").isEnabled());
-  await page.locator("#task-bronze").click();
+  await useTool(page, "#task-bronze");
   await page.waitForFunction(() => window.__rts.workerCounts.bronze === 3);
   await page.keyboard.press("Escape");
   await pan(-2, 4);
@@ -158,7 +158,7 @@ try {
   // the bridge while the target is still alive and within the archers' range.
   await page.setViewportSize({ width: 1440, height: 960 });
   for (const age of [1, 2]) {
-    await page.click("#dev-advance");
+    await useTool(page, "#dev-advance");
     await page.waitForFunction((age) => window.__rts.age === age, age);
   }
   await useTool(page, "#dev-enemy-kind", "8");

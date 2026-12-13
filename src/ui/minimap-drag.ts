@@ -39,11 +39,17 @@ export function setupMinimapDrag() {
 
   function place(p: Position) {
     const right =
+      dock.classList.contains("unit-deck") ||
       getComputedStyle(dock).pointerEvents === "none"
         ? innerWidth
         : dock.getBoundingClientRect().left;
     const minY = top.getBoundingClientRect().bottom + 8;
-    const maxY = bottom.getBoundingClientRect().top - panel.offsetHeight - 8;
+    const edge =
+      dock.classList.contains("unit-deck") &&
+      p.x + panel.offsetWidth > dock.getBoundingClientRect().left
+        ? dock
+        : bottom;
+    const maxY = edge.getBoundingClientRect().top - panel.offsetHeight - 8;
     const x = Math.max(8, Math.min(p.x, right - panel.offsetWidth - 8));
     const y = Math.max(minY, Math.min(p.y, maxY));
     panel.style.left = x + "px";

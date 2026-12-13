@@ -46,6 +46,7 @@ try {
         await useTool(p, "#dev-" + r);
       await pan(-4, 12);
       await workers();
+      await p.click("#open-build");
       assert.ok(await p.isHidden("#build-keep"));
       await select(5);
       assert.equal(await p.locator(".next-units img").count(), 2);
@@ -58,6 +59,7 @@ try {
       assert.match(await p.textContent("#advance-age"), /Gunpowder/);
       await pan(4, 8);
       await workers();
+      await p.click("#open-build");
       assert.equal(
         await p.locator(".building-buttons button:visible").count(),
         19,

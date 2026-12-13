@@ -55,9 +55,9 @@ try {
       await p.uncheck("#layout-match-rival");
       await p.click("#layout-accept");
       await p.waitForFunction(() => window.__rts?.age === 5);
-      await p.click("#enemy-toggle");
+      await useTool(p, "#enemy-toggle");
       await shot("rival-menu");
-      await p.click("#dev-match-rival");
+      await useTool(p, "#dev-match-rival");
       await p.waitForFunction(
         () => window.__rts.inspectCombat().rival.at(-1) === 5,
       );
@@ -74,7 +74,7 @@ try {
         () => document.querySelector("#coal-count").textContent === "10,000",
       );
       await pan(-6, 13);
-      await p.click("#dev-staff");
+      await useTool(p, "#dev-staff");
       await p.waitForFunction(() => window.__rts.inspectRail()[5 * 4] === 14);
       await p.keyboard.press("Escape");
       await select(4);
@@ -114,8 +114,8 @@ try {
       );
       await shot("receiving");
       await p.keyboard.press("Escape");
-      await p.selectOption("#dev-unit", "1");
-      await p.click("#dev-spawn");
+      await useTool(p, "#dev-unit", "1");
+      await useTool(p, "#dev-spawn");
       await select(6);
       await p.click("#assign-idle");
       await p.waitForFunction(() =>
@@ -123,8 +123,8 @@ try {
       );
       await p.keyboard.press("Escape");
       await pan(-10, 6);
-      await p.selectOption("#dev-unit", "13");
-      await p.click("#dev-spawn");
+      await useTool(p, "#dev-unit", "13");
+      await useTool(p, "#dev-spawn");
       await p.waitForFunction(() =>
         window.__rts.units.some((u) => u.kind === 13),
       );

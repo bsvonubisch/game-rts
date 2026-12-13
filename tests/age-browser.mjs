@@ -66,7 +66,7 @@ try {
     await useTool(page, "#dev-stone");
     await page.locator("#battlefield").focus();
     await page.keyboard.press("F1");
-    await page.locator("#build-government").click();
+    await useTool(page, "#build-government");
     const p = await page.evaluate(() => window.__rts.project(-4, 26));
     await page.mouse.move(p.x, p.y);
     await page.waitForTimeout(80);
@@ -156,11 +156,11 @@ try {
     await page.waitForFunction(
       () => window.__rts.age === 0 && window.__rts.buildings.length === 3,
     );
-    await page.locator("#dev-advance").click();
+    await useTool(page, "#dev-advance");
     await page.waitForFunction(() => window.__rts.age === 1);
     assert.deepEqual((await state()).stock, [0, 0, 0, 0]);
     assert.ok(await page.locator("#dev-advance").isEnabled());
-    await page.locator("#dev-advance").click();
+    await useTool(page, "#dev-advance");
     await page.waitForFunction(() => window.__rts.age === 2);
     assert.ok(await page.locator("#dev-advance").isEnabled());
     await page.locator("#reset").click();

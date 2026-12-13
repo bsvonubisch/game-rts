@@ -22,10 +22,11 @@ export class OverlayLayout {
     if (dock && getComputedStyle(dock).pointerEvents !== "none") {
       const rect = dock.getBoundingClientRect();
       this.blockers.push(rect);
-      this.right = rect.left - 10;
+      if (!dock.classList.contains("unit-deck")) this.right = rect.left - 10;
     }
     for (const selector of [
       ".topbar",
+      ".order-book:popover-open",
       ".dev-bar",
       "#group-dock:not([hidden])",
       ".minimap-panel",

@@ -93,7 +93,7 @@ try {
       await pan(-6, 21);
     };
     const advance = async (age) => {
-      await p.click("#dev-advance");
+      await useTool(p, "#dev-advance");
       await p.waitForFunction((a) => window.__rts.age === a, age);
     };
     try {

@@ -119,7 +119,7 @@ try {
   );
   await pan(-2, 14);
   await page.keyboard.press("F1");
-  await page.locator("#build-training").click();
+  await useTool(page, "#build-training");
   p = await point(-12, 26);
   await page.mouse.move(p.x, p.y);
   await page.waitForTimeout(80);
@@ -145,7 +145,7 @@ try {
   );
   const roadsBefore = await page.evaluate(() => window.__rts.inspectRoads());
   assert.ok(roadsBefore.wornCells > 0);
-  await page.locator("#dev-advance").click();
+  await useTool(page, "#dev-advance");
   await page.waitForFunction(() => window.__rts.age === 1);
   assert.equal((await state()).rallies[12], 1);
   const roadsAfter = await page.evaluate(() => window.__rts.inspectRoads());

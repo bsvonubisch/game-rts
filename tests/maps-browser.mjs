@@ -63,7 +63,9 @@ try {
         Math.abs((await p.evaluate(() => window.__rts.camera.x)) - -76) < 1,
       );
       await p.keyboard.press("F1");
+      await p.click("#open-build");
       assert.equal(await p.isVisible("#build-bridge"), kind === "river");
+      await p.keyboard.press("Escape");
       await p.keyboard.press("Escape");
       if (kind === "plains") {
         await menu();

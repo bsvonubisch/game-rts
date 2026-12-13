@@ -51,7 +51,7 @@ try {
     let maxSlope = 0;
     for (let age = 0; age < 3; age++) {
       if (age) {
-        await p.locator("#dev-advance").click();
+        await useTool(p, "#dev-advance");
         await p.waitForFunction((a) => window.__rts.age === a, age);
       }
       await pan(river, 13);

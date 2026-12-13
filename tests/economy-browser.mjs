@@ -1,3 +1,4 @@
+import { useTool } from "./support/toolbar.mjs";
 import { browserExecutable } from "./support/browser.mjs";
 import { reportPath } from "./support/output.mjs";
 import { chromium } from "playwright";
@@ -88,7 +89,7 @@ try {
   await page.locator("#worker-stop").click();
   await page.waitForFunction(() => window.__rts.units.every((u) => !u.moving));
   const before = await page.evaluate(() => window.__rts.stock);
-  await page.locator("#build-storehouse").click();
+  await useTool(page, "#build-storehouse");
   const blocked = await page.evaluate(() => window.__rts.project(-9, 0));
   await page.mouse.move(blocked.x, blocked.y);
   await page.mouse.click(blocked.x, blocked.y);
@@ -172,12 +173,12 @@ try {
   );
   await page.keyboard.press("F1");
   results.push("visible worker construction and pause");
-  await page.locator("#build-hut").click();
+  await useTool(page, "#build-hut");
   await page.keyboard.press("Escape");
   assert.equal(await page.locator("#placement-banner").isVisible(), false);
   assert.equal(await page.evaluate(() => window.__rts.buildings.length), 4);
   results.push("cancel placement keeps resources");
-  await page.locator("#build-hut").click();
+  await useTool(page, "#build-hut");
   const hut = await page.evaluate(() => window.__rts.project(14, 3));
   await page.mouse.move(hut.x, hut.y);
   await page.mouse.click(hut.x, hut.y);

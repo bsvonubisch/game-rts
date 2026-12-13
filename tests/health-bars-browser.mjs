@@ -164,7 +164,7 @@ try {
       await page.waitForFunction(
         () => document.querySelector("#task-wood-count").textContent === "3",
       );
-      await page.locator("#task-stone").click();
+      await useTool(page, "#task-stone");
       await page.waitForFunction(
         () =>
           document.querySelector("#task-stone-count").textContent === "3" &&
