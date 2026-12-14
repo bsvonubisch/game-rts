@@ -1,5 +1,6 @@
 import { setupLobby } from "./multiplayer/lobby";
-import { chooseMap, needsMapChoice } from "./ui/map-picker";
+import { titleMenu } from "./ui/title";
+import { needsMapChoice } from "./ui/map-picker";
 
 declare const FIRST_DAWN_BUILD: string;
 const message = document.getElementById("load-message")!;
@@ -36,7 +37,7 @@ async function loadGame() {
 
 try {
   if (needsMapChoice()) {
-    chooseMap("plains", true);
+    titleMenu();
     setupLobby(() =>
       loadGame().catch((e) => {
         window.firstDawnPeer?.pc.close();

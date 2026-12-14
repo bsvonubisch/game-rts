@@ -85,7 +85,7 @@ export function workerOutfit(
     return;
   }
   if (age >= 4) {
-    const vest = engineer ? C.cloth : p.cloth[3];
+    const vest = engineer ? team : p.cloth[3];
     disc(s, vest, 0.91, 1, 0.65, 0.85).scaling.z = 0.77;
     for (const side of [-1, 1]) {
       s.ball(vest, side * 0.25, 1.21, 0, 0.46, 0.58, 0.67, 8);

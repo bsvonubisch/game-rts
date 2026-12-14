@@ -132,15 +132,16 @@ export function createWorkerTemplate(
   team = C.cloth,
 ) {
   const p = WORKER_APPEARANCES[variant],
-    cloth = enemy
-      ? team
-      : age === 6
-        ? ["#2e7183", "#345776", "#28625f"][variant % 3]
-        : age === 5
-          ? ["#d9b685", "#a7c7c7", "#e1a15e"][variant % 3]
-          : age >= 4
-            ? ["#f3ddb6", "#ded6b7", "#e8c99e"][variant % 3]
-            : p.cloth[age],
+    cloth =
+      enemy || (typeof window !== "undefined" && window.firstDawnPeer)
+        ? team
+        : age === 6
+          ? ["#2e7183", "#345776", "#28625f"][variant % 3]
+          : age === 5
+            ? ["#d9b685", "#a7c7c7", "#e1a15e"][variant % 3]
+            : age >= 4
+              ? ["#f3ddb6", "#ded6b7", "#e8c99e"][variant % 3]
+              : p.cloth[age],
     s = new Sculpt(scene);
   s.ball(cloth, 0, 1.04, 0, 0.92, 1.06, 0.65, 10);
   if (age === 0)
@@ -166,7 +167,7 @@ export function createWorkerTemplate(
   } else if (engineer) {
     for (const x of [-0.21, 0.06]) {
       s.log("#f9eacf", [x, 0.77, -0.44], [x + 0.11, 1.66, -0.44], 0.125);
-      s.log(C.cloth, [x + 0.04, 1.1, -0.44], [x + 0.055, 1.21, -0.44], 0.138);
+      s.log(team, [x + 0.04, 1.1, -0.44], [x + 0.055, 1.21, -0.44], 0.138);
     }
   }
   const body = s.finish(

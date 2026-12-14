@@ -1,4 +1,5 @@
 import type { ArcRotateCamera } from "@babylonjs/core/Cameras/arcRotateCamera";
+import type { FogOfWar } from "../render/fog-of-war";
 import { TerrainDetail } from "./terrain-detail";
 import { MAP_SIZE, HALF_MAP } from "./map-size";
 import { ROAD_PALETTE, ROAD_STYLES } from "./road-style";
@@ -62,7 +63,10 @@ export class TerrainSurface {
       this.detail?.hide();
       return;
     }
-    this.detail ??= new TerrainDetail(scene);
+    if (!this.detail) {
+      this.detail = new TerrainDetail(scene);
+      this.fog.cover(this.detail.material);
+    }
     this.detail.update(
       camera,
       this.revision,
@@ -73,7 +77,10 @@ export class TerrainSurface {
   }
   private foundations = new FoundationSurface();
   private sites: readonly BuildingSite[] = [];
-  constructor(scene: Scene) {
+  constructor(
+    scene: Scene,
+    private fog: FogOfWar,
+  ) {
     this.texture = new DynamicTexture(
       "detailed clay meadow and roads",
       { width: SIZE, height: SIZE },

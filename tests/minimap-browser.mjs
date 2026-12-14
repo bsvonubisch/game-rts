@@ -62,8 +62,7 @@ async function checkMap(p, mode) {
   const bridge = await p.evaluate(() =>
     window.__rts.buildings.find((b) => b.kind === 3),
   );
-  // Locate the actual painted bridge. The hut and storehouse are within
-  // 22 units of the origin, while the bridge is beyond that radius.
+  // The shared bridge is the only sand-colored site near the island center.
   const scan = () =>
     map.evaluate((map, size) => {
       const w = map.width,
@@ -80,9 +79,9 @@ async function checkMap(p, mode) {
         const col = (i / 4) % w,
           row = Math.floor(i / 4 / w);
         if (pixels[i + 3] < 255) blank++;
-        if (pixels[i] === 212 && pixels[i + 1] === 60 && pixels[i + 2] === 57)
+        if (pixels[i] === 222 && pixels[i + 1] === 64 && pixels[i + 2] === 54)
           enemySites++;
-        if (pixels[i] === 255 && pixels[i + 1] === 173 && pixels[i + 2] === 132)
+        if (pixels[i] === 255 && pixels[i + 1] === 101 && pixels[i + 2] === 89)
           enemyWorkers++;
         if (pixels[i + 2] > 145 && pixels[i + 2] > pixels[i] + 19) water++;
         if (
@@ -90,7 +89,7 @@ async function checkMap(p, mode) {
           Math.abs(pixels[i] - 223) < 7 &&
           Math.abs(pixels[i + 1] - 200) < 7 &&
           Math.abs(pixels[i + 2] - 148) < 7 &&
-          Math.hypot(col - w / 2, row - h / 2) > (22 * w) / size
+          Math.hypot(col - w / 2, row - h / 2) < (26 * w) / size
         ) {
           x += col + 0.5;
           y += row + 0.5;
@@ -134,15 +133,17 @@ async function checkMap(p, mode) {
       const pos = window.__rts.project(x, z);
       return [pos.x - innerWidth / 2, pos.y - innerHeight / 2];
     }, bridge);
-    assert.equal(
-      Math.sign(mark.x - 0.5),
-      Math.sign(screen[0]),
-      "bridge on same side horizontally",
+    // The central bridge lies directly on the N/S axis. Perspective
+    // can shift the projection several pixels along the other axis.
+    const [main, cross] = i % 2 ? [mark.x, mark.y] : [mark.y, mark.x];
+    assert.ok(
+      Math.abs(cross - 0.5) < 0.008,
+      "bridge centered across the river",
     );
     assert.equal(
-      Math.sign(mark.y - 0.5),
-      Math.sign(screen[1]),
-      "bridge on same side vertically",
+      Math.sign(main - 0.5),
+      Math.sign(screen[i % 2 ? 0 : 1]),
+      "bridge faces same direction as battlefield",
     );
     if (i === 2) {
       await useTool(p, "#dev-fog");
@@ -154,7 +155,7 @@ async function checkMap(p, mode) {
         fogged.water > 60 && fogged.water < mark.water / 4,
         "explored river near bridge stays visible",
       );
-      assert.ok(fogged.x < 0.5 && fogged.y > 0.5);
+      assert.ok(Math.abs(fogged.x - 0.5) < 0.008 && fogged.y > 0.5);
       await p.screenshot({
         path: "test-results/screenshots/minimap-south-" + mode + ".png",
       });
@@ -176,9 +177,11 @@ async function checkMap(p, mode) {
   }
   const drag = async (x, y) => {
     const r = await panel.boundingBox();
-    await p.mouse.move(r.x + 35, r.y + 15);
+    const h = await handle.boundingBox();
+    const offset = h.y + h.height / 2 - r.y;
+    await p.mouse.move(r.x + 35, r.y + offset);
     await p.mouse.down();
-    await p.mouse.move(x + 35, y + 15, { steps: 8 });
+    await p.mouse.move(x + 35, y + offset, { steps: 8 });
     await p.mouse.up();
   };
   const camera = await p.evaluate(() => window.__rts.camera);
@@ -195,7 +198,10 @@ async function checkMap(p, mode) {
   await p.keyboard.press("F1");
   const dock = await p.locator(".hud").boundingBox();
   const clamped = await panel.boundingBox();
-  assert.ok(clamped.x + clamped.width < dock.x);
+  assert.ok(
+    clamped.x + clamped.width < dock.x || clamped.y + clamped.height < dock.y,
+    "minimap clears either a side panel or the bottom unit deck",
+  );
   await p.keyboard.press("Escape");
   assert.deepEqual(await panel.boundingBox(), right);
   await p.setViewportSize({ width: 1152, height: 680 });

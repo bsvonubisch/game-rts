@@ -1,3 +1,5 @@
+import type { Observation } from "../game/scouting";
+import { mapColors } from "../game/colors";
 import type { AirEffects } from "./air-effects";
 import type { VisibleAircraft } from "../art/workplaces";
 import { Casualties, droneHeight } from "./casualties";
@@ -60,16 +62,59 @@ export class CombatView {
     private onWatchFire: (x: number, z: number) => void,
   ) {
     this.casualties = new Casualties(scene);
-    this.bars = ["#6f9681", "#ae7562"].map(
+    this.bars = (window.firstDawnPeer ? mapColors : ["#6f9681", "#ae7562"]).map(
       (color) => new HealthBars(scene, color),
     );
     this.projectiles = new Projectiles(scene);
+  }
+  private ghosts = new Map<Observation, ClayRig>();
+  private models(key: number) {
+    let template = this.rivalModels.get(key);
+    if (!template) {
+      template = new ClayUnits(
+        this.scene,
+        this.shadows,
+        key >> 2,
+        true,
+        key & 3,
+      );
+      this.rivalModels.set(key, template);
+    }
+    return template;
+  }
+  // Last sightings are inert scenery. Never put them in the target list
+  // or give them a health bar, live work animations or picking metadata.
+  private showMemory(
+    memory: ReadonlySet<Observation>,
+    ground: (x: number, z: number) => number,
+  ) {
+    for (const [site, rig] of this.ghosts) {
+      if (memory.has(site)) continue;
+      rig.root.dispose();
+      this.ghosts.delete(site);
+    }
+    for (const site of memory) {
+      let rig = this.ghosts.get(site);
+      if (!rig) {
+        rig = this.models(site.sideAge).create(-1, site.kind);
+        this.ghosts.set(site, rig);
+        for (const m of rig.root.getChildMeshes()) {
+          m.isPickable = false;
+          m.metadata = null;
+        }
+        rig.root.rotation.y = site.rotation;
+        rig.root.scaling.y = 0.12 + 0.88 * site.progress;
+      }
+      rig.root.position.set(site.x, ground(site.x, site.z), site.z);
+      rig.root.setEnabled(nearView(this.scene, rig.root.position, 32));
+    }
   }
   update(
     enemies: Float32Array,
     enemyInfo: Float32Array,
     sides: Uint8Array,
     rival: Float32Array,
+    memory: ReadonlySet<Observation>,
     buildings: Float32Array,
     combat: Float32Array,
     units: ClayRig[],
@@ -84,6 +129,7 @@ export class CombatView {
     wideView: boolean,
     flights: AirEffects,
   ) {
+    this.showMemory(memory, ground);
     if (!paused) this.casualties.update(dt);
     this.enemyAir.length = this.friendlyAir.length = 0;
     flights.appendInterceptions(this.friendlyAir, this.enemyAir);
@@ -107,19 +153,8 @@ export class CombatView {
       }
       const kind = enemyInfo[i * 3] || 0;
       const key = sides[i],
-        theirAge = key >> 2,
-        side = key & 3;
-      let template = this.rivalModels.get(key);
-      if (!template) {
-        template = new ClayUnits(
-          this.scene,
-          this.shadows,
-          theirAge,
-          true,
-          side,
-        );
-        this.rivalModels.set(key, template);
-      }
+        theirAge = key >> 2;
+      const template = this.models(key);
       if (this.enemies[i]?.kind !== kind || this.rigTeams[i] !== key) {
         this.rigTeams[i] = key;
         this.enemies[i]?.root.dispose();

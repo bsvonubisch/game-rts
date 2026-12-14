@@ -1,4 +1,6 @@
 import type { VisibleAircraft } from "../art/workplaces";
+import { rivalStandard } from "../art/rival-buildings";
+import { decoration } from "../game/buildings";
 import { WORKPLACE_SIZE } from "../game/buildings";
 import { bastionDeck } from "../art/gunpowder-buildings";
 import { lineSites, neighbors, type Planned } from "../game/walls";
@@ -22,6 +24,7 @@ import type { WorkplaceModel } from "../art/workplaces";
 import { nearView } from "./visibility";
 export class EconomyView {
   private age = 0;
+  private standard?: Mesh;
   private smoke?: ChimneySmoke;
   private healthBars: HealthBars;
   setAge(age: number) {
@@ -451,6 +454,25 @@ export class EconomyView {
         this.gridKey = "";
         const { root, shell, scaffold, chimney, workplace } =
           this.createBuildingModel(kind, connections, span);
+        if (
+          window.firstDawnPeer &&
+          !decoration(kind) &&
+          ![2, 3, 4, 10, 11, 29].includes(kind)
+        ) {
+          if (!this.standard) {
+            this.standard = rivalStandard(this.scene, 0);
+            this.standard.setEnabled(false);
+          }
+          const post = this.standard.createInstance("town standard");
+          post.parent = shell;
+          post.setEnabled(true);
+          post.position.set(
+            -halfWidth(kind) + 0.4,
+            0,
+            BUILDINGS[kind].half - 0.42,
+          );
+          if (kind === 33) post.position.set(13.7, 0, 6.8);
+        }
         root.position.set(
           x,
           kind === 3 ? 0 : foundationLevel(kind, x, z, rotations[i] || 0),

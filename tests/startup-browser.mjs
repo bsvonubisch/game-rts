@@ -26,10 +26,14 @@ try {
     return r.continue();
   });
   await p.goto(url);
+  await p.click("#single-player");
+  assert.equal(await p.isVisible("#map-town"), false);
+  assert.equal(await p.isVisible("#map-raids"), false);
   await p.waitForSelector("#map-picker[open]", { timeout: 8000 });
   assert.equal(await p.locator("#map-list button").count(), 5);
   assert.equal(requests, 0, "the map menu can open without the renderer");
   await p.reload();
+  await p.click("#single-player");
   await p.click("#map-start");
   const ready = () =>
     p.waitForFunction(

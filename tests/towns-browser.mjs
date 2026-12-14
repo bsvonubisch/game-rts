@@ -104,6 +104,8 @@ try {
       assert.equal(await save(), previous);
       // Start directly from the opening picker on a shuffled non-valley map.
       await page.goto(base);
+      await page.click("#single-player");
+      await page.click("#match-options summary");
       await page.selectOption("#map-town", "rail");
       for (const kind of ["plains", "coast", "river", "triad", "crossroads"]) {
         await page.click('#map-list [data-map="' + kind + '"]');

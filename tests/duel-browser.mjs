@@ -4,6 +4,8 @@ import { browserExecutable } from "./support/browser.mjs";
 import "./support/output.mjs";
 import { clickMinimap } from "./support/map.mjs";
 const base = process.env.BASE_URL || "http://127.0.0.1:4173/";
+const kind = process.env.DUEL_MAP || "plains";
+const sites = kind === "river" ? 3 : 2;
 const live = process.argv.includes("--firestore");
 const browser = await chromium.launch({
   executablePath: browserExecutable,
@@ -50,6 +52,8 @@ try {
   const [a, b] = players;
   await a.goto(base);
   await a.click("#duel-open");
+  await a.click('#duel-maps [data-map="' + kind + '"]');
+  await a.click('#duel-colors [aria-label="Violet"]');
   await a.screenshot({ path: "test-results/screenshots/duel-lobby.png" });
   await a.click(live ? "#duel-host" : "#duel-code");
   await a.waitForSelector("#duel-output:visible", { timeout: 20000 });
@@ -66,6 +70,11 @@ try {
     await b.click("#duel-enter");
     await b.fill("#duel-input", code);
   }
+  await b.waitForSelector('#duel-maps [data-map="' + kind + '"]');
+  assert.equal(await b.locator("#duel-maps button:visible").count(), 1);
+  assert.ok(await b.isDisabled('#duel-colors [aria-label="Violet"]'));
+  await b.click('#duel-colors [aria-label="Blue"]');
+  assert.ok(await b.isDisabled('#duel-colors [aria-label="Violet"]'));
   await b.click("#duel-join");
   if (!live) {
     await b.waitForSelector("#duel-output:visible", { timeout: 15000 });
@@ -85,8 +94,23 @@ try {
         state.rival[3],
       ]);
       console.log("initial", side, initial);
-      assert.deepEqual(initial.slice(0, 3), [8, 2, side ? 84 : -84]);
+      assert.deepEqual(initial.slice(0, 3), [8, sites, side ? 84 : -84]);
       assert.equal(initial[4], 3);
+      assert.equal(new URL(p.url()).searchParams.get("map"), kind);
+      assert.deepEqual(
+        await p.evaluate(() => window.firstDawnPeer.colors),
+        [2, 4],
+      );
+      const inks = ["#c099ff", "#75aaff"];
+      assert.deepEqual(
+        await p.evaluate(() => window.__rts.inspectCombat().mapColors),
+        side ? inks.reverse() : inks,
+      );
+      if (kind === "river")
+        assert.deepEqual(
+          await p.evaluate(() => Array.from(state.buildings.slice(8, 11))),
+          [3, 0, 13],
+        );
       assert.equal(await p.isVisible(".dev-bar"), false);
       await p.evaluate((side) => {
         const x = state.state[0],
@@ -127,7 +151,7 @@ try {
     assert.equal(results[0].hashes[t], results[1].hashes[t]);
   assert.ok(results[0].x > -75 && results[1].x < 75);
   for (const result of results) assert.deepEqual(result.errors, []);
-  assert.ok(results[0].sites === 2 && results[1].sites === 2);
+  assert.ok(results[0].sites === sites && results[1].sites === sites);
   assert.ok(
     results[0].task > 0 && results[1].task === 0 && results[1].wood === 0,
   );
@@ -200,6 +224,19 @@ try {
       await b.evaluate(() => encounter.working.map((s) => s.size)),
     );
     await b.screenshot({ path: "test-results/screenshots/duel-workers.png" });
+    await b.evaluate(() =>
+      sim.postMessage({ type: "move", orders: [{ id: 7, x: 65, z: 0 }] }),
+    );
+    await b.waitForFunction(
+      () =>
+        window.__rts.inspectCombat().remembered.some((s) => s.role === 1) &&
+        window.__rts.inspectSight(-84, -2) === 1,
+      null,
+      { timeout: 35000 },
+    );
+    await b.waitForTimeout(500);
+    await b.screenshot({ path: "test-results/screenshots/duel-memory.png" });
+    console.log("The scouted storehouse stayed in memory after withdrawing.");
     await Promise.all(
       players.map((p, side) =>
         p.evaluate((side) => {
@@ -223,8 +260,44 @@ try {
     );
     console.log("Both human armies automatically engaged and took damage");
   }
+  b.once("dialog", (dialog) => dialog.accept());
+  await b.click("#leave-duel");
+  await a.waitForSelector("#rematch:visible");
+  assert.equal(await a.textContent("#match-result"), "Victory");
+  assert.equal(await b.textContent("#match-result"), "Defeat");
+  await a.click("#rematch");
+  await b.waitForFunction(
+    () => document.querySelector("#rematch").textContent === "Accept rematch",
+  );
+  assert.ok(await a.isDisabled("#rematch"));
+  await b.click("#rematch");
+  const rematches = await Promise.all(
+    players.map(async (p) => {
+      await p.waitForFunction(
+        () =>
+          document.querySelector("#match-connection").dataset.round === "2" &&
+          window.checks?.[90] !== undefined &&
+          !document.querySelector("#match-end").open,
+        null,
+        { timeout: 35000 },
+      );
+      return p.evaluate(() => [
+        window.checks[0],
+        window.checks[90],
+        state.state.length / 4,
+        state.stock[0],
+        state.buildings.length / 4,
+        ...window.firstDawnPeer.colors,
+      ]);
+    }),
+  );
+  assert.deepEqual(rematches[0], rematches[1]);
+  assert.deepEqual(rematches[0].slice(2), [8, 0, sites, 2, 4]);
+  assert.equal(rematches[0][0], results[0].hashes[0]);
+  console.log("Rematch in sync on", kind);
   await b.close();
   await a.waitForSelector("#match-end:visible", { timeout: 22000 });
+  assert.ok(!(await a.isVisible("#rematch")));
   assert.deepEqual(errors, []);
   console.log(
     live

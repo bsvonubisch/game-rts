@@ -149,11 +149,95 @@ fn resolve(source: &mut Simulation, other: &mut Simulation) {
     }
 }
 
+// A completed crossing is public infrastructure on both navigation grids.
+// Site indices can differ between towns. Link them before another order
+// can reuse a demolished slot, including the initial Splitwater crossing.
+fn share_bridges(owner: &mut Simulation, other: &mut Simulation) {
+    let mut dirty = false;
+    owner.shared_bridges.retain(|&(id, mirror)| {
+        let source = &owner.buildings[id];
+        let target = &mut other.buildings[mirror];
+        if !source.active || source.kind != 3 {
+            target.active = false;
+            other.shared_bridges.retain(|&(i, _)| i != mirror);
+            dirty = true;
+            return false;
+        }
+        if (target.x, target.z, target.rotation, target.span)
+            != (source.x, source.z, source.rotation, source.span)
+        {
+            target.x = source.x;
+            target.z = source.z;
+            target.rotation = source.rotation;
+            target.span = source.span;
+            dirty = true;
+        }
+        true
+    });
+    for (id, b) in owner.buildings.iter().enumerate() {
+        if b.kind != 3
+            || !b.active
+            || b.progress < 1.0
+            || owner.shared_bridges.iter().any(|&(i, _)| i == id)
+        {
+            continue;
+        }
+        let existing = other
+            .buildings
+            .iter()
+            .position(|site| site.active && site.kind == 3 && site.x == b.x && site.z == b.z);
+        let mirror = if let Some(i) = existing {
+            i
+        } else {
+            let i = other
+                .buildings
+                .iter()
+                .position(|site| !site.active)
+                .unwrap_or(other.buildings.len());
+            if i >= MAX_BUILDINGS {
+                continue;
+            }
+            let bridge = Building {
+                kind: 3,
+                x: b.x,
+                z: b.z,
+                rotation: b.rotation,
+                span: b.span,
+                active: true,
+                starting: true,
+                clearing: false,
+                progress: 1.,
+                hp: b.hp,
+                rally: None,
+                training: 0.,
+                queue: Vec::new(),
+                production: Default::default(),
+            };
+            if i == other.buildings.len() {
+                other.buildings.push(bridge);
+            } else {
+                other.buildings[i] = bridge;
+            }
+            dirty = true;
+            i
+        };
+        owner.shared_bridges.push((id, mirror));
+        other.shared_bridges.push((mirror, id));
+    }
+    if dirty {
+        rebuild_navigation(other);
+        reroute_units(other);
+    }
+}
+
 // Publish changed footprints before processing the next order, so two
 // human builders cannot claim the same plot on one turn.
 #[no_mangle]
 pub extern "C" fn duel_sites() {
-    pair(|a, b| project(b, a))
+    pair(|a, b| {
+        share_bridges(a, b);
+        project(b, a)
+    })
 }
 
 #[no_mangle]
@@ -161,6 +245,8 @@ pub extern "C" fn duel_start() {
     pair(|a, b| {
         a.duel = true;
         b.duel = true;
+        share_bridges(a, b);
+        share_bridges(b, a);
         project(a, b);
         project(b, a);
         refresh(a, 0.);
@@ -195,6 +281,8 @@ pub extern "C" fn duel_step(tick: u32) -> u32 {
     pair(|a, b| {
         resolve(a, b);
         resolve(b, a);
+        share_bridges(a, b);
+        share_bridges(b, a);
         refresh(a, dt);
         refresh(b, dt);
         project(a, b);

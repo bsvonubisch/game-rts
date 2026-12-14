@@ -83,6 +83,8 @@ import {
 import { WorldBadges } from "./ui/world-badges";
 import { AGES, ageCostLabel } from "./game/ages";
 import { droneHeight } from "./render/casualties";
+import { Scouting } from "./game/scouting";
+import { mapColors } from "./game/colors";
 import { CombatView } from "./render/combat-view";
 import {
   TransportPanel,
@@ -240,6 +242,7 @@ let shadows: ShadowGenerator;
 let railView: RailView;
 let economy: EconomyView;
 let resourceView: ResourceView;
+const scouting = new Scouting();
 let fog: FogOfWar;
 let growth = new Float32Array(0);
 let training = new Float32Array(0);
@@ -561,6 +564,8 @@ const debug = {
   }),
   inspectAudio: () => mixer.inspect(),
   inspectCombat: () => ({
+    remembered: Array.from(scouting.remembered, (s) => ({ ...s })),
+    mapColors,
     enemies: Array.from(enemies),
     rivalAges,
     sides: Array.from(sides),
@@ -875,7 +880,7 @@ function createScene() {
   limitSceneWork(scene, shadows);
   buildWorld();
   resourceView = new ResourceView(scene, shadows);
-  fog = new FogOfWar(scene);
+  fog = clayWorld.fog;
   buildUnitTemplates();
   economy = new EconomyView(
     scene,
@@ -980,7 +985,17 @@ function startSimulation() {
   worker = new Worker(workerURL, {
     type: "module",
   });
-  const network = peer ? attachMatch(peer, worker) : null;
+  const network = peer
+    ? attachMatch(peer, worker, () => {
+        const old = worker;
+        reset(STARTING_WARRIORS, undefined, false, false, true);
+        ready = false;
+        worker = new Worker(workerURL, { type: "module" });
+        worker.onmessage = old.onmessage;
+        worker.onerror = old.onerror;
+        return worker;
+      })
+    : null;
   worker.onmessage = (e) => {
     const m = e.data;
     if (network?.(m)) return;
@@ -993,6 +1008,8 @@ function startSimulation() {
         $("dev-fog").setAttribute("aria-pressed", String(m.fog));
       }
       fog.update(m.fog, m.vision);
+      if (m.tick === 0) scouting.clear();
+      scouting.observe(m);
       previous =
         m.tick !== 0 && current.length === m.state.length ? current : m.state;
       current = m.state;
@@ -1228,10 +1245,8 @@ function startSimulation() {
         buildingState,
         buildingRotations,
         blocked,
-        enemies,
-        enemyInfo,
+        scouting.sites,
         bridgeSpan,
-        rival,
       );
       if (m.routes) moveOverlay.updateRoutes(m.routes, unitSurface, selected);
       clayWorld.updateTraffic(current, details);
@@ -3369,8 +3384,9 @@ function reset(
   layout?: Layout,
   matchRival = false,
   staffed = false,
+  rematch = false,
 ) {
-  if (peer) return;
+  if (peer && !rematch) return;
   clearMovePreview();
   moveOverlay.reset();
   cancelRally();
@@ -3395,7 +3411,8 @@ function reset(
   );
   blocked.set(baseBlocked);
   if (matchRival) toast("Matching rival towns…");
-  worker.postMessage({ type: "reset", count, layout, matchRival, staffed });
+  if (!rematch)
+    worker.postMessage({ type: "reset", count, layout, matchRival, staffed });
   paused = false;
   selected.clear();
   groups.clear();
@@ -3406,9 +3423,17 @@ function reset(
   $("pause").setAttribute("aria-label", "Pause simulation");
   $("pause").title = "Pause simulation (P)";
   camera.target.set(
-    count === STARTING_WARRIORS ? homeShift - 2 : -11,
+    peer?.seat
+      ? field.rivalX - 8
+      : count === STARTING_WARRIORS
+        ? homeShift - 2
+        : -11,
     0,
-    count === STARTING_WARRIORS ? homeShiftZ + 4 : 6,
+    peer?.seat
+      ? field.rivalZ + 6
+      : count === STARTING_WARRIORS
+        ? homeShiftZ + 4
+        : 6,
   );
   camera.radius = count === STARTING_WARRIORS ? 61 : 94;
   if (layout?.preset) {
@@ -4482,6 +4507,7 @@ function render() {
     enemyInfo,
     sides,
     rival,
+    scouting.remembered,
     buildingState,
     combatState,
     clayRigs,
@@ -4887,13 +4913,13 @@ function render() {
     miniAngle = camera.alpha;
     minimap.draw(camera.alpha, {
       fog: fog.mask,
+      remembered: scouting.remembered,
       sides,
       enemyInfo,
       growth,
       remaining,
       enemies,
       current,
-      details,
       combatState,
       selected,
       buildingState,

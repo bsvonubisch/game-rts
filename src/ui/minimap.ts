@@ -1,10 +1,13 @@
+import { mapColors, factionColors } from "../game/colors";
 import { enemySite, rivalRole, taskAt } from "../game/rival";
 import { EDGE, HALF_MAP, MAP_SIZE } from "../world/map-size";
 import { traceWater, traceRidges } from "../world/shoreline";
 import { field, fordRows } from "../world/river";
 import { riverX, riverHalfWidth, resources } from "../world/world";
 import { BUILDINGS, halfWidth } from "../game/buildings";
+import type { Observation } from "../game/scouting";
 type MinimapState = {
+  remembered: ReadonlySet<Observation>;
   fog: HTMLCanvasElement | null;
   growth: Float32Array;
   remaining: Float32Array;
@@ -12,7 +15,6 @@ type MinimapState = {
   sides?: Uint8Array;
   enemyInfo: Float32Array;
   current: Float32Array;
-  details: Float32Array;
   combatState: Float32Array;
   selected: ReadonlySet<number>;
   buildingState: Float32Array;
@@ -118,7 +120,6 @@ function drawMinimap(
     sides,
     enemyInfo,
     current,
-    details,
     combatState,
     selected,
     buildingState,
@@ -190,11 +191,7 @@ function drawMinimap(
   }
   for (let i = 0; i < current.length / 4; i++) {
     if (combatState[i * 4] <= 0) continue;
-    ctx.fillStyle = selected.has(i)
-      ? "#ffe1a0"
-      : details[i * 5] === 1
-        ? "#e1af55"
-        : "#75d3c4";
+    ctx.fillStyle = selected.has(i) ? "#ffe1a0" : mapColors[0];
     ctx.beginPath();
     ctx.arc(
       px(current[i * 4]),
@@ -207,7 +204,12 @@ function drawMinimap(
   }
   for (let i = 0; i < buildingState.length; i += 4) {
     if (buildingState[i + 3] < 0) continue;
-    ctx.fillStyle = buildingState[i + 3] >= 1 ? "#dfc894" : "#b69159";
+    ctx.fillStyle =
+      buildingState[i] === 3
+        ? "#dfc894"
+        : buildingState[i + 3] >= 1
+          ? mapColors[0]
+          : factionColors[0];
     const size =
       ((buildingState[i] === 3
         ? state.bridgeSpan(i / 4)
@@ -225,6 +227,16 @@ function drawMinimap(
     ctx.restore();
   }
 
+  ctx.save();
+  ctx.globalAlpha = 0.52;
+  for (const site of state.remembered) {
+    const sx = Math.max(2.6, (halfWidth(site.role) * 2 * w) / MAP_SIZE);
+    const sz = Math.max(2.6, (BUILDINGS[site.role].half * 2 * h) / MAP_SIZE);
+    ctx.fillStyle = mapColors[site.sideAge & 3];
+    ctx.fillRect(px(site.x) - sx / 2, pz(site.z) - sz / 2, sx, sz);
+  }
+  ctx.restore();
+
   // The worker has already masked fogged and concealed actors. Paint enemy
   // footprints first so a unit remains legible next to or inside a building.
   ctx.lineWidth = 0.9;
@@ -240,15 +252,10 @@ function drawMinimap(
       z = pz(enemies[i + 1]) - sz / 2;
     const side = (sides?.[id] ?? 1) & 3;
     ctx.fillStyle =
-      side === 2
-        ? "#9450da"
-        : side === 3
-          ? "#d69417"
-          : rival[taskAt(id)] === 6
-            ? "#ae4a42"
-            : "#d43c39";
-    ctx.strokeStyle =
-      side === 2 ? "#dfbcff" : side === 3 ? "#ffe597" : "#ffb098";
+      window.firstDawnPeer && rival[taskAt(id)] !== 6
+        ? mapColors[side]
+        : factionColors[side];
+    ctx.strokeStyle = mapColors[side];
     ctx.fillRect(x, z, sx, sz);
     ctx.strokeRect(x, z, sx, sz);
   }
@@ -262,14 +269,8 @@ function drawMinimap(
     const civilian = kind === 1 || kind === 5;
     const garrison = rival[taskAt(id)] === 14 && rival[taskAt(id) + 2] === 4;
     const side = (sides?.[id] ?? 1) & 3;
-    ctx.fillStyle =
-      side === 2
-        ? "#c099ff"
-        : side === 3
-          ? "#ffcd45"
-          : civilian
-            ? "#ffad84"
-            : "#ff5549";
+    ctx.fillStyle = mapColors[side];
+    ctx.strokeStyle = "#182427";
     ctx.beginPath();
     ctx.arc(
       px(enemies[i]),

@@ -130,7 +130,7 @@ export function specialist(
           ? "#897341"
           : driver
             ? C.amber
-            : "#1a6c68",
+            : C.cloth,
     metal = age === 1 ? BRONZE : age >= 3 ? "#a0b1b1" : IRON;
   s.ball(cloth, 0, 1.04, 0, 0.92, 1.05, 0.7);
   s.ball(cloth, 0, 0.74, 0, 1, healer ? 0.93 : 0.55, 0.8);
@@ -239,7 +239,7 @@ export function specialist(
       s.ball(C.straw, 0, 2.25, 0, 0.42, 0.23, 0.41);
       for (let i = 0; i < 7; i++)
         s.ball(
-          i % 2 ? (enemy ? "#ce7044" : "#2d9185") : cloth,
+          i % 2 ? (enemy ? red : C.cloth) : cloth,
           0,
           2.51 + Math.sin(i * 0.65) * 0.22,
           -i * 0.18,
@@ -401,10 +401,10 @@ export function equipment(
   if (enemy) kind = rivalUnit(kind, age);
   const s = new Sculpt(scene),
     accent = enemy ? red : C.cloth;
-  if (kind === 20) return strikePlane(scene, enemy ? red : undefined);
-  if (kind === 21) return transportHelicopter(scene, enemy ? red : undefined);
+  if (kind === 20) return strikePlane(scene, accent);
+  if (kind === 21) return transportHelicopter(scene, accent);
   if (kind === 18 && (age >= 6 || enemy)) return strikeDrone(scene, accent);
-  if (kind === 17 && age >= 6) return scoutCar(scene, enemy, red);
+  if (kind === 17 && age >= 6) return scoutCar(scene, accent);
   if (kind === 13)
     return age >= 6 ? freightTruck(scene, accent) : steamTractor(scene);
   if (age >= 6 && (kind === 11 || (kind >= 14 && kind <= 16)))

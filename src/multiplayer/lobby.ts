@@ -1,10 +1,21 @@
+import { battlefield, maps } from "../world/battlefields";
+import { paintBattlefield } from "../ui/map-preview";
+import { palette, isColor } from "../game/colors";
+import { colorPicker } from "../ui/color-picker";
+
 import type { Peer } from "./peer";
 declare const FIRST_DAWN_BUILD: string;
 // Invites must be reachable off the host's machine, even from a localhost game.
 const playURL = "https://vu-rts.web.app/";
 
+const duelMaps = ["plains", "coast", "river"] as const;
+type DuelMap = (typeof duelMaps)[number];
+const validMap = (kind: unknown): kind is DuelMap =>
+  duelMaps.some((k) => k === kind);
 type Description = {
+  map: DuelMap;
   version: string;
+  color: number;
   seed: number;
   sdp: string;
   type: "offer" | "answer";
@@ -19,6 +30,8 @@ function parse(code: string, expected: Description["type"]): Description {
     );
   if (
     data.type !== expected ||
+    !validMap(data.map) ||
+    !isColor(data.color) ||
     typeof data.sdp !== "string" ||
     !Number.isInteger(data.seed) ||
     data.seed <= 0 ||
@@ -27,7 +40,12 @@ function parse(code: string, expected: Description["type"]): Description {
     throw Error("Invalid invitation.");
   return data;
 }
-async function local(pc: RTCPeerConnection, seed: number) {
+async function local(
+  pc: RTCPeerConnection,
+  seed: number,
+  color: number,
+  map: DuelMap,
+) {
   await pc.setLocalDescription();
   if (pc.iceGatheringState !== "complete")
     await new Promise<void>((resolve) => {
@@ -48,6 +66,8 @@ async function local(pc: RTCPeerConnection, seed: number) {
     btoa(
       JSON.stringify({
         version: FIRST_DAWN_BUILD,
+        color,
+        map,
         seed,
         type: d.type,
         sdp: d.sdp,
@@ -66,7 +86,56 @@ const rooms = (): Promise<typeof import("./rooms")> =>
   );
 export function setupLobby(start: () => Promise<void>) {
   const dialog = get<HTMLDialogElement>("duel-lobby"),
-    map = get<HTMLDialogElement>("map-picker");
+    title = get<HTMLDialogElement>("title-menu");
+  const picker = get("duel-colors");
+  let chosen = false;
+  const colors = colorPicker(picker, 0, () => {
+    chosen = true;
+    paintMaps();
+  });
+  const list = get("duel-maps");
+  let kind: DuelMap = "plains",
+    guest = false,
+    locked = false;
+  const tiles = duelMaps.map((k) => {
+    const button = document.createElement("button");
+    button.dataset.map = k;
+    const canvas = document.createElement("canvas");
+    canvas.width = canvas.height = 264;
+    canvas.setAttribute("aria-hidden", "true");
+    button.append(canvas, maps[k].name);
+    button.onclick = () => {
+      kind = k;
+      paintMaps();
+    };
+    list.append(button);
+    return { k, button, canvas };
+  });
+  function paintMaps() {
+    list.hidden = guest && !locked;
+    list.classList.toggle("locked", locked);
+    if (list.hidden) return;
+    const home = guest || locked ? west : colors.value;
+    const away = guest ? palette[colors.value][2] : "#c2c7cb";
+    for (const { k, button, canvas } of tiles) {
+      button.hidden = locked && k !== kind;
+      button.disabled = locked;
+      button.setAttribute("aria-pressed", String(k === kind));
+      if (!button.hidden)
+        paintBattlefield(
+          canvas,
+          battlefield(k, seed),
+          false,
+          undefined,
+          false,
+          [palette[home][2], away],
+        );
+    }
+    get("duel-map-label").textContent = maps[kind].type;
+    get("result-map").textContent = maps[kind].name;
+  }
+  let west = 0,
+    east = 1;
   const input = get<HTMLTextAreaElement>("duel-input"),
     output = get<HTMLTextAreaElement>("duel-output");
   const info = get("duel-info"),
@@ -82,7 +151,12 @@ export function setupLobby(start: () => Promise<void>) {
   let offer = "";
   function warn(e: unknown) {
     if (session.signal.aborted) return;
-    if (!offer) net.abort();
+    if (!offer) {
+      net?.abort();
+      input.readOnly = false;
+      picker.hidden = false;
+      if (!guest) begin();
+    }
     info.textContent =
       e instanceof Error &&
       (e.message.startsWith("Different") || e.message.startsWith("Paste"))
@@ -112,7 +186,13 @@ export function setupLobby(start: () => Promise<void>) {
     const owner = pc!;
     channel.onopen = () => {
       if (session.signal.aborted || pc !== owner) return;
-      const game: Peer = { seat, pc: owner, channel, pending: [] };
+      const game: Peer = {
+        seat,
+        colors: [west, east],
+        pc: owner,
+        channel,
+        pending: [],
+      };
       channel.onmessage = (e) => {
         if (
           game.pending.length >= 24 ||
@@ -128,11 +208,11 @@ export function setupLobby(start: () => Promise<void>) {
       pc = undefined;
       close();
       dialog.close();
-      map.close();
+      title.close();
       history.replaceState(
         null,
         "",
-        location.pathname + "?map=plains&seed=" + seed,
+        location.pathname + "?map=" + kind + "&seed=" + seed,
       );
       void start();
     };
@@ -144,11 +224,14 @@ export function setupLobby(start: () => Promise<void>) {
     pc?.close();
     pc = undefined;
   }
-  function begin() {
+  function begin(joining = false) {
+    guest = joining;
+    locked = chosen = false;
     close();
     offer = "";
     session = new AbortController();
     net = new AbortController();
+    input.readOnly = false;
     input.value = output.value = "";
     join.disabled = false;
     get("duel-in").hidden =
@@ -156,8 +239,11 @@ export function setupLobby(start: () => Promise<void>) {
       get("duel-direct").hidden =
         true;
     actions.hidden = false;
+    picker.hidden = false;
+    colors.select(0);
+    paintMaps();
     info.textContent =
-      "Two new Stone Age towns on Crown Pass. Win by eliminating all opposing workers and completed storehouses.";
+      "Start in the Stone Age. Eliminate all opposing workers and completed storehouses to win.";
   }
   function connect(side: number) {
     seat = side;
@@ -170,32 +256,32 @@ export function setupLobby(start: () => Promise<void>) {
     };
     banner = window.setTimeout(() => {
       if (owner === pc) {
-        close();
+        begin();
         info.textContent = "Invite expired. Create a new match.";
-        actions.hidden = false;
-        get("duel-in").hidden =
-          get("duel-out").hidden =
-          get("duel-direct").hidden =
-            true;
       }
     }, 600000);
     return owner;
   }
   async function accept(text: string) {
     const data = parse(text, "answer");
-    if (data.seed !== seed) throw Error("Different invitation.");
+    if (data.seed !== seed || data.map !== kind || data.color === west)
+      throw Error("Different invitation.");
+    east = data.color;
     await pc!.setRemoteDescription(data);
     info.textContent = "Connecting towns…";
   }
   async function create(direct: boolean) {
-    begin();
+    west = colors.value;
+    locked = true;
+    paintMaps();
+    picker.hidden = true;
     const signal = session.signal;
     actions.hidden = true;
     info.textContent = "Creating a private invitation…";
-    seed = crypto.getRandomValues(new Uint32Array(1))[0] || 1;
+
     const owner = connect(0);
     ready(owner.createDataChannel("first-dawn", { ordered: true }));
-    const code = await local(owner, seed);
+    const code = await local(owner, seed, west, kind);
     if (signal.aborted) return;
     offer = code;
     if (direct) return manual();
@@ -213,7 +299,18 @@ export function setupLobby(start: () => Promise<void>) {
         fail,
       );
       if (request.aborted) return;
-      display(playURL + "#duel=" + invite, "Private link · 10 minutes");
+      display(
+        playURL +
+          "#duel=" +
+          invite +
+          "&color=" +
+          west +
+          "&map=" +
+          kind +
+          "&seed=" +
+          seed,
+        "Private link · 10 minutes",
+      );
       get("duel-direct").hidden = false;
       info.textContent =
         "Send this link to your opponent. Keep this window open until they join.";
@@ -226,7 +323,26 @@ export function setupLobby(start: () => Promise<void>) {
   async function respond(text: string, signal: AbortSignal) {
     signal.throwIfAborted();
     const remote = parse(text, "offer");
-    seed = remote.seed;
+    if (
+      !locked ||
+      west !== remote.color ||
+      kind !== remote.map ||
+      remote.seed !== seed ||
+      colors.value === remote.color
+    ) {
+      kind = remote.map;
+      west = remote.color;
+      seed = remote.seed;
+      locked = true;
+      colors.select(colors.value, west);
+      paintMaps();
+      throw Error(
+        "Different invitation settings. Check the map and your color, then join again.",
+      );
+    }
+    colors.select(colors.value, west);
+    east = colors.value;
+    picker.hidden = true;
     const owner = connect(1);
     owner.ondatachannel = (e) => {
       if (
@@ -241,7 +357,7 @@ export function setupLobby(start: () => Promise<void>) {
       ready(e.channel);
     };
     await owner.setRemoteDescription(remote);
-    return local(owner, seed);
+    return local(owner, seed, east, kind);
   }
   async function submit() {
     const text = input.value.trim();
@@ -253,7 +369,9 @@ export function setupLobby(start: () => Promise<void>) {
     }
     join.disabled = true;
     if (offer) return accept(text);
-    const invite = text.split("#duel=")[1];
+    const invite = text.split("#duel=")[1]?.split("&")[0];
+    input.readOnly = true;
+    picker.hidden = true;
     info.textContent = "Joining the western town’s match…";
     if (invite) {
       net.abort();
@@ -271,9 +389,55 @@ export function setupLobby(start: () => Promise<void>) {
         "Keep this tab open. When the host pastes your reply the match starts.";
     }
   }
+  function readInvitePreview() {
+    const text = input.value.trim();
+    locked = false;
+    if (text.includes("#duel=")) {
+      const params = new URLSearchParams(text.split("#")[1]);
+      const id = Number(params.get("color") ?? -1);
+      const map = params.get("map"),
+        variation = Number(params.get("seed"));
+      if (
+        isColor(id) &&
+        validMap(map) &&
+        Number.isInteger(variation) &&
+        variation > 0 &&
+        variation <= 0xffffffff
+      ) {
+        west = id;
+        kind = map;
+        seed = variation;
+        locked = true;
+      }
+    } else if (text.startsWith("FD1.")) {
+      try {
+        const remote = parse(text, "offer");
+        west = remote.color;
+        kind = remote.map;
+        seed = remote.seed;
+        locked = true;
+      } catch {
+        /* Incomplete codes are checked on submit. */
+      }
+    }
+    const clash = locked && colors.value === west;
+    colors.select(colors.value, locked ? west : -1);
+    if (locked)
+      info.textContent =
+        (clash ? palette[west][0] + " is taken. " : "") +
+        "You’ll play East on " +
+        maps[kind].name +
+        ". Choose your color, then join.";
+    paintMaps();
+  }
+  input.oninput = () => {
+    if (!offer) readInvitePreview();
+  };
   function showJoin() {
-    begin();
+    const preferred = chosen ? colors.value : 1;
+    begin(true);
     actions.hidden = true;
+    colors.select(preferred);
     get("duel-in").hidden = false;
     join.textContent = "Join match";
     input.placeholder = "Paste an invite link or code";
@@ -282,6 +446,7 @@ export function setupLobby(start: () => Promise<void>) {
     input.focus();
   }
   function open() {
+    seed = crypto.getRandomValues(new Uint32Array(1))[0] || 1;
     begin();
     dialog.showModal();
   }
@@ -315,6 +480,7 @@ export function setupLobby(start: () => Promise<void>) {
     }
   };
   get("duel-back").onclick = () => {
+    seed = crypto.getRandomValues(new Uint32Array(1))[0] || 1;
     if (actions.hidden) begin();
     else dialog.close();
   };
@@ -325,5 +491,6 @@ export function setupLobby(start: () => Promise<void>) {
     open();
     showJoin();
     input.value = invite;
+    readInvitePreview();
   }
 }

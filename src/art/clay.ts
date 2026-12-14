@@ -8,10 +8,11 @@ import { clayTexture, claySurface } from "./clay-texture";
 import { Color3 } from "@babylonjs/core/Maths/math.color";
 import { Vector3, Quaternion } from "@babylonjs/core/Maths/math.vector";
 
+import { factionColors } from "../game/colors";
 export const C = {
   skin: "#dcaa70",
   hair: "#60412e",
-  cloth: "#318d83",
+  cloth: factionColors[0],
   amber: "#d99a32",
   leather: "#775339",
   wood: "#986a43",

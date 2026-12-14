@@ -8,7 +8,11 @@ Three workers, a hut and a storehouse. Choose where to build your second hut and
 
 ## [Play a friend online](https://vu-rts.web.app/#multiplayer)
 
-Choose **1v1 Multiplayer → Create invite link** and send it privately to a friend. They open it and choose **Join match** within ten minutes. Keep both tabs open. Each player starts with a Stone Age town on an opposite side of Crown Pass, with their own army, supplies and fog of war. Take out all of your opponent’s workers and completed storehouses to win.
+Choose **Multiplayer**, pick **Crown Pass**, **Twin Harbors** or **Splitwater**, then choose your color. Create a private invite link and send it to a friend. They'll see the map and pick their own color before joining. The link lasts ten minutes.
+
+Both towns start in the Stone Age. West defaults to teal and East to red. The colors you choose stay the same on both screens. Eliminate all opposing workers and completed storehouses to win.
+
+Want another round? Choose **Rematch** after victory, defeat or a draw. Once both players agree, you start with fresh towns on the same island, keeping your sides and colors. You can also **Resign** to concede and offer a rematch.
 
 If link pairing is unavailable, choose **Use direct codes**. Your friend pastes your code into **Join match** and sends you their reply to paste into **Connect**. Both methods connect your browsers directly. Play with someone you trust. Some networks block direct connections, and leaving or refreshing ends the match.
 
@@ -39,13 +43,13 @@ If link pairing is unavailable, choose **Use direct codes**. Your friend pastes 
 | **VI · Industrial** | [Steam Junction](https://vu-rts.web.app/?map=river&seed=17&raids=off&demo=industrial) | Trace two freight lines and find the mines served by tractors.             |
 | **VII · Modern**    | [Rail City](https://vu-rts.web.app/?map=river&seed=17&raids=off&demo=rail)            | Follow a train through the industrial district and check the power supply. |
 
-You can also choose a **Starting town** on the map screen or open **Developer tools → Layouts → Towns by age** in a match. Loading a town starts a new game and keeps your saved layout.
+You can also open **Single player → Match settings** to choose a starting town or switch off enemy raids or open **Developer tools → Layouts → Towns by age** in a match. Loading a town starts a new game and keeps your saved layout.
 
 ## Your first five minutes
 
 1. **Split the work.** Select two workers and right-click a tree. Send the third to a stone deposit. They bring each load back to the storehouse. Click the yellow **Idle** counter to find anyone waiting for a job. In the bottom dock, **Mine** lets you choose a deposit and **Build** opens the construction menu.
 2. **Build a second hut.** Your first eight people fill the starting hut. Once the new one is finished, select the storehouse to train more workers.
-3. **Explore close to home.** Send your rider to lift the fog. Keep your two warriors and two archers close enough to protect the workers. Click **Under attack** or the red ring on the minimap to jump to a fight.
+3. **Explore close to home.** Send your rider to lift the fog. Explored ground stays dimly visible. Enemy buildings stay where you last saw them until you scout there again. Moving troops disappear from view. Keep your two warriors and two archers close enough to protect the workers. Click **Under attack** or the red ring on the minimap to jump to a fight.
 4. **Build a government hall.** Save 300 wood and 200 stone to enter the Bronze Age. Your people and buildings change with the town, and the Academy opens up new research.
 
 Prefer a quiet start? Turn off **Enemy raids** when you choose a map. Every rival still gathers, builds, researches and trains. You can turn raids back on during the match.
@@ -60,7 +64,7 @@ Prefer a quiet start? Turn off **Enemy raids** when you choose a map. Every riva
 | [**Three Crowns**](https://vu-rts.web.app/?map=triad&raids=on)      | **You and two AI rivals.** Three towns surround a basin. Watch the passes while your neighbors fight each other. |
 | [**Four Corners**](https://vu-rts.web.app/?map=crossroads&raids=on) | **You and three AI rivals.** Cross the center or follow the coast. Each corner has room for a full Rail City.    |
 
-The first three islands are duels. On the free-for-all islands, Crimson, Violet and Amber mark separate towns on your minimap. Every start gets matching nearby deposits. **Shuffle terrain** changes the coastline and forests while keeping that balance. To change maps during play, open **Developer tools → Layouts → Choose map**. Starting another match ends the current one.
+The first three islands are duels. On the free-for-all islands, each rival has a distinct color on your minimap. Every start gets matching nearby deposits. **Shuffle terrain** changes the coastline and forests while keeping that balance. To change maps during play, open **Developer tools → Layouts → Choose map**. Starting another match ends the current one.
 
 ### Pick your challenge
 

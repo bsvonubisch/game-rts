@@ -3,7 +3,8 @@ import { rivalRole } from "../game/rival";
 import type { Scene } from "@babylonjs/core/scene";
 import { C, Sculpt } from "./clay";
 
-export const factionColors = ["#138e8c", "#de4036", "#9f52ee", "#f59d19"];
+import { factionColors } from "../game/colors";
+export { factionColors };
 const ivory = "#f8e6b9";
 // Front corner standards are instanced per side. Tilt the fabric so it
 // remains readable from above as well as from the street.

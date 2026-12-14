@@ -115,8 +115,12 @@ function reset(
     for (const [id, b] of layout.buildings.entries())
       if (b.rally) api.set_rally(id, ...b.rally);
   } else {
-    for (const b of startingBuildings)
-      api.add_starting_building(b.kind, px(b.x), pz(b.z), b.rotation, b.span);
+    for (const b of startingBuildings) {
+      // The central bridge is shared in world space. Only town sites mirror.
+      const x = b.kind === 3 ? b.x : px(b.x),
+        z = b.kind === 3 ? b.z : pz(b.z);
+      api.add_starting_building(b.kind, x, z, b.rotation, b.span);
+    }
   }
   const convoy = layout?.preset && deployTown(api, layout, staffed);
   const positions = convoy ? [] : spawnPositions(count);

@@ -15,6 +15,9 @@ import {
   startLayout,
 } from "./layout-controls";
 
+import { colorPicker } from "./color-picker";
+import { soloChoice, soloColors, palette } from "../game/colors";
+
 const node = <T extends HTMLElement = HTMLElement>(id: string) =>
   document.getElementById(id) as T;
 
@@ -31,7 +34,14 @@ export function chooseMap(
   resume?: () => void,
 ) {
   const dialog = node<HTMLDialogElement>("map-picker");
-  node("duel-open").hidden = !!resume;
+  node<HTMLDetailsElement>("match-options").open = false;
+  const colors = colorPicker(node("solo-colors"), soloChoice(), (id) => {
+    const url = new URL(location.href);
+    url.searchParams.set("color", String(id));
+    history.replaceState(null, "", url);
+    drawTiles();
+    choose(selected);
+  });
   const list = node("map-list"),
     preview = node<HTMLCanvasElement>("map-preview");
   const toggle = node<HTMLInputElement>("map-raids");
@@ -71,16 +81,32 @@ export function chooseMap(
       "aria-label",
       maps[kind].name + " starting positions and terrain",
     );
-    paintBattlefield(preview, field, true, plan, match.checked);
+    const inks = soloColors(colors.value).map((i) => palette[i][2]);
+    dialog.style.setProperty("--home", inks[0]);
+    dialog.style.setProperty("--rival", inks[1]);
+    dialog.style.setProperty("--third", inks[2]);
+    dialog.style.setProperty("--fourth", inks[3]);
+    paintBattlefield(preview, field, true, plan, match.checked, inks);
     dialog.dataset.players = String(field.rivals.length + 1);
   };
   match.onchange = () => choose(selected);
   town.onchange = () => choose(selected);
   function shuffle() {
     seed = crypto.getRandomValues(new Uint32Array(1))[0] || 1;
-    for (const [kind, tile] of tiles)
-      paintBattlefield(tile, battlefield(kind, seed), false);
+    drawTiles();
     choose(selected);
+  }
+  function drawTiles() {
+    const inks = soloColors(colors.value).map((i) => palette[i][2]);
+    for (const [kind, tile] of tiles)
+      paintBattlefield(
+        tile,
+        battlefield(kind, seed),
+        false,
+        undefined,
+        false,
+        inks,
+      );
   }
   list.replaceChildren();
   for (const kind of mapKinds) {
@@ -104,10 +130,8 @@ export function chooseMap(
       loadTown(saved, toggle.checked, undefined, { kind: selected, seed });
   };
   toggle.checked = raids;
-  back.hidden = node("map-warning").hidden = !resume;
-  dialog.oncancel = (e) => {
-    if (!resume) e.preventDefault();
-  };
+  node("map-warning").hidden = !resume;
+  back.textContent = resume ? "Resume" : "Back";
   dialog.onclose = () => resume?.();
   back.onclick = () => dialog.close();
   start.onclick = () => {

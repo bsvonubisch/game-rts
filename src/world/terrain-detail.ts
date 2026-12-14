@@ -26,7 +26,7 @@ type SurfaceData = ArrayLike<number>;
 // Redraw only on a surface change or after the camera leaves the inner square.
 export class TerrainDetail {
   private tile;
-  private material;
+  readonly material;
   private patch?: ReturnType<TerrainDetail["createPatch"]>;
   private level = 0;
   private left = -1;

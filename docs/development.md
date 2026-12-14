@@ -123,7 +123,7 @@ Run `node scripts/render-portraits.mjs` after editing unit models to update the 
 
 ## Release
 
-The primary game is [vu-rts.web.app](https://vu-rts.web.app/). Run `npm run check` and `npm run test:duel` against the local server. To also exercise two real anonymous sessions with a temporary Firestore room, run `npm run test:duel -- --firestore`. Publish the tested dist directory with `npx firebase-tools deploy --only hosting --project vu-rts`. Deploy Firestore rules separately only when the rules change, after checking the project’s existing rules. No billing upgrade, background functions or paid TTL service are required.
+The primary game is [vu-rts.web.app](https://vu-rts.web.app/). Run `npm run check` and `npm run test:duel` against the local server. Set `DUEL_MAP` to `river` or `coast` to check the other maps. The default is `plains`. Each run checks a rematch and a disconnect. To also exercise two real anonymous sessions with a temporary Firestore room, run `npm run test:duel -- --firestore`. Publish the tested dist directory with `npx firebase-tools deploy --only hosting --project vu-rts`. Deploy Firestore rules separately only when the rules change, after checking the project’s existing rules. No billing upgrade, background functions or paid TTL service are required.
 
 Main pushes also run the GitHub Pages checks and publish a mirror. Verify Firebase startup and pairing on the public URL and check the Pages workflow after pushing. Refreshing ends a match.
 

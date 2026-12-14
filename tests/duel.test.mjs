@@ -25,6 +25,30 @@ function game(init) {
   s.duel_start();
   return s;
 }
+test("Splitwater shares bridge changes even when town site IDs differ", () => {
+  const s = game((s, side) => {
+    s.add_starting_building(1, side ? 84 : -84, -2, 0);
+    if (side) s.add_starting_building(0, 93, -1, 0);
+    s.add_starting_building(3, 0, 13, 0, 32);
+    if (!side) s.add_starting_building(3, 0, -40, 0, 30);
+  });
+  assert.equal(s.building_count(), 3);
+  s.duel_switch();
+  assert.equal(s.building_count(), 4);
+  assert.equal(s.demolish(2), 1);
+  s.duel_sites();
+  s.duel_switch();
+  s.duel_step(1);
+  const sites = new Float32Array(s.memory.buffer, s.buildings_ptr(), 12);
+  assert.ok(sites[7] < 0 && sites[11] === 1);
+  assert.equal(s.demolish(2), 1);
+  s.duel_sites();
+  s.duel_step(2);
+  s.duel_switch();
+  const east = new Float32Array(s.memory.buffer, s.buildings_ptr(), 16);
+  assert.ok(east[7] === 1 && east[11] < 0 && east[15] < 0);
+});
+
 test("The opponent sees actual harvesting and return loads for every field resource", () => {
   for (const raw of [0, 1, 2, 3, 4, 5]) {
     const s = game((s, side) => {

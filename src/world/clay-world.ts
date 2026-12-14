@@ -1,8 +1,9 @@
+import { FogOfWar } from "../render/fog-of-war";
 import { GROUND_STEPS } from "./terrain-detail";
 import type { ArcRotateCamera } from "@babylonjs/core/Cameras/arcRotateCamera";
 import { MAP_SIZE } from "./map-size";
 import { BUILDINGS } from "../game/buildings";
-import { enemySite, rivalRole, taskAt } from "../game/rival";
+import type { Observation } from "../game/scouting";
 import { createClayRiver } from "./clay-river";
 import { createResourceModels } from "./resource-models";
 import { TerrainSurface } from "./terrain-surface";
@@ -116,7 +117,8 @@ export function createClayWorld(
   ground.updateVerticesData(VertexBuffer.NormalKind, normals);
   ground.setVerticesData(VertexBuffer.ColorKind, colors, true);
   const earth = clayMaterial(scene).clone("detailed sculpted meadow")!;
-  const terrainSurface = new TerrainSurface(scene);
+  const fog = new FogOfWar(scene);
+  const terrainSurface = new TerrainSurface(scene, fog);
   earth.diffuseTexture = terrainSurface.texture;
   // Cull distant strips and skip their triangles when picking the ground.
   ground.subdivide(16);
@@ -136,6 +138,9 @@ export function createClayWorld(
   outside.isPickable = false;
   dressFoothills(scene);
   const river = createClayRiver(scene);
+  fog.cover(clayMaterial(scene));
+  fog.cover(earth);
+  fog.cover(river.material);
   const resourceArt = createResourceModels(scene, shadows);
   const grass = createMeadowDetails(scene);
   let sites: BuildingSite[] = [],
@@ -162,6 +167,7 @@ export function createClayWorld(
     return count;
   }
   return {
+    fog,
     ground,
     roads,
     setAge: (age: number) => {
@@ -192,34 +198,21 @@ export function createClayWorld(
       data: Float32Array,
       rotations: Float32Array,
       navigation: Uint8Array,
-      enemies: Float32Array,
-      enemyInfo: Float32Array,
+      observed: readonly Observation[],
       bridgeSpan: (id: number) => number,
-      rival: Float32Array,
     ) => {
       const completed = [];
-      // Include rival foundations in the terrain without connecting them to
-      // the player's road network. Only recompute heights when sites change.
       const rivals: number[] = [];
-      for (let id = 0; id < enemies.length / 8; id++) {
-        const i = id * 8;
-        if (enemies[i + 3] > 0 && enemySite(enemyInfo[id * 3])) {
-          if (rival[taskAt(id)] !== 6)
-            completed.push({
-              kind: rivalRole(enemyInfo[id * 3]),
-              x: enemies[i],
-              z: enemies[i + 1],
-              rotation: enemies[i + 2],
-            });
-          rivals.push(
-            enemies[i],
-            enemies[i + 1],
-            BUILDINGS[rivalRole(enemyInfo[id * 3])].half,
-          );
-        }
+      let age = 0;
+      // Use the same observed footprints as the renderer, even for roads.
+      for (const site of observed) {
+        const { x, z, rotation, role, progress, sideAge } = site;
+        if (progress >= 1) completed.push({ kind: role, x, z, rotation });
+        rivals.push(x, z, BUILDINGS[role].half);
+        age = Math.max(age, sideAge >> 2);
       }
       roads.update(data, rotations, navigation, bridgeSpan, {
-        age: rival.at(-1) || 0,
+        age,
         sites: completed,
       });
       const key =

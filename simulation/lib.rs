@@ -82,6 +82,7 @@ struct Approach {
 
 struct Simulation {
     duel: bool,
+    shared_bridges: Vec<(usize, usize)>,
     hits: Vec<(usize, f32)>,
     rival_start: (f32, f32),
     fronts: Vec<Approach>,
@@ -127,6 +128,7 @@ pub extern "C" fn init() {
     SIM.with(|store| {
         *store.borrow_mut() = Some(Box::new(Simulation {
             duel: false,
+            shared_bridges: Vec::new(),
             hits: Vec::new(),
             // Legacy seed-zero valley. New island matches set both start positions.
             rival_start: (116., 12.),

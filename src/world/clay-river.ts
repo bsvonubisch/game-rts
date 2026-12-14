@@ -174,6 +174,7 @@ export function createClayRiver(scene: Scene) {
     details.push(m);
   }
   return {
+    material,
     animate(time: number) {
       flow.uOffset = -time * 0.008;
       normal.uOffset = -time * 0.014;

@@ -35,6 +35,8 @@ try {
       );
     const menu = () => useTool(p, "#dev-valley");
     await p.goto(process.env.BASE_URL || "http://127.0.0.1:4173/");
+    await p.click("#single-player");
+    await p.click("#match-options summary");
     await p.waitForSelector("#map-picker[open]", { timeout: 8000 });
     assert.equal(await p.locator("#map-list button").count(), 5);
     assert.equal(
@@ -149,6 +151,7 @@ try {
       original,
     );
     await p.goto(root);
+    await p.click("#single-player");
     await p.click('#map-list [data-map="plains"]');
     await p.click("#map-load");
     assert.equal(

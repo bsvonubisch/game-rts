@@ -4,7 +4,7 @@ import { buildingLabel, RAW_GOODS } from "./buildings";
 import { unitLabel } from "./roster";
 // The settlement snapshot has a seven-number header and a four-number
 // activity row per hostile ID, followed by the rival age. Combat positions and HP stay in the combat view.
-export const rivalNames = ["Crimson", "Violet", "Amber"];
+export { rivalNames } from "./colors";
 export const TOWN_HEADER = 7,
   TASK_STRIDE = 4;
 export const taskAt = (id: number) => TOWN_HEADER + id * TASK_STRIDE;

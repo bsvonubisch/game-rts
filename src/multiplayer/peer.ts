@@ -1,7 +1,9 @@
+import { palette } from "../game/colors";
 // The menu owns pairing. Once connected only this direct, ordered channel
 // carries turns. Keep relay credentials and player IPs out of persistent URLs.
 export type Peer = {
   seat: number;
+  colors: [number, number];
   pc: RTCPeerConnection;
   channel: RTCDataChannel;
   pending: string[];
@@ -12,11 +14,19 @@ declare global {
   }
 }
 
-export function attachMatch(peer: Peer, worker: Worker) {
+export function attachMatch(peer: Peer, worker: Worker, restart: () => Worker) {
   const status = document.getElementById("match-connection")!;
   const label = document.getElementById("match-status")!;
   const dialog = document.getElementById("match-end") as HTMLDialogElement;
   const { channel, pc } = peer;
+  const rematch = document.getElementById("rematch") as HTMLButtonElement;
+  const info = document.getElementById("rematch-info")!;
+  const [colorName, , ink] = palette[peer.colors[peer.seat]];
+  label.style.color = ink;
+  let invited = false,
+    accepted = false,
+    round = 1;
+  status.dataset.round = "1";
   let ended = false,
     ready = false,
     lead = 1,
@@ -33,6 +43,8 @@ export function attachMatch(peer: Peer, worker: Worker) {
         : "1v1 · " +
           (peer.seat ? "East" : "West") +
           " · " +
+          colorName +
+          " · " +
           (latency < 0 ? "Connected" : latency + " ms");
     label.title =
       "Round trip time · " +
@@ -42,18 +54,61 @@ export function attachMatch(peer: Peer, worker: Worker) {
       " of input buffering";
     status.classList.toggle("waiting", age > 1500);
   }
+  function updateRematch() {
+    if (!ended || rematch.hidden) return;
+    if (accepted && invited) {
+      // The two votes are an ordered barrier. Each peer sends all old turns
+      // before its vote, and queues new turns until the fresh worker is ready.
+      peer.pending.length = 0;
+      status.dataset.round = String(++round);
+      delete status.dataset.turn;
+      invited = accepted = ready = ended = false;
+      status.hidden = false;
+      previous = started = performance.now();
+      lead = 1;
+      latency = -1;
+      dialog.close();
+      worker = restart();
+      paint();
+      return;
+    }
+    rematch.disabled = accepted;
+    rematch.textContent = invited ? "Accept rematch" : "Rematch";
+    info.textContent = accepted
+      ? "Waiting for your opponent…"
+      : invited
+        ? "Your opponent wants a rematch."
+        : "Play again on the same map with fresh towns.";
+  }
+  rematch.onclick = () => {
+    if (!ended || accepted || rematch.hidden) return;
+    if (channel.readyState !== "open") return disconnect();
+    channel.send("again:" + round);
+    accepted = true;
+    updateRematch();
+  };
+  function disconnect() {
+    if (!ended) return finish("Opponent disconnected");
+    if (!rematch.hidden) info.textContent = "Your opponent has left.";
+    rematch.hidden = true;
+    clearInterval(timer);
+    pc.close();
+  }
   function finish(reason: string) {
     if (ended) return;
     ended = true;
-    clearInterval(timer);
     worker.terminate();
-    // Let the opponent consume the last ordered turn before closing.
-    if (["Defeat", "Victory", "Draw"].includes(reason))
-      setTimeout(() => pc.close(), 3000);
-    else pc.close();
+    status.hidden = true;
     document.getElementById("match-result")!.textContent = reason;
     dialog.oncancel = (e) => e.preventDefault();
     dialog.showModal();
+    const canReplay =
+      ["Defeat", "Victory", "Draw"].includes(reason) &&
+      channel.readyState === "open";
+    rematch.hidden = !canReplay;
+    info.textContent = "";
+    if (canReplay) updateRematch();
+    else disconnect();
   }
   function send(text: string) {
     if (ended) return;
@@ -63,7 +118,13 @@ export function attachMatch(peer: Peer, worker: Worker) {
     channel.send(text);
   }
   function receive(packet: string) {
-    if (packet === "leave") return finish("Opponent left the match");
+    if (packet === "leave") return disconnect();
+    if (packet === "again:" + round) {
+      invited = true;
+      return updateRematch();
+    }
+    if (ended) return;
+    if (packet === "resign") return finish("Victory");
     if (typeof packet !== "string" || packet.length > 57000)
       return finish("Invalid connection data");
     if (packet.startsWith("?") && packet.length < 32)
@@ -79,6 +140,7 @@ export function attachMatch(peer: Peer, worker: Worker) {
     else finish("Too many pending orders");
   }
   const timer = setInterval(() => {
+    if (ended) return;
     if (
       performance.now() - previous > 15000 &&
       performance.now() - started > 60000
@@ -88,20 +150,21 @@ export function attachMatch(peer: Peer, worker: Worker) {
     paint();
   }, 1500);
   channel.onmessage = (e) => receive(e.data);
-  channel.onclose = () => finish("Opponent disconnected");
+  channel.onclose = disconnect;
   pc.onconnectionstatechange = () => {
-    if (pc.connectionState === "failed") finish("Connection lost");
+    if (pc.connectionState === "failed") disconnect();
   };
   window.addEventListener("pagehide", () => pc.close(), { once: true });
   document.getElementById("leave-duel")!.onclick = () => {
-    if (confirm("Leave this match? Both players will disconnect.")) {
-      send("leave");
-      finish("You left the match");
+    if (!ended && confirm("Resign this match? Your opponent will win.")) {
+      send("resign");
+      finish("Defeat");
     }
   };
   status.hidden = false;
   paint();
   return (m: MessageEvent["data"]) => {
+    if (ended) return true;
     if (m.type === "ready") {
       ready = true;
       for (const p of peer.pending.splice(0)) receive(p);

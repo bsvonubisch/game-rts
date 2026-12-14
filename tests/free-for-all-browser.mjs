@@ -23,6 +23,8 @@ try {
       ["crossroads", 3],
     ]) {
       await p.goto(base);
+      await p.click("#single-player");
+      await p.click("#match-options summary");
       await p.click('#map-list [data-map="' + kind + '"]');
       await p.selectOption("#map-town", "rail");
       await p.uncheck("#map-raids");

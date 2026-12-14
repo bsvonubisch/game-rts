@@ -16,6 +16,7 @@
     <link rel="stylesheet" href="./battlefields.css" />
     <link rel="stylesheet" href="./foundry.css" />
     <link rel="stylesheet" href="./duel.css" />
+    <link rel="stylesheet" href="./menu.css" />
   </head>
   <body>
     <canvas
@@ -821,7 +822,7 @@
       </section>
       <button id="dev-raids" title="Turn raids off to recall attackers. The rival keeps gathering, building, training and researching.">Raids on</button
       >
-      <span class="prototype">PROTOTYPE 0.79.1</span>
+      <span class="prototype">PROTOTYPE 0.80.0</span>
     </div>
     <dialog id="layout-confirm" aria-labelledby="layout-heading">
       <form method="dialog">
@@ -843,6 +844,31 @@
         <button id="layout-accept" value="yes">Load layout</button>
       </form>
     </dialog>
+    <dialog id="title-menu" aria-labelledby="title-name">
+      <img id="title-scene" alt="" />
+      <div class="title-content">
+        <div class="dawn-mark" aria-hidden="true">
+          <svg viewBox="0 0 100 64"><path d="M7 56H93M19 54a31 31 0 0 1 62 0M50 3v12M14 18l9 9M86 18l-9 9M3 37l10 4M97 37l-10 4M50 56V29l-12 13M50 29l12 13"/></svg>
+        </div>
+        <h1 id="title-name">First Dawn</h1>
+        <p>A world begins</p>
+        <nav aria-label="Game modes">
+          <button id="single-player">
+            <svg viewBox="0 0 36 36" aria-hidden="true"><path d="M6 30V6m1 2c8-7 14 6 23 0l-4 7 4 7c-9 6-15-7-23 0M2 31h9"/></svg>
+            <span>Single player<small>Face up to three rival towns</small></span>
+          </button>
+          <button id="duel-open">
+            <svg viewBox="0 0 36 36" aria-hidden="true"><path d="M4 4l7 2 17 20-2 2L6 11ZM22 30l8-8M27 27l5 5M21 13l5-7 6-2-2 7-7 6M15 22l-5 6-2-2 5-6M6 22l8 8M9 27l-5 5"/></svg>
+            <span>Multiplayer<small>Invite a friend or join a 1v1 match</small></span>
+          </button>
+        </nav>
+      </div>
+      <footer aria-label="Town gallery">
+        <button id="prev-age" aria-label="Previous age">‹</button>
+        <div aria-live="polite"><small id="title-era"></small><span id="title-town"></span></div>
+        <button id="next-age" aria-label="Next age">›</button>
+      </footer>
+    </dialog>
     <dialog id="map-picker" aria-labelledby="map-heading">
       <div class="atlas">
         <header class="atlas-top">
@@ -851,8 +877,7 @@
               <path d="M8 31a15 15 0 0 1 26 0M21 3v7M4 13l6 5M38 13l-6 5M2 32h38M21 15v17M15 22l6-7 6 7"/>
             </svg>First Dawn
           </div>
-          <span>Skirmish &nbsp; / &nbsp; 2–4 players</span>
-          <button id="duel-open"><span>1v1</span> Multiplayer ↗</button>
+          <span>Single player &nbsp; / &nbsp; Skirmish</span>
         </header>
         <div class="atlas-body">
           <section class="atlas-sheet" aria-label="Battlefield preview">
@@ -867,15 +892,21 @@
             <h1 id="map-heading">Choose a battlefield</h1>
             <div id="map-list" role="group" aria-label="Battlefields"></div>
             <p id="map-brief" aria-live="polite"></p>
-            <label class="atlas-town">Starting town
-              <select id="map-town"><option value="">New settlement</option></select>
-            </label>
-            <div class="atlas-tools" id="map-town-options" hidden>
-              <label><input id="map-staff" type="checkbox" checked />Load staffed</label>
-              <label><input id="map-match" type="checkbox" checked />Match rival towns and armies</label>
-            </div>
+            <div class="swatches" id="solo-colors" role="group" aria-label="Your color"></div>
+            <details id="match-options">
+              <summary>Match settings</summary>
+              <label class="atlas-town">Starting town
+                <select id="map-town"><option value="">New settlement</option></select>
+              </label>
+              <div class="atlas-tools" id="map-town-options" hidden>
+                <label><input id="map-staff" type="checkbox" checked />Load staffed</label>
+                <label><input id="map-match" type="checkbox" checked />Match rival towns and armies</label>
+              </div>
+              <div class="atlas-tools">
+                <label><input type="checkbox" id="map-raids" checked />Enemy raids</label>
+              </div>
+            </details>
             <div class="atlas-tools">
-              <label><input type="checkbox" id="map-raids" checked />Enemy raids</label>
               <button id="map-reroll" title="Generate a fresh variation of these maps">⟳ &nbsp;Shuffle terrain</button>
             </div>
             <p id="map-warning">Starting a new match ends this one. Saved layouts are kept.</p>
@@ -889,8 +920,10 @@
       </div>
     </dialog>
     <dialog id="duel-lobby" class="duel-dialog" aria-labelledby="duel-heading">
-      <div class="duel-kicker">Crown Pass &nbsp; / &nbsp; 1v1 online</div>
+      <div class="duel-kicker">Multiplayer &nbsp; / &nbsp; 1v1 online</div>
       <h2 id="duel-heading">Head to head</h2>
+      <div id="duel-maps" role="group" aria-label="Battlefield"><small id="duel-map-label"></small></div>
+      <div class="swatches" id="duel-colors" role="group" aria-label="Your color"></div>
       <p id="duel-info" role="status"></p>
       <div id="duel-actions">
         <button id="duel-host" class="duel-primary">Create invite link</button>
@@ -909,11 +942,12 @@
       </div>
       <footer><button id="duel-back">← Back</button><small>Private game · Direct connection</small></footer>
     </dialog>
-    <div id="match-connection" hidden><span id="match-status"></span><button id="leave-duel">Leave</button></div>
+    <div id="match-connection" hidden><span id="match-status"></span><button id="leave-duel">Resign</button></div>
     <dialog id="match-end" class="duel-dialog" aria-labelledby="match-result">
-      <div class="duel-kicker">Crown Pass &nbsp; / &nbsp; Match over</div>
+      <div class="duel-kicker"><span id="result-map"></span> &nbsp; / &nbsp; Match over</div>
       <h2 id="match-result">Match over</h2>
-      <a href="./">Back to battlefields</a>
+      <p id="rematch-info" role="status"></p>
+      <footer><a href="./">Main menu</a><button class="duel-primary" id="rematch" hidden>Rematch</button></footer>
     </dialog>
     <script type="module" src="./start.js"></script>
   </body>

@@ -79,10 +79,10 @@
   width: 9px;
   height: 9px;
   margin-right: 9px;
-  background: #54decb;
+  background: var(--home);
   transform: rotate(45deg);
 }
-.atlas-legend span:nth-child(2)::before { background: #fb8662; }
+.atlas-legend span:nth-child(2)::before { background: var(--rival); }
 .atlas-legend span:last-child::before { background: #ffda81; border-radius: 50%; }
 #map-heading {
   font: normal clamp(30px, 3.35vw, 44px)/1.07 Georgia, serif;
@@ -91,11 +91,11 @@
 }
 #map-picker[data-players="3"] .atlas-legend span:nth-child(2)::before,
 #map-picker[data-players="4"] .atlas-legend span:nth-child(2)::before {
-  box-shadow: 5px -5px #b293ff;
+  box-shadow: 5px -5px var(--third);
   margin-right: 17px;
 }
 #map-picker[data-players="4"] .atlas-legend span:nth-child(2)::before {
-  box-shadow: 5px -5px #b293ff, 10px -10px #ffcb47;
+  box-shadow: 5px -5px var(--third), 10px -10px var(--fourth);
   margin-right: 24px;
 }
 #map-list { display: grid; gap: 6px; }

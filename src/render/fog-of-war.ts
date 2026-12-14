@@ -1,17 +1,57 @@
 import { Scene } from "@babylonjs/core/scene";
-import { MeshBuilder } from "@babylonjs/core/Meshes/meshBuilder";
+import { MaterialPluginBase } from "@babylonjs/core/Materials/materialPluginBase";
+import { ShaderLanguage } from "@babylonjs/core/Materials/shaderLanguage";
+import type { UniformBuffer } from "@babylonjs/core/Materials/uniformBuffer";
 import { DynamicTexture } from "@babylonjs/core/Materials/Textures/dynamicTexture";
 import { Texture } from "@babylonjs/core/Materials/Textures/texture";
 import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial";
-import { Color3 } from "@babylonjs/core/Maths/math.color";
+
 import { GRID_SIZE as N, MAP_SIZE, cellIndex } from "../world/map-size";
+
+// Sample in world space after lighting. Peaks, forests and street overlays
+// share the terrain's visibility regardless of camera angle or elevation.
+class VisibilityPlugin extends MaterialPluginBase {
+  constructor(
+    material: StandardMaterial,
+    private readonly mask: DynamicTexture,
+  ) {
+    super(material, "BattlefieldVisibility", 200, {}, true, true);
+    this.doNotSerialize = true;
+  }
+  isCompatible() {
+    return true;
+  }
+  getSamplers(names: string[]) {
+    names.push("sightMap");
+  }
+  bindForSubMesh(buffer: UniformBuffer) {
+    buffer.setTexture("sightMap", this.mask);
+  }
+  getCustomCode(stage: string, language?: ShaderLanguage) {
+    if (stage !== "fragment") return null;
+    const gpu = language === ShaderLanguage.WGSL;
+    const width = MAP_SIZE.toFixed(1);
+    return {
+      CUSTOM_FRAGMENT_DEFINITIONS: gpu
+        ? "var sightMapSampler: sampler; var sightMap: texture_2d<f32>;"
+        : "uniform sampler2D sightMap;",
+      CUSTOM_FRAGMENT_BEFORE_FRAGCOLOR: gpu
+        ? `let mist = textureSample(sightMap,sightMapSampler,fragmentInputs.vPositionW.xz / ${width} + vec2f(0.5));
+          color = vec4f(mix(color.rgb,mist.rgb,mist.a),color.a);`
+        : `vec4 mist=texture2D(sightMap,vPositionW.xz / ${width}+vec2(0.5));
+          color.rgb=mix(color.rgb,mist.rgb,mist.a);`,
+    };
+  }
+}
 
 // One small mask for both views. The texture's first row faces negative Z,
 // so the minimap flips this canvas vertically before applying its rotation.
 export class FogOfWar {
   private cells = new Uint8Array(N * N);
   private texture: DynamicTexture;
-  private sheet;
+  cover(material: StandardMaterial) {
+    new VisibilityPlugin(material, this.texture);
+  }
   private pixels = new ImageData(N, N);
   private opacity = new Uint8Array(N * N);
   private enabled = false;
@@ -27,31 +67,10 @@ export class FogOfWar {
     ));
     texture.wrapU = texture.wrapV = Texture.CLAMP_ADDRESSMODE;
     texture.hasAlpha = true;
-    const material = new StandardMaterial("valley mist", scene);
-    material.diffuseTexture = texture;
-    material.disableLighting = true;
-    material.emissiveColor = Color3.White();
-    material.useAlphaFromDiffuseTexture = true;
-    material.specularColor = Color3.Black();
-    material.fogEnabled = false;
-    const sheet = (this.sheet = MeshBuilder.CreateGround(
-      "fog of war",
-      { width: MAP_SIZE, height: MAP_SIZE },
-      scene,
-    ));
-    sheet.position.y = 1.35;
-    sheet.material = material;
-    sheet.isPickable = false;
-    sheet.setEnabled(false);
-    // Subtle variations keep the unexplored valley legible against the HUD.
-    for (let i = 0; i < N * N; i++) {
-      const x = i % N,
-        z = Math.floor(i / N);
-      const n =
-        3 * Math.sin(x * 0.12 + Math.sin(z * 0.26)) +
-        2 * Math.cos(z * 0.17 + Math.sin(x * 0.24));
-      this.pixels.data.set([22 + n, 39 + n, 44 + n], 4 * i);
-    }
+    texture.gammaSpace = false;
+    texture.update(false);
+    // Uniform color hides even the silhouette of an unexplored summit.
+    for (let i = 0; i < N * N; i++) this.pixels.data.set([22, 39, 44], 4 * i);
   }
 
   get mask() {
@@ -64,7 +83,10 @@ export class FogOfWar {
   update(enabled: boolean, cells: Uint8Array) {
     const changed = enabled !== this.enabled;
     this.enabled = enabled;
-    if (changed) this.sheet.setEnabled(enabled);
+    if (changed && !enabled) {
+      this.canvas.getContext("2d")!.clearRect(0, 0, N, N);
+      this.texture.update(false);
+    }
     if (!enabled) return;
     if (!changed) {
       let i = 0;
@@ -73,7 +95,7 @@ export class FogOfWar {
     }
     this.cells.set(cells);
     // Separable 1-2-1 feather, clamped independently at each map edge.
-    const a = [255, 141, 0],
+    const a = [255, 128, 0],
       row = this.opacity;
     for (let i = 0; i < cells.length; i++) {
       const left = i % N ? i - 1 : i,

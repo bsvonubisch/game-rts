@@ -1,3 +1,4 @@
+import { mapColors } from "../game/colors";
 import type { Layout } from "../game/layout";
 import { BUILDINGS, halfWidth } from "../game/buildings";
 import type { Battlefield } from "../world/battlefields";
@@ -12,6 +13,7 @@ export function paintBattlefield(
   detail: boolean,
   town?: Layout,
   match = false,
+  inks: string[] = mapColors,
 ) {
   const ctx = canvas.getContext("2d")!,
     size = canvas.width,
@@ -154,7 +156,7 @@ export function paintBattlefield(
     ctx.fillRect(-0.85, 0.1, 1.7, 3.3);
     ctx.restore();
   }
-  const colors = ["#fb8662", "#b293ff", "#ffcb47"];
+  const colors = inks.slice(1);
   function plan(x: number, z: number, color: string, mirror = false) {
     if (!town) return;
     ctx.save();
@@ -177,8 +179,8 @@ export function paintBattlefield(
     }
     ctx.restore();
   }
-  if (town) plan(field.homeX, field.homeZ, "#65edde");
-  else base(field.homeX, field.homeZ, "#54decb");
+  if (town) plan(field.homeX, field.homeZ, inks[0]);
+  else base(field.homeX, field.homeZ, inks[0]);
   field.rivals.forEach(([x, z], i) => {
     if (match && town) plan(x, z, colors[i], x > 0);
     else base(x, z, colors[i]);
