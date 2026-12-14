@@ -706,6 +706,29 @@ fn free_builder(s: &mut Simulation) {
         s.battle.enemies[i].assign(Task::Labor(Labor::default()));
     }
 }
+// Defeat is a single change of ownership state. Clear real sites in one
+// pass without awarding kills or placing them in the reconstruction queue.
+// Keep the home ID as a tombstone so toggling raids cannot refound this town.
+fn defeat(s: &mut Simulation, home: usize) {
+    let town = &mut s.battle.town;
+    town.defeated = true;
+    town.rebuild.clear();
+    town.recruit = None;
+    town.flight_order = None;
+    town.hiring = None;
+    town.teaching = None;
+    town.research = None;
+    for e in &mut s.battle.enemies {
+        if e.owner == s.battle.active && matches!(e.task, Task::Site(_)) {
+            e.hp = 0.;
+        }
+    }
+    // Other towns' footprints are preserved by Raider::present.
+    rebuild_navigation(s);
+    forts::release(s, home);
+    reroute_units(s);
+}
+
 // Place foundations before combat copies the navigation grid for this tick.
 pub(super) fn plan(s: &mut Simulation, dt: f32) {
     if s.battle.town.defeated {
@@ -723,9 +746,7 @@ pub(super) fn plan(s: &mut Simulation, dt: f32) {
             .iter()
             .any(|e| e.hp > 0. && matches!(e.task, Task::Labor(_)))
     {
-        forts::release(s, home);
-        s.battle.town.defeated = true;
-        s.battle.town.recruit = None;
+        defeat(s, home);
         return;
     }
     let town = &mut s.battle.town;

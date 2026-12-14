@@ -108,6 +108,67 @@ for (const kind of ["plains", "coast", "river", "triad", "crossroads"]) {
     },
   );
 }
+test("a defeated rival loses all sites, including defenses and construction, while adjacent cities survive", async () => {
+  const world = await generate(17, "crossroads");
+  const plan = world.demoTown("rail"),
+    s = setup(world, plan.age);
+  s.restore_technologies(plan.technologies);
+  // Mirror the city without a recovery crew. Leave a site in progress
+  // and a damaged storehouse that can be lost to a single attack.
+  for (const b of plan.buildings) {
+    assert.ok(
+      s.restore_building(
+        b.kind,
+        b.x,
+        b.z,
+        b.rotation,
+        b.kind === 2 ? 0.35 : 1,
+        b.kind === 1 ? 0.01 : 1,
+        b.span ?? 0,
+      ) >= 0,
+    );
+  }
+  assert.equal(s.dev_match_layout(world.field.homeX, world.field.homeZ), 0);
+  s.enable_raids(0);
+  s.step(0);
+  const city = (side) => {
+    const n = s.enemy_count(),
+      owners = new Uint8Array(s.memory.buffer, s.rival_sides_ptr(), n);
+    const info = read(s, "enemy_info_ptr", 3 * n),
+      p = read(s, "enemies_ptr", 8 * n);
+    const sites = [];
+    for (let i = 0; i < n; i++)
+      if (
+        (owners[i] & 3) === side &&
+        p[8 * i + 3] > 0 &&
+        (info[3 * i] === 8 ||
+          (info[3 * i] >= 10 && info[3 * i] < 64 && info[3 * i] !== 28))
+      )
+        sites.push({ id: i, kind: info[3 * i], x: p[8 * i], z: p[8 * i + 1] });
+    return sites;
+  };
+  const town = city(2),
+    neighbors = [city(1), city(3)];
+  assert.equal(town.length, plan.buildings.length);
+  const store = town.find((b) => b.kind === 8);
+  const house = town.find((b) => b.kind === 10);
+  assert.equal(s.can_place(0, house.x, house.z), 0);
+  const attacker = s.spawn_kind(16, store.x + 6, store.z);
+  s.step(0);
+  assert.equal(s.attack_enemy(attacker, store.id), 1);
+  for (let i = 0; i < 45; i++) s.step(0.1);
+  assert.deepEqual(
+    [0, 1, 2].map((i) => s.rival_status(i)),
+    [6, -1, 6],
+  );
+  assert.deepEqual(city(2), []);
+  assert.deepEqual([city(1), city(3)], neighbors);
+  assert.equal(s.can_place(0, house.x, house.z), 1);
+  s.enable_raids(1);
+  for (let i = 0; i < 200; i++) s.step(0.1);
+  assert.deepEqual(city(2), []);
+});
+
 // Activity rows expose flight state, lift, and destination side. Verify the
 // resulting hits and dismounted IDs as well as the orders.
 function airSnapshot(s) {

@@ -1032,9 +1032,29 @@ function startSimulation() {
               );
           }
         }
-        for (let i = 0; i < m.enemies.length; i += 8)
-          if (enemies[i + 3] > 0 && m.enemies[i + 3] === 0)
-            combatView.enemyLoss(i / 8, unitSurface, m.enemies[i + 6] > 0);
+        // A fallen town may lose hundreds of sites in one snapshot. Spend
+        // the debris budget on nearby sites and let every model disappear.
+        let collapses = 0;
+        for (let i = 0; i < m.enemies.length; i += 8) {
+          if (!(enemies[i + 3] > 0 && m.enemies[i + 3] === 0)) continue;
+          if (enemySite(enemyInfo[(3 * i) / 8])) {
+            if (
+              collapses >= 12 ||
+              !nearView(
+                scene,
+                new Vector3(
+                  enemies[i],
+                  unitSurface(enemies[i], enemies[i + 1]),
+                  enemies[i + 1],
+                ),
+                12,
+              )
+            )
+              continue;
+            collapses++;
+          }
+          combatView.enemyLoss(i / 8, unitSurface, m.enemies[i + 6] > 0);
+        }
       }
       enemies = m.enemies;
       buildingHealth = m.health;
