@@ -206,6 +206,35 @@ test("block roads, driveways and worn paths reserve rail cells without affecting
     assert.equal(r.tracks.length, 0);
   }
 });
+test("planes, helicopters and drones neither create trails nor keep ground traffic trails alive", () => {
+  const roads = new Roads();
+  const units = new Float32Array(4 * 4);
+  const details = new Float32Array(4 * 5);
+  // Keep the ground vehicle between aircraft to check both snapshot strides.
+  for (const [id, kind] of [20, 15, 21, 18].entries()) {
+    details[id * 5] = kind;
+    units[id * 4 + 1] = id * 12;
+    units[id * 4 + 3] = 1;
+  }
+  const pass = () => {
+    for (let x = 0; x <= 20; x += 2) {
+      for (let i = 0; i < units.length; i += 4) units[i] = x;
+      roads.track(units, details);
+    }
+  };
+  for (let n = 0; n < 20; n++) pass();
+  assert.equal(roads.wear.filter((v) => v > 0).length, 11);
+  const peak = roads.wear.slice();
+  units[7] = 0;
+  units[1] = 12;
+  roads.advance(29);
+  pass();
+  assert.deepEqual(roads.wear, peak);
+  roads.advance(121);
+  assert.equal(Math.max(...roads.wear), 0);
+  pass();
+  assert.equal(Math.max(...roads.wear), 0);
+});
 test("unused traffic paths fade after a grace period; fresh traffic renews them and building links remain", () => {
   const r = new Roads();
   for (let i = 0; i < 20; i++) {
