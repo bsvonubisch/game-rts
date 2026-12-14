@@ -46,7 +46,7 @@ export const towns = [
     id: "rail",
     name: "Rail City",
     feature:
-      "Two freight lines, powered factories, staffed defenses and four loaded carriers.",
+      "Two freight lines, four loaded carriers, two parked planes and a helicopter.",
   },
 ] as const;
 export type TownId = (typeof towns)[number]["id"];

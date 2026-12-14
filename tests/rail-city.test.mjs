@@ -98,13 +98,28 @@ test("Staffed Rail city sustains two independent trains and full garrisons", asy
   assert.equal(s.dev_rail_army(), 1);
   assert.equal(s.dev_rail_army(), 0, "cannot duplicate the convoy");
   s.step(0);
-  assert.equal(s.unit_count(), 24);
-  const roles = Array.from(
-    { length: 24 },
-    (_, i) => new Float32Array(s.memory.buffer, s.details_ptr(), 120)[i * 5],
-  );
-  const seats = new Int32Array(s.memory.buffer, s.transport_ptr(), 48);
-  const coords = new Float32Array(s.memory.buffer, s.state_ptr(), 96);
+  assert.equal(s.unit_count(), 27);
+  const count = s.unit_count();
+  const details = new Float32Array(s.memory.buffer, s.details_ptr(), count * 5);
+  const roles = Array.from({ length: count }, (_, i) => details[i * 5]);
+  const seats = new Int32Array(s.memory.buffer, s.transport_ptr(), count * 2);
+  const coords = new Float32Array(s.memory.buffer, s.state_ptr(), count * 4);
+  const airport = ids(33)[0];
+  const stands = [
+    [20, -12.48, 0.62],
+    [20, -8.54, 0.62],
+    [21, -2, 3],
+  ];
+  const fleet = roles.flatMap((k, i) => (k === 20 || k === 21 ? [i] : []));
+  assert.equal(fleet.length, stands.length);
+  for (const [i, id] of fleet.entries()) {
+    const [kind, dx, dz] = stands[i];
+    assert.equal(roles[id], kind);
+    assert.ok(Math.abs(coords[id * 4] - sites[airport].x - dx) < 0.01);
+    assert.ok(Math.abs(coords[id * 4 + 1] - sites[airport].z - dz) < 0.01);
+    assert.equal(coords[id * 4 + 3], 0, "stationary on the first frame");
+    assert.equal(details[id * 5 + 3], 0, "parked at ground level");
+  }
   const parking = [];
   assert.equal(roles.filter((k) => k === 16).length, 4);
   assert.equal(roles.filter((k) => k === 15).length, 4);
@@ -141,7 +156,9 @@ test("Staffed Rail city sustains two independent trains and full garrisons", asy
     uncovered,
   );
   assert.equal(trucks.length, 4);
-  assert.equal(s.unit_count(), 189);
+  assert.equal(s.unit_count(), 192);
+  assert.equal(s.train(airport, 20), -8);
+  assert.equal(s.train(airport, 21), -8);
   const carrying = new Set(),
     delivered = new Set();
   const routes = new Set();

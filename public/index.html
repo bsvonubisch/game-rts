@@ -486,6 +486,12 @@
               <circle cx="16" cy="16" r="4" /></svg
             ><span>Focus</span><kbd>␣</kbd>
           </button>
+          <button type="button" class="hidden" id="return-home" title="Recall selected planes and helicopters to their airport. Passengers stay aboard.">
+            <svg viewBox="0 0 32 32" aria-hidden="true">
+              <path d="M3 15 16 4l13 11M7 12v15h18V12M13 27v-9h6v9" />
+            </svg>
+            <span>Return home</span>
+          </button>
         </div>
         <div id="passenger-panel" hidden>
           <div class="dock-heading">Passengers <strong id="passenger-count"></strong></div>
@@ -813,7 +819,7 @@
       </section>
       <button id="dev-raids" title="Turn raids off to recall attackers. The rival keeps gathering, building, training and researching.">Raids on</button
       >
-      <span class="prototype">PROTOTYPE 0.74.0</span>
+      <span class="prototype">PROTOTYPE 0.75.0</span>
     </div>
     <dialog id="layout-confirm" aria-labelledby="layout-heading">
       <form method="dialog">

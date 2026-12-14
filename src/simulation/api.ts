@@ -93,6 +93,7 @@ export type API = {
   attack_enemy: (id: number, enemy: number) => number;
   move_unit: (id: number, x: number, z: number, flags: number) => number;
   stop_unit: (id: number) => void;
+  return_aircraft: (id: number) => number;
   step: (dt: number) => void;
   state_ptr: () => number;
   unit_count: () => number;

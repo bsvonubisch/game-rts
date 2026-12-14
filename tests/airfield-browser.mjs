@@ -36,16 +36,6 @@ try {
           ".png",
       });
     const key = async (k) => await p.keyboard.press(k);
-    const hit = async (k) => await p.click("#" + k);
-    await p.route("**/sim.worker.js*", async (route) => {
-      const response = await route.fetch();
-      await route.fulfill({
-        response,
-        body:
-          "let speed=14;globalThis.addEventListener('message',e=>{if(e.data.type==='move')speed=1});const timer=globalThis.setInterval;globalThis.setInterval=(cb,ms)=>timer(()=>{for(let i=0;i<speed;i++)cb()},ms);\n" +
-          (await response.text()),
-      });
-    });
     await goto("rail");
     const b = await p.evaluate(() =>
       window.__rts.buildings.find((b) => b.kind === 33),
@@ -56,9 +46,6 @@ try {
     await p.mouse.click(pos.x, pos.y - 22);
     await p.waitForTimeout(460);
     assert.equal(await p.locator("#building-name").innerText(), "Airport");
-    await hit("train-plane");
-    await hit("train-helicopter");
-    await hit("train-plane");
     await p.waitForFunction(
       () =>
         document.querySelector("#train-plane").disabled &&
@@ -68,27 +55,23 @@ try {
     assert.match(await p.innerText("#train-helicopter"), /1\/1/);
     assert.ok(await p.isEnabled("#train-drone"));
     await shot("orders");
-    await p.waitForFunction(
-      () => window.__rts.units.filter((u) => u.kind >= 20).length === 3,
-      null,
-      { timeout: 39000 },
-    );
     await key("Escape");
     await p.mouse.move(719, 404);
     await p.mouse.wheel(0, -920);
     await p.mouse.move(290, 200);
     await p.waitForTimeout(1150);
     await shot("parked");
-    let craft = await p.evaluate(() =>
+    const craft = await p.evaluate(() =>
       window.__rts.units
         .filter((u) => u.kind >= 20)
         .map((u) => [u.kind, u.x, u.z, u.screenX, u.screenY]),
     );
     assert.deepEqual(
       craft.map((row) => row[0]),
-      [20, 21, 20],
+      [20, 20, 21],
     );
-    for (const [kind, , , x, y] of craft) {
+    // Select the helicopter between planes so each click must change the title.
+    for (const [kind, , , x, y] of [craft[0], craft[2], craft[1]]) {
       await p.mouse.click(x, y);
       await p.waitForFunction(
         (kind) =>
@@ -97,6 +80,7 @@ try {
         kind,
         { timeout: 3500 },
       );
+      assert.ok(await p.isVisible("#return-home"));
     }
     const sound = () => p.evaluate(() => window.__rts.inspectAudio());
     const expectCue = async (name, count) => {
@@ -111,8 +95,7 @@ try {
       assert.equal(report.failed, 0);
     };
     assert.equal((await sound()).aircraft, 0);
-    // Issue a normal move with a plane selected. Training is accelerated above,
-    // but we watch the actual roll, climb, landing and taxi back at normal speed.
+    // Recall from flight and watch the actual landing and taxi back to the bay.
     await p.mouse.click(1000, 310, { button: "right" });
     await p.mouse.move(280, 230);
     const roll = () =>
@@ -136,6 +119,15 @@ try {
       b.x,
       { timeout: 5500 },
     );
+    await p.click("#return-home");
+    await p.waitForFunction(
+      () =>
+        document
+          .querySelector("#unit-description")
+          .textContent.includes("Returning to the airport"),
+      null,
+      { timeout: 3500 },
+    );
     await roll();
     assert.match(await p.innerText("#unit-description"), /Landing/);
     await expectCue("landing", 2);
@@ -146,7 +138,7 @@ try {
           (u) =>
             u.kind === 20 && Math.hypot(u.x - x, u.z - z) < 0.05 && !u.moving,
         ),
-      [craft[2][1], craft[2][2]],
+      [craft[1][1], craft[1][2]],
       { timeout: 14000 },
     );
     assert.equal((await sound()).aircraft, 0);
@@ -163,12 +155,30 @@ try {
     await key("p");
     await p.waitForFunction(() => window.__rts.inspectAudio().aircraft === 1);
     assert.equal((await sound()).aircraftEvents, 3);
+    await p.click("#return-home");
+    await p.waitForFunction(
+      () =>
+        document
+          .querySelector("#unit-description")
+          .textContent.includes("Returning to the airport"),
+      null,
+      { timeout: 3500 },
+    );
     await expectCue("heliLand", 4);
     await p.waitForFunction(() => !window.__rts.inspectAudio().aircraft);
     assert.equal((await sound()).aircraftEvents, 4);
+    await p.waitForFunction(
+      ({ x, z }) =>
+        window.__rts.units.some(
+          (u) =>
+            u.kind === 21 && !u.moving && Math.hypot(u.x - x, u.z - z) < 0.05,
+        ),
+      helicopter,
+      { timeout: 5000 },
+    );
     assert.deepEqual(errors, []);
     console.log(
-      "Airport queue, parking, plane and helicopter trips, sound and pause passed",
+      "Starting fleet, parking, recall, runway, sound and pause passed",
       gl ? "WebGL2" : "WebGPU",
     );
     await p.close();

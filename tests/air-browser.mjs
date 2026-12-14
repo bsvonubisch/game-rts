@@ -51,7 +51,7 @@ try {
       assert.deepEqual(info, {
         sites: 222,
         kinds: 37,
-        pop: 189,
+        pop: 192,
         trucks: 4,
         builders: 2,
         guards: 84,

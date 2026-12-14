@@ -135,6 +135,7 @@ body .unit-deck:has(> :is(#guide,#activity-log,#economy-info):not(.hidden)) > :i
 .builders-only .job-row {grid-template-columns:1fr 1fr;}
 .unit-deck #orders-panel .command-buttons {grid-template-columns:repeat(3,1fr);}
 .unit-deck #orders-panel .command-buttons button {height:59px; flex-direction:row;}
+.unit-deck #orders-panel #return-home {grid-column:1/-1; height:36px;}
 .unit-deck #orders-panel .command-buttons svg {width:22px; height:22px;}
 .unit-deck #orders-panel .command-footer {padding:6px 0 0; border:0;}
 .unit-deck #orders-panel .formation-help {display:none;}

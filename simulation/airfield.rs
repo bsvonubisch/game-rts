@@ -71,6 +71,53 @@ pub fn recall(u: &mut Unit) {
         u.flight.returning = true;
     }
 }
+
+// Replace the aircraft's orders, leaving its passengers and runway motion intact.
+// -1 means no usable airport, 0 already parked, 1 order accepted.
+#[no_mangle]
+pub extern "C" fn return_aircraft(id: u32) -> i32 {
+    SIM.with(|store| {
+        let mut borrow = store.borrow_mut();
+        let Some(s) = borrow.as_mut() else { return -1 };
+        let Some(u) = s.units.get_mut(id as usize) else {
+            return -1;
+        };
+        if !limited(u.kind)
+            || u.hp <= 0.
+            || !u
+                .flight
+                .airport
+                .and_then(|i| s.buildings.get(i))
+                .is_some_and(|b| b.active && b.kind == AIRPORT && b.progress >= 1. && b.hp > 0.)
+        {
+            return -1;
+        }
+        let Some(home) = u.flight.home else { return -1 };
+        if u.flight.returning {
+            return 1;
+        }
+        let parked = !u.flight.motion.moving()
+            && u.flight.lift == 0.
+            && (u.x - home.0).hypot(u.z - home.1) < 0.12;
+        let ordered = !u.path.is_empty() || u.target >= 0 || u.unload;
+        u.unload = false;
+        u.fighting = false;
+        u.target = -1;
+        u.last_enemy = -1;
+        u.move_order = None;
+        u.flight.idle = 0.;
+        if parked {
+            // Cancel a queued departure without lifting off from the pad.
+            u.path.clear();
+            u.cursor = 0;
+            u.phase = 0;
+            return ordered as i32;
+        }
+        recall(u);
+        1
+    })
+}
+
 // The pad sits on the solid foundation. Passengers use the apron entrance.
 pub fn passenger_stop(s: &Simulation, u: &Unit) -> (f32, f32) {
     if u.kind == HELICOPTER && u.flight.lift < 0.05 {

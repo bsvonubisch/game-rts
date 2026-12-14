@@ -808,6 +808,8 @@ pub fn snapshot_economy(s: &mut Simulation) {
             u.kind as f32,
             if u.kind == PLANE {
                 airfield::display_phase(u)
+            } else if u.kind == HELICOPTER && u.flight.returning {
+                31.
             } else if u.hidden && u.hp > 0. {
                 27.
             } else {

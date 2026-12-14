@@ -1536,6 +1536,7 @@ function updateSelection() {
     : "RECRUITMENT";
 
   $("orders-panel").classList.toggle("hidden", combat === 0);
+  $("return-home").classList.toggle("hidden", !selectedAircraft().length);
   updateTransport();
   $("worker-panel").classList.toggle(
     "hidden",
@@ -3228,6 +3229,12 @@ function focusSelection() {
   camera.target.x = x / selected.size;
   camera.target.z = z / selected.size;
 }
+function selectedAircraft() {
+  return [...selected].filter((id) => {
+    const kind = details[id * 5];
+    return kind === 20 || kind === 21;
+  });
+}
 function stopSelection() {
   sounds.command("knock", 0.65, 0.78);
   worker.postMessage({ type: "stop", ids: [...selected] });
@@ -4082,6 +4089,11 @@ function setupControls() {
       });
   };
   $("stop").onclick = stopSelection;
+  $("return-home").onclick = () => {
+    setMoveMode(false);
+    sounds.command("click", 0.65, 0.84);
+    worker.postMessage({ type: "returnAircraft", ids: selectedAircraft() });
+  };
   $("focus").onclick = focusSelection;
   $("worker-stop").onclick = stopSelection;
   $("worker-focus").onclick = $("building-focus").onclick = focusSelection;

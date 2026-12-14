@@ -39,9 +39,18 @@ pub extern "C" fn dev_rail_army() -> u32 {
     SIM.with(|store| {
         let mut borrow = store.borrow_mut();
         let Some(s) = borrow.as_mut() else { return 0 };
-        if s.age < 6 || !s.units.is_empty() || housing_capacity(s) < 24 + 3 {
+        let fleet = [PLANE, PLANE, HELICOPTER];
+        // Reserve room for the convoy, the aircraft and the three starting workers.
+        if s.age < 6 || !s.units.is_empty() || housing_capacity(s) < 24 + fleet.len() + 3 {
             return 0;
         }
+        let Some(airport) = s
+            .buildings
+            .iter()
+            .position(|b| b.kind == AIRPORT && b.active && b.progress >= 1. && b.hp > 0.)
+        else {
+            return 0;
+        };
         let Some(home) = s.buildings.iter().find(|b| b.kind == 1 && b.active) else {
             return 0;
         };
@@ -63,6 +72,15 @@ pub extern "C" fn dev_rail_army() -> u32 {
             }
         }
         transport::advance(s);
+        // Reserve in sequence so each plane gets its own bay, just like trained aircraft.
+        let heading = s.buildings[airport].rotation + std::f32::consts::PI;
+        for kind in fleet {
+            let flight = airfield::reserve(s, airport, kind);
+            let (x, z) = flight.home.expect("reserved airport stand");
+            let mut aircraft = make_unit(kind, x, z, heading);
+            aircraft.flight = flight;
+            s.units.push(aircraft);
+        }
         1
     })
 }

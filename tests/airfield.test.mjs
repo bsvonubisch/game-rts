@@ -182,6 +182,52 @@ test("Four passengers can board the helipad, fly across blocked ground, unload, 
   parked(0, -42, 3);
 });
 
+test("Return home cancels a queued departure and recalls a plane before its distant waypoint", () => {
+  const { s, a, tick, parked, pos } = city();
+  for (let i = 0; i < 2; i++) assert.equal(s.train(a, 20), 1);
+  tick(2400);
+  assert.equal(s.return_aircraft(0), 0);
+  for (let i = 0; i < 2; i++) assert.equal(s.move_unit(i, 112, 25, 0), 1);
+  tick(30);
+  assert.equal(s.return_aircraft(1), 1);
+  tick(130);
+  parked(1, -48.54, 0.62);
+  assert.equal(s.return_aircraft(0), 1);
+  s.step(0);
+  assert.equal(new Float32Array(s.memory.buffer, s.details_ptr(), 5)[1], 31);
+  for (let i = 0; i < 18; i++) {
+    tick(30);
+    assert.ok(pos(0)[0] < 30, "recalled plane skipped the far waypoint");
+  }
+  parked(0, -52.48, 0.62);
+  parked(1, -48.54, 0.62);
+});
+
+test("Return home cancels helicopter drop-off, retains passengers and supports a later unload", () => {
+  const { s, a, tick, parked, pos } = city();
+  assert.equal(s.train(a, 21), 1);
+  tick(900);
+  const rider = s.spawn_kind(3, -42, 14);
+  const seated = () =>
+    new Int32Array(s.memory.buffer, s.transport_ptr() + rider * 8, 2)[1];
+  assert.equal(s.board_unit(rider, 0), 1);
+  tick(180);
+  assert.equal(seated(), 1);
+  assert.equal(s.unload_at(0, 70, 22), 1);
+  tick(90);
+  assert.ok(pos(0)[0] > -38);
+  assert.equal(s.return_aircraft(rider), -1);
+  assert.equal(s.return_aircraft(0), 1);
+  tick(1);
+  assert.equal(new Float32Array(s.memory.buffer, s.details_ptr(), 5)[1], 31);
+  tick(240);
+  parked(0, -42, 3);
+  assert.equal(seated(), 1);
+  assert.equal(s.unload_unit(0, rider), 1);
+  tick(1);
+  assert.equal(seated(), 0);
+});
+
 test("Losing aircraft frees their berths and the next replacements can queue", () => {
   const { s, a, b, tick } = city();
   const base = s.add_starting_building(35, -90, -50, 0);

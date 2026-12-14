@@ -62,6 +62,9 @@ try {
         );
         const state = await page.evaluate(() => ({
           pop: window.__rts.units.length,
+          fleet: window.__rts.units
+            .filter((u) => u.kind === 20 || u.kind === 21)
+            .map((u) => u.kind),
           cap: window.__rts.housing.capacity,
           towers: window.__rts.inspectTowers().models.map((t) => t.crew),
           alerts: Array.from(
@@ -75,6 +78,7 @@ try {
           state.pop > 8 && state.pop < state.cap,
           town.preset + " population " + state.pop + "/" + state.cap,
         );
+        assert.deepEqual(state.fleet, age === 6 ? [20, 20, 21] : []);
         assert.ok(state.towers.every((crew) => crew === 4));
         assert.deepEqual(
           state.alerts,

@@ -524,6 +524,26 @@ onmessage = (e: MessageEvent) => {
       });
     return;
   }
+  if (m.type === "returnAircraft") {
+    let recalled = 0,
+      unavailable = 0;
+    for (const id of m.ids) {
+      const result = api.return_aircraft(id);
+      if (result > 0) recalled++;
+      if (result < 0) unavailable++;
+    }
+    api.step(0);
+    snapshot(true);
+    postMessage({
+      type: "devResult",
+      message: unavailable
+        ? "Aircraft need a completed airport to return home."
+        : recalled
+          ? "Return to airport ordered."
+          : "Already parked at the airport.",
+    });
+    return;
+  }
   if (m.type === "stop") {
     for (const id of m.ids) api.stop_unit(id);
     api.step(0);
