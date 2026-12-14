@@ -184,7 +184,7 @@ function fort(s: Sculpt, gate: boolean, connections: number) {
     masonry(s, side * 1.64, 0.77, 2.5, 8);
     s.box(C.wood, side * 1.26, 1.48, 0, 0.13, 2.96, 2.3);
     for (const face of [-1, 1]) {
-      s.box(teal, side * 1.64, 2.64, face * 1.31, 0.53, 1.32, 0.11);
+      s.box(s.team, side * 1.64, 2.64, face * 1.31, 0.53, 1.32, 0.11);
       s.box(
         cream,
         side * 1.64,
@@ -266,8 +266,9 @@ export function ageBuilding(
   kind: number,
   age: number,
   connections = 0,
+  team?: string,
 ) {
-  const s = new Sculpt(scene);
+  const s = new Sculpt(scene, team);
   if (kind === 9) clinic(s, age);
   else if (kind === 12) workshop(s, age >= 3);
   else {

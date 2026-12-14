@@ -67,7 +67,7 @@ function pennant(s: Sculpt, x: number, y: number, z: number) {
   for (let i = 0; i < 5; i++) {
     const t = i * 0.21;
     s.box(
-      teal,
+      s.team,
       x + 0.13 + t,
       y + 0.89 + 0.07 * Math.sin(i * 1.6),
       z + 0.08 * Math.sin(i * 1.25),
@@ -78,7 +78,7 @@ function pennant(s: Sculpt, x: number, y: number, z: number) {
   }
 }
 function banner(s: Sculpt, x: number, y: number, z: number, side: number) {
-  s.box(teal, x, y, z, 0.88, 1.58, 0.1);
+  s.box(s.team, x, y, z, 0.88, 1.58, 0.1);
   s.log(oak, [x - 0.56, y + 0.8, z], [x + 0.56, y + 0.8, z], 0.07);
   s.box(gilt, x, y, z + 0.08 * side, 0.36, 0.36, 0.06).rotation.z = Math.PI / 4;
   s.box(gilt, x, y - 0.69, z + 0.07 * side, 0.89, 0.085, 0.07);
@@ -431,8 +431,8 @@ function yard(s: Sculpt) {
       );
   }
 }
-export function medievalBuilding(scene: Scene, kind: number) {
-  const s = new Sculpt(scene);
+export function medievalBuilding(scene: Scene, kind: number, team?: string) {
+  const s = new Sculpt(scene, team);
   if (kind === 5 || kind === 13) fortress(s, kind === 13);
   else if (kind === 2) yard(s);
   else village(s, kind);

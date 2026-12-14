@@ -46,24 +46,25 @@ export function powerStation(scene: Scene) {
   return s.finish("Power station");
 }
 
-export function freightTruck(scene: Scene) {
+export function freightTruck(scene: Scene, paint = turquoise) {
   const s = new Sculpt(scene),
     wheel = new Sculpt(scene),
     cargo = new Sculpt(scene);
   s.box(graphite, 0, 0.65, -0.35, 1.57, 0.31, 4.18);
-  s.box(turquoise, 0, 1.33, 1, 1.79, 1.36, 1.54);
+  s.box(paint, 0, 1.33, 1, 1.79, 1.36, 1.54);
   s.box("#93c5c6", 0, 1.79, 1.78, 1.58, 0.55, 0.09);
   s.box(cream, 0, 2.13, 1, 1.89, 0.16, 1.71);
+  s.box(paint, 0, 2.22, 1, 0.69, 0.05, 1.7);
   s.box(graphite, 0, 1, 1.79, 0.92, 0.44, 0.08);
   s.box("#99a6a7", 0, 0.66, 1.83, 1.89, 0.22, 0.21);
   s.box("#99734a", 0, 0.89, -1.09, 1.82, 0.16, 2.54);
   for (const d of [-1, 1]) {
     s.box("#ffda77", d * 0.68, 1.09, 1.81, 0.32, 0.28, 0.14);
     s.box("#78aaae", d * 0.9, 1.79, 1.02, 0.08, 0.54, 1.21);
-    s.box(turquoise, d * 0.9, 1.19, -1.12, 0.11, 0.52, 2.57);
+    s.box(paint, d * 0.9, 1.19, -1.12, 0.11, 0.52, 2.57);
     s.box(yellow, d * 0.96, 1.23, -1.14, 0.05, 0.12, 2.45);
   }
-  s.box(turquoise, 0, 1.18, -2.36, 1.85, 0.52, 0.11);
+  s.box(paint, 0, 1.18, -2.36, 1.85, 0.52, 0.11);
   for (let i = 0; i < 3; i++) {
     const z = -0.34 - i * 0.77;
     cargo.box("#ce9656", 0, 1.47, z, 1.63, 0.98, 0.71);
@@ -84,12 +85,12 @@ export function freightTruck(scene: Scene) {
 }
 
 // An independently controlled airport unit. The rotating blades share one mesh.
-export function strikeDrone(scene: Scene) {
+export function strikeDrone(scene: Scene, paint = turquoise) {
   const frame = new Sculpt(scene),
     blade = new Sculpt(scene);
   frame.ball(graphite, 0, -0.06, 0, 1.34, 0.66, 1.8, 10);
   frame.ball(cream, 0, 0.12, 0, 1.46, 0.63, 1.85, 10);
-  frame.ball(turquoise, 0, 0.27, -0.11, 1.12, 0.47, 1.42, 10);
+  frame.ball(paint, 0, 0.27, -0.11, 1.12, 0.47, 1.42, 10);
   for (const s of [-1, 1]) {
     frame.box("#cc4b32", s * 0.18, 0.493, -0.05, 0.23, 0.11, 0.83);
     frame.box(cream, s * 0.18, 0.56, 0.09, 0.22, 0.04, 0.13);
@@ -114,7 +115,7 @@ export function strikeDrone(scene: Scene) {
       const x = side * 1.14,
         z = end * 0.98;
       frame.log(graphite, [side * 0.32, 0, end * 0.37], [x, 0.13, z], 0.126);
-      frame.ring(turquoise, x, 0.25, z, 1.47, 0.125);
+      frame.ring(paint, x, 0.25, z, 1.47, 0.125);
       frame.log(cream, [x, 0.04, z], [x, 0.29, z], 0.2);
       frame.ball(end === 1 ? yellow : "#eb7453", x, 0.28, z, 0.31, 0.24, 0.31);
     }

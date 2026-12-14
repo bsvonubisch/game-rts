@@ -72,6 +72,29 @@ try {
       await p.screenshot({
         path: "test-results/screenshots/" + kind + "-" + mode + ".png",
       });
+      // A large mixed force must keep the selection title readable.
+      await p.keyboard.press("F2");
+      const summary = p.locator("#unit-composition");
+      await summary.waitFor({ state: "visible" });
+      const heading = p.locator("#unit-title");
+      assert.match(await heading.innerText(), /^\d+ units$/);
+      assert.equal(
+        await heading.evaluate((h) => getComputedStyle(h).overflowY),
+        "visible",
+      );
+      await summary.hover();
+      const names = summary.locator(".unit-manifest");
+      await names.waitFor({ state: "visible" });
+      assert.match(await names.innerText(), /tank/i);
+      assert.match(await names.innerText(), /carrier/i);
+      const fullCount = await names
+        .locator("b")
+        .evaluateAll((nodes) =>
+          nodes.reduce((total, node) => total + Number(node.textContent), 0),
+        );
+      assert.equal(fullCount, parseInt(await heading.innerText(), 10));
+      await p.keyboard.press("F1");
+      await summary.waitFor({ state: "hidden" });
       assert.deepEqual(await p.evaluate(() => window.__rts.errors), []);
       assert.deepEqual(errors, []);
       console.log(

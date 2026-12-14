@@ -162,21 +162,28 @@ try {
       await key("Shift+6");
       await key("F1");
       await key("6");
-      const destination = await page.evaluate(() =>
-        window.__rts.project(-3, 15),
-      );
+      // Legacy saves are translated onto the current map. Keep the same
+      // rally offset from the restored storehouse, inside the camera.
+      const destination = await page.evaluate(() => {
+        const g = window.__rts;
+        const site = g.selectableBuildings.find((b) => b.key === "built:1");
+        const worldX = site.x + 7,
+          worldZ = site.z + 17;
+        return { ...g.project(worldX, worldZ), worldX, worldZ };
+      });
       const rally = (enabled) =>
         page.waitForFunction(
-          (enabled) => {
+          ({ enabled, worldX, worldZ }) => {
             const r = window.__rts.rallies;
             return [1, 3].every(
               (id) =>
                 r[id * 3] === Number(enabled) &&
                 (!enabled ||
-                  Math.hypot(r[id * 3 + 1] + 3, r[id * 3 + 2] - 15) < 0.6),
+                  Math.hypot(r[id * 3 + 1] - worldX, r[id * 3 + 2] - worldZ) <
+                    0.6),
             );
           },
-          enabled,
+          { enabled, ...destination },
           { timeout: 3500 },
         );
       await page.mouse.click(destination.x, destination.y, { button: "right" });
@@ -216,11 +223,12 @@ try {
       );
       assert.ok(await train.isDisabled());
       await page.waitForFunction(
-        () =>
+        ({ worldX, worldZ }) =>
           window.__rts.units
             .slice(8)
-            .filter((u) => Math.hypot(u.x + 3, u.z - 15) < 3).length >= 2,
-        null,
+            .filter((u) => Math.hypot(u.x - worldX, u.z - worldZ) < 3).length >=
+          2,
+        destination,
         { timeout: 20000 },
       );
       await useTool(page, "#benchmark");

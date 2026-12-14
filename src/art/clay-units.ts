@@ -5,7 +5,8 @@ import {
 } from "./cannon-operator";
 import type { WorkplaceModel } from "./workplaces";
 import { createWorkplace } from "./clay-buildings";
-import { rivalStandard, rivalColors } from "./rival-buildings";
+import { BUILDINGS, halfWidth, decoration } from "../game/buildings";
+import { rivalStandard, factionColors } from "./rival-buildings";
 import { enemySite, rivalRole, rivalUnit } from "../game/rival";
 import { specialist, equipment } from "./specialists";
 import { unitOutfit, unitCloth, IRON } from "./unit-outfits";
@@ -105,11 +106,12 @@ export class ClayUnits {
     private shadows: ShadowGenerator,
     public age = 0,
     private enemy = false,
-    private team = 1,
+    private team = enemy ? 1 : 0,
   ) {
     for (const kind of [0, 3]) {
-      const cloth =
-          this.team > 1 ? rivalColors[this.team] : unitCloth(age, kind, enemy),
+      const cloth = enemy
+          ? factionColors[this.team]
+          : unitCloth(age, kind, false),
         s = new Sculpt(scene);
       s.ball(cloth, 0, 1.04, 0, 0.92, 1.06, 0.65, 10);
       for (let j = 0; j < (age ? 0 : 12); j++) {
@@ -200,7 +202,15 @@ export class ClayUnits {
       const a = new Sculpt(scene);
       a.ball(C.skin, 0, -0.17, 0, 0.29, 0.48, 0.31);
       a.ball(C.skin, 0, -0.4, 0.07, 0.27, 0.24, 0.3);
-      a.ball(unitCloth(age, 3, enemy), 0, 0.015, 0, 0.32, 0.2, 0.32);
+      a.ball(
+        enemy ? factionColors[this.team] : unitCloth(age, 3, false),
+        0,
+        0.015,
+        0,
+        0.32,
+        0.2,
+        0.32,
+      );
       if (age >= 2) a.ball(C.leather, 0, -0.25, 0.02, 0.32, 0.28, 0.32, 6);
       if (age >= 6) {
         a.box("#384956", 0, -0.13, 0, 0.34, 0.44, 0.33);
@@ -292,7 +302,7 @@ export class ClayUnits {
     for (let j = 0; j < 7; j++)
       h.ball(C.hair, 0, 1.42 + j * 0.12, 0.3 + j * 0.055, 0.26, 0.27, 0.22, 6);
     h.ball(
-      unitCloth(age, 0, enemy),
+      enemy ? factionColors[this.team] : unitCloth(age, 0, false),
       0,
       1.67,
       -0.23,
@@ -306,7 +316,16 @@ export class ClayUnits {
     if (age) {
       h.ball(age >= 2 ? IRON : "#b98643", 0, 2.27, 0.99, 0.38, 0.35, 0.35);
       for (const x of [-0.47, 0.47]) {
-        h.ball(unitCloth(age, 0, enemy), x, 1.23, -0.14, 0.16, 0.81, 1.25, 6);
+        h.ball(
+          enemy ? factionColors[this.team] : unitCloth(age, 0, false),
+          x,
+          1.23,
+          -0.14,
+          0.16,
+          0.81,
+          1.25,
+          6,
+        );
         h.ball(age >= 2 ? IRON : "#b98643", x, 1.42, -0.1, 0.13, 0.7, 1.1);
         if (age === 2)
           for (let row = 0; row < 2; row++)
@@ -334,7 +353,16 @@ export class ClayUnits {
     }
     if (age === 3 || age === 4) {
       for (const side of [-1, 1]) {
-        h.ball(C.cloth, 0.525 * side, 1.14, -0.24, 0.13, 0.95, 1.48, 7);
+        h.ball(
+          factionColors[this.team],
+          0.525 * side,
+          1.14,
+          -0.24,
+          0.13,
+          0.95,
+          1.48,
+          7,
+        );
         h.box(C.straw, 0.59 * side, 1.16, -0.4, 0.08, 0.42, 0.42).rotation.x =
           0.785;
         h.log(
@@ -429,7 +457,7 @@ export class ClayUnits {
         cart.log(C.wood, [x, 0.7, -1.6], [x * 0.6, 0.9, 0.55], 0.075);
         cart.log("#c68d45", [x, 1.34, -2.13], [x, 1.34, -1.05], 0.065);
       }
-      cart.box(C.cloth, 0, 0.98, -1, 1.35, 0.65, 0.1);
+      cart.box(factionColors[this.team], 0, 0.98, -1, 1.35, 0.65, 0.1);
       this.chariot = cart.finish("Bronze horse drawn chariot");
       this.chariot.setEnabled(false);
       const wheel = new Sculpt(scene);
@@ -471,6 +499,8 @@ export class ClayUnits {
         this.age,
         variant,
         this.enemy,
+        false,
+        factionColors[this.team],
       );
       this.workers.set(variant, template);
     }
@@ -515,11 +545,20 @@ export class ClayUnits {
       kind !== 22 &&
       rivalRole(kind) !== 29
     ) {
-      if (!this.standard) {
-        this.standard = rivalStandard(this.scene, this.team);
-        this.standard.setEnabled(false);
+      const role = rivalRole(kind);
+      if (!decoration(role) && role !== 4 && role !== 2) {
+        if (!this.standard) {
+          this.standard = rivalStandard(this.scene, this.team);
+          this.standard.setEnabled(false);
+        }
+        const post = instance(this.standard, root);
+        post.position.set(
+          -halfWidth(role) + 0.4,
+          0,
+          BUILDINGS[role].half - 0.42,
+        );
+        if (role === 33) post.position.set(13.7, 0, 6.8);
       }
-      instance(this.standard, root);
       const workplace = createWorkplace(this.scene, rivalRole(kind), this.age);
       if (workplace) {
         for (const mesh of [workplace.model, ...workplace.parts]) {
@@ -546,7 +585,7 @@ export class ClayUnits {
           kind,
           this.enemy,
           this.age,
-          rivalColors[this.team],
+          factionColors[this.team],
         );
         this.vehicles.set(kind, vehicle);
         for (const part of Object.values(vehicle)) part?.setEnabled(false);
@@ -648,6 +687,7 @@ export class ClayUnits {
                   this.scene,
                   this.age,
                   this.enemy,
+                  factionColors[this.team],
                 )),
                 this.foot,
                 instance,
@@ -691,7 +731,7 @@ export class ClayUnits {
         model,
         this.age,
         this.enemy,
-        rivalColors[this.team],
+        factionColors[this.team],
       );
       this.specialists.set(kind, custom);
       for (const mesh of [custom.body, ...custom.arms]) mesh.setEnabled(false);

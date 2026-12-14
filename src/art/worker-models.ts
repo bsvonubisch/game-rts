@@ -129,10 +129,11 @@ export function createWorkerTemplate(
   variant: number,
   enemy = false,
   engineer = false,
+  team = C.cloth,
 ) {
   const p = WORKER_APPEARANCES[variant],
     cloth = enemy
-      ? ["#aa3526", "#c1492d", "#923524"][variant % 3]
+      ? team
       : age === 6
         ? ["#2e7183", "#345776", "#28625f"][variant % 3]
         : age === 5
@@ -157,7 +158,8 @@ export function createWorkerTemplate(
       );
     }
   face(s, p, age);
-  workerOutfit(s, age, p, engineer);
+  workerOutfit(s, age, p, engineer, team);
+  if (age < 6) s.ball(team, 0, 1.415, 0, 1.06, 0.19, 0.77, 9);
   if (engineer && age >= 6) {
     s.box("#263944", 0, 1.08, -0.42, 0.71, 0.83, 0.31);
     s.box("#e6bc4f", 0, 1.11, -0.59, 0.48, 0.13, 0.06);

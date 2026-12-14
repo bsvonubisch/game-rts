@@ -1593,17 +1593,42 @@ function updateSelection() {
   const squad = $("selected-squad");
   squad.hidden = sameKind >= 0 || !selected.size;
   squad.innerHTML = squad.hidden ? "" : groupPicture(counts, settlementAge);
-  $("unit-title").textContent =
-    selected.size === 1
-      ? unitName(details[[...selected][0] * 5])
-      : counts
-          .map((n, k) =>
-            n
-              ? `${n} ${n === 1 ? unitName(k).toLowerCase() : unitGroup(k, settlementAge, research[0])}`
-              : null,
-          )
-          .filter(Boolean)
-          .join(" · ");
+  const composition = $("unit-composition");
+  composition.hidden = squad.hidden;
+  if (squad.hidden) {
+    composition.replaceChildren();
+    $("unit-title").textContent =
+      selected.size > 1
+        ? `${selected.size} ${unitGroup(sameKind, settlementAge, research[0])}`
+        : sameKind >= 0
+          ? unitName(sameKind)
+          : "";
+  } else {
+    $("unit-title").textContent = `${selected.size} units`;
+    const types = counts
+      .map((count, k) => ({ k, count }))
+      .filter((t) => t.count)
+      .sort((a, b) => b.count - a.count);
+    const compact = types
+      .slice(0, 4)
+      .map(
+        ({ k, count }) =>
+          `<span aria-hidden="true"><img alt="" src="${portrait(settlementAge, k)}"/>${count}</span>`,
+      )
+      .join("");
+    const list = types
+      .map(
+        ({ k, count }) =>
+          `<span><b>${count}</b> ${count === 1 ? unitName(k) : unitGroup(k, settlementAge, research[0])}</span>`,
+      )
+      .join("");
+    composition.innerHTML =
+      compact +
+      (types.length > 4
+        ? `<small aria-hidden="true">+${types.length - 4}</small>`
+        : "") +
+      `<div class="unit-manifest">${list}</div>`;
+  }
   $("unit-description").textContent = selected.size
     ? workers
       ? settlementAge

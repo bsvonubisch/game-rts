@@ -366,6 +366,7 @@ export function productionSummary(site: number, age: number, tech: number) {
     .join(" ");
 }
 export function unitGroup(kind: number, age: number, tech: number) {
+  if (kind === 19) return unitLabel(kind, age, tech);
   const name = unitLabel(kind, age, tech).toLowerCase();
   if (
     name.endsWith("artillery") ||

@@ -4,8 +4,8 @@ import { Scene } from "@babylonjs/core/scene";
 import { C, Sculpt } from "./clay";
 
 const TOWER_SCALE = 0.75;
-export function createDefenseTower(scene: Scene, age: number) {
-  const s = new Sculpt(scene);
+export function createDefenseTower(scene: Scene, age: number, team?: string) {
+  const s = new Sculpt(scene, team);
   if (age) {
     // A solid tapered adobe shaft contrasts with the open Stone timber lookout.
     batteredWall(s, "#bf8658", 0, 0, 4.9, 4.9, 5.15);
@@ -39,7 +39,7 @@ export function createDefenseTower(scene: Scene, age: number) {
         [1, 7.3, -0.95 + i * 0.21],
         0.12,
       );
-    s.box(C.cloth, 0, 3.65, 2.18, 0.72, 1.1, 0.08);
+    s.box(s.team, 0, 3.65, 2.18, 0.72, 1.1, 0.08);
     s.ball("#b47b3d", 0, 4, 2.25, 0.32, 0.32, 0.08);
   } else {
     for (const x of [-2.25, 2.25])

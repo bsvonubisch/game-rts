@@ -145,8 +145,9 @@ export function createIronBuilding(
   scene: Scene,
   kind: number,
   connections = 0,
+  team?: string,
 ) {
-  const s = new Sculpt(scene);
+  const s = new Sculpt(scene, team);
   if (kind === 0) {
     room(s, 0, -0.3, 4.3, 3.8, 2.75, { x: 0.6, width: 1.2 });
     tiledRoof(s, 0, -0.3, 5.2, 4.7, 2.7);
@@ -198,7 +199,7 @@ export function createIronBuilding(
     for (const x of [-2.65, 2.65]) {
       s.box(stone, x, 1.2, 2.7, 1.15, 2.4, 1.05);
       s.box("#c5bfb0", x, 2.43, 2.7, 1.4, 0.22, 1.3);
-      s.box(C.cloth, x, 1.65, 3.24, 0.65, 0.95, 0.06);
+      s.box(s.team, x, 1.65, 3.24, 0.65, 0.95, 0.06);
       s.ball("#626c6b", x, 1.65, 3.3, 0.35, 0.42, 0.08);
     }
     s.box(stone, 0, 2.65, 2.7, 4.3, 0.4, 0.85);
@@ -345,7 +346,7 @@ export function createIronBuilding(
     }
     for (const side of [-1, 1]) {
       s.box(C.dark, side * 1.68, 2.85, 0, 0.07, 0.8, 0.18);
-      s.box(C.cloth, side * 1.4, 2.25, 1.07, 0.42, 0.9, 0.08).rotation.y =
+      s.box(s.team, side * 1.4, 2.25, 1.07, 0.42, 0.9, 0.08).rotation.y =
         side * 0.8;
     }
   }

@@ -99,7 +99,7 @@ body .unit-deck:has(> :is(#guide,#activity-log,#economy-info):not(.hidden)) > :i
 .hud.unit-deck #selection-panel .unit-emblem {width:98px; height:110px; min-width:98px; border:1px solid #aa8b52; border-radius:0; background:radial-gradient(ellipse at 50% 70%,#81613c,#373932); overflow:hidden;}
 .hud.unit-deck #selected-portrait {width:100%;height:100%;object-fit:cover;}
 .hud.unit-deck .unit-info {display:flex; flex-flow:column; gap:4px; min-width:0;}
-.hud.unit-deck .unit-info h3 {font:normal clamp(20px,1.85vw,31px)/1.07 Georgia,serif; margin:0; color:var(--text); max-height:66px; overflow:auto; overflow-wrap:anywhere; scrollbar-width:thin;}
+.hud.unit-deck .unit-info h3 {font:normal clamp(20px,1.85vw,31px)/1.07 Georgia,serif; margin:0; color:var(--text); overflow-wrap:anywhere; text-wrap:balance;}
 .hud.unit-deck .unit-info:has(#unit-health[hidden]) h3 {font-size:20px;}
 .hud.unit-deck #unit-description {font-size:13px; line-height:1.22; color:var(--gold); max-height:48px; overflow:auto; scrollbar-width:thin;}
 .unit-deck #unit-health:not([hidden]) {order:-1; display:flex; flex-wrap:wrap; align-items:center; gap:9px; margin:0;}
@@ -112,7 +112,29 @@ body .unit-deck:has(> :is(#guide,#activity-log,#economy-info):not(.hidden)) > :i
 .unit-deck .army-footer {display:none;}
 .hud #selection-panel .unit-emblem #selected-portrait {object-fit:cover; transform:scale(1.13);}
 .hud.unit-deck:not(:has(> :is(#guide,#activity-log,#economy-info):not(.hidden))) #unit-title {font-size:clamp(20px,1.95vw,32px);}
-.hud.unit-deck #selection-panel:has(#selected-squad:not([hidden])) #unit-title {font-size:17px;}
+.hud.unit-deck #selection-panel:has(#selected-squad:not([hidden])) #unit-title {font-size:clamp(18px,1.5vw,24px);}
+.hud.unit-deck #unit-composition:not([hidden]) {
+  order:-2; display:flex; flex-wrap:wrap; align-items:center; gap:3px 8px;
+  cursor:help; color:var(--text); font-size:12px; font-weight:700;
+  font-variant-numeric:tabular-nums;
+}
+#unit-composition > span {display:flex; align-items:center; gap:3px;}
+#unit-composition img {width:25px; height:23px; object-fit:cover; background:#19272a; border:1px solid #977b4c;}
+#unit-composition small {color:var(--gold); font-size:12px;}
+.unit-manifest {
+  position:absolute; bottom:calc(100% + 24px); left:0; z-index:5; display:none;
+  background:#18262b; box-shadow:0 6px 16px #0007; border:1px solid #977b4c;
+  grid-template-columns:max-content; gap:6px 18px; padding:10px 14px; font-weight:500;
+  pointer-events:none; text-transform:capitalize;
+}
+.unit-manifest:has(> :nth-child(10)) {grid-template-columns:repeat(2,max-content);}
+#unit-composition:is(:hover,:focus) .unit-manifest {display:grid;}
+.unit-manifest b {color:var(--gold); display:inline-block; text-align:right; min-width:2ch; margin-right:6px;}
+@media (max-width:1200px) {
+  #unit-composition img {width:20px; height:20px;}
+  .hud.unit-deck #unit-composition:not([hidden]) {column-gap:5px;}
+  .hud.unit-deck .unit-info h3 {font-size:18px;}
+}
 .hud.unit-deck #orders-panel .command-buttons button {padding-inline:4px;}
 .hud.unit-deck:not(:has(#worker-panel:not(.hidden),#orders-panel:not(.hidden))) {max-width:460px;}
 .unit-deck #yard-ranges {font-size:11px; margin:0 0 6px; padding:0;}

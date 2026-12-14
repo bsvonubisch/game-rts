@@ -62,7 +62,10 @@ export function paint(mesh: Mesh, color: string, scene: Scene) {
 // Small rounded primitives are baked into a single vertex-colored mesh per static asset/rig part.
 export class Sculpt {
   parts: Mesh[] = [];
-  constructor(public scene: Scene) {}
+  constructor(
+    public scene: Scene,
+    public readonly team = C.cloth,
+  ) {}
   add(m: Mesh, c: string, x: number, y: number, z: number) {
     paint(m, c, this.scene);
     m.position.set(x, y, z);

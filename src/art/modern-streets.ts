@@ -87,7 +87,7 @@ export function securityLine(s: Sculpt, gate: boolean, mask: number) {
         s.box("#78cc94", x, 3.43, z, 0.4, 0.24, 0.14);
       }
     }
-    s.box(steel, 0, 4.06, 0, 4, 0.28, 2.68);
+    s.box(s.team, 0, 4.06, 0, 4.07, 0.34, 2.72);
     s.box(glass, 0, 4.54, 0, 3.71, 0.69, 2.24);
     for (const x of [-1.79, -0.67, 0.67, 1.79])
       s.box(steel, x, 4.54, 0, 0.11, 0.76, 2.33);
@@ -98,7 +98,7 @@ export function securityLine(s: Sculpt, gate: boolean, mask: number) {
   if (!(mask & 10)) mask |= 5;
   s.box("#909c9c", 0, 1.65, 0, 1.17, 3.3, 1.17);
   s.box(steel, 0, 3.34, 0, 1.27, 0.19, 1.27);
-  s.box(roofs.army[1], 0, 3.47, 0, 1.04, 0.1, 1.04);
+  s.box(s.team, 0, 3.5, 0, 1.16, 0.17, 1.16);
   for (let i = 0; i < 4; i++)
     if (mask & (1 << i)) {
       const arm = (color: string, y: number, h: number, w: number) => {
@@ -117,7 +117,7 @@ export function securityLine(s: Sculpt, gate: boolean, mask: number) {
       arm(concrete, 1.45, 2.9, 0.8);
       arm("#7e8d90", 0.24, 0.48, 0.98);
       arm(steel, 2.95, 0.19, 0.97);
-      arm(roofs.army[0], 2.41, 0.2, 0.83);
+      arm(s.team, 2.41, 0.33, 0.87);
     }
 }
 

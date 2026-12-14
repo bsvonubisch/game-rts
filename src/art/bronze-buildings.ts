@@ -3,8 +3,12 @@ import { batteredWall, shade } from "./building-parts";
 import { Scene } from "@babylonjs/core/scene";
 import { Sculpt, C } from "./clay";
 // Every variant stays within the same simulation footprint and keeps its entrance on +Z.
-export function createBronzeBuilding(scene: Scene, kind: number) {
-  const s = new Sculpt(scene),
+export function createBronzeBuilding(
+  scene: Scene,
+  kind: number,
+  team?: string,
+) {
+  const s = new Sculpt(scene, team),
     bronze = "#b47b3d",
     adobe = "#dfbd82",
     trim = roofColors(kind)[2];
@@ -93,7 +97,7 @@ export function createBronzeBuilding(scene: Scene, kind: number) {
         [-1.65, 0.25 + i * 0.36, 2.12 - i * 0.17],
         0.05,
       );
-    s.box(C.cloth, 0.75, 2.48, -1.15, 1.2, 0.13, 0.8);
+    s.box(s.team, 0.75, 2.48, -1.15, 1.2, 0.13, 0.8);
     batteredWall(s, "#c89560", -1.55, -1.1, 1.3, 1.3, 3.05);
     s.ball("#bc7049", 1.65, 0.5, 1.5, 0.7, 1, 0.7, 8);
     shade(s, 0.8, 1.2, 2.1, 1.7, 2.3, "#c48f55");
@@ -132,7 +136,7 @@ export function createBronzeBuilding(scene: Scene, kind: number) {
     }
     shade(s, -2.2, -0.2, 1.6, 2.1, 2.4, roofColors(kind)[0]);
     door(0, -1.39, 1.3, 1.9);
-    for (const x of [-2.1, 2.1]) s.box(C.cloth, x, 1.55, -1.36, 0.6, 1.1, 0.1);
+    for (const x of [-2.1, 2.1]) s.box(s.team, x, 1.55, -1.36, 0.6, 1.1, 0.1);
     s.box("#b28e62", 0, 0.055, 0.9, 6.2, 0.11, 4.8);
     for (const x of [-3.35, 3.35]) {
       for (const z of [-3, 0, 3]) s.log(C.wood, [x, 0, z], [x, 1.2, z], 0.13);
@@ -142,7 +146,7 @@ export function createBronzeBuilding(scene: Scene, kind: number) {
     for (const x of [-1.7, 0.1]) {
       s.log(C.wood, [x, 0.1, 0.65], [x, 1.8, 0.65], 0.12);
       s.ball(C.straw, x, 1.65, 0.65, 1.2, 1.25, 0.18, 12);
-      s.ball(C.cloth, x, 1.65, 0.76, 0.55, 0.57, 0.07);
+      s.ball(s.team, x, 1.65, 0.76, 0.55, 0.57, 0.07);
       s.ball(bronze, x, 1.65, 0.81, 0.2, 0.2, 0.05);
     }
     for (let i = 0; i < 4; i++) {
@@ -158,7 +162,7 @@ export function createBronzeBuilding(scene: Scene, kind: number) {
     for (const x of [-2.45, 2.45]) {
       batteredWall(s, "#c99562", x, 2.15, 1.45, 1.25, 3.6);
       s.box(roofColors(kind)[1], x, 3.64, 2.15, 1.5, 0.22, 1.35);
-      s.box(C.cloth, x, 2.6, 2.8, 0.5, 1.3, 0.08);
+      s.box(s.team, x, 2.6, 2.8, 0.5, 1.3, 0.08);
     }
 
     s.box(roofColors(kind)[0], 0, 3.26, -0.65, 4.93, 0.09, 3.83);
@@ -190,7 +194,7 @@ export function createBronzeBuilding(scene: Scene, kind: number) {
         0.38,
       );
     for (const x of [-1.85, 1.85]) {
-      s.box(C.cloth, x, 2.45, 1.29, 0.62, 1.35, 0.11);
+      s.box(s.team, x, 2.45, 1.29, 0.62, 1.35, 0.11);
       s.ball(bronze, x, 2.65, 1.36, 0.25, 0.25, 0.06);
     }
     s.ball(bronze, 0, 4, 0.34, 0.92, 0.92, 0.13, 12);

@@ -36,26 +36,27 @@ export function buildingShell(
   kind: number,
   age: number,
   connections = 0,
+  team?: string,
 ) {
   if (kind === 29) return trackModel(scene, connections, age);
-  if (age >= 6) return modernBuilding(scene, kind, connections);
-  if (kind === 20) return ornament(scene, kind);
+  if (age >= 6) return modernBuilding(scene, kind, connections, team);
+  if (kind === 20) return ornament(scene, kind, team);
   if (age >= 5 && kind !== 10 && kind !== 11)
-    return industrialBuilding(scene, kind);
-  if (decoration(kind)) return ornament(scene, kind);
+    return industrialBuilding(scene, kind, team);
+  if (decoration(kind)) return ornament(scene, kind, team);
   if (age >= 4 && kind !== 10 && kind !== 11)
-    return gunpowderBuilding(scene, kind);
+    return gunpowderBuilding(scene, kind, team);
   if (kind === 15) return createAcademy(scene, age);
   if (age >= 3 && (kind <= 5 || kind === 13))
-    return medievalBuilding(scene, kind);
-  if (kind >= 9) return ageBuilding(scene, kind, age, connections);
+    return medievalBuilding(scene, kind, team);
+  if (kind >= 9) return ageBuilding(scene, kind, age, connections, team);
   if (kind === 6) return createStable(scene, age);
-  if (age >= 2) return createIronBuilding(scene, kind, connections);
-  if (kind === 5) return createDefenseTower(scene, age);
+  if (age >= 2) return createIronBuilding(scene, kind, connections, team);
+  if (kind === 5) return createDefenseTower(scene, age, team);
   if (age === 0 && (kind === 2 || kind === 4))
-    return createStoneCivic(scene, kind);
+    return createStoneCivic(scene, kind, team);
   return age
-    ? createBronzeBuilding(scene, kind)
+    ? createBronzeBuilding(scene, kind, team)
     : createStoneBuilding(scene, kind);
 }
 

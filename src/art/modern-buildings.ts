@@ -18,6 +18,13 @@ const steel = "#354a55",
   amber = "#efa833";
 const sides = [-1, 1];
 
+// A folded flag with a light hoist stripe, visible from either side.
+function standard(s: Sculpt, x: number, y: number, z: number) {
+  s.box("#f7eccd", x + 0.14, y, z, 0.23, 1.08, 0.12);
+  s.box(s.team, x + 0.73, y, z, 0.98, 1.08, 0.11);
+  s.box(s.team, x + 1.63, y - 0.09, z + 0.13, 0.89, 1.08, 0.11).rotation.y =
+    -0.31;
+}
 // All doors face local +Z. Leave the centre of the apron open for traffic.
 function block(
   s: Sculpt,
@@ -54,7 +61,7 @@ function block(
           0.8,
         );
     }
-    if (i) s.box(roof[0], x, i * 1.94 + 0.14, z, w + 0.1, 0.12, d + 0.1);
+    if (i) s.box(s.team, x, i * 1.94 + 0.14, z, w + 0.19, 0.22, d + 0.19);
   }
   s.box(roof[0], x, top + 0.11, z, w + 0.36, 0.22, d + 0.36);
   s.box(roof[1], x, top + 0.26, z, w + 0.16, 0.1, d + 0.16);
@@ -62,7 +69,7 @@ function block(
   s.box(steel, x, 1, z + d / 2 + 0.08, 1.3, 1.96, 0.14);
   for (const sign of sides)
     s.box(glass, x + sign * 0.29, 1.17, z + d / 2 + 0.165, 0.515, 1.3, 0.04);
-  s.box(roof[2], x, 2.01, z + d / 2 + 0.36, 1.82, 0.16, 0.88);
+  s.box(s.team, x, 2.01, z + d / 2 + 0.36, 2.16, 0.22, 0.94);
   return top + 0.31;
 }
 function homes(s: Sculpt, k: number) {
@@ -78,7 +85,7 @@ function homes(s: Sculpt, k: number) {
     s.box(ivory, 0, y, front + 0.42, w, 0.16, 0.81);
     for (let j = -2; j <= 2; j++)
       s.box(steel, j * w * 0.235, y + 0.31, front + 0.81, 0.06, 0.64, 0.06);
-    s.box(steel, 0, y + 0.61, front + 0.81, w, 0.07, 0.07);
+    s.box(s.team, 0, y + 0.61, front + 0.81, w, 0.19, 0.14);
     for (const sign of sides) {
       s.box(brick, sign * w * 0.34, y + 0.23, front + 0.55, 0.92, 0.3, 0.38);
       for (const h of [-0.24, 0, 0.24])
@@ -134,7 +141,7 @@ function civic(s: Sculpt, k: number) {
     s.ball(c[0], 0, 3.68, 3.04, 1.43, 1.43, 0.25, 12);
     s.ball(amber, 0, 3.68, 3.18, 1.08, 1.08, 0.14, 10);
     s.log(steel, [0, top, -1], [0, top + 1.86, -1], 0.062);
-    s.box("#25877c", 0.7, top + 1.42, -1, 1.37, 0.78, 0.08);
+    standard(s, 0, top + 1.33, -1);
   } else if (k === 15) {
     const top = block(s, k, 0, -0.8, 6, 4.72, 2);
     s.ball("#b7cfd5", -0.89, top, -0.94, 3.78, 3.82, 3.78, 16);
@@ -369,7 +376,7 @@ function fieldOffice(s: Sculpt, k: number) {
       s.box(steel, sign * 1.96, 0.68, 2.86, 1.44, 0.14, 0.15);
     }
     s.log(steel, [-2.81, 0, 0.58], [-2.81, 4.86, 0.58], 0.08);
-    s.box("#27736c", -2.1, 4.26, 0.58, 1.42, 0.78, 0.08);
+    standard(s, -2.81, 4.2, 0.58);
   } else {
     for (let i = 0; i < 4; i++)
       s.box(concrete, 1.99, 0.23 + i * 0.41, 1.58, 2.25, 0.36, 2.04);
@@ -393,6 +400,7 @@ function watch(s: Sculpt, k: number) {
     edge = fort ? 3.29 : 2.31;
   const c = roofColors(k);
   s.box(concrete, 0, 0.25, 0, 2 * edge, 0.5, 2 * edge);
+  s.box(s.team, 0, h - 0.52, 0, edge * 2 + 0.06, 0.38, edge * 2 + 0.06);
   const width = fort ? 5.29 : 2.54;
   s.box("#807e70", 0, h * 0.48, 0, width, h * 0.96, width);
   s.box(steel, 0, 1.21, width / 2 + 0.04, 1.28, 2.42, 0.14);
@@ -551,9 +559,14 @@ function airport(s: Sculpt) {
   s.ball(amber, x, 8.26, z, 0.39, 0.39, 0.39);
 }
 
-export function modernBuilding(scene: Scene, k: number, connections: number) {
+export function modernBuilding(
+  scene: Scene,
+  k: number,
+  connections: number,
+  team?: string,
+) {
   if (k === 32) return powerStation(scene);
-  const s = new Sculpt(scene);
+  const s = new Sculpt(scene, team);
   switch (k) {
     case 35:
       siloBase(s);

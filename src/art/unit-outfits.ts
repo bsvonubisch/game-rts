@@ -51,11 +51,13 @@ export function workerOutfit(
   age: number,
   p: WorkerAppearance = WORKER_APPEARANCES[0],
   engineer = false,
+  team = C.cloth,
 ) {
   if (age >= 6) {
     const safety = engineer ? "#f7f0dc" : p.alternate ? "#f5be3f" : "#ed902e";
     s.ball(safety, 0, 2.11, 0, 0.96, 0.53, 0.9, 10);
-    disc(s, safety, 2.06, 1.03, 0.095).scaling.z = 1.08;
+    s.ball(team, 0, 2.13, 0, 0.35, 0.56, 0.92, 10);
+    disc(s, team, 2.06, 1.03, 0.095).scaling.z = 1.08;
     disc(s, "#324053", 0.76, 0.94, 0.46).scaling.z = 0.79;
     belt(s, "#24333c");
     for (const d of [-1, 1]) {
@@ -63,7 +65,7 @@ export function workerOutfit(
       s.box("#faf1bf", d * 0.2, 1.13, 0.397, 0.32, 0.096, 0.04);
     }
     s.box(safety, 0, 1.2, -0.31, 0.69, 0.52, 0.13);
-    s.box("#faf1bf", 0, 1.14, -0.38, 0.67, 0.092, 0.04);
+    s.box(team, 0, 1.14, -0.38, 0.67, 0.16, 0.04);
     return;
   }
   if (age === 5) {
@@ -254,6 +256,8 @@ function combatOutfit(s: Sculpt, age: number, ranged: boolean, team: string) {
     belt(s, slate);
     s.box(slate, 0, 1.09, -0.46, 0.86, 0.9, 0.42);
     s.ball(slate, 0, 2.055, -0.02, 1, 0.55, 0.97, 10);
+    s.ball(team, 0, 2.066, -0.02, 0.43, 0.59, 1.01, 10);
+    s.box(team, 0, 1.26, -0.68, 0.82, 0.26, 0.06);
     s.ball(team, 0, 1.96, 0.04, 1.07, 0.15, 1.05, 10);
     for (const d of [-1, 1]) {
       s.box(slate, d * 0.22, 1.12, 0.34, 0.38, 0.53, 0.17);

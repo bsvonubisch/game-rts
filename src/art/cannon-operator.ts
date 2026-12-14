@@ -7,8 +7,13 @@ const felt = "#323d45",
   linen = "#f4e3ba";
 
 // One crew figure per carriage, sharing two meshes and the regular unit boots.
-export function operatorModel(scene: Scene, age = 4, enemy = false) {
-  const uniform = enemy ? "#ae422b" : C.cloth;
+export function operatorModel(
+  scene: Scene,
+  age = 4,
+  enemy = false,
+  team = "#ae422b",
+) {
+  const uniform = enemy ? team : C.cloth;
   const s = new Sculpt(scene);
   s.ball(uniform, 0, 1.05, 0, 0.92, 1.08, 0.7, 9);
   s.ball(C.leather, 0, 0.91, 0, 0.97, 0.17, 0.77, 7);

@@ -1,8 +1,8 @@
 import type { Scene } from "@babylonjs/core/scene";
 import { C, Sculpt } from "./clay";
 
-export function ornament(scene: Scene, kind: number) {
-  const s = new Sculpt(scene);
+export function ornament(scene: Scene, kind: number, team?: string) {
+  const s = new Sculpt(scene, team);
   if (kind === 19) {
     s.box("#968363", 0, 0.14, 0, 0.65, 0.34, 0.65);
     s.log(C.wood, [-0.42, 0.15, 0], [-0.42, 3.54, 0], 0.075);
@@ -14,7 +14,7 @@ export function ornament(scene: Scene, kind: number) {
         y = 2.74 + 0.08 * Math.sin(i * 0.81);
       const a = -0.52 * Math.cos(i * 0.94);
       s.box(
-        i === 6 ? "#eac56c" : i % 2 ? "#248c83" : "#237f77",
+        i === 6 ? "#eac56c" : s.team,
         x,
         y,
         z,

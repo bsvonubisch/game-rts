@@ -3,8 +3,8 @@ import { MeshBuilder } from "@babylonjs/core/Meshes/meshBuilder";
 import { Scene } from "@babylonjs/core/scene";
 import { Sculpt, C } from "./clay";
 
-export function createStoneCivic(scene: Scene, kind: number) {
-  const s = new Sculpt(scene);
+export function createStoneCivic(scene: Scene, kind: number, team?: string) {
+  const s = new Sculpt(scene, team);
   if (kind === 2) {
     // An open practice ring, not a smaller copy of the storehouse.
     s.ball("#ad9566", 0, 0.035, 0.15, 6.6, 0.12, 6.6, 16);
@@ -28,7 +28,7 @@ export function createStoneCivic(scene: Scene, kind: number) {
       s.log(C.wood, [x, 0.1, -0.8], [x, 2.05, -0.8], 0.13);
       s.log(C.woodLight, [x - 0.65, 1.4, -0.8], [x + 0.65, 1.4, -0.8], 0.11);
       s.ball(C.straw, x, 1.5, -0.65, 0.85, 1.1, 0.4);
-      s.ball(C.cloth, x, 1.5, -0.42, 0.3, 0.4, 0.06);
+      s.ball(s.team, x, 1.5, -0.42, 0.3, 0.4, 0.06);
       s.ball(C.straw, x, 2.16, -0.77, 0.5, 0.5, 0.43);
     }
     // Low single-slope equipment shelter, with visible stone-tipped spears.
@@ -50,7 +50,7 @@ export function createStoneCivic(scene: Scene, kind: number) {
     for (const x of [-0.9, 0.9])
       s.log(C.wood, [x, 0, 3.2], [x, 1.8, 3.2], 0.14);
     s.log(C.woodLight, [-1.1, 1.8, 3.2], [1.1, 1.8, 3.2], 0.16);
-    s.ball(C.cloth, 0, 1.7, 3.23, 0.7, 0.5, 0.08);
+    s.ball(s.team, 0, 1.7, 3.23, 0.7, 0.5, 0.08);
   } else {
     // A circular hide council lodge with a crown of lashed poles and an open front.
     s.ball("#ba9c74", 0, 0.08, 0, 6.6, 0.16, 6.6, 12);
@@ -94,7 +94,7 @@ export function createStoneCivic(scene: Scene, kind: number) {
     s.ring(C.leather, 0, 5.3, 0, 0.4, 0.08);
     for (const x of [-1.9, 1.9]) {
       s.rock(C.stone, x, 1.08, 2.8, 0.8, 2.16, 0.65, x + 4);
-      s.ball(C.cloth, x, 1.35, 3.12, 0.25, 0.65, 0.06);
+      s.ball(s.team, x, 1.35, 3.12, 0.25, 0.65, 0.06);
       s.log(C.woodLight, [x, 0.55, -1.5], [x, 0.55, 1], 0.22);
     }
     s.rock(C.stone, 0, 0.5, -1.5, 1.5, 1, 1.1);

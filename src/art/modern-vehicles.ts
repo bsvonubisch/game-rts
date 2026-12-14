@@ -93,6 +93,7 @@ export function modernVehicle(scene: Scene, kind: number, team: string) {
   if (builder) {
     // Offset glazed cab, lift arms and a wide scoop, facing local +Z.
     cab(s, -0.27, -0.46, 1.22, 1.49, yellow);
+    s.box(team, -0.27, 2.34, -0.46, 0.55, 0.045, 1.61);
     s.box(graphite, 0.61, 1.51, -0.87, 0.52, 0.56, 1.08);
     s.ball("#f87b32", -0.27, 2.48, -0.77, 0.27, 0.25, 0.27);
     for (const side of sides) {
@@ -140,6 +141,7 @@ export function modernVehicle(scene: Scene, kind: number, team: string) {
   // High personnel compartment, inset viewports and twin roof hatches.
   s.box("#44585a", 0, 1.6, -0.38, 1.97, 0.91, 2.28);
   s.box(team, 0, 2.09, -0.38, 2.04, 0.2, 2.33);
+  s.box(ivory, 0, 2.2, -1.34, 1.84, 0.045, 0.15);
   s.box(team, 0, 1.52, 1.03, 1.91, 0.54, 1.01).rotation.x = 0.37;
   s.box(glass, 0, 1.86, 0.79, 1.76, 0.39, 0.2).rotation.x = 0.32;
   s.box(graphite, 0, 1.84, 0.85, 0.11, 0.44, 0.17).rotation.x = 0.32;

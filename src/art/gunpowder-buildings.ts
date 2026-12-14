@@ -46,7 +46,7 @@ function arch(s: Sculpt, x: number, z: number, r = 0.86, y = 1.48) {
 function windowPair(s: Sculpt, x: number, y: number, z: number, side: number) {
   s.box(ink, x, y, z, 0.61, 0.92, 0.16);
   for (const sign of sides)
-    s.box(teal, x + sign * 0.44, y, z, 0.24, 0.99, 0.14);
+    s.box(s.team, x + sign * 0.44, y, z, 0.24, 0.99, 0.14);
   s.box(pale, x, y - 0.5, z, 1.3, 0.12, 0.33);
   s.box(gold, x, y, z + side * 0.09, 0.065, 0.9, 0.03);
   s.box(gold, x, y + 0.11, z + side * 0.09, 0.6, 0.055, 0.03);
@@ -192,7 +192,7 @@ function civic(s: Sculpt, academy: boolean) {
         drum(s, x, 4.47, z, 0.47, 0.68, pale);
         s.ball(gold, x, 4.89, z, 0.41, 0.42, 0.41);
       }
-    s.box(teal, 0, 3.41, 2.91, 1.8, 1.1, 0.12);
+    s.box(s.team, 0, 3.41, 2.91, 1.8, 1.1, 0.12);
     for (const side of sides)
       s.box(pale, side * 0.34, 3.39, 3, 0.64, 0.65, 0.14).rotation.z =
         side * 0.16;
@@ -213,7 +213,7 @@ function civic(s: Sculpt, academy: boolean) {
     }
     pitchedRoof(s, 0, eaves, 0.54, 2.6, 2.53, 0.88, roofs.government);
     s.log(gold, [0, eaves + 0.88, 0.5], [0, eaves + 2.39, 0.5], 0.06);
-    s.box(teal, 0.74, eaves + 1.95, 0.5, 1.48, 0.77, 0.1);
+    s.box(s.team, 0.74, eaves + 1.95, 0.5, 1.48, 0.77, 0.1);
     s.box(gold, 0.64, eaves + 1.95, 0.56, 0.42, 0.42, 0.06).rotation.z = 0.785;
   }
 }
@@ -306,11 +306,11 @@ function market(s: Sculpt) {
     s.ball(c, i * 0.6, 2.53, 2.69, 0.65, 0.5, 0.18);
   }
   s.log(C.wood, [0, 4.85, -1.66], [0, 6.61, -1.66], 0.078);
-  s.box(teal, 0.83, 6.14, -1.66, 1.67, 0.85, 0.08);
+  s.box(s.team, 0.83, 6.14, -1.66, 1.67, 0.85, 0.08);
   s.ball(gold, 0.83, 6.14, -1.66, 0.56, 0.56, 0.16);
 }
-export function gunpowderBuilding(scene: Scene, kind: number) {
-  const s = new Sculpt(scene);
+export function gunpowderBuilding(scene: Scene, kind: number, team?: string) {
+  const s = new Sculpt(scene, team);
   if (kind === 5 || kind === 13) bastion(s, kind === 13);
   else if (kind === 4 || kind === 15) civic(s, kind === 15);
   else if (kind === 16) market(s);
@@ -407,7 +407,7 @@ export function gunpowderBuilding(scene: Scene, kind: number) {
     for (const x of [-2.54, -1.61, 1.56, 2.49]) crate(s, x, -3.55);
     crate(s, 2.36, 2.46, 1.31);
     crate(s, -1.55, 3.27);
-    s.box(teal, 0, 3.51, 2.28, 4.18, 0.19, 1.44).rotation.x = 0.21;
+    s.box(s.team, 0, 3.51, 2.28, 4.18, 0.19, 1.44).rotation.x = 0.21;
   } else if (kind === 2) {
     villa(s, 6.79, 3.25, -1.87, 3.16, 1, plaster, roofs.army);
     arch(s, 0, -0.2);
@@ -426,7 +426,7 @@ export function gunpowderBuilding(scene: Scene, kind: number) {
           0.22,
         );
       s.log(C.wood, [side * 3.36, 0.5, 3.1], [side * 3.36, 3.42, 3.1], 0.072);
-      s.box(teal, side * 2.87, 2.93, 3.1, 1, 0.71, 0.081);
+      s.box(s.team, side * 2.87, 2.93, 3.1, 1, 0.71, 0.081);
     }
   } else if (kind === 6) {
     villa(s, 6.92, 4.13, -1.24, 2.93, 1.5, "#d4ae84");
@@ -450,7 +450,7 @@ export function gunpowderBuilding(scene: Scene, kind: number) {
     villa(s, 6.51, 5.55, -0.58, 3.32, 1.53, pale, roofs.care);
     arch(s, 0, 2.24);
     for (const side of sides) {
-      s.box(teal, 0, 3.78, -0.58 + side * 3.09, 1.61, 1.51, 0.13);
+      s.box(s.team, 0, 3.78, -0.58 + side * 3.09, 1.61, 1.51, 0.13);
       for (const a of [0, Math.PI / 2])
         s.box(pale, 0, 3.78, -0.58 + side * 3.19, 0.34, 1.14, 0.11).rotation.z =
           a;

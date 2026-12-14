@@ -35,7 +35,7 @@ export function specialist(
                 ? "#805074"
                 : "#35577b";
     s.ball(robe, 0, 1.02, 0, 1.04, 1.33, 0.81, 9);
-    s.ball(ivory, 0, 1.41, 0.03, 1.04, 0.23, 0.8);
+    s.ball(enemy ? red : C.cloth, 0, 1.41, 0.03, 1.04, 0.23, 0.8);
     s.ball(C.skin, 0, 1.74, 0, 0.79, 0.73, 0.68, 9);
     s.ball(C.hair, 0, 1.81, -0.19, 0.85, 0.77, 0.62);
     s.ball(C.skin, 0, 1.7, 0.34, 0.15, 0.17, 0.18, 6);
@@ -107,7 +107,15 @@ export function specialist(
     });
     return { body: s.finish("academy researcher"), arms };
   }
-  if (kind === 10) return createWorkerTemplate(scene, age, 0, false, true);
+  if (kind === 10)
+    return createWorkerTemplate(
+      scene,
+      age,
+      0,
+      enemy,
+      true,
+      enemy ? red : C.cloth,
+    );
   const s = new Sculpt(scene),
     knight = kind === 8,
     sniper = kind === 4 && age >= 6,
@@ -142,7 +150,10 @@ export function specialist(
           ? "#25838a"
           : "#344650";
     s.ball(uniform, 0, 2.04, -0.03, 0.96, 0.53, 0.9, 10);
-    s.ball(cloth, 0, 1.96, 0.07, 1.01, 0.14, 1.08, 10);
+    const mark = enemy ? red : C.cloth;
+    s.ball(mark, 0, 1.96, 0.07, 1.01, 0.14, 1.08, 10);
+    if (!sniper) s.ball(mark, 0, 2.05, -0.03, 0.39, 0.56, 0.94, 10);
+    s.box(mark, 0, 1.27, -0.54, 0.72, 0.24, 0.055);
     s.box(uniform, 0, 1.14, -0.38, 0.75, 0.88, 0.29);
     for (const d of [-1, 1])
       s.box(uniform, d * 0.26, 1.17, 0.29, 0.28, 0.59, 0.19);
@@ -386,15 +397,16 @@ export function equipment(
   tail?: Mesh;
 } {
   if (enemy && enemySite(kind))
-    return { frame: rivalBuilding(scene, kind, age) };
+    return { frame: rivalBuilding(scene, kind, age, red) };
   if (enemy) kind = rivalUnit(kind, age);
   const s = new Sculpt(scene),
     accent = enemy ? red : C.cloth;
   if (kind === 20) return strikePlane(scene, enemy ? red : undefined);
   if (kind === 21) return transportHelicopter(scene, enemy ? red : undefined);
-  if (kind === 18 && (age >= 6 || enemy)) return strikeDrone(scene);
+  if (kind === 18 && (age >= 6 || enemy)) return strikeDrone(scene, accent);
   if (kind === 17 && age >= 6) return scoutCar(scene, enemy, red);
-  if (kind === 13) return age >= 6 ? freightTruck(scene) : steamTractor(scene);
+  if (kind === 13)
+    return age >= 6 ? freightTruck(scene, accent) : steamTractor(scene);
   if (age >= 6 && (kind === 11 || (kind >= 14 && kind <= 16)))
     return {
       frame: modernVehicle(scene, kind, accent),

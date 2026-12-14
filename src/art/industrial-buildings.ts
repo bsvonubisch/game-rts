@@ -71,7 +71,7 @@ function militarySite(s: Sculpt, fort: boolean) {
   const granite = "#746e64",
     sandstone = "#b6a58f",
     red = "#ab402f",
-    banner = "#23847b";
+    banner = s.team;
   if (fort) {
     for (let i = 0; i < 5; i++) {
       const w = 6.36 - i * 0.19;
@@ -219,8 +219,8 @@ function scoutStable(s: Sculpt) {
   s.ring(brass, 0, 2.89, 0.49, 1.06, 0.19).rotation.x = Math.PI / 2;
 }
 // Industrial sites share cast iron windows, striped flues and glazed roof lights.
-export function industrialBuilding(scene: Scene, k: number) {
-  const s = new Sculpt(scene),
+export function industrialBuilding(scene: Scene, k: number, team?: string) {
+  const s = new Sculpt(scene, team),
     colors = roofColors(k),
     name = INDUSTRIAL_BUILDINGS[k];
   if (k === 19 || k === 21 || k === 30 || k === 31) {
