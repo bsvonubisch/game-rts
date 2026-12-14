@@ -202,6 +202,8 @@ try {
         return c.enemies.slice(i * 8, i * 8 + 2);
       });
       await p.keyboard.press("F1");
+      await p.click("#open-build");
+      assert.ok(await p.isHidden("#return-home"));
       await p
         .locator("#build-icbm")
         .filter({ hasText: "Find silo" })
