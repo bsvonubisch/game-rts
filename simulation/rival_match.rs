@@ -151,18 +151,7 @@ fn copy(s: &mut Simulation, transform: CopyTown) -> i32 {
             Task::Tower(id, slot)
         } else if let Some(host) = u.carrier.and_then(|c| people[c]) {
             Task::Passenger(host)
-        } else if let Some(airport) = u.flight.airport {
-            if let Some(id) = sites[airport] {
-                // The stands are asymmetric. Keep their local coordinates
-                // instead of reflecting a parked aircraft onto the terminal.
-                let a = &s.buildings[airport];
-                let e = &s.battle.enemies[id];
-                let (sn, cs) = a.rotation.sin_cos();
-                let dx = (u.x - a.x) * cs - (u.z - a.z) * sn;
-                let dz = (u.x - a.x) * sn + (u.z - a.z) * cs;
-                let (sn, cs) = e.angle.sin_cos();
-                p = (e.x + dx * cs + dz * sn, e.z - dx * sn + dz * cs);
-            }
+        } else if u.flight.airport.is_some() {
             Task::Reserve
         } else if u.kind == 1 {
             let mut work = Labor::default();
@@ -187,12 +176,20 @@ fn copy(s: &mut Simulation, transform: CopyTown) -> i32 {
             }
         }
         let hp = u.hp;
+        let stand = u
+            .flight
+            .airport
+            .and_then(|a| sites[a])
+            .map(|a| (a, u.flight.bay));
         let id = insert_enemy(s, enemy_unit(u.kind, s.age), p, task);
         people[i] = Some(id);
         let e = &mut s.battle.enemies[id];
         e.angle = angle;
         e.hp = hp;
         e.hidden = matches!(task, Task::Passenger(_));
+        if let Some((a, bay)) = stand {
+            aviation::attach(s, id, a, bay);
+        }
     }
     skipped
 }
@@ -201,6 +198,9 @@ pub(in crate::combat) fn release_passengers(s: &mut Simulation, host: usize) {
     let car = &s.battle.enemies[host];
     let (x, z) = (car.x, car.z);
     for e in &mut s.battle.enemies {
+        if e.task == Task::Boarding(host) {
+            e.assign(Task::Forming);
+        }
         if e.task == Task::Passenger(host) {
             (e.x, e.z) = nearest(&s.blocked, x, z);
             e.hidden = false;

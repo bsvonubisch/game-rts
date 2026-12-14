@@ -54,6 +54,28 @@ export function enemyHint(
     phase = town[at];
   const age = side ? side >> 2 : town[town.length - 1] || 0;
   let label = rivalLabel(kind, age);
+  if (kind === 84 || kind === 85) {
+    const status =
+      phase === 35
+        ? "Boarding"
+        : phase === 28
+          ? "Waiting for runway"
+          : phase === 29 || phase === 34
+            ? "Taxiing"
+            : phase === 30
+              ? "Taking off"
+              : phase === 33
+                ? "Landing"
+                : phase === 31 || phase === 32
+                  ? "Returning"
+                  : phase === 0
+                    ? "Parked"
+                    : kind === 84
+                      ? "Strike flight"
+                      : "Transporting troops";
+    const aboard = town[at + 1];
+    return label + " · " + status + (aboard ? " · " + aboard + " aboard" : "");
+  }
   if (phase === 15) return label + " · Destroy to delay raids";
   if (town[0] === -1 && (enemySite(kind) || kind === 1 || kind === 5))
     return label + " · Abandoned";

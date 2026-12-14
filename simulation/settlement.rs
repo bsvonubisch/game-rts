@@ -6,6 +6,8 @@ pub(super) const HOUSE: u32 = 10;
 pub(super) const YARD: u32 = 11;
 #[path = "rival_army.rs"]
 mod army;
+#[path = "rival_air.rs"]
+pub(super) mod aviation;
 #[path = "rival_forts.rs"]
 pub(super) mod forts;
 #[path = "rival_growth.rs"]
@@ -91,6 +93,9 @@ pub(super) struct Town {
     fort_delay: f32,
     pub(super) custom_perimeter: bool,
     recruit: Option<ArmyOrder>,
+    flight_order: Option<ArmyOrder>,
+    air_timer: f32,
+    air_wave: u32,
     pub(super) intruders: Vec<usize>,
     pub output: Vec<f32>,
 }
@@ -102,6 +107,7 @@ pub(super) enum Task {
     Marker,
     Forming,
     Passenger(usize),
+    Boarding(usize),
     Reserve,
     Returning,
     Sentry(usize),
@@ -237,6 +243,9 @@ pub(super) fn lost(s: &mut Simulation, id: usize) {
     }
     let kind = e.kind;
     let plot = (e.x, e.z);
+    if kind == AIRFIELD {
+        s.battle.town.flight_order = None;
+    }
     if kind == forts::LOOKOUT || building_kind(kind) == KEEP {
         forts::release(s, id);
     }
@@ -665,6 +674,7 @@ impl ArmyOrder {
 }
 fn recruit_site(kind: u32, age: u32) -> u32 {
     match kind {
+        aviation::JET | aviation::TRANSPORT => AIRFIELD,
         MOTOR => PLANT,
         SCHOLAR => COLLEGE,
         1 => OUTPOST,
@@ -807,6 +817,7 @@ pub(super) fn advance(
     }
     layout::passengers(s, grid);
     grow(s, grid, dt);
+    aviation::produce(s, dt);
     if completed(s, OUTPOST) {
         army::advance(s, grid, home, dt, contacts);
     }
@@ -865,6 +876,8 @@ pub(super) fn snapshot(b: &mut Battle) {
         let (study, processing) = projects[e.owner];
         let row = match e.task {
             _ if e.hp <= 0. => [0.; 4],
+            _ if e.flight.is_some() => aviation::row(e),
+            Task::Boarding(host) => [1., 0., 0., host as f32],
             Task::Study => [21., 0., 0., 1.],
             Task::Marker => [15., 0., 0., 1.],
             Task::Passenger(host) => [14., 0., 5., host as f32],

@@ -2,7 +2,7 @@
 //! below are local to the same 32 x 16 footprint as modern-buildings.ts.
 use super::*;
 mod runway;
-pub use runway::{departure_route, display_phase};
+pub use runway::{advance as advance_plane, departure_route, display_phase};
 
 pub fn limited(k: u32) -> bool {
     matches!(k, PLANE | HELICOPTER)
@@ -32,11 +32,27 @@ pub struct Flight {
     pub returning: bool,
     pub home: Option<(f32, f32)>,
 }
-fn local(b: &Building, x: f32, z: f32) -> (f32, f32) {
+/// Shared airport geometry for either side of a match.
+#[derive(Clone, Copy)]
+pub struct Apron {
+    pub x: f32,
+    pub z: f32,
+    pub rotation: f32,
+}
+impl From<&Building> for Apron {
+    fn from(b: &Building) -> Self {
+        Self {
+            x: b.x,
+            z: b.z,
+            rotation: b.rotation,
+        }
+    }
+}
+pub fn local(b: &Apron, x: f32, z: f32) -> (f32, f32) {
     let (sn, cs) = b.rotation.sin_cos();
     (b.x + x * cs + z * sn, b.z - x * sn + z * cs)
 }
-fn stands(b: &Building, kind: u32, bay: usize) -> (f32, f32) {
+pub fn stands(b: &Apron, kind: u32, bay: usize) -> (f32, f32) {
     if kind == HELICOPTER {
         local(b, -2., 3.)
     } else {
@@ -53,7 +69,7 @@ pub fn reserve(s: &Simulation, index: usize, kind: u32) -> Flight {
     Flight {
         airport: Some(index),
         bay,
-        home: Some(stands(&s.buildings[index], kind, bay)),
+        home: Some(stands(&(&s.buildings[index]).into(), kind, bay)),
         ..Default::default()
     }
 }
@@ -127,7 +143,7 @@ pub fn passenger_stop(s: &Simulation, u: &Unit) -> (f32, f32) {
             .and_then(|i| s.buildings.get(i))
             .filter(|b| b.active && b.kind == AIRPORT)
         {
-            return local(b, -2., 9.4);
+            return local(&b.into(), -2., 9.4);
         }
     }
     (u.x, u.z)
@@ -172,7 +188,7 @@ pub fn advance(s: &mut Simulation, dt: f32) {
                     && other.flight.motion.occupies()
             });
         let u = &mut s.units[id];
-        let home = stands(b, u.kind, u.flight.bay);
+        let home = stands(&b.into(), u.kind, u.flight.bay);
         if u.flight.home != Some(home) {
             // A relocated airport takes parked aircraft with it. Airborne
             // orders keep their destinations and use the new return point.
@@ -194,7 +210,7 @@ pub fn advance(s: &mut Simulation, dt: f32) {
             }
         }
         if u.kind == PLANE {
-            runway::advance(u, b, busy, dt);
+            runway::advance(u, &b.into(), busy, dt);
             continue;
         }
         let waiting = u.path.is_empty() && u.target < 0;

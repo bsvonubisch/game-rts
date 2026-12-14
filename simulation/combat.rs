@@ -6,6 +6,10 @@ mod factions;
 impl Raider {
     pub(crate) fn airborne(&self) -> bool {
         self.kind == air::RIVAL_DRONE
+            || self
+                .flight
+                .as_ref()
+                .is_some_and(|f| f.pilot.flight.lift > 0.)
     }
 }
 #[path = "settlement.rs"]
@@ -17,6 +21,7 @@ pub(crate) fn enemy_structure(kind: u32) -> bool {
 }
 
 pub struct Raider {
+    flight: Option<Box<settlement::aviation::Sortie>>,
     task: Task,
     pub(crate) owner: usize,
     off_turn: f32,
@@ -409,6 +414,7 @@ fn spawn_raider(s: &mut Simulation, kind: u32, x: f32, z: f32) -> i32 {
 }
 fn insert_enemy(s: &mut Simulation, kind: u32, p: (f32, f32), task: Task) -> usize {
     let enemy = Raider {
+        flight: None,
         owner: s.battle.active,
         off_turn: 0.,
         objective: 0,
@@ -828,7 +834,7 @@ fn hurt_enemy(s: &mut Simulation, id: usize, amount: f32) -> bool {
         return false;
     }
     s.battle.kills += 1;
-    if e.kind == MOTOR {
+    if e.kind == MOTOR || e.kind == settlement::aviation::TRANSPORT {
         settlement::release_passengers(s, id);
         return false;
     }
@@ -1229,7 +1235,7 @@ fn advance_rival(s: &mut Simulation, dt: f32) {
     let hostile = hostile_grid(s);
     settlement::advance(s, &hostile, dt, &contacts);
     s.battle.own_roster(false);
-    let mut destroyed = false;
+    let mut destroyed = settlement::aviation::advance(s, &hostile, dt);
     let mut reserved = std::mem::take(&mut s.battle.reserved);
     reserved.clear();
     let escorts: Vec<_> = if s.battle.town.age >= 6 {
@@ -1451,7 +1457,11 @@ pub fn snapshot_combat(s: &mut Simulation) {
             e.angle,
             if e.hidden && e.hp > 0. { -1. } else { e.hp },
             enemy_hp(e.kind, e.task, s.battle.realm(e.owner).age),
-            if e.path.is_empty() { 0.0 } else { 1.0 },
+            if e.path.is_empty() && !e.flight.as_ref().is_some_and(|f| f.moving()) {
+                0.0
+            } else {
+                1.0
+            },
             e.hit as f32,
             if e.attacking { 1.0 } else { 0.0 },
         ]);

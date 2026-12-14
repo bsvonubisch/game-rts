@@ -148,6 +148,8 @@ export class CombatView {
               true,
             )
           : ground(x, z);
+      const lift = rival[row + 2];
+      if (r.aircraft) y += kind === 84 ? 0.78 + lift * 12 : 1.55 + lift * 8;
       if (stationed) {
         const base = rival[row + 3] * 8;
         if (enemies[base + 3] > 0) y = ground(enemies[base], enemies[base + 1]);
@@ -155,7 +157,7 @@ export class CombatView {
       }
       if (!r.root.position.equalsToFloats(x, y, z))
         r.root.position.set(x, y, z);
-      if (r.rotors && !r.aircraft)
+      if (r.aircraft ? lift > 0 : r.rotors)
         this.enemyAir.push({ root: r.root, hp: enemies[at + 3] });
       // Include a full projectile range so shots entering view are preserved.
       const visible = nearView(this.scene, r.root.position, 32);
@@ -216,6 +218,7 @@ export class CombatView {
       bar.setFraction(enemies[at + 3] / enemies[at + 4]);
       if (
         (kind === 3 ||
+          kind === 84 ||
           kind === 9 ||
           (kind === 7 && theirAge >= 3) ||
           (kind === 0 && theirAge >= 6)) &&
@@ -244,15 +247,17 @@ export class CombatView {
         else if (to) {
           if (kind === 7) this.swings.set(r, 0);
           const style =
-            kind === 7
-              ? theirAge === 3
-                ? "lob"
-                : "stone"
-              : theirAge >= 6
-                ? "tracer"
-                : theirAge >= 4
-                  ? "shot"
-                  : "arrow";
+            kind === 84
+              ? "stone"
+              : kind === 7
+                ? theirAge === 3
+                  ? "lob"
+                  : "stone"
+                : theirAge >= 6
+                  ? "tracer"
+                  : theirAge >= 4
+                    ? "shot"
+                    : "arrow";
           this.projectiles.add(
             style,
             r.root.position.add(new Vector3(0, 1.5, 0)),

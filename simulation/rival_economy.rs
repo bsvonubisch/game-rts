@@ -31,7 +31,7 @@ pub(super) fn count(s: &Simulation, kind: u32) -> usize {
         .filter(|e| e.hp > 0. && e.kind == kind)
         .count()
 }
-fn beds(s: &Simulation) -> usize {
+pub(super) fn beds(s: &Simulation) -> usize {
     s.battle
         .enemies
         .iter()
@@ -39,7 +39,7 @@ fn beds(s: &Simulation) -> usize {
         .map(|e| housing_places(building_kind(e.kind), &s.battle.town.academy))
         .sum()
 }
-fn population(s: &Simulation) -> usize {
+pub(super) fn population(s: &Simulation) -> usize {
     s.battle
         .enemies
         .iter()
@@ -50,11 +50,17 @@ fn reserved(s: &Simulation) -> usize {
     let t = &s.battle.town;
     population(s)
         + usize::from(t.recruit.is_some())
+        + usize::from(t.flight_order.is_some())
         + usize::from(t.hiring.is_some())
         + usize::from(t.teaching.is_some())
 }
 pub(in crate::combat) fn scout_flight(s: &mut Simulation) -> Option<(f32, f32)> {
-    if reserved(s) >= beds(s) || s.battle.enemies.iter().any(|e| e.hp > 0. && e.airborne()) {
+    if reserved(s) >= beds(s)
+        || s.battle
+            .enemies
+            .iter()
+            .any(|e| e.hp > 0. && e.kind == air::RIVAL_DRONE)
+    {
         return None;
     }
     if !s

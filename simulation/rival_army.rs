@@ -349,7 +349,10 @@ pub(super) fn advance(
     {
         return;
     }
-    if modern && (ready == sniper_slots || (active > 0 && target < 4)) {
+    // Wait until there is room for both wings of a modern ground wave.
+    // Survivors and helicopter reinforcements can occupy those slots.
+    let split_size = if modern { 6 } else { 8 };
+    if modern && (ready == sniper_slots || (active > 0 && target < split_size.min(capacity))) {
         return;
     }
     if pressure >= 2 {
@@ -365,7 +368,7 @@ pub(super) fn advance(
     // Concentrate most attacks. Occasionally send a smaller group on a
     // separate approach so the city needs cover on two sides.
     let roll = s.battle.town.raid_roll;
-    let divide = count >= 8 && routes.len() > 1 && roll % 100 < 48;
+    let divide = count >= split_size && routes.len() > 1 && roll % 100 < 48;
     let interval = 2 + ((roll / 100) % 3) as usize;
     let mut primary = None;
     for slot in 0..count {

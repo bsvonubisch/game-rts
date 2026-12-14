@@ -265,15 +265,18 @@ test("A matched rival expands beyond the original walls, staffs the second distr
     );
     const status = new Float32Array(s.memory.buffer, s.enemies_ptr(), 8 * n);
     const info = new Float32Array(s.memory.buffer, s.enemy_info_ptr(), 3 * n);
-    const plots = [];
+    const plots = [],
+      fleet = [];
     for (let i = 0; i < n; i++) {
       if (status[8 * i + 3] <= 0 || town[7 + 4 * i] === 6) continue;
       const kind = info[3 * i];
       if (town[7 + 4 * i] === 27 && town[8 + 4 * i] > 0) worked.add(kind);
-      if (kind === 8 || kind >= 10)
-        plots.push({ kind, x: status[8 * i], z: status[8 * i + 1] });
+      const point = { kind, x: status[8 * i], z: status[8 * i + 1] };
+      if (kind === 84 || kind === 85) fleet.push(point);
+      if (kind === 8 || (kind >= 10 && kind < 64 && kind !== 28))
+        plots.push(point);
     }
-    return { plots, workers: town[3] };
+    return { plots, fleet, workers: town[3] };
   };
   s.step(0.1);
   const start = read(),
@@ -288,7 +291,7 @@ test("A matched rival expands beyond the original walls, staffs the second distr
     for (let frame = 0; frame < 10; frame++) s.step(0.1);
     if (second % 10 === 0) read();
   }
-  const { plots, workers } = read();
+  const { plots, fleet, workers } = read();
   assert.equal(s.raid_wave(), 0);
   assert.ok(workers > start.workers);
   assert.ok(plots.length > start.plots.length);
@@ -306,6 +309,12 @@ test("A matched rival expands beyond the original walls, staffs the second distr
   assert.ok(plots.some((b) => b.kind === 19 && b.z > home.z + 34));
   const runway = plots.find((b) => b.kind === 35);
   assert.ok(runway.z > home.z + 34);
+  assert.deepEqual(fleet.map((a) => a.kind).sort(), [84, 84, 85]);
+  for (const a of fleet)
+    assert.ok(
+      Math.abs(a.x - runway.x) < 16 && Math.abs(a.z - runway.z) < 8,
+      "peaceful rival parks aircraft on the apron",
+    );
   assert.ok(
     plots
       .filter((b) => b !== runway)

@@ -888,7 +888,7 @@ export class ClayUnits {
           t * (r.kind === 7 ? 4.7 : r.kind === 13 ? 7 / wheel.scaling.x : 10);
     if (r.aircraft) {
       const lift = cargoKind;
-      const hovering = r.kind === 21;
+      const hovering = r.kind === 21 || r.kind === 85;
       r.torso.position.y =
         lift * (hovering ? 0.14 : 0.062) * Math.sin(t * 3 + id);
       r.torso.rotation.x = lift * (walking && hovering ? 0.15 : 0);

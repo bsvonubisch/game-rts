@@ -99,10 +99,13 @@ impl Raider {
 // Pick a different living opponent per expedition. The first cycle also
 // includes AI vs AI when the player never leaves their starting position.
 pub(super) fn opponent(s: &Simulation) -> usize {
+    opponent_for(s, s.battle.wave)
+}
+pub(super) fn opponent_for(s: &Simulation, wave: u32) -> usize {
     let count = s.battle.others.len() + 2;
     let me = s.battle.active + 1;
     for offset in 0..count - 1 {
-        let target = (me + 1 + (s.battle.wave as usize + offset) % (count - 1)) % count;
+        let target = (me + 1 + (wave as usize + offset) % (count - 1)) % count;
         if if target == 0 {
             s.buildings.iter().any(|b| b.active && b.kind != 3)
         } else {

@@ -1,6 +1,6 @@
 //! Airport-local ground movements. The pilot's current order stays on the
 //! unit while the runway owns motion, so a new destination cannot skip taxiing.
-use super::{local, Building, Unit};
+use super::{local, Apron, Building, Unit};
 use std::f32::consts::{FRAC_PI_2, PI, TAU};
 
 // Match the painted lines in modern-buildings.ts, before airport rotation.
@@ -32,7 +32,7 @@ impl Motion {
 fn bay_x(bay: usize) -> f32 {
     [-12.48, -8.54][bay]
 }
-pub fn stand(b: &Building, bay: usize) -> (f32, f32) {
+pub fn stand(b: &Apron, bay: usize) -> (f32, f32) {
     local(b, bay_x(bay), STAND)
 }
 
@@ -57,7 +57,7 @@ fn taxi_point(bay: usize, side: f32, d: f32) -> (f32, f32) {
     let c = ramp(d - (STAND - STRIP + span), 1.25);
     (x + side * (a - b - c), STAND - d + a - b + c)
 }
-fn taxi(u: &mut Unit, b: &Building, side: f32, t: f32) {
+fn taxi(u: &mut Unit, b: &Apron, side: f32, t: f32) {
     let d = t * TAXI_SPEED;
     let p = taxi_point(u.flight.bay, side, d);
     let next = taxi_point(u.flight.bay, side, d - 0.04 * side);
@@ -71,7 +71,7 @@ fn taxi_time(bay: usize, side: f32) -> f32 {
 fn roll_x(t: f32) -> f32 {
     -LINEUP + t * (TAXI_SPEED + 4. * t)
 }
-fn roll(u: &mut Unit, b: &Building, t: f32, direction: f32) {
+fn roll(u: &mut Unit, b: &Apron, t: f32, direction: f32) {
     let x = roll_x(t);
     (u.x, u.z) = local(b, x * direction, STRIP);
     u.angle = b.rotation + FRAC_PI_2;
@@ -105,7 +105,7 @@ pub fn departure_route(u: &Unit, buildings: &[Building], route: &mut Vec<f32>) {
         return;
     };
     let mut add = |p: (f32, f32)| {
-        let (x, z) = local(b, p.0, p.1);
+        let (x, z) = local(&b.into(), p.0, p.1);
         route.extend_from_slice(&[x, z]);
     };
     let mut t = elapsed + 0.12;
@@ -120,7 +120,7 @@ pub fn departure_route(u: &Unit, buildings: &[Building], route: &mut Vec<f32>) {
     add((roll_x(ROLL_TIME), STRIP));
 }
 
-pub fn advance(u: &mut Unit, b: &Building, busy: bool, dt: f32) {
+pub fn advance(u: &mut Unit, b: &Apron, busy: bool, dt: f32) {
     let bay = u.flight.bay;
     if matches!(u.flight.motion, Motion::Hold(_)) && !u.flight.returning {
         u.flight.motion = Motion::Free;

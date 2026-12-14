@@ -166,6 +166,7 @@ fn impact(s: &mut Simulation, side: usize) {
         reroute_units(s);
     }
 }
+pub(super) const PLANE_HIT: f32 = 180.;
 const DRONE_HIT: f32 = 145.;
 pub(super) fn cancel_flight(u: &mut Unit) {
     u.target = -1;
@@ -205,7 +206,7 @@ fn flight_orders(s: &mut Simulation) {
             u.cooldown = 14.;
             u.target = -1;
             airfield::recall(u);
-            changed |= hurt_enemy(s, target, 180.);
+            changed |= hurt_enemy(s, target, PLANE_HIT);
             continue;
         }
         let hp = u.hp;
@@ -347,8 +348,15 @@ pub(super) fn advance(s: &mut Simulation, dt: f32) {
     // One shared cover check per airborne unit. Overlapping zones never stack.
     for i in 0..s.battle.enemies.len() {
         let e = &s.battle.enemies[i];
-        if e.hp > 0. && e.airborne() && covered(s, 0, e.x, e.z) {
-            hurt_enemy(s, i, 24.);
+        if e.hp > 0. && e.airborne() {
+            let player = covered(s, 0, e.x, e.z);
+            if player || (1..=teams).any(|side| side != e.owner + 1 && covered(s, side, e.x, e.z)) {
+                let kills = s.battle.kills;
+                hurt_enemy(s, i, 24.);
+                if !player {
+                    s.battle.kills = kills;
+                }
+            }
         }
     }
     for i in 0..s.units.len() {

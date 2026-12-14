@@ -2,7 +2,7 @@
 //! existing navigation grid, never a new crossing or a shortcut through walls.
 use super::*;
 
-fn danger(s: &Simulation, x: f32, z: f32) -> u32 {
+pub(super) fn danger(s: &Simulation, x: f32, z: f32) -> u32 {
     s.units
         .iter()
         .filter(|u| {

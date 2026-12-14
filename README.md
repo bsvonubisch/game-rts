@@ -70,6 +70,8 @@ In [Rail City](https://bsvonubisch.github.io/game-rts/?map=river&seed=0&raids=of
 
 Select a plane or helicopter and choose **Return home** to call it back to the airport. You can recall several aircraft together. Passengers stay aboard when a helicopter returns.
 
+With raids on, rival airports launch their own flights. In a free-for-all, watch for planes heading toward another rival and helicopters bringing infantry from their own town. Switching raids off recalls their flights. Rival towns can still train replacements while you build.
+
 To cross the water, select up to four infantry and right-click the helicopter. Wait for them to board, select the helicopter, choose **Unload at…** and click open land. The empty helicopter returns to its helipad.
 
 ## Controls worth knowing

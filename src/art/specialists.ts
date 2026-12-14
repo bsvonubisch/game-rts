@@ -390,8 +390,8 @@ export function equipment(
   if (enemy) kind = rivalUnit(kind, age);
   const s = new Sculpt(scene),
     accent = enemy ? red : C.cloth;
-  if (kind === 20) return strikePlane(scene);
-  if (kind === 21) return transportHelicopter(scene);
+  if (kind === 20) return strikePlane(scene, enemy ? red : undefined);
+  if (kind === 21) return transportHelicopter(scene, enemy ? red : undefined);
   if (kind === 18 && (age >= 6 || enemy)) return strikeDrone(scene);
   if (kind === 17 && age >= 6) return scoutCar(scene, enemy, red);
   if (kind === 13) return age >= 6 ? freightTruck(scene) : steamTractor(scene);

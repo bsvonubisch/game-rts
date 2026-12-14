@@ -1,4 +1,4 @@
-import { aircraftMix, type AircraftMix } from "./aircraft";
+import { aircraftMix, flightMix, type AircraftMix } from "./aircraft";
 import type { Cue, Clip, Channel } from "./mixer";
 import { WORKPLACE_SIZE } from "../game/buildings";
 import { airborne } from "../game/roster";
@@ -527,6 +527,21 @@ export class GameSounds {
             "combat",
           );
         continue;
+      }
+      if (kind === 84 || kind === 85) {
+        const { volume, pan } = spatial(camera, x, z, 1.65);
+        // Keep the two fleets on separate engine channels even for equal IDs.
+        const mix = flightMix(
+          -1 - i / 8,
+          kind - 64,
+          s.rival[task],
+          s.rival[task + 2],
+          prev.rival[task],
+          prev.rival[task + 2],
+          volume,
+          pan,
+        );
+        if (mix) this.aircraft.push(mix);
       }
       if (enemySite(kind)) {
         if (s.rival[task] !== 6 && prev.rival[task] === 6)

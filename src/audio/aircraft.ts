@@ -19,14 +19,27 @@ export function aircraftMix(
   volume: number,
   pan: number,
 ): AircraftMix | undefined {
-  if (volume < 0.015) return;
   const d = id * 5,
     phase = details[d + 1],
     lift = details[d + 3];
   const same = previous[d] === details[d];
   const oldPhase = same ? previous[d + 1] : phase;
   const oldLift = same ? previous[d + 3] : lift;
-  if (details[d] === 21) {
+  return flightMix(id, details[d], phase, lift, oldPhase, oldLift, volume, pan);
+}
+
+export function flightMix(
+  id: number,
+  kind: number,
+  phase: number,
+  lift: number,
+  oldPhase: number,
+  oldLift: number,
+  volume: number,
+  pan: number,
+): AircraftMix | undefined {
+  if (volume < 0.015) return;
+  if (kind === 21) {
     if (lift <= 0) return;
     return {
       id,

@@ -108,6 +108,137 @@ for (const kind of ["plains", "coast", "river", "triad", "crossroads"]) {
     },
   );
 }
+// Activity rows expose flight state, lift, and destination side. Verify the
+// resulting hits and dismounted IDs as well as the orders.
+function airSnapshot(s) {
+  const count = s.enemy_count();
+  const sides = new Uint8Array(s.memory.buffer, s.rival_sides_ptr(), count);
+  const state = new Float32Array(s.memory.buffer, s.enemies_ptr(), 8 * count);
+  const info = new Float32Array(s.memory.buffer, s.enemy_info_ptr(), 3 * count);
+  const town = new Float32Array(
+    s.memory.buffer,
+    s.enemy_town_ptr(),
+    8 + 4 * count,
+  );
+  const fleet = [];
+  const aboard = new Map();
+  for (let id = 0; id < count; id++) {
+    const kind = info[id * 3],
+      j = 7 + 4 * id;
+    if (town[j] === 14 && town[j + 2] === 5) {
+      const host = town[j + 3];
+      if (!aboard.has(host)) aboard.set(host, []);
+      aboard.get(host).push(id);
+    }
+    if ((kind === 84 || kind === 85) && state[id * 8 + 3] > 0)
+      fleet.push({
+        id,
+        kind,
+        side: sides[id] & 3,
+        phase: town[j],
+        lift: town[j + 2],
+        target: town[j + 3],
+        passengers: town[j + 1],
+        hits: state[id * 8 + 6],
+        x: state[id * 8],
+        z: state[id * 8 + 1],
+      });
+  }
+  return { fleet, state, info, town, sides, aboard };
+}
+
+test("Crossroads rivals fly from independent runways, hit opponents and land real infantry", async () => {
+  const world = await generate(17, "crossroads");
+  const s = matched(world, world.demoTown("rail"));
+  const home = airSnapshot(s).fleet;
+  const sorties = new Map(),
+    boarded = new Map(),
+    dropped = new Set(),
+    hits = new Set();
+  s.enable_raids(1);
+  for (let tick = 0; tick < 960; tick++) {
+    s.step(0.1);
+    if (tick < 440) continue;
+    const { fleet, state, info, town, sides, aboard } = airSnapshot(s);
+    const busy = new Set();
+    for (const a of fleet) {
+      if ([29, 30, 33, 34].includes(a.phase)) {
+        assert.ok(!busy.has(a.side), "runway collision");
+        busy.add(a.side);
+      }
+      if (a.lift === 1 && a.target >= 0) {
+        assert.equal(a.target, (a.side + 1) % 4);
+        sorties.set(a.id, a.target);
+      }
+      if (a.hits) {
+        const target = info[a.id * 3 + 1];
+        const side = target <= -2 ? sides[-2 - target] & 3 : 0;
+        if (!side) assert.ok(info[a.id * 3 + 2] >= 0);
+        assert.equal(side, sorties.get(a.id));
+        assert.ok(s.rival_hits(a.side, side) > 0);
+        hits.add(a.id);
+      }
+      if (a.kind !== 85) continue;
+      if (a.lift > 0 && a.passengers) {
+        const squad = aboard.get(a.id);
+        assert.equal(squad.length, a.passengers);
+        assert.ok(squad.length <= 4);
+        for (const i of squad) {
+          assert.equal(sides[i] & 3, a.side);
+          assert.equal(state[i * 8 + 3], -1);
+        }
+        boarded.set(a.id, squad);
+      } else if (!a.passengers && boarded.has(a.id)) {
+        const start = home.find((h) => h.id === a.id);
+        assert.ok(Math.hypot(start.x - a.x, start.z - a.z) > 45);
+        for (const i of boarded.get(a.id)) {
+          assert.ok(state[i * 8 + 3] > 0);
+          assert.equal(town[7 + i * 4], 0, "infantry rejoin combat");
+          assert.ok(Math.hypot(state[i * 8] - a.x, state[i * 8 + 1] - a.z) < 4);
+        }
+        dropped.add(a.side);
+        boarded.delete(a.id);
+      }
+    }
+  }
+  assert.equal(sorties.size, 9);
+  assert.equal(hits.size, 6);
+  assert.deepEqual(dropped, new Set([1, 2, 3]));
+  for (const a of airSnapshot(s).fleet) {
+    const start = home.find((h) => h.id === a.id);
+    assert.deepEqual([a.phase, a.lift, a.x, a.z], [0, 0, start.x, start.z]);
+  }
+});
+
+test("Switching raids off recalls aircraft and unloads passengers at home", async () => {
+  const world = await generate(17, "triad"),
+    s = matched(world, world.demoTown("rail"));
+  s.enable_raids(1);
+  const start = airSnapshot(s).fleet;
+  let flight;
+  for (let tick = 0; tick < 850 && !flight; tick++) {
+    s.step(0.1);
+    if (tick > 440)
+      flight = airSnapshot(s).fleet.find(
+        (a) => a.kind === 85 && a.passengers > 0 && a.lift === 1,
+      );
+  }
+  assert.ok(flight);
+  const { fleet, aboard } = airSnapshot(s);
+  s.enable_raids(0);
+  for (let i = 0; i < 700; i++) s.step(0.1);
+  const end = airSnapshot(s);
+  assert.equal(end.fleet.length, 6);
+  for (const a of end.fleet) {
+    const home = start.find((h) => h.id === a.id);
+    assert.equal(a.hits, fleet.find((f) => f.id === a.id).hits);
+    assert.deepEqual(
+      [a.phase, a.passengers, a.lift, a.x, a.z],
+      [0, 0, 0, home.x, home.z],
+    );
+  }
+  for (const i of aboard.get(flight.id)) assert.ok(end.state[i * 8 + 3] > 0);
+});
 test("a custom layout matches construction, damage and an empty garrison without overwriting a live rival", async () => {
   const world = await generate(8, "crossroads");
   const town = { ...world.demoTown("bronze"), preset: undefined };
