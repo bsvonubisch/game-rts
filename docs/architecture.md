@@ -6,6 +6,15 @@ The build inlines the CSS and `src/start.ts` in `dist/index.html` so the map men
 
 Player commands travel in the opposite direction: controls → worker message → Rust exported function → updated snapshot. Rust is authoritative for spending, placement, movement, jobs, housing, training, advancement and combat. UI checks are helpful previews; they do not authorize actions.
 
+## Private 1v1 matches
+
+- `src/multiplayer/lobby.ts` pairs two browsers on Crown Pass. The host chooses a seed and an ordered WebRTC data channel. Peers must have the same build. Direct invitation and reply codes can pair even when Firestore is unavailable.
+- `src/multiplayer/rooms.ts` loads on demand for link pairing. Temporary anonymous Firebase sessions create and answer one Firestore document. AES-GCM encrypts the connection descriptions with a random key in the URL fragment. `firestore.rules` rejects listing, extra answers and new joins after ten minutes. The host deletes the document on connection, cancellation or expiry. Cleanup is best effort if a tab is killed. There is no paid TTL or server process.
+- `src/multiplayer/peer.ts` handles channel lifecycle, ping and worker startup. `src/multiplayer/lockstep.ts` sequences turns at 30 Hz, adapts the input buffer to stalls and compares state hashes every 90 turns. Late packets pause progress. A mismatch or extended disconnection ends the match. Both clients have the entire simulation, so play with trusted friends. There is no authoritative server, reconnect or TURN relay.
+- `src/sim.worker.ts` handles both seats' orders in the same order on each peer. It emits only local feedback, vision and UI snapshots. Developer controls, pausing and camera-dependent road preferences stay out of the protocol. Add new gameplay verbs to the allowlist and validate their arguments before dispatch.
+- `simulation/duel.rs` swaps two independent towns, shares resource depletion, mirrors visible game entities for combat and resolves damage after both ticks. Enemy IDs use even numbers for units and odd numbers for sites. Navigation is rebuilt when geometry changes. A player loses when they have neither a surviving worker nor a completed storehouse.
+- `tests/duel.test.mjs` covers the two simulations and delayed input delivery. `tests/duel-browser.mjs` runs two separate browser contexts. See [development](development.md) for running the direct and Firebase versions.
+
 ## Where to make changes
 
 - `src/world/scenario.ts` defines the starting sites and resource distribution for a supplied battlefield. Both live map creation and layout migration use it. Keep mutable road and obstacle state in `src/world/world.ts`.

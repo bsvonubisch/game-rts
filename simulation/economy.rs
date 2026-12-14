@@ -111,6 +111,7 @@ pub(crate) fn resume_order(s: &mut Simulation, id: usize) {
         }
     }
 }
+#[derive(Clone)]
 pub struct Resource {
     pub kind: usize,
     pub x: f32,

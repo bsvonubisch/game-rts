@@ -1,0 +1,29 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Random, anonymous host UID. Only the invitation carries the AES key.
+    match /firstDawnRooms/{host} {
+      function guest() {
+        return request.auth != null && request.auth.token.firebase.sign_in_provider == "anonymous";
+      }
+      function live() {
+        return request.time < resource.data.created + duration.value(10, "m");
+      }
+      function envelope(value) {
+        return value is string && value.size() >= 48 && value.size() <= 32768;
+      }
+
+      allow create: if guest() && request.auth.uid == host
+        && request.resource.data.keys().hasOnly(["created","offer"])
+        && request.resource.data.created == request.time
+        && envelope(request.resource.data.offer);
+      allow get: if guest() && (request.auth.uid == host ||
+        (live() && !("answer" in resource.data)));
+      allow update: if guest() && request.auth.uid != host && live()
+        && !("answer" in resource.data)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["answer"])
+        && envelope(request.resource.data.answer);
+      allow delete: if guest() && request.auth.uid == host;
+    }
+  }
+}

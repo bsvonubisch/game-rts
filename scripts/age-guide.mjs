@@ -40,7 +40,7 @@ export function ageGuide() {
   const rows = [
     "# First Dawn · Age reference",
     "",
-    "[Play First Dawn](https://bsvonubisch.github.io/game-rts/) · [Player guide](gameplay.md)",
+    "[Play First Dawn](https://vu-rts.web.app/) · [Player guide](gameplay.md)",
     "",
     "The building tables show new choices only. Existing buildings upgrade automatically and keep their jobs. Unit tables show everyone you can train in that age. Costs and times are base values before bonuses or staffing delays. Reserve one housing place per order.",
     "",

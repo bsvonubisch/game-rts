@@ -1,3 +1,4 @@
+import { setupLobby } from "./multiplayer/lobby";
 import { chooseMap, needsMapChoice } from "./ui/map-picker";
 
 declare const FIRST_DAWN_BUILD: string;
@@ -34,8 +35,16 @@ async function loadGame() {
 }
 
 try {
-  if (needsMapChoice()) chooseMap("plains", true);
-  else {
+  if (needsMapChoice()) {
+    chooseMap("plains", true);
+    setupLobby(() =>
+      loadGame().catch((e) => {
+        window.firstDawnPeer?.pc.close();
+        message.textContent = "Match could not start. " + e.message;
+        retry.hidden = false;
+      }),
+    );
+  } else {
     // The loading panel disappears when the simulation is ready. Allow
     // manual recovery even if a browser never completes a pending request.
     setTimeout(() => {

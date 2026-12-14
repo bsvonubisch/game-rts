@@ -81,6 +81,8 @@ struct Approach {
 }
 
 struct Simulation {
+    duel: bool,
+    hits: Vec<(usize, f32)>,
     rival_start: (f32, f32),
     fronts: Vec<Approach>,
     rail: rail::Railway,
@@ -119,11 +121,13 @@ struct Simulation {
     transport_output: Vec<i32>,
     repair_scan: f32,
 }
-thread_local! { static SIM: RefCell<Option<Simulation>> = const { RefCell::new(None) }; }
+thread_local! { static SIM: RefCell<Option<Box<Simulation>>> = const { RefCell::new(None) }; }
 #[no_mangle]
 pub extern "C" fn init() {
     SIM.with(|store| {
-        *store.borrow_mut() = Some(Simulation {
+        *store.borrow_mut() = Some(Box::new(Simulation {
+            duel: false,
+            hits: Vec::new(),
             // Legacy seed-zero valley. New island matches set both start positions.
             rival_start: (116., 12.),
             fronts: Vec::new(),
@@ -162,7 +166,7 @@ pub extern "C" fn init() {
             garrison_output: Vec::new(),
             transport_output: Vec::new(),
             repair_scan: 0.0,
-        })
+        }))
     });
 }
 #[no_mangle]
@@ -470,40 +474,47 @@ pub extern "C" fn step(dt: f32) {
             specialists::advance(s, dt);
             traffic::face_travel(s, dt);
         }
-        s.vision.update(&s.units, &s.buildings, s.age);
-        s.output.clear();
-        for u in &mut s.units {
-            if u.hp <= 0.0 || !matches!(u.job, Job::None) {
-                u.move_order = None;
-            } else if dt > 0.0 && u.path.is_empty() && !u.fighting && u.interrupted.is_none() {
-                if let Some(order) = u.move_order.take() {
-                    if order.withdrawing {
-                        // Give a short regrouping window before nearby fights can
-                        // pull the unit back. An explicit attack overrides it.
-                        u.grace = 2.0;
-                    }
-                    if let Some(angle) = order.facing {
-                        u.angle = angle;
-                    }
+        if !s.duel || dt == 0. {
+            refresh(s, dt);
+        }
+    });
+}
+fn refresh(s: &mut Simulation, dt: f32) {
+    s.vision.update(&s.units, &s.buildings, s.age);
+    s.output.clear();
+    for u in &mut s.units {
+        if u.hp <= 0.0 || !matches!(u.job, Job::None) {
+            u.move_order = None;
+        } else if dt > 0.0 && u.path.is_empty() && !u.fighting && u.interrupted.is_none() {
+            if let Some(order) = u.move_order.take() {
+                if order.withdrawing {
+                    // Give a short regrouping window before nearby fights can
+                    // pull the unit back. An explicit attack overrides it.
+                    u.grace = 2.0;
+                }
+                if let Some(angle) = order.facing {
+                    u.angle = angle;
                 }
             }
-            s.output.extend_from_slice(&[
-                u.x,
-                u.z,
-                u.angle,
-                if u.path.is_empty() && !u.flight.motion.moving() {
-                    0.0
-                } else {
-                    1.0
-                },
-            ]);
         }
-        snapshot_economy(s);
-        workplaces::snapshot(s);
+        s.output.extend_from_slice(&[
+            u.x,
+            u.z,
+            u.angle,
+            if u.path.is_empty() && !u.flight.motion.moving() {
+                0.0
+            } else {
+                1.0
+            },
+        ]);
+    }
+    snapshot_economy(s);
+    workplaces::snapshot(s);
+    if !s.duel || dt == 0. {
         snapshot_combat(s);
-        towers::snapshot(s);
-        transport::snapshot(s);
-    });
+    }
+    towers::snapshot(s);
+    transport::snapshot(s);
 }
 // The worker copies this snapshot before making another mutating WASM call.
 #[no_mangle]

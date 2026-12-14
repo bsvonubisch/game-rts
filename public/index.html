@@ -15,6 +15,7 @@
     <link rel="stylesheet" href="./toolbars.css" />
     <link rel="stylesheet" href="./battlefields.css" />
     <link rel="stylesheet" href="./foundry.css" />
+    <link rel="stylesheet" href="./duel.css" />
   </head>
   <body>
     <canvas
@@ -820,7 +821,7 @@
       </section>
       <button id="dev-raids" title="Turn raids off to recall attackers. The rival keeps gathering, building, training and researching.">Raids on</button
       >
-      <span class="prototype">PROTOTYPE 0.78.2</span>
+      <span class="prototype">PROTOTYPE 0.79.0</span>
     </div>
     <dialog id="layout-confirm" aria-labelledby="layout-heading">
       <form method="dialog">
@@ -851,6 +852,7 @@
             </svg>First Dawn
           </div>
           <span>Skirmish &nbsp; / &nbsp; 2–4 players</span>
+          <button id="duel-open"><span>1v1</span> Multiplayer ↗</button>
         </header>
         <div class="atlas-body">
           <section class="atlas-sheet" aria-label="Battlefield preview">
@@ -885,6 +887,33 @@
           </section>
         </div>
       </div>
+    </dialog>
+    <dialog id="duel-lobby" class="duel-dialog" aria-labelledby="duel-heading">
+      <div class="duel-kicker">Crown Pass &nbsp; / &nbsp; 1v1 online</div>
+      <h2 id="duel-heading">Head to head</h2>
+      <p id="duel-info" role="status"></p>
+      <div id="duel-actions">
+        <button id="duel-host" class="duel-primary">Create invite link</button>
+        <button id="duel-enter">Join match</button>
+        <button id="duel-code">Use direct codes</button>
+      </div>
+      <div id="duel-out" hidden>
+        <label id="duel-out-title" for="duel-output">Invitation</label>
+        <div><textarea id="duel-output" readonly rows="2"></textarea><button id="duel-copy">Copy</button></div>
+        <button id="duel-direct">Switch to direct codes</button>
+      </div>
+      <div id="duel-in" hidden>
+        <label for="duel-input">From your opponent</label>
+        <textarea id="duel-input" rows="2" maxlength="32000" spellcheck="false"></textarea>
+        <button id="duel-join" class="duel-primary">Join match</button>
+      </div>
+      <footer><button id="duel-back">← Back</button><small>Private game · Direct connection</small></footer>
+    </dialog>
+    <div id="match-connection" hidden><span id="match-status"></span><button id="leave-duel">Leave</button></div>
+    <dialog id="match-end" class="duel-dialog" aria-labelledby="match-result">
+      <div class="duel-kicker">Crown Pass &nbsp; / &nbsp; Match over</div>
+      <h2 id="match-result">Match over</h2>
+      <a href="./">Back to battlefields</a>
     </dialog>
     <script type="module" src="./start.js"></script>
   </body>

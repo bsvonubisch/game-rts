@@ -31,6 +31,7 @@ export function chooseMap(
   resume?: () => void,
 ) {
   const dialog = node<HTMLDialogElement>("map-picker");
+  node("duel-open").hidden = !!resume;
   const list = node("map-list"),
     preview = node<HTMLCanvasElement>("map-preview");
   const toggle = node<HTMLInputElement>("map-raids");

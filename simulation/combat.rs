@@ -1,11 +1,14 @@
 use super::*;
 #[path = "air.rs"]
 mod air;
+#[path = "duel.rs"]
+mod duel;
 #[path = "factions.rs"]
 mod factions;
 impl Raider {
     pub(crate) fn airborne(&self) -> bool {
         self.kind == air::RIVAL_DRONE
+            || self.human_flight.is_some_and(|r| r[2] > 0.)
             || self
                 .flight
                 .as_ref()
@@ -21,6 +24,8 @@ pub(crate) fn enemy_structure(kind: u32) -> bool {
 }
 
 pub struct Raider {
+    human_motion: bool,
+    human_flight: Option<[f32; 4]>,
     flight: Option<Box<settlement::aviation::Sortie>>,
     task: Task,
     pub(crate) owner: usize,
@@ -412,8 +417,10 @@ fn spawn_raider(s: &mut Simulation, kind: u32, x: f32, z: f32) -> i32 {
     }
     id as i32
 }
-fn insert_enemy(s: &mut Simulation, kind: u32, p: (f32, f32), task: Task) -> usize {
-    let enemy = Raider {
+fn new_enemy(s: &Simulation, kind: u32, p: (f32, f32), task: Task) -> Raider {
+    Raider {
+        human_motion: false,
+        human_flight: None,
         flight: None,
         owner: s.battle.active,
         off_turn: 0.,
@@ -437,7 +444,10 @@ fn insert_enemy(s: &mut Simulation, kind: u32, p: (f32, f32), task: Task) -> usi
         raiding_building: false,
         recover_in: 0.,
         hidden: kind == 0 && task != Task::Practice && s.battle.town.age >= 6,
-    };
+    }
+}
+fn insert_enemy(s: &mut Simulation, kind: u32, p: (f32, f32), task: Task) -> usize {
+    let enemy = new_enemy(s, kind, p, task);
     let index = if let Some(i) = s.battle.enemies.iter().enumerate().position(|(id, e)| {
         e.owner == s.battle.active && e.hp <= 0.0 && Some(id) != s.battle.town.home
     }) {
@@ -827,6 +837,9 @@ fn march_raider(e: &mut Raider, grid: &Navigation, dt: f32, age: u32, escorts: &
     }
 }
 fn hurt_enemy(s: &mut Simulation, id: usize, amount: f32) -> bool {
+    if s.duel {
+        s.hits.push((id, amount));
+    }
     let e = &mut s.battle.enemies[id];
     e.hp = (e.hp - amount).max(0.);
     e.recover_in = 8.;
@@ -834,6 +847,9 @@ fn hurt_enemy(s: &mut Simulation, id: usize, amount: f32) -> bool {
         return false;
     }
     s.battle.kills += 1;
+    if s.duel {
+        return enemy_structure(e.kind);
+    }
     if e.kind == MOTOR || e.kind == settlement::aviation::TRANSPORT {
         settlement::release_passengers(s, id);
         return false;
@@ -1040,6 +1056,7 @@ pub fn advance_combat(s: &mut Simulation, dt: f32) {
                     if e.hidden
                         || !s.vision.visible(e.x, e.z)
                         || (!e.deployed()
+                            && !(s.duel && !enemy_structure(e.kind))
                             && e.task != Task::Marker
                             && !(sniper(u.kind, s.age) && (e.kind == 1 || e.on_tower())))
                     {
@@ -1212,6 +1229,9 @@ pub fn advance_combat(s: &mut Simulation, dt: f32) {
                 u.cursor = 0;
             }
         }
+    }
+    if s.duel {
+        return;
     }
     // Friendly traffic passes completed gates. Raiders must use another
     // opening or break through. Copy the grid once per active raid.
@@ -1421,7 +1441,7 @@ pub fn snapshot_combat(s: &mut Simulation) {
     }
     settlement::snapshot(&mut s.battle);
     s.battle.sides = factions::sides(&s.battle);
-    if s.battle.sides.iter().any(|&v| v >> 2 >= 6) {
+    if !s.duel && s.battle.sides.iter().any(|&v| v >> 2 >= 6) {
         let scouts: Vec<_> = s
             .units
             .iter()
@@ -1457,7 +1477,10 @@ pub fn snapshot_combat(s: &mut Simulation) {
             e.angle,
             if e.hidden && e.hp > 0. { -1. } else { e.hp },
             enemy_hp(e.kind, e.task, s.battle.realm(e.owner).age),
-            if e.path.is_empty() && !e.flight.as_ref().is_some_and(|f| f.moving()) {
+            if !e.human_motion
+                && e.path.is_empty()
+                && !e.flight.as_ref().is_some_and(|f| f.moving())
+            {
                 0.0
             } else {
                 1.0

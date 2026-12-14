@@ -54,6 +54,8 @@ import { nearView, limitSceneWork } from "./render/visibility";
 import { updateUnlocks } from "./ui/unlocks";
 import { trackEdgePan } from "./ui/edge-pan";
 import { Minimap } from "./ui/minimap";
+import { attachMatch } from "./multiplayer/peer";
+const peer = window.firstDawnPeer;
 import { chooseMap } from "./ui/map-picker";
 import { maps } from "./world/battlefields";
 import {
@@ -831,7 +833,11 @@ function createScene() {
     -Math.PI / 2 + 0.24,
     0.8,
     view?.radius ?? 61,
-    new Vector3(view?.x ?? homeShift - 2, 0, view?.z ?? homeShiftZ + 4),
+    new Vector3(
+      peer?.seat ? field.rivalX - 8 : (view?.x ?? homeShift - 2),
+      0,
+      peer?.seat ? field.rivalZ + 6 : (view?.z ?? homeShiftZ + 4),
+    ),
     scene,
   );
   camera.minZ = 0.3;
@@ -960,6 +966,11 @@ function restoreDisplay(reason: string) {
 function startSimulation() {
   const workerURL = new URL("./sim.worker.js", import.meta.url);
   workerURL.search = location.search;
+  workerURL.searchParams.delete("duel");
+  if (peer) {
+    document.body.classList.add("head-to-head");
+    workerURL.searchParams.set("duel", String(peer.seat));
+  }
   workerURL.searchParams.set("seed", String(mapSeed));
   workerURL.searchParams.set(
     "build",
@@ -969,8 +980,10 @@ function startSimulation() {
   worker = new Worker(workerURL, {
     type: "module",
   });
+  const network = peer ? attachMatch(peer, worker) : null;
   worker.onmessage = (e) => {
     const m = e.data;
+    if (network?.(m)) return;
     if (m.type === "state") sounds.update(m, camera, clayWorld.roads, paused);
     else sounds.result(m);
     if (m.type === "state") {
@@ -1321,9 +1334,10 @@ function startSimulation() {
       updateTraining();
     }
     if (m.type === "ready") {
-      restoreValley((layout, match, staff) =>
-        reset(STARTING_WARRIORS, layout, match, staff),
-      );
+      if (!peer)
+        restoreValley((layout, match, staff) =>
+          reset(STARTING_WARRIORS, layout, match, staff),
+        );
       ready = true;
       debug.ready = true;
       $("loading").style.opacity = "0";
@@ -3319,6 +3333,7 @@ function stopSelection() {
   toast("Selected units halted");
 }
 function pause() {
+  if (peer) return;
   paused = !paused;
   mixer.pause(paused);
   buildingStatus.update(
@@ -3355,6 +3370,7 @@ function reset(
   matchRival = false,
   staffed = false,
 ) {
+  if (peer) return;
   clearMovePreview();
   moveOverlay.reset();
   cancelRally();
@@ -4311,7 +4327,7 @@ function render() {
   elapsed += dt;
   if (!paused) artTime += dt;
   animateWorld(artTime);
-  if (ready && frames % 20 === 0) {
+  if (!peer && ready && frames % 20 === 0) {
     const preferences = clayWorld.roads.routingPreferences();
     if (preferences)
       worker.postMessage({ type: "roadPreferences", preferences }, [

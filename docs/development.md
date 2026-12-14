@@ -123,7 +123,9 @@ Run `node scripts/render-portraits.mjs` after editing unit models to update the 
 
 ## Release
 
-Main pushes trigger `.github/workflows/pages.yml`: install, typecheck, compile Rust/frontend, test, then publish to GitHub Pages. Check workflow success and load the public game before announcing readiness. Keep code cleanup and gameplay changes in separate commits when practical. The game has no save migration requirements yet; browser refresh starts a new match.
+The primary game is [vu-rts.web.app](https://vu-rts.web.app/). Run `npm run check` and `npm run test:duel` against the local server. To also exercise two real anonymous sessions with a temporary Firestore room, run `npm run test:duel -- --firestore`. Publish the tested dist directory with `npx firebase-tools deploy --only hosting --project vu-rts`. Deploy Firestore rules separately only when the rules change, after checking the project’s existing rules. No billing upgrade, background functions or paid TTL service are required.
+
+Main pushes also run the GitHub Pages checks and publish a mirror. Verify Firebase startup and pairing on the public URL and check the Pages workflow after pushing. Refreshing ends a match.
 
 `npm run review:buildings` renders all 18 non-bridge building variants at the same camera and scale in WebGPU and WebGL, verifies their mesh count and footprint bounds, and writes comparison sheets to `test-results/building-art/`. The curated player-facing sheet is `docs/building-progression.png`.
 

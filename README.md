@@ -1,37 +1,43 @@
 # First Dawn
 
-**[▶ Play First Dawn](https://bsvonubisch.github.io/game-rts/)** · [Browse all seven ages](https://bsvonubisch.github.io/game-rts/ages/index.html#stone) · [Build in peace](https://bsvonubisch.github.io/game-rts/?map=river&seed=17&raids=off)
+**[▶ Play First Dawn](https://vu-rts.web.app/)** · [Browse all seven ages](https://vu-rts.web.app/ages/index.html#stone) · [Build in peace](https://vu-rts.web.app/?map=river&seed=17&raids=off)
 
-Three workers, a hut and a storehouse. Choose where to build your second hut and it could become the heart of a railway city. Grow a settlement through seven ages, explore a miniature clay island and face up to three independent AI rivals.
+Three workers, a hut and a storehouse. Choose where to build your second hut and it could become the heart of a railway city. Grow a settlement through seven ages, explore a miniature clay island and face up to three independent AI rivals or challenge a friend.
 
-**Free single-player strategy in your desktop browser.** Bring a mouse and keyboard. No download or account needed.
+**Free strategy in your desktop browser.** Bring a mouse and keyboard. No download or registration needed.
 
-[![Ironhold from the river, with a timber gate, watchtowers and a patrol. Open the seven-age gallery.](public/ages/age-iron.jpg)](https://bsvonubisch.github.io/game-rts/ages/index.html#iron)
+## [Play a friend online](https://vu-rts.web.app/#multiplayer)
+
+Choose **1v1 Multiplayer → Create invite link** and send it privately to a friend. They open it and choose **Join match** within ten minutes. Keep both tabs open. Each player starts with a Stone Age town on an opposite side of Crown Pass, with their own army, supplies and fog of war. Take out all of your opponent’s workers and completed storehouses to win.
+
+If link pairing is unavailable, choose **Use direct codes**. Your friend pastes your code into **Join match** and sends you their reply to paste into **Connect**. Both methods connect your browsers directly. Play with someone you trust. Some networks block direct connections, and leaving or refreshing ends the match.
+
+[![Ironhold from the river, with a timber gate, watchtowers and a patrol. Open the seven-age gallery.](public/ages/age-iron.jpg)](https://vu-rts.web.app/ages/index.html#iron)
 
 ## Seven ages, seven playable towns
 
-[Open the screenshot carousel](https://bsvonubisch.github.io/game-rts/ages/index.html#stone) and use the arrow keys or swipe to travel through the ages. Pick **Play this town** to step into the scene with a staffed settlement and raids off.
+[Open the screenshot carousel](https://vu-rts.web.app/ages/index.html#stone) and use the arrow keys or swipe to travel through the ages. Pick **Play this town** to step into the scene with a staffed settlement and raids off.
 
 <p align="center">
-<a href="https://bsvonubisch.github.io/game-rts/ages/index.html#stone"><img width="23%" alt="Stone Age · Timber Village" src="public/ages/age-stone.jpg" /></a>
-<a href="https://bsvonubisch.github.io/game-rts/ages/index.html#bronze"><img width="23%" alt="Bronze Age · Copper Crossing" src="public/ages/age-bronze.jpg" /></a>
-<a href="https://bsvonubisch.github.io/game-rts/ages/index.html#iron"><img width="23%" alt="Iron Age · Ironhold" src="public/ages/age-iron.jpg" /></a>
-<a href="https://bsvonubisch.github.io/game-rts/ages/index.html#medieval"><img width="23%" alt="Medieval Age · Millhaven" src="public/ages/age-medieval.jpg" /></a>
+<a href="https://vu-rts.web.app/ages/index.html#stone"><img width="23%" alt="Stone Age · Timber Village" src="public/ages/age-stone.jpg" /></a>
+<a href="https://vu-rts.web.app/ages/index.html#bronze"><img width="23%" alt="Bronze Age · Copper Crossing" src="public/ages/age-bronze.jpg" /></a>
+<a href="https://vu-rts.web.app/ages/index.html#iron"><img width="23%" alt="Iron Age · Ironhold" src="public/ages/age-iron.jpg" /></a>
+<a href="https://vu-rts.web.app/ages/index.html#medieval"><img width="23%" alt="Medieval Age · Millhaven" src="public/ages/age-medieval.jpg" /></a>
 <br />
-<a href="https://bsvonubisch.github.io/game-rts/ages/index.html#gunpowder"><img width="23%" alt="Gunpowder Age · Foundry Town" src="public/ages/age-gunpowder.jpg" /></a>
-<a href="https://bsvonubisch.github.io/game-rts/ages/index.html#industrial"><img width="23%" alt="Industrial Age · Steam Junction" src="public/ages/age-industrial.jpg" /></a>
-<a href="https://bsvonubisch.github.io/game-rts/ages/index.html#rail"><img width="23%" alt="Modern Age · Rail City" src="public/ages/age-rail.jpg" /></a>
+<a href="https://vu-rts.web.app/ages/index.html#gunpowder"><img width="23%" alt="Gunpowder Age · Foundry Town" src="public/ages/age-gunpowder.jpg" /></a>
+<a href="https://vu-rts.web.app/ages/index.html#industrial"><img width="23%" alt="Industrial Age · Steam Junction" src="public/ages/age-industrial.jpg" /></a>
+<a href="https://vu-rts.web.app/ages/index.html#rail"><img width="23%" alt="Modern Age · Rail City" src="public/ages/age-rail.jpg" /></a>
 </p>
 
 | Age                 | Jump into a town                                                                                      | Try this first                                                             |
 | ------------------- | ----------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
-| **I · Stone**       | [Timber Village](https://bsvonubisch.github.io/game-rts/?map=river&seed=17&raids=off&demo=stone)      | Watch a forester replace the trees your workers cut.                       |
-| **II · Bronze**     | [Copper Crossing](https://bsvonubisch.github.io/game-rts/?map=river&seed=17&raids=off&demo=bronze)    | Choose a research project at the Academy.                                  |
-| **III · Iron**      | [Ironhold](https://bsvonubisch.github.io/game-rts/?map=river&seed=17&raids=off&demo=iron)             | Follow an ore cart through the gates.                                      |
-| **IV · Medieval**   | [Millhaven](https://bsvonubisch.github.io/game-rts/?map=river&seed=17&raids=off&demo=medieval)        | Check which foresters work faster around the sawmill.                      |
-| **V · Gunpowder**   | [Foundry Town](https://bsvonubisch.github.io/game-rts/?map=river&seed=17&raids=off&demo=gunpowder)    | Trade for iron and refine it into metal for the next age.                  |
-| **VI · Industrial** | [Steam Junction](https://bsvonubisch.github.io/game-rts/?map=river&seed=17&raids=off&demo=industrial) | Trace two freight lines and find the mines served by tractors.             |
-| **VII · Modern**    | [Rail City](https://bsvonubisch.github.io/game-rts/?map=river&seed=17&raids=off&demo=rail)            | Follow a train through the industrial district and check the power supply. |
+| **I · Stone**       | [Timber Village](https://vu-rts.web.app/?map=river&seed=17&raids=off&demo=stone)      | Watch a forester replace the trees your workers cut.                       |
+| **II · Bronze**     | [Copper Crossing](https://vu-rts.web.app/?map=river&seed=17&raids=off&demo=bronze)    | Choose a research project at the Academy.                                  |
+| **III · Iron**      | [Ironhold](https://vu-rts.web.app/?map=river&seed=17&raids=off&demo=iron)             | Follow an ore cart through the gates.                                      |
+| **IV · Medieval**   | [Millhaven](https://vu-rts.web.app/?map=river&seed=17&raids=off&demo=medieval)        | Check which foresters work faster around the sawmill.                      |
+| **V · Gunpowder**   | [Foundry Town](https://vu-rts.web.app/?map=river&seed=17&raids=off&demo=gunpowder)    | Trade for iron and refine it into metal for the next age.                  |
+| **VI · Industrial** | [Steam Junction](https://vu-rts.web.app/?map=river&seed=17&raids=off&demo=industrial) | Trace two freight lines and find the mines served by tractors.             |
+| **VII · Modern**    | [Rail City](https://vu-rts.web.app/?map=river&seed=17&raids=off&demo=rail)            | Follow a train through the industrial district and check the power supply. |
 
 You can also choose a **Starting town** on the map screen or open **Developer tools → Layouts → Towns by age** in a match. Loading a town starts a new game and keeps your saved layout.
 
@@ -51,8 +57,8 @@ Prefer a quiet start? Turn off **Enemy raids** when you choose a map. Every riva
 | **Crown Pass**                                                                      | Three gaps in a basalt ridge connect the towns. Watch the narrow outer passes while you hold the center.         |
 | **Twin Harbors**                                                                    | Two coastal roads skirt a salt lagoon. Take one shore or divide your forces between both.                        |
 | **Splitwater**                                                                      | A bridge and two shallow crossings connect the towns. Build another bridge to open a new route.                  |
-| [**Three Crowns**](https://bsvonubisch.github.io/game-rts/?map=triad&raids=on)      | **You and two AI rivals.** Three towns surround a basin. Watch the passes while your neighbors fight each other. |
-| [**Four Corners**](https://bsvonubisch.github.io/game-rts/?map=crossroads&raids=on) | **You and three AI rivals.** Cross the center or follow the coast. Each corner has room for a full Rail City.    |
+| [**Three Crowns**](https://vu-rts.web.app/?map=triad&raids=on)      | **You and two AI rivals.** Three towns surround a basin. Watch the passes while your neighbors fight each other. |
+| [**Four Corners**](https://vu-rts.web.app/?map=crossroads&raids=on) | **You and three AI rivals.** Cross the center or follow the coast. Each corner has room for a full Rail City.    |
 
 The first three islands are duels. On the free-for-all islands, Crimson, Violet and Amber mark separate towns on your minimap. Every start gets matching nearby deposits. **Shuffle terrain** changes the coastline and forests while keeping that balance. To change maps during play, open **Developer tools → Layouts → Choose map**. Starting another match ends the current one.
 
@@ -62,11 +68,11 @@ Each rival builds, researches and pays for its own army. Rivals attack each othe
 
 Choose a starting town and leave **Match rival towns and armies** checked for a level start. Rivals get the same age, buildings, research, supplies and starting units, right down to tower crews and passengers. Bridges are shared. Turn matching off to give every rival a small founding settlement.
 
-**[Play a four-way Rail City match](https://bsvonubisch.github.io/game-rts/?map=crossroads&seed=17&raids=on&demo=rail)**
+**[Play a four-way Rail City match](https://vu-rts.web.app/?map=crossroads&seed=17&raids=on&demo=rail)**
 
 ### Visit the airport
 
-In [Rail City](https://bsvonubisch.github.io/game-rts/?map=river&seed=0&raids=off&demo=rail), look for the long runway. You start with **two strike planes** in the hangar bays and **one transport helicopter** on the helipad. This fills the town-wide fleet limit. You can train replacements if you lose an aircraft. Planes taxi out, use the runway one at a time and return to their own bays after landing. A returning plane circles if the runway is busy. Drones are still available separately.
+In [Rail City](https://vu-rts.web.app/?map=river&seed=0&raids=off&demo=rail), look for the long runway. You start with **two strike planes** in the hangar bays and **one transport helicopter** on the helipad. This fills the town-wide fleet limit. You can train replacements if you lose an aircraft. Planes taxi out, use the runway one at a time and return to their own bays after landing. A returning plane circles if the runway is busy. Drones are still available separately.
 
 Select a plane or helicopter and choose **Return home** to call it back to the airport. You can recall several aircraft together. Passengers stay aboard when a helicopter returns.
 

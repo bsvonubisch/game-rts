@@ -66,5 +66,5 @@ fn status(s: &Simulation) -> u32 {
 
 #[no_mangle]
 pub extern "C" fn recovery_state() -> u32 {
-    SIM.with(|store| store.borrow().as_ref().map_or(0, status))
+    SIM.with(|store| store.borrow().as_deref().map_or(0, status))
 }

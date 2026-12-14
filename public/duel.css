@@ -1,0 +1,54 @@
+#map-picker #duel-open, .duel-dialog button, #match-connection button {
+  background:#273739;
+  border:1px solid #aa905f;
+  border-radius:3px;
+  color:#ffe7b0;
+  padding:10px 15px;
+  font:600 14px "DM Sans",sans-serif;
+  letter-spacing:0;
+  text-transform:none;
+  cursor:pointer;
+}
+#map-picker #duel-open span {color:#ffd47c; margin-right:8px; font-size:12px;}
+#map-picker #duel-open:hover, .duel-dialog button:hover, #match-connection button:hover {background:#3a4c4a; color:white;}
+.duel-dialog {
+  box-sizing:border-box;
+  width:min(440px,92vw);
+  background:linear-gradient(125deg,#2c393a,#182224 80%);
+  color:#fff1d2;
+  margin:auto;
+  padding:28px;
+  border:1px solid #cfaa68;
+  outline:1px solid #594d36;
+  outline-offset:-5px;
+  box-shadow:0 12px 64px #080f13aa;
+}
+.duel-dialog::backdrop {background:#061315bf;backdrop-filter:blur(4px);}
+.duel-kicker, .duel-dialog label {
+  text-transform:uppercase; font:700 12px "DM Sans",sans-serif;
+  color:#ffcd78; letter-spacing:1.55px;
+}
+.duel-dialog h2 {margin:8px 0 16px;font:600 31px Georgia,serif;}
+.duel-dialog p {font:15px/1.55 "DM Sans",sans-serif; color:#d5dfd9; margin:0 0 20px;}
+.duel-dialog button.duel-primary, #match-end a {
+  background:#ffcf75; color:#1e2929; border-color:#ffdc94;
+}
+.duel-dialog button.duel-primary:hover {background:#ffde9e;color:#111a1b;}
+.duel-dialog button:disabled{opacity:.55;}
+#duel-actions:not([hidden]) {display:grid; grid-template-columns:1fr 1fr;gap:10px;}
+#duel-actions #duel-code {grid-column:span 2;}
+.duel-dialog #duel-code, .duel-dialog #duel-back,.duel-dialog #duel-direct {border:none;background:none; color:#eed098;padding:8px 0;}
+.duel-dialog textarea {display:block; width:100%; min-width:0; border:1px solid #71807a; padding:10px; resize:vertical; font-size:14px; color:#f8f2de; background:#101a1c; margin:8px 0; border-radius:2px;}
+#duel-out>div,.duel-dialog footer {display:flex;align-items:center;gap:10px;justify-content:space-between;}
+#duel-in {margin-top:12px;}
+.duel-dialog footer {border-top:1px solid #586360;margin-top:18px;padding-top:12px;color:#c0cbc2;}
+#match-end a {display:inline-block; padding:11px 15px; text-decoration:none;}
+body.head-to-head .dev-bar, body.head-to-head #pause, body.head-to-head #reset {display:none!important;}
+#match-connection:not([hidden]) {
+  position:fixed; bottom:12px;right:14px;display:flex;gap:12px;z-index:8;
+  align-items:center;background:#152324ed;border:1px solid #766e53;
+  font:600 13px "DM Sans",sans-serif; color:#bcd8c8; padding:5px 5px 5px 12px;
+}
+#match-connection.waiting {color:#ffd07a;}
+#match-connection button {font-size:12px;padding:4px 8px;}
+@media(max-width:760px){.atlas-top>span{display:none;}}

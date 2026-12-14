@@ -68,9 +68,10 @@ if (compilerAvailable) {
   );
 }
 await build({
-  entryPoints: ["src/main.ts", "src/sim.worker.ts"],
+  entryPoints: ["src/main.ts", "src/sim.worker.ts", "src/multiplayer/rooms.ts"],
   bundle: true,
   outdir: "dist",
+  outbase: "src",
   format: "esm",
   target: "es2022",
   minify: true,
@@ -84,7 +85,12 @@ await build({
 // still open if the 3D bundle, simulation or font service is unavailable.
 await copyFile("public/simulation.wasm", "dist/simulation.wasm");
 const version = createHash("sha256");
-for (const name of ["main.js", "sim.worker.js", "simulation.wasm"])
+for (const name of [
+  "main.js",
+  "sim.worker.js",
+  "simulation.wasm",
+  "multiplayer/rooms.js",
+])
   version.update(await readFile(path.join(output, name)));
 const menu = await build({
   entryPoints: ["src/start.ts"],

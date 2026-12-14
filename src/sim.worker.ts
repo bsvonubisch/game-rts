@@ -28,14 +28,31 @@ import {
   RESOURCE_CAPACITY,
   resourceKind,
 } from "./world/world";
+import { Lockstep } from "./multiplayer/lockstep";
 let api: API;
+let match: Lockstep | undefined;
+let seat = 0;
+let initializing = false;
+let issuing = false;
+function reply(m: unknown) {
+  if (seat === localSeat || !duel) postMessage(m);
+}
+function selectSeat(next: number) {
+  if (next !== seat) {
+    api.duel_switch();
+    seat = next;
+  }
+}
 let paused = false;
 let tick = 0;
 const bootParams = new URL(self.location.href).searchParams;
+const duel = bootParams.has("duel");
+const localSeat = Number(bootParams.get("duel") === "1");
 const defaultRaids = bootParams.get("raids") !== "off";
 let raidsEnabled = defaultRaids;
 let fog = bootParams.get("fog") !== "off";
 function snapshot(forceRoutes = false) {
+  if (initializing || issuing) return;
   sendSnapshot(api, tick, paused, fog, forceRoutes);
 }
 function reset(
@@ -45,8 +62,15 @@ function reset(
   staffed = false,
 ) {
   api.init();
-  api.set_rival_start(field.rivalX, field.rivalZ);
-  api.set_raid_seed(crypto.getRandomValues(new Uint32Array(1))[0]);
+  const px = (x: number) => (seat ? field.rivalX - (x - field.homeX) : x);
+  const pz = (z: number) => (seat ? field.rivalZ + (z - field.homeZ) : z);
+  api.set_rival_start(
+    seat ? field.homeX : field.rivalX,
+    seat ? field.homeZ : field.rivalZ,
+  );
+  api.set_raid_seed(
+    duel ? mapSeed : crypto.getRandomValues(new Uint32Array(1))[0],
+  );
   for (const [x, z] of field.rivals.slice(1)) api.add_rival(x, z);
   for (const [z, exitX, exitZ] of field.fronts) api.add_front(z, exitX, exitZ);
   for (let z = 0; z < GRID_SIZE; z++)
@@ -92,15 +116,15 @@ function reset(
       if (b.rally) api.set_rally(id, ...b.rally);
   } else {
     for (const b of startingBuildings)
-      api.add_starting_building(b.kind, b.x, b.z, b.rotation, b.span);
+      api.add_starting_building(b.kind, px(b.x), pz(b.z), b.rotation, b.span);
   }
   const convoy = layout?.preset && deployTown(api, layout, staffed);
   const positions = convoy ? [] : spawnPositions(count);
   for (const [i, p] of positions.entries())
     api.spawn_kind(
       count === STARTING_WARRIORS ? [0, 0, 3, 3, 2][i] : 0,
-      p.x,
-      p.z,
+      px(p.x),
+      pz(p.z),
     );
   // The army benchmark gets actual completed houses too; it never creates an unhoused army.
   if (count !== STARTING_WARRIORS) {
@@ -118,7 +142,7 @@ function reset(
       }
   }
   if (!convoy && count === STARTING_WARRIORS)
-    for (const p of workerPositions) api.spawn_worker(p.x, p.z);
+    for (const p of workerPositions) api.spawn_worker(px(p.x), pz(p.z));
   // The benchmark runs without a rival. Normal matches always have one.
   if (!layout) raidsEnabled = defaultRaids;
   tick = 0;
@@ -126,7 +150,8 @@ function reset(
     layout && staffed ? api.dev_staff_layout(Number(!!layout.preset)) : 0;
   const matched = layout && matchRival && count === STARTING_WARRIORS;
   const missed = matched ? api.dev_match_layout(field.homeX, field.homeZ) : 0;
-  if (count === STARTING_WARRIORS) api.enable_raids(Number(raidsEnabled));
+  if (!duel && count === STARTING_WARRIORS)
+    api.enable_raids(Number(raidsEnabled));
   api.set_fog(Number(fog));
   const summary = vacant
     ? " · " + vacant + (vacant === 1 ? " unfilled post" : " unfilled posts")
@@ -161,9 +186,7 @@ function growRival(next: boolean, matchCrews = false, summary = "") {
   snapshot(true);
   postMessage({ type: "rivalResult", result, summary });
 }
-onmessage = (e: MessageEvent) => {
-  if (!api) return;
-  const m = e.data;
+function command(m: any) {
   if (m.type === "refreshView") return snapshot(true);
   if (m.type === "devGrowRival") return growRival(m.next);
   if (m.type === "fog") {
@@ -182,7 +205,7 @@ onmessage = (e: MessageEvent) => {
     const count = api.spawn_raid();
     api.step(0);
     snapshot();
-    postMessage({
+    reply({
       type: "devResult",
       message: count
         ? `Raid ${api.raid_wave()}: ${count} attackers`
@@ -220,7 +243,7 @@ onmessage = (e: MessageEvent) => {
     }
     api.step(0);
     snapshot(true);
-    postMessage({ type: "devResult", message });
+    reply({ type: "devResult", message });
     return;
   }
   if (m.type === "garrison") {
@@ -229,7 +252,7 @@ onmessage = (e: MessageEvent) => {
       accepted += Number(api.garrison_unit(id, m.building) > 0);
     api.step(0);
     snapshot(true);
-    postMessage({
+    reply({
       type: "devResult",
       message: accepted
         ? `Garrison orders issued · ${accepted} ${accepted === 1 ? "slot" : "slots"} reserved.`
@@ -240,7 +263,7 @@ onmessage = (e: MessageEvent) => {
     const count = api.ungarrison(m.building, m.unit ?? 0xffffffff);
     api.step(0);
     snapshot(true);
-    postMessage({
+    reply({
       type: "devResult",
       message: count
         ? `${count} ${count === 1 ? "guard" : "guards"} released from the garrison.`
@@ -251,7 +274,7 @@ onmessage = (e: MessageEvent) => {
     let accepted = 0;
     for (const id of m.ids) accepted += api.attack_enemy(id, m.enemy);
     if (!accepted && m.snipersOnly)
-      postMessage({
+      reply({
         type: "devResult",
         message:
           "Snipers hold position. Choose visible infantry or workers within range.",
@@ -265,7 +288,7 @@ onmessage = (e: MessageEvent) => {
       accepted += Number(api.work_nearest(id, m.task) > 0);
     api.step(0);
     snapshot();
-    postMessage({
+    reply({
       type: "devResult",
       accepted,
       task: m.task,
@@ -289,7 +312,7 @@ onmessage = (e: MessageEvent) => {
     for (const id of m.ids) accepted += api.assign_repair(id, m.building);
     api.step(0);
     snapshot();
-    postMessage({
+    reply({
       type: "devResult",
       accepted,
       task: 4,
@@ -302,7 +325,7 @@ onmessage = (e: MessageEvent) => {
     const success = !paused && api.launch(m.building, m.x, m.z);
     api.step(0);
     snapshot();
-    postMessage({
+    reply({
       type: "devResult",
       message: success
         ? "ICBM launched · Recharging"
@@ -320,7 +343,7 @@ onmessage = (e: MessageEvent) => {
     }
     api.step(0);
     snapshot();
-    postMessage({
+    reply({
       type: "rallyResult",
       accepted,
       total: buildings.length,
@@ -346,7 +369,7 @@ onmessage = (e: MessageEvent) => {
     }
     api.step(0);
     snapshot();
-    postMessage({
+    reply({
       type: "trainingResult",
       result: queued || blocked,
       queued,
@@ -374,13 +397,13 @@ onmessage = (e: MessageEvent) => {
           : api.advance_age(m.building);
     api.step(0);
     snapshot();
-    postMessage({ type: "ageResult", result, dev: m.type === "devAdvance" });
+    reply({ type: "ageResult", result, dev: m.type === "devAdvance" });
   }
   if (m.type === "devGrantAll") {
     api.dev_grant_all();
     api.step(0);
     snapshot();
-    postMessage({
+    reply({
       type: "devResult",
       message: "All resources +10,000 each · Up to 1,000,000",
     });
@@ -390,7 +413,7 @@ onmessage = (e: MessageEvent) => {
     const result = api.dev_grant(m.kind, 500);
     api.step(0);
     snapshot();
-    postMessage({
+    reply({
       type: "devResult",
       message: result
         ? "Added 500 " +
@@ -411,7 +434,7 @@ onmessage = (e: MessageEvent) => {
     const id = api.dev_spawn(m.kind, m.x, m.z);
     api.step(0);
     snapshot();
-    postMessage({
+    reply({
       type: "devResult",
       message:
         id >= 0
@@ -428,10 +451,10 @@ onmessage = (e: MessageEvent) => {
     const result = paused ? 0 : api.demolish(m.building);
     api.step(0);
     snapshot();
-    postMessage({ type: "demolished", result });
+    reply({ type: "demolished", result });
   }
   if (m.type === "checkRelocation") {
-    postMessage({
+    reply({
       type: "relocationCheck",
       key: m.key,
       result: api.can_relocate(m.building, m.x, m.z, m.rotation, m.span),
@@ -443,7 +466,7 @@ onmessage = (e: MessageEvent) => {
       : api.relocate_building(m.building, m.x, m.z, m.rotation, m.span);
     api.step(0);
     snapshot();
-    postMessage({ type: "relocated", result });
+    reply({ type: "relocated", result });
   }
   if (m.type === "move") {
     // Move flags in simulation/unit_orders.rs.
@@ -456,7 +479,7 @@ onmessage = (e: MessageEvent) => {
           : api.move_unit(order.id, order.x, order.z, flags);
     api.step(0);
     snapshot(true);
-    postMessage({ type: "orders", accepted, total: m.orders.length });
+    reply({ type: "orders", accepted, total: m.orders.length });
   }
   if (m.type === "support") {
     const assigned = m.ids.filter((id: number) =>
@@ -464,7 +487,7 @@ onmessage = (e: MessageEvent) => {
     ).length;
     api.step(0);
     snapshot(true);
-    postMessage({
+    reply({
       type: "devResult",
       message: assigned
         ? m.cart
@@ -492,7 +515,7 @@ onmessage = (e: MessageEvent) => {
         : api.set_trade_route(m.building, m.index ?? 0, m.from, m.to);
     api.step(0);
     snapshot();
-    postMessage({
+    reply({
       type: "devResult",
       message:
         level <= 0
@@ -509,7 +532,7 @@ onmessage = (e: MessageEvent) => {
     const n = api.dev_staff_idle();
     api.step(0);
     snapshot(true);
-    postMessage({
+    reply({
       type: "devResult",
       message: n
         ? `Assigned ${n} idle worker${n === 1 ? "" : "s"}`
@@ -531,7 +554,7 @@ onmessage = (e: MessageEvent) => {
     api.step(0);
     snapshot(true);
     if (!assigned || full)
-      postMessage({
+      reply({
         type: "devResult",
         message: full
           ? "All worker slots are filled."
@@ -549,7 +572,7 @@ onmessage = (e: MessageEvent) => {
     }
     api.step(0);
     snapshot(true);
-    postMessage({
+    reply({
       type: "devResult",
       message: unavailable
         ? "Aircraft need a completed airport to return home."
@@ -567,7 +590,7 @@ onmessage = (e: MessageEvent) => {
   if (m.type === "gather") {
     let accepted = 0;
     for (const id of m.ids) accepted += api.gather(id, m.node);
-    postMessage({
+    reply({
       type: "gathered",
       node: m.node,
       accepted,
@@ -576,7 +599,7 @@ onmessage = (e: MessageEvent) => {
   }
   if (m.type === "build") {
     if (paused) {
-      postMessage({ type: "built", id: -7 });
+      reply({ type: "built", id: -7 });
       return;
     }
     const line = Array.isArray(m.line) ? m.line : null;
@@ -599,7 +622,7 @@ onmessage = (e: MessageEvent) => {
     if (id >= 0) for (const unit of m.ids.slice(1)) api.assign_build(unit, id);
     api.step(0);
     snapshot();
-    postMessage({
+    reply({
       type: "built",
       id,
       sections,
@@ -609,7 +632,7 @@ onmessage = (e: MessageEvent) => {
   if (m.type === "assignBuild") {
     let accepted = 0;
     for (const id of m.ids) accepted += api.assign_build(id, m.building);
-    postMessage({ type: "builders", accepted });
+    reply({ type: "builders", accepted });
   }
   if (m.type === "reset") {
     paused = false;
@@ -621,7 +644,78 @@ onmessage = (e: MessageEvent) => {
     );
   }
   if (m.type === "pause") paused = m.paused;
+}
+onmessage = (e: MessageEvent) => {
+  if (!api) return;
+  const m = e.data;
+  if (!duel) return command(m);
+  if (!match || match.ended) return;
+  if (m.type === "peer") return match.receive(m.packet, performance.now());
+  if (m.type === "refreshView" || m.type === "checkRelocation")
+    return command(m);
+  if (m.type !== "roadPreferences") match.order(m);
 };
+function startDuel() {
+  initializing = true;
+  reset(STARTING_WARRIORS);
+  selectSeat(1);
+  reset(STARTING_WARRIORS);
+  selectSeat(0);
+  api.duel_start();
+  selectSeat(localSeat);
+  initializing = false;
+  snapshot(true);
+  let routes = false;
+  match = new Lockstep(localSeat, {
+    send(packet) {
+      postMessage({ type: "peer", packet });
+    },
+    run(side, order) {
+      selectSeat(side);
+      issuing = true;
+      command(order);
+      issuing = false;
+      if (["build", "relocate", "demolish"].includes(order.type))
+        api.duel_sites();
+      if (side === localSeat) routes = true;
+    },
+    step(turn) {
+      selectSeat(0);
+      tick = turn;
+      return api.duel_step(turn);
+    },
+    hash() {
+      selectSeat(0);
+      return api.duel_hash();
+    },
+    finish(message) {
+      postMessage({ type: "duelEnd", message });
+    },
+  });
+  postMessage({ type: "ready" });
+  match.start();
+  selectSeat(localSeat);
+  const clock = setInterval(() => {
+    if (!match || match.ended) {
+      clearInterval(clock);
+      return;
+    }
+    const now = performance.now();
+    const frames = match.advance(now);
+    if (frames) {
+      selectSeat(localSeat);
+      snapshot(routes);
+      routes = false;
+      if (tick % 30 < frames)
+        postMessage({
+          type: "timing",
+          ms: (performance.now() - now) / frames,
+          lead: match.delay,
+          tick,
+        });
+    }
+  }, 8);
+}
 try {
   const simulation = new URL("./simulation.wasm", self.location.href);
   simulation.searchParams.set("build", bootParams.get("build") ?? "local");
@@ -629,38 +723,41 @@ try {
   if (!response.ok) throw new Error("Simulation could not be loaded");
   const result = await WebAssembly.instantiate(await response.arrayBuffer());
   api = result.instance.exports as unknown as API;
-  const bridge = startingBuildings.find((b) => b.kind === 3);
-  const town = demoTown(bootParams.get("demo"));
-  if (town) {
-    reset(STARTING_WARRIORS, town, bootParams.get("match") !== "off", true);
-  } else if (isModernDemo(bootParams, mapKind, mapSeed) && bridge) {
-    reset(
-      STARTING_WARRIORS,
-      modernCity({ ...bridge, progress: 1, health: 1 }),
-      true,
-      true,
-    );
-    api.dev_grant_all();
-    // Batch spawns in the worker, avoiding hundreds of intermediate snapshots.
-    const initial = api.unit_count();
-    for (let i = initial; i < cityPopulation; i++) {
-      const { kind, x, z } = cityFormation(i - initial);
-      if (api.dev_spawn(kind, x, z) < 0) break;
-    }
-    api.step(0);
-    snapshot(true);
-  } else reset(STARTING_WARRIORS);
-  postMessage({ type: "ready" });
-  setInterval(() => {
-    if (!paused) {
-      const start = performance.now();
-      api.step(1 / 30);
-      tick++;
-      snapshot();
-      if (tick % 30 === 0)
-        postMessage({ type: "timing", ms: performance.now() - start });
-    }
-  }, 1000 / 30);
+  if (duel) startDuel();
+  else {
+    const bridge = startingBuildings.find((b) => b.kind === 3);
+    const town = demoTown(bootParams.get("demo"));
+    if (town) {
+      reset(STARTING_WARRIORS, town, bootParams.get("match") !== "off", true);
+    } else if (isModernDemo(bootParams, mapKind, mapSeed) && bridge) {
+      reset(
+        STARTING_WARRIORS,
+        modernCity({ ...bridge, progress: 1, health: 1 }),
+        true,
+        true,
+      );
+      api.dev_grant_all();
+      // Batch spawns in the worker, avoiding hundreds of intermediate snapshots.
+      const initial = api.unit_count();
+      for (let i = initial; i < cityPopulation; i++) {
+        const { kind, x, z } = cityFormation(i - initial);
+        if (api.dev_spawn(kind, x, z) < 0) break;
+      }
+      api.step(0);
+      snapshot(true);
+    } else reset(STARTING_WARRIORS);
+    postMessage({ type: "ready" });
+    setInterval(() => {
+      if (!paused) {
+        const start = performance.now();
+        api.step(1 / 30);
+        tick++;
+        snapshot();
+        if (tick % 30 === 0)
+          postMessage({ type: "timing", ms: performance.now() - start });
+      }
+    }, 1000 / 30);
+  }
 } catch (error) {
   postMessage({ type: "error", message: String(error) });
 }

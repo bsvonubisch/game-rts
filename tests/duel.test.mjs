@@ -1,0 +1,173 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { build } from "esbuild";
+import { module, read } from "./support/battlefield.mjs";
+const bundle = await build({
+  entryPoints: ["src/multiplayer/lockstep.ts"],
+  bundle: true,
+  format: "esm",
+  write: false,
+});
+const { Lockstep } = await import(
+  "data:text/javascript;base64," +
+    Buffer.from(bundle.outputFiles[0].text).toString("base64")
+);
+
+function game(init) {
+  const s = new WebAssembly.Instance(module).exports;
+  for (const seat of [0, 1]) {
+    s.init();
+    s.set_raid_seed(123);
+    init(s, seat);
+    s.step(0);
+    s.duel_switch();
+  }
+  s.duel_start();
+  return s;
+}
+test("Duel separates stock, housing, fog and orders, shares depletion and blocks duplicate plots", () => {
+  const s = game((s, seat) => {
+    const x = seat ? 60 : -60;
+    s.add_starting_building(1, x, 0, 0, 0);
+    s.add_starting_building(0, x, 14, 0, 0);
+    s.spawn_worker(x, 7);
+    s.add_resource(0, -60, 10, 1, 10);
+    s.set_fog(1);
+    if (!seat) s.dev_grant_all();
+  });
+  assert.equal(s.attack_enemy(0, 0), 0);
+  assert.ok(s.stock(0) > 0);
+  assert.equal(s.gather(0, 0), 1);
+  for (let n = 1; n < 650; n++) assert.equal(s.duel_step(n), 0);
+  assert.equal(read(s, "resources_ptr", 1)[0], 0);
+  assert.ok(s.build_rotated(0, 0, -36, 0, 0, 0) >= 0);
+  s.step(0);
+  s.duel_sites();
+  s.duel_switch();
+  assert.equal(s.stock(0), 0);
+  assert.equal(read(s, "resources_ptr", 1)[0], 0);
+  assert.equal(s.building_count(), 2);
+  assert.equal(s.can_place(0, -20, 0), 0); // Unexplored by the second seat.
+  s.set_fog(0);
+  assert.equal(s.can_place(0, -36, 0), 0);
+  assert.ok(s.can_place(0, -20, 0));
+  assert.equal(read(s, "state_ptr", 1)[0], 60);
+});
+
+test("Duel resolves simultaneous damage on both actual armies without AI", () => {
+  const s = game((s, i) => {
+    const sign = i ? 1 : -1;
+    s.add_starting_building(1, sign * 60, 0, 0, 0);
+    s.spawn_kind(0, sign * 0.6, 0);
+    s.spawn_worker(sign * 60, 10);
+  });
+  const start = read(s, "unit_combat_ptr", 1)[0];
+  for (let n = 1; n < 8; n++) s.duel_step(n);
+  const a = read(s, "unit_combat_ptr", 1)[0];
+  assert.ok(a < start);
+  s.duel_switch();
+  assert.equal(read(s, "unit_combat_ptr", 1)[0], a);
+  assert.equal(read(s, "enemies_ptr", 4)[3], a);
+  assert.equal(s.unit_count(), 2);
+});
+
+test("Duel ends only after both storehouse and workers are lost", () => {
+  const s = game((s, i) => {
+    if (i === 1) {
+      s.restore_building(1, 0, 0, 0, 1, 0.01, 0);
+      s.spawn_worker(0, 8);
+    } else {
+      s.add_starting_building(1, -60, 0, 0, 0);
+      for (let j = 0; j < 5; j++) s.spawn_kind(3, j - 2, 10);
+    }
+  });
+  for (let j = 0; j < 5; j++) assert.equal(s.attack_enemy(j, 1), 1);
+  let result = 0;
+  for (let i = 1; i <= 800 && !result; i++) result = s.duel_step(i);
+  assert.equal(result, 2);
+  s.duel_switch();
+  assert.equal(read(s, "building_health_ptr", 1)[0], 0);
+  assert.equal(read(s, "unit_combat_ptr", 1)[0], 0);
+});
+
+test("Turn stream tolerates asymmetric latency, jitter and a short stall with identical state and bounded queues", () => {
+  const log = [[], []],
+    links = [[], []],
+    failure = [];
+  let now = 0;
+  const peers = [0, 1].map(
+    (side) =>
+      new Lockstep(side, {
+        send(packet) {
+          const lag =
+            (side ? 85 : 55) +
+            Math.round(Math.sin(now * 0.04) * 21) +
+            (now > 4400 && now < 4700 ? 300 : 0);
+          links[1 - side].push([now + lag, packet]);
+        },
+        run(player, order) {
+          log[side].push([player, order.node, peers[side].tick]);
+        },
+        hash() {
+          return log[side].length;
+        },
+        step() {
+          return 0;
+        },
+        finish(m) {
+          failure.push(m);
+        },
+      }),
+  );
+  for (const p of peers) p.start();
+  for (; now < 30000; now += 5) {
+    if (now % 310 === 0 && now < 29000)
+      peers[now % 620 ? 1 : 0].order({ type: "gather", ids: [1], node: now });
+    for (const [side, p] of peers.entries()) {
+      const q = links[side];
+      while (q.length && q[0][0] <= now) p.receive(q.shift()[1], now);
+      p.advance(now);
+      assert.ok(q.length < 24);
+    }
+  }
+  assert.deepEqual(failure, []);
+  assert.deepEqual(log[0], log[1]);
+  assert.equal(log[0].length, 94);
+  assert.ok(
+    peers.every((p) => p.tick >= 870 && p.tick <= 903),
+    peers.map((p) => p.tick).join(","),
+  );
+});
+
+test("A missing or invalid turn or divergent checkpoint stops play. Developer commands never enter the match.", () => {
+  for (const invalid of [
+    [0, 0, 8],
+    [2, []],
+    [1, [{ type: "devGrantAll" }]],
+    [1, [{ type: "move", orders: [null] }]],
+    [1, [{ type: "reset" }]],
+  ]) {
+    let stopped = false;
+    const packets = [];
+    const p = new Lockstep(0, {
+      send(v) {
+        packets.push(JSON.parse(v));
+      },
+      step() {
+        throw Error("unexpected step");
+      },
+      hash() {
+        return 7;
+      },
+      finish() {
+        stopped = true;
+      },
+    });
+    p.order({ type: "devAdvance" });
+    p.start();
+    assert.deepEqual(packets[1], [1, []]);
+    if (invalid[0] !== 0) p.receive("[0,0,7]", 0);
+    p.receive(JSON.stringify(invalid), 1);
+    assert.ok(stopped);
+  }
+});

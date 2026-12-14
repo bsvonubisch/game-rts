@@ -1,13 +1,13 @@
 //! Take a one-time copy of the actual restored town. Never replace a live rival.
 use super::*;
 
-fn enemy_site(role: u32) -> u32 {
+pub(in crate::combat) fn enemy_site(role: u32) -> u32 {
     (OUTPOST..=LAST_SITE)
         .find(|&k| enemy_structure(k) && building_kind(k) == role)
         .expect("layout building has a rival role")
 }
 
-fn enemy_unit(role: u32, age: u32) -> u32 {
+pub(in crate::combat) fn enemy_unit(role: u32, age: u32) -> u32 {
     [0, 1, 2, 3, SCHOLAR, RAM, MOTOR]
         .into_iter()
         .find(|&k| roster(k, age) == role)

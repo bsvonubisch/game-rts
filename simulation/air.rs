@@ -359,6 +359,9 @@ pub(super) fn advance(s: &mut Simulation, dt: f32) {
             }
         }
     }
+    if s.duel {
+        return;
+    }
     for i in 0..s.units.len() {
         let u = &s.units[i];
         if u.hp > 0. && airborne(u.kind) && (1..=teams).any(|team| covered(s, team, u.x, u.z)) {

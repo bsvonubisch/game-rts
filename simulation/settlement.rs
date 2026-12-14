@@ -13,7 +13,7 @@ pub(super) mod forts;
 #[path = "rival_growth.rs"]
 mod growth;
 #[path = "rival_match.rs"]
-mod layout;
+pub(super) mod layout;
 pub(super) use layout::release_passengers;
 #[path = "rival_economy.rs"]
 mod production;
@@ -897,6 +897,7 @@ pub(super) fn snapshot(b: &mut Battle) {
         let (study, processing) = projects[e.owner];
         let row = match e.task {
             _ if e.hp <= 0. => [0.; 4],
+            _ if e.human_flight.is_some() => e.human_flight.unwrap(),
             _ if e.flight.is_some() => aviation::row(e),
             Task::Boarding(host) => [1., 0., 0., host as f32],
             Task::Study => [21., 0., 0., 1.],

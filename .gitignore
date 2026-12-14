@@ -4,3 +4,5 @@ dist/
 *.zip
 .test-artifacts/
 test-results/
+.firebase/
+firebase-debug*.log
