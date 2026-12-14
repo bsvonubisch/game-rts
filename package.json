@@ -1,11 +1,12 @@
 {
   "name": "first-dawn-rts",
-  "version": "0.76.0",
+  "version": "0.77.0",
   "private": true,
   "type": "module",
   "scripts": {
     "build": "node scripts/build.mjs",
     "dev": "node scripts/serve.mjs",
+    "test:free-for-all": "node tests/free-for-all-browser.mjs",
     "typecheck": "tsc --noEmit",
     "test": "node scripts/test.mjs",
     "audit:balance": "node tests/balance-audit.mjs && node tests/balance-audit.mjs --double-stone",

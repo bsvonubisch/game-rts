@@ -104,30 +104,59 @@ fn muster(s: &mut Simulation, center: (f32, f32)) -> usize {
 
 // An alarm is shared by the whole guard. Only units threatening a living
 // site are eligible targets, even if a withdrawing scout is closer.
-fn defend(s: &mut Simulation, grid: &Navigation, center: (f32, f32), dt: f32) {
-    let warning = if completed(s, OBSERVATORY) || completed(s, SIGNAL) {
-        24.
+fn defend(
+    s: &mut Simulation,
+    grid: &Navigation,
+    center: (f32, f32),
+    dt: f32,
+    contacts: &factions::Contacts,
+) {
+    // On compact islands the extended warning radius would reach all the
+    // way into another city's perimeter. Use the same border for every side.
+    let radius = if completed(s, OBSERVATORY) || completed(s, SIGNAL) {
+        if s.battle.others.is_empty() {
+            41.
+        } else {
+            21.
+        }
     } else {
-        0.
+        17.
     };
     let town = &mut s.battle.town;
     town.intruders.clear();
     if s.battle.enabled {
-        for (i, u) in s.units.iter().enumerate() {
-            if u.hp > 0.
-                && !u.hidden
-                && s.battle.enemies.iter().any(|e| {
-                    e.hp > 0.
-                        && matches!(e.task, Task::Site(_))
-                        && !(forts::MASONRY..=forts::CORNER).contains(&e.kind)
-                        && {
-                            let radius = footprint(e.kind) + 17. + warning;
-                            let (dx, dz) = (u.x - e.x, u.z - e.z);
-                            dx * dx + dz * dz <= radius * radius
-                        }
-                })
+        let watch: Vec<_> = s
+            .battle
+            .enemies
+            .iter()
+            .filter(|e| {
+                e.hp > 0.
+                    && matches!(e.task, Task::Site(_))
+                    && !forts::is_defense(e.kind)
+                    && !matches!(
+                        building_kind(e.kind),
+                        TRACK | FLAG | STATUE | GARDEN | TORCHBEARER | FOUNTAIN
+                    )
+            })
+            .map(|e| (e.x, e.z, (footprint(e.kind) + radius).powi(2)))
+            .collect();
+        let player = s
+            .units
+            .iter()
+            .enumerate()
+            .filter(|(_, u)| u.hp > 0. && !u.hidden)
+            .map(|(i, u)| (i, (u.x, u.z)));
+        let others = contacts
+            .units
+            .iter()
+            .enumerate()
+            .map(|(i, u)| (s.units.len() + i, u.position));
+        for (i, (x, z)) in player.chain(others) {
+            if watch
+                .iter()
+                .any(|&(px, pz, r2)| (x - px).powi(2) + (z - pz).powi(2) <= r2)
             {
-                town.intruders.push(i);
+                town.intruders.push(i)
             }
         }
     }
@@ -144,7 +173,8 @@ fn defend(s: &mut Simulation, grid: &Navigation, center: (f32, f32), dt: f32) {
         }
         let Some(i) = e.post() else { continue };
         if town.intruders.iter().any(|&id| {
-            !s.units[id].elevated()
+            id >= s.units.len()
+                || !s.units[id].elevated()
                 || e.kind == 3
                 || (sniper(roster(e.kind, town.age), town.age) && s.units[id].on_tower())
         }) {
@@ -254,13 +284,19 @@ pub extern "C" fn add_front(z: f32, exit_x: f32, exit_z: f32) {
     });
 }
 
-pub(super) fn advance(s: &mut Simulation, grid: &Navigation, home: usize, dt: f32) {
+pub(super) fn advance(
+    s: &mut Simulation,
+    grid: &Navigation,
+    home: usize,
+    dt: f32,
+    contacts: &factions::Contacts,
+) {
     let base = &s.battle.enemies[home];
     let center = (base.x, base.z);
     regroup(s, grid, center, dt);
     let posts = muster(s, center);
     forts::garrison(s, grid, dt);
-    defend(s, grid, center, dt);
+    defend(s, grid, center, dt, contacts);
     let capacity = expedition_size(&s.battle.enemies);
     let mut ready = 0;
     let mut active = 0;
@@ -319,7 +355,12 @@ pub(super) fn advance(s: &mut Simulation, grid: &Navigation, home: usize, dt: f3
     if pressure >= 2 {
         s.battle.town.raid_roll = (next_random(&mut s.battle) * 16777216.) as u32;
     }
-    let routes = approaches(s);
+    let objective = factions::opponent(s);
+    let routes = if s.battle.others.is_empty() {
+        approaches(s)
+    } else {
+        Vec::new()
+    };
     let count = target.min(ready);
     // Concentrate most attacks. Occasionally send a smaller group on a
     // separate approach so the city needs cover on two sides.
@@ -362,6 +403,7 @@ pub(super) fn advance(s: &mut Simulation, grid: &Navigation, home: usize, dt: f3
             sniper_slots -= 1;
         }
         e.assign(Task::Raid);
+        e.objective = objective;
         let wing = usize::from(divide && slot % interval == 1);
         for &front in routes.iter().cycle().skip(wing).take(routes.len()) {
             if flank(e, grid, front) {

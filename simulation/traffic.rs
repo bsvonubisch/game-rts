@@ -224,11 +224,18 @@ pub fn separate_raiders(s: &mut Simulation, hostile: &Navigation, interact_with_
     for i in 0..s.battle.enemies.len() {
         let (before, rest) = s.battle.enemies.split_at_mut(i);
         let e = &mut rest[0];
-        if e.hp <= 0.0 || e.on_tower() || e.airborne() || enemy_structure(e.kind) {
+        if e.owner != s.battle.active
+            || e.hp <= 0.0
+            || e.parked()
+            || e.on_tower()
+            || e.airborne()
+            || enemy_structure(e.kind)
+        {
             continue;
         }
         for (j, other) in before.iter_mut().enumerate() {
             if other.hp <= 0.0
+                || other.parked()
                 || other.on_tower()
                 || other.airborne()
                 || enemy_structure(other.kind)

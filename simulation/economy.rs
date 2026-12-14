@@ -153,10 +153,10 @@ impl SiteSize {
             h: self.h + p,
         }
     }
-    fn pair(self) -> (f32, f32) {
+    pub(crate) fn pair(self) -> (f32, f32) {
         (self.w, self.h)
     }
-    fn bounds(self, angle: f32) -> (f32, f32) {
+    pub(crate) fn bounds(self, angle: f32) -> (f32, f32) {
         let (s, c) = angle.sin_cos();
         (
             self.w * c.abs() + self.h * s.abs(),
@@ -369,12 +369,15 @@ pub(crate) fn rebuild_navigation(s: &mut Simulation) {
         block_resource(&mut s.blocked, r);
     }
     for e in &s.battle.enemies {
-        if e.hp > 0. && enemy_structure(e.kind) {
+        if e.present()
+            && enemy_structure(e.kind)
+            && crate::combat::settlement::building_kind(e.kind) != TRACK
+        {
             block_site(
                 &mut s.blocked,
                 e.x,
                 e.z,
-                0.,
+                e.angle,
                 crate::combat::settlement::plot_size(e.kind),
             );
         }
@@ -1072,7 +1075,7 @@ pub(crate) fn site_geometry(s: &Simulation, kind: u32, x: f32, z: f32, rotation:
     }
     true
 }
-fn rectangles_overlap(
+pub(crate) fn rectangles_overlap(
     x: f32,
     z: f32,
     a: f32,
@@ -1515,6 +1518,34 @@ pub extern "C" fn restore_building(
     )
 }
 
+pub(crate) fn clear_restored_site(
+    s: &mut Simulation,
+    kind: u32,
+    x: f32,
+    z: f32,
+    rotation: f32,
+    span: u32,
+) {
+    for r in &mut s.resources {
+        let covered = if kind == 3 {
+            bridge_inside(r.x, r.z, x, z, rotation, span, r.radius)
+        } else {
+            inside(
+                r.x,
+                r.z,
+                x,
+                z,
+                rotation,
+                footprint_size(kind).padded(0.6 + r.radius),
+            )
+        };
+        if covered {
+            r.remaining = 0.0;
+            r.cleared = true;
+        }
+    }
+}
+
 fn insert_site(
     kind: u32,
     x: f32,
@@ -1562,24 +1593,7 @@ fn insert_site(
         // A saved foundation can occupy land cleared during the previous match.
         // Keep resource IDs intact, including deposits hidden beneath that site.
         if restored {
-            for r in &mut s.resources {
-                let covered = if kind == 3 {
-                    bridge_inside(r.x, r.z, x, z, rotation, span, r.radius)
-                } else {
-                    inside(
-                        r.x,
-                        r.z,
-                        x,
-                        z,
-                        rotation,
-                        footprint_size(kind).padded(0.6 + r.radius),
-                    )
-                };
-                if covered {
-                    r.remaining = 0.0;
-                    r.cleared = true;
-                }
-            }
+            clear_restored_site(s, kind, x, z, rotation, span);
         }
         let id = s.buildings.len();
         if kind == 4 && progress >= 1.0 {

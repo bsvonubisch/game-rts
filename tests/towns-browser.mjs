@@ -105,7 +105,7 @@ try {
       // Start directly from the opening picker on a shuffled non-valley map.
       await page.goto(base);
       await page.selectOption("#map-town", "rail");
-      for (const kind of ["plains", "coast", "river"]) {
+      for (const kind of ["plains", "coast", "river", "triad", "crossroads"]) {
         await page.click('#map-list [data-map="' + kind + '"]');
         assert.ok(
           await page.isEnabled("#map-start"),

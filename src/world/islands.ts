@@ -7,6 +7,7 @@ import { HALF_MAP } from "./map-size";
 const STEPS = 1024;
 const TAU = Math.PI * 2;
 export function island(kind: MapKind, phase: number, classic: boolean) {
+  const free = kind === "triad" || kind === "crossroads";
   const rim = new Float32Array(STEPS);
   for (let i = 0; i < STEPS; i++) {
     const a = (TAU * i) / STEPS,
@@ -26,6 +27,16 @@ export function island(kind: MapKind, phase: number, classic: boolean) {
       4 * Math.sin(20 * x + phase + z * 4) +
       3 * Math.cos(32 * x + z * 10) +
       1.4 * Math.cos(57 * x + phase);
+    if (free) {
+      // A broad shelf leaves a full town footprint behind each pass.
+      const contour = kind === "triad" ? 8 : 16;
+      const shelf =
+        166 / Math.pow(x ** contour + Math.abs(z) ** contour, 1 / contour);
+      const inlet =
+        kind === "triad" ? Math.max(0, -z - 0.42) * x ** 2 * 133 : 0;
+      rim[i] = shelf - inlet + ruffle * 0.52;
+      continue;
+    }
     rim[i] =
       base +
       (classic ? 0.38 : 1) * shelf * (ruffle - cape) +
@@ -50,36 +61,53 @@ export function island(kind: MapKind, phase: number, classic: boolean) {
   // Each pass is shaped by the foothills of neighboring ranges.
   // Never rely on standing trees to keep a route closed.
   const ranges =
-    kind === "plains"
+    kind === "triad"
       ? [
-          [0, -119, 14, 39],
-          [0, -39, 18, 24],
-          [0, 39, 18, 24],
-          [0, 119, 14, 39],
-          [-39, 108, 15, 13],
-          [39, 108, 15, 13],
-          [-39, -108, 15, 13],
-          [39, -108, 15, 13],
+          [0, 60, 10, 26],
+          [0, 128, 10, 14],
+          [-48, -8, 16, 6],
+          [48, -8, 16, 6],
+          [-113, -8, 14, 7],
+          [113, -8, 14, 7],
         ]
-      : kind === "coast"
+      : kind === "crossroads"
         ? [
-            [-40, 86, 15, 13],
-            [40, 86, 15, 13],
-            [-40, -86, 15, 13],
-            [40, -86, 15, 13],
-            [-123, 95, 10, 19],
-            [123, 95, 10, 19],
-            [-123, -95, 10, 19],
-            [123, -95, 10, 19],
+            [0, 72, 9, 38],
+            [0, -72, 9, 38],
+            [-72, 0, 38, 9],
+            [72, 0, 38, 9],
+            [0, 0, 10, 10],
           ]
-        : classic
-          ? []
-          : [
-              [-43, 115, 11, 18],
-              [43, 115, 11, 18],
-              [-43, -115, 11, 18],
-              [43, -115, 11, 18],
-            ];
+        : kind === "plains"
+          ? [
+              [0, -119, 14, 39],
+              [0, -39, 18, 24],
+              [0, 39, 18, 24],
+              [0, 119, 14, 39],
+              [-39, 108, 15, 13],
+              [39, 108, 15, 13],
+              [-39, -108, 15, 13],
+              [39, -108, 15, 13],
+            ]
+          : kind === "coast"
+            ? [
+                [-40, 86, 15, 13],
+                [40, 86, 15, 13],
+                [-40, -86, 15, 13],
+                [40, -86, 15, 13],
+                [-123, 95, 10, 19],
+                [123, 95, 10, 19],
+                [-123, -95, 10, 19],
+                [123, -95, 10, 19],
+              ]
+            : classic
+              ? []
+              : [
+                  [-43, 115, 11, 18],
+                  [43, 115, 11, 18],
+                  [-43, -115, 11, 18],
+                  [43, -115, 11, 18],
+                ];
   const ridges = ranges.map(([x, z, w, h]) => ({ x, z, w, h }));
   function rockDistance(x: number, z: number) {
     let best = Infinity;

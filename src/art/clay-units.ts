@@ -5,7 +5,7 @@ import {
 } from "./cannon-operator";
 import type { WorkplaceModel } from "./workplaces";
 import { createWorkplace } from "./clay-buildings";
-import { rivalStandard } from "./rival-buildings";
+import { rivalStandard, rivalColors } from "./rival-buildings";
 import { enemySite, rivalRole, rivalUnit } from "../game/rival";
 import { specialist, equipment } from "./specialists";
 import { unitOutfit, unitCloth, IRON } from "./unit-outfits";
@@ -105,9 +105,11 @@ export class ClayUnits {
     private shadows: ShadowGenerator,
     public age = 0,
     private enemy = false,
+    private team = 1,
   ) {
     for (const kind of [0, 3]) {
-      const cloth = unitCloth(age, kind, enemy),
+      const cloth =
+          this.team > 1 ? rivalColors[this.team] : unitCloth(age, kind, enemy),
         s = new Sculpt(scene);
       s.ball(cloth, 0, 1.04, 0, 0.92, 1.06, 0.65, 10);
       for (let j = 0; j < (age ? 0 : 12); j++) {
@@ -506,9 +508,15 @@ export class ClayUnits {
       return m;
     };
     const wheels: TransformNode[] = [];
-    if (this.enemy && enemySite(kind) && kind !== 19 && kind !== 22) {
+    if (
+      this.enemy &&
+      enemySite(kind) &&
+      kind !== 19 &&
+      kind !== 22 &&
+      rivalRole(kind) !== 29
+    ) {
       if (!this.standard) {
-        this.standard = rivalStandard(this.scene);
+        this.standard = rivalStandard(this.scene, this.team);
         this.standard.setEnabled(false);
       }
       instance(this.standard, root);
@@ -525,23 +533,25 @@ export class ClayUnits {
     // Rival structures and player vehicles have overlapping snapshot IDs.
     const car =
       this.age >= 6 && model === 17 && !(this.enemy && enemySite(kind));
+    const structure = this.enemy && enemySite(kind);
     if (
+      structure ||
       car ||
-      (kind >= 6 &&
-        (this.enemy ||
-          (kind !== 8 &&
-            kind !== 10 &&
-            kind !== 12 &&
-            kind !== 17 &&
-            kind !== 19)))
+      (model >= 6 && ![8, 10, 12, 17, 19].includes(model))
     ) {
       let vehicle = this.vehicles.get(kind);
       if (!vehicle) {
-        vehicle = equipment(this.scene, kind, this.enemy, this.age);
+        vehicle = equipment(
+          this.scene,
+          kind,
+          this.enemy,
+          this.age,
+          rivalColors[this.team],
+        );
         this.vehicles.set(kind, vehicle);
         for (const part of Object.values(vehicle)) part?.setEnabled(false);
       }
-      if (!this.enemy && (kind === 20 || kind === 21)) {
+      if (!structure && (model === 20 || model === 21)) {
         instance(vehicle.frame, torso);
         const rotors: TransformNode[] = [];
         if (vehicle.rotor && vehicle.tail) {
@@ -676,12 +686,18 @@ export class ClayUnits {
     }
     let custom = this.specialists.get(kind);
     if (model >= 4 && !custom) {
-      custom = specialist(this.scene, model, this.age, this.enemy);
+      custom = specialist(
+        this.scene,
+        model,
+        this.age,
+        this.enemy,
+        rivalColors[this.team],
+      );
       this.specialists.set(kind, custom);
       for (const mesh of [custom.body, ...custom.arms]) mesh.setEnabled(false);
     }
     const worker = kind === 1,
-      rider = kind === 2 || kind === 6 || kind === 8 || kind === 17,
+      rider = model === 2 || model === 6 || model === 8 || model === 17,
       appearance = worker ? workerAppearanceIndex(id) : undefined,
       workerModel =
         appearance === undefined ? undefined : this.workerTemplate(appearance);

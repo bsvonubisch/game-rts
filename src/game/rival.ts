@@ -4,19 +4,26 @@ import { buildingLabel, RAW_GOODS } from "./buildings";
 import { unitLabel } from "./roster";
 // The settlement snapshot has a seven-number header and a four-number
 // activity row per hostile ID, followed by the rival age. Combat positions and HP stay in the combat view.
+export const rivalNames = ["Crimson", "Violet", "Amber"];
 export const TOWN_HEADER = 7,
   TASK_STRIDE = 4;
 export const taskAt = (id: number) => TOWN_HEADER + id * TASK_STRIDE;
 // Indexed by simulation enemy ID minus 10. The drone (28) is a unit.
 const siteRoles = [
   0, 2, 4, 6, 12, 15, 18, 22, 17, 10, 11, 5, 10, 7, 8, 32, 35, 36, -1, 9, 14,
-  23, 25, 27, 16, 33, 24, 34,
+  23, 25, 27, 16, 33, 24, 34, 13, 19, 20, 21, 26, 28, 29, 30, 31,
 ];
 export const rivalRole = (kind: number) =>
   kind === 8 ? 1 : (siteRoles[kind - 10] ?? -1);
 export const enemySite = (kind: number) => rivalRole(kind) >= 0;
 // Hostile IDs are stable. Age determines the corresponding player model.
 export function rivalUnit(kind: number, age: number) {
+  if (kind >= 64) {
+    const role = kind - 64;
+    if (role === 8 && age >= 5) return 17;
+    if (role === 6 && age >= 5) return 13;
+    return role;
+  }
   if (kind === 28) return 18;
   if (kind === 0 && age >= 4) return 4;
   if (kind === 2 && age >= 5) return 17;
@@ -36,11 +43,16 @@ const industry = new Map([
   [17, "Refining metal"],
   [20, "Refining gunpowder"],
 ]);
-export function enemyHint(id: number, info: Float32Array, town: Float32Array) {
+export function enemyHint(
+  id: number,
+  info: Float32Array,
+  town: Float32Array,
+  side?: number,
+) {
   const kind = info[id * 3],
     at = taskAt(id),
     phase = town[at];
-  const age = town[town.length - 1] || 0;
+  const age = side ? side >> 2 : town[town.length - 1] || 0;
   let label = rivalLabel(kind, age);
   if (phase === 15) return label + " · Destroy to delay raids";
   if (town[0] === -1 && (enemySite(kind) || kind === 1 || kind === 5))

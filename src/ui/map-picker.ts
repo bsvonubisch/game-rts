@@ -70,8 +70,10 @@ export function chooseMap(
       "aria-label",
       maps[kind].name + " starting positions and terrain",
     );
-    paintBattlefield(preview, field, true, plan);
+    paintBattlefield(preview, field, true, plan, match.checked);
+    dialog.dataset.players = String(field.rivals.length + 1);
   };
+  match.onchange = () => choose(selected);
   town.onchange = () => choose(selected);
   function shuffle() {
     seed = crypto.getRandomValues(new Uint32Array(1))[0] || 1;

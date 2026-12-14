@@ -84,60 +84,75 @@ pub extern "C" fn dev_grow_rival(next: u32, match_crews: u32) -> i32 {
     SIM.with(|store| {
         let mut borrow = store.borrow_mut();
         let Some(s) = borrow.as_mut() else { return -1 };
-        let opening = if match_crews != 0 {
-            let crew = s
-                .buildings
-                .iter()
-                .enumerate()
-                .filter(|(_, b)| b.active && matches!(b.kind, 5 | KEEP) && b.progress >= 1.)
-                .map(|(i, _)| towers::slots(s, i).iter().filter(|&&id| id >= 0).count() as u32)
-                .min()
-                .unwrap_or(0);
-            Some((crew, 120.))
-        } else {
-            None
-        };
-        let t = &mut s.battle.town;
-        if t.home.is_none() {
-            return -1;
-        }
-        if t.defeated || next > 1 {
-            return -1;
-        }
-        let target = if next == 1 {
-            (t.age + 1).min(LAST_AGE)
-        } else {
-            t.age.max(s.age)
-        };
-        t.opening_crew = opening;
-        t.dev_limit = Some(target);
-        s.battle.town.blocked_deposits = forts::blocked_plots(s);
-        let raids = s.battle.enabled;
-        s.battle.enabled = false;
-        // Bound the work on custom maps where a player may have occupied
-        // a required plot or cut the town off from the remaining deposits.
-        const DT: f32 = 0.1;
-        for _ in 0..if target == LAST_AGE { 7200 } else { 5600 } {
-            if established(s) {
-                break;
+        let mut result = -1;
+        for side in 0..=s.battle.others.len() {
+            factions::activate(s, side);
+            if s.battle.town.defeated {
+                continue;
             }
-            if s.battle.town.age == target && s.battle.town.recruit.is_none() {
-                if let Some(kind) = missing_role(s) {
-                    if order(s, kind) {
-                        s.battle.town.recruit = Some(ArmyOrder::new(kind, target));
-                    }
+            s.battle.own_roster(true);
+            let ready = develop_one(s, next, match_crews);
+            s.battle.own_roster(false);
+            result = if result < 0 { ready } else { result.min(ready) };
+        }
+        factions::activate(s, 0);
+        result
+    })
+}
+fn develop_one(s: &mut Simulation, next: u32, match_crews: u32) -> i32 {
+    let opening = if match_crews != 0 {
+        let crew = s
+            .buildings
+            .iter()
+            .enumerate()
+            .filter(|(_, b)| b.active && matches!(b.kind, 5 | KEEP) && b.progress >= 1.)
+            .map(|(i, _)| towers::slots(s, i).iter().filter(|&&id| id >= 0).count() as u32)
+            .min()
+            .unwrap_or(0);
+        Some((crew, 120.))
+    } else {
+        None
+    };
+    let t = &mut s.battle.town;
+    if t.home.is_none() {
+        return -1;
+    }
+    if t.defeated || next > 1 {
+        return -1;
+    }
+    let target = if next == 1 {
+        (t.age + 1).min(LAST_AGE)
+    } else {
+        t.age.max(s.age)
+    };
+    t.opening_crew = opening;
+    t.dev_limit = Some(target);
+    s.battle.town.blocked_deposits = forts::blocked_plots(s);
+    let raids = s.battle.enabled;
+    s.battle.enabled = false;
+    // Bound the work on custom maps where a player may have occupied
+    // a required plot or cut the town off from the remaining deposits.
+    const DT: f32 = 0.1;
+    for _ in 0..if target == LAST_AGE { 7200 } else { 5600 } {
+        if established(s) || s.battle.town.custom_perimeter && s.battle.town.age == target {
+            break;
+        }
+        if s.battle.town.age == target && s.battle.town.recruit.is_none() {
+            if let Some(kind) = missing_role(s) {
+                if order(s, kind) {
+                    s.battle.town.recruit = Some(ArmyOrder::new(kind, target));
                 }
             }
-            for _ in 0..10 {
-                plan(s, DT);
-                let grid = hostile_grid(s);
-                advance(s, &grid, DT);
-                traffic::separate_raiders(s, &grid, false);
-            }
         }
-        let ready = established(s);
-        s.battle.town.dev_limit = None;
-        s.battle.enabled = raids;
-        i32::from(ready)
-    })
+        for _ in 0..10 {
+            plan(s, DT);
+            let grid = hostile_grid(s);
+            advance(s, &grid, DT, &Default::default());
+            traffic::separate_raiders(s, &grid, false);
+        }
+    }
+    let ready = established(s);
+    s.battle.town.dev_limit = None;
+    s.battle.enabled = raids;
+    i32::from(ready)
 }

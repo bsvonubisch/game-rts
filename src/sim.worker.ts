@@ -47,6 +47,7 @@ function reset(
   api.init();
   api.set_rival_start(field.rivalX, field.rivalZ);
   api.set_raid_seed(crypto.getRandomValues(new Uint32Array(1))[0]);
+  for (const [x, z] of field.rivals.slice(1)) api.add_rival(x, z);
   for (const [z, exitX, exitZ] of field.fronts) api.add_front(z, exitX, exitZ);
   for (let z = 0; z < GRID_SIZE; z++)
     for (let x = 0; x < GRID_SIZE; x++)
@@ -120,22 +121,36 @@ function reset(
     for (const p of workerPositions) api.spawn_worker(p.x, p.z);
   // The benchmark runs without a rival. Normal matches always have one.
   if (!layout) raidsEnabled = defaultRaids;
-  if (count === STARTING_WARRIORS) api.enable_raids(Number(raidsEnabled));
   tick = 0;
   const vacant =
     layout && staffed ? api.dev_staff_layout(Number(!!layout.preset)) : 0;
+  const matched = layout && matchRival && count === STARTING_WARRIORS;
+  const missed = matched ? api.dev_match_layout(field.homeX, field.homeZ) : 0;
+  if (count === STARTING_WARRIORS) api.enable_raids(Number(raidsEnabled));
   api.set_fog(Number(fog));
   const summary = vacant
     ? " · " + vacant + (vacant === 1 ? " unfilled post" : " unfilled posts")
     : staffed
       ? " · Staffed"
       : "";
-  if (layout && matchRival) return growRival(false, true, summary);
+  const result = !matched
+    ? ""
+    : missed < 0
+      ? " · Rival started small"
+      : missed
+        ? " · " + missed + " rival sites did not fit"
+        : field.rivals.length === 1
+          ? " · Rival matched"
+          : " · Rival towns matched";
   if (layout)
     postMessage({
       type: "devResult",
       message:
-        "Layout loaded · " + api.building_count() + " structures" + summary,
+        "Layout loaded · " +
+        api.building_count() +
+        " structures" +
+        summary +
+        result,
     });
   api.step(0);
   snapshot();
@@ -617,7 +632,7 @@ try {
   const bridge = startingBuildings.find((b) => b.kind === 3);
   const town = demoTown(bootParams.get("demo"));
   if (town) {
-    reset(STARTING_WARRIORS, town, raidsEnabled, true);
+    reset(STARTING_WARRIORS, town, bootParams.get("match") !== "off", true);
   } else if (isModernDemo(bootParams, mapKind, mapSeed) && bridge) {
     reset(
       STARTING_WARRIORS,

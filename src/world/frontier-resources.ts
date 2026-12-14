@@ -10,6 +10,70 @@ export function frontierResources(field: Battlefield) {
     seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
     return seed / 4294967296;
   };
+  if (field.rivals.length > 1) {
+    // Sample a local district once and require it to fit every start.
+    const starts = [[field.homeX, field.homeZ], ...field.rivals];
+    function district(
+      dx: number,
+      dz: number,
+      kind: Obstacle["kind"],
+      radius = 1.8,
+    ) {
+      const spots = starts.map(([x, z]) => ({
+        x: x + (x > 0 ? -dx : dx),
+        z: z + dz,
+        kind,
+        radius,
+      }));
+      if (
+        spots.some(
+          (s) =>
+            field.clearance(s.x, s.z) < 5 ||
+            out.some(
+              (o) =>
+                Math.hypot(s.x - o.x, s.z - o.z) < radius + o.radius + 0.65,
+            ),
+        )
+      )
+        return;
+      out.push(...spots);
+    }
+    district(-14, 9, "rock");
+    district(-27, -12, "rock");
+    district(-9, 9, "tree", 1.25);
+    district(-12, 14, "tree", 1.25);
+    district(-7, 5, "tree", 1.25);
+    for (const [i, k] of (
+      ["rock", "bronze", "iron", "coal", "sulfur"] as const
+    ).entries()) {
+      for (const [dx, dz] of [
+        [-53 + i * 19, 46],
+        [46, -48 + i * 17],
+        [-39 + i * 18, -51],
+        [-69, 20 - i * 10],
+        [24 - i * 13, 69],
+      ]) {
+        district(dx + (random() - 0.5) * 9, dz + (random() - 0.5) * 9, k);
+      }
+    }
+    for (const [x, z] of [
+      [-32, 12],
+      [-45, -34],
+      [13, -34],
+      [27, 35],
+      [-64, 52],
+      [64, -14],
+      [21, -68],
+      [-29, 68],
+    ]) {
+      for (let i = 0; i < 11; i++) {
+        const a = i * 2.4 + random() * 0.32,
+          r = 3 * Math.sqrt(i) + random();
+        district(x + Math.cos(a) * r, z + Math.sin(a) * r, "tree", 1.25);
+      }
+    }
+    return out;
+  }
   function pair(x: number, z: number, kind: Obstacle["kind"], radius = 1.8) {
     if (Math.abs(x) > 137 || Math.abs(z) > 137 || x < radius + 0.7) return;
     // Keep approaches free, even when the groves move on shuffled terrain.

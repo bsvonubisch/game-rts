@@ -1,6 +1,7 @@
 import { projects } from "../game/technologies";
 import { WORKPLACE_SIZE } from "../game/buildings";
 import { TOWN_HEADER, TASK_STRIDE } from "../game/rival";
+import { field } from "../world/river";
 import { resources } from "../world/world";
 import { GRID_SIZE, cellIndex } from "../world/map-size";
 import type { API } from "./api";
@@ -34,6 +35,11 @@ export function sendSnapshot(
     api.memory.buffer,
     api.enemy_town_ptr(),
     TOWN_HEADER + TASK_STRIDE * api.enemy_count() + 1,
+  ).slice();
+  const sides = new Uint8Array(
+    api.memory.buffer,
+    api.rival_sides_ptr(),
+    api.enemy_count(),
   ).slice();
   const enemyInfo = new Float32Array(
     api.memory.buffer,
@@ -198,6 +204,8 @@ export function sendSnapshot(
       towers,
       garrison,
       transport,
+      rivalAges: field.rivals.map((_, i) => api.rival_status(i)),
+      sides,
       enemyInfo,
       rival,
       healing,
@@ -267,6 +275,7 @@ export function sendSnapshot(
       towers.buffer,
       garrison.buffer,
       transport.buffer,
+      sides.buffer,
       enemyInfo.buffer,
       rival.buffer,
       healing.buffer,

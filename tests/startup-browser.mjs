@@ -27,7 +27,7 @@ try {
   });
   await p.goto(url);
   await p.waitForSelector("#map-picker[open]", { timeout: 8000 });
-  assert.equal(await p.locator("#map-list button").count(), 4);
+  assert.equal(await p.locator("#map-list button").count(), 5);
   assert.equal(requests, 0, "the map menu can open without the renderer");
   await p.reload();
   await p.click("#map-start");

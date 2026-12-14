@@ -77,7 +77,7 @@ pub struct Production {
     pub stored: u8,
     // Preserve the actual cargo type of each load even if the mine upgrades.
     loads: [u8; YARD_CAPACITY as usize],
-    level: usize,
+    pub(crate) level: usize,
     routes: [Option<(usize, usize)>; 3],
     // Work belongs to the exchange being performed, even as workers move.
     jobs: [Option<(usize, usize)>; 3],

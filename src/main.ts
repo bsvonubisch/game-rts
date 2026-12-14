@@ -96,13 +96,16 @@ import { isModernDemo } from "./game/modern-demo";
 import { MoveOverlay } from "./render/move-overlay";
 import { AirOrders } from "./ui/air-orders";
 import { AirEffects } from "./render/air-effects";
+import { rivalNames } from "./game/rival";
 import { watchDisplay } from "./render/display-health";
 import { RallyView } from "./render/rally-view";
 import { ConstructionView } from "./ui/construction-view";
 import {
   mapSeed,
   mapKind,
+  field,
   homeShift,
+  homeShiftZ,
   fordDistance,
   crossing,
   riverHalfWidth,
@@ -275,9 +278,11 @@ const transportPanel = new TransportPanel(
     updateTransport();
   },
 );
+let rivalAges: number[] = [];
 let towerState = new Float32Array(0);
 let garrison = new Float32Array(0),
-  enemyInfo = new Float32Array(0);
+  enemyInfo = new Float32Array(0),
+  sides = new Uint8Array(0);
 let research: number[] = [];
 let researchQueue: number[] = [];
 const academyPanel = new AcademyPanel((building, project, action) =>
@@ -555,6 +560,8 @@ const debug = {
   inspectAudio: () => mixer.inspect(),
   inspectCombat: () => ({
     enemies: Array.from(enemies),
+    rivalAges,
+    sides: Array.from(sides),
     enemyInfo: Array.from(enemyInfo),
     rival: Array.from(rival),
     units: Array.from(combatState),
@@ -824,7 +831,7 @@ function createScene() {
     -Math.PI / 2 + 0.24,
     0.8,
     view?.radius ?? 61,
-    new Vector3(view?.x ?? homeShift - 2, 0, view?.z ?? 4),
+    new Vector3(view?.x ?? homeShift - 2, 0, view?.z ?? homeShiftZ + 4),
     scene,
   );
   camera.minZ = 0.3;
@@ -983,8 +990,21 @@ function startSimulation() {
       garrison = m.garrison;
       transport = m.transport;
       enemyInfo = m.enemyInfo;
-      if (rival[0] > 0 && m.rival[0] === -1)
-        toast("Rival settlement defeated. No more raids will leave this camp.");
+      sides = m.sides;
+      if (m.tick > 0 && rival[0] > 0) {
+        if (m.rival[0] === -1)
+          toast(
+            field.rivals.length > 1
+              ? "All rival towns defeated."
+              : "Rival settlement defeated. No more raids will leave this camp.",
+          );
+        else
+          rivalAges.forEach((age, i) => {
+            if (age >= 0 && m.rivalAges[i] < 0)
+              toast(rivalNames[i] + " has fallen.");
+          });
+      }
+      rivalAges = m.rivalAges;
       rival = m.rival;
       if (m.tick === 0) {
         combatView.casualties.clear();
@@ -1309,6 +1329,17 @@ function startSimulation() {
           : "Select workers near an unfinished building",
       );
     if (m.type === "rivalResult") {
+      if (field.rivals.length > 1) {
+        toast(
+          rivalAges
+            .map(
+              (age, i) =>
+                rivalNames[i] + " · " + (AGES[age]?.name ?? "Defeated"),
+            )
+            .join(" / "),
+        );
+        return;
+      }
       const age = AGES[rival[rival.length - 1]].name;
       toast(
         (m.result < 0
@@ -2302,6 +2333,7 @@ function updateAgeUI() {
     buildingName,
     research[0] || 0,
     rival[rival.length - 1] || 0,
+    rivalAges,
   );
   $("build-government").title = hasUniqueSite()
     ? "Only one government building is allowed, including construction sites."
@@ -3124,7 +3156,7 @@ function showResourceHint(x: number, y: number) {
   } else if (data.enemyId !== undefined) {
     canvas.classList.add("attack-cursor");
     const id = data.enemyId;
-    hint.textContent = `${enemyHint(id, enemyInfo, rival)} · ${Math.ceil(enemies[id * 8 + 3])}/${enemies[id * 8 + 4]} HP`;
+    hint.textContent = `${field.rivals.length > 1 ? rivalNames[(sides[id] & 3) - 1] + " · " : ""}${enemyHint(id, enemyInfo, rival, sides[id])} · ${Math.ceil(enemies[id * 8 + 3])}/${enemies[id * 8 + 4]} HP`;
   } else if (data.resourceId !== undefined) {
     const id = data.resourceId,
       r = resources[id];
@@ -3301,7 +3333,7 @@ function reset(
     buildingName,
   );
   blocked.set(baseBlocked);
-  if (matchRival) toast("Developing rival settlement…");
+  if (matchRival) toast("Matching rival towns…");
   worker.postMessage({ type: "reset", count, layout, matchRival, staffed });
   paused = false;
   selected.clear();
@@ -3315,7 +3347,7 @@ function reset(
   camera.target.set(
     count === STARTING_WARRIORS ? homeShift - 2 : -11,
     0,
-    count === STARTING_WARRIORS ? 4 : 6,
+    count === STARTING_WARRIORS ? homeShiftZ + 4 : 6,
   );
   camera.radius = count === STARTING_WARRIORS ? 61 : 94;
   if (layout?.preset) {
@@ -4387,6 +4419,7 @@ function render() {
   combatView.update(
     enemies,
     enemyInfo,
+    sides,
     rival,
     buildingState,
     combatState,
@@ -4793,6 +4826,7 @@ function render() {
     miniAngle = camera.alpha;
     minimap.draw(camera.alpha, {
       fog: fog.mask,
+      sides,
       enemyInfo,
       growth,
       remaining,

@@ -33,6 +33,8 @@ pub(super) struct Air {
     pulse: f32,
     scout_wait: f32,
     ai_wait: f32,
+    next_town: usize,
+    cast_target: usize,
 }
 impl Air {
     pub(super) fn write(&self, out: &mut [f32]) {
@@ -85,7 +87,7 @@ fn ready(s: &Simulation, side: usize, kind: u32) -> impl Iterator<Item = (f32, f
                 .enemies
                 .iter()
                 .filter(move |e| {
-                    side == 1
+                    side == e.owner + 1
                         && e.hp > 0.
                         && e.task == Task::Site(1.)
                         && enemy_structure(e.kind)
@@ -99,7 +101,12 @@ fn covered(s: &Simulation, side: usize, x: f32, z: f32) -> bool {
 }
 fn impact(s: &mut Simulation, side: usize) {
     let (x, z) = s.battle.air.casts[side].at;
-    let blocked = covered(s, 1 - side, x, z) && next_random(&mut s.battle) < 0.6;
+    let covered_here = if side == 0 {
+        (1..=s.battle.others.len() + 1).any(|i| covered(s, i, x, z))
+    } else {
+        covered(s, s.battle.air.cast_target, x, z)
+    };
+    let blocked = covered_here && next_random(&mut s.battle) < 0.6;
     s.battle.air.casts[side].result = if blocked { -1. } else { 1. };
     if blocked {
         return;
@@ -211,7 +218,8 @@ fn flight_orders(s: &mut Simulation) {
     }
 }
 pub(super) fn advance(s: &mut Simulation, dt: f32) {
-    if s.age < 6 && s.battle.town.age < 6 {
+    let teams = s.battle.others.len() + 1;
+    if s.age < 6 && (0..teams).all(|i| s.battle.realm(i).age < 6) {
         return;
     }
     for side in 0..2 {
@@ -224,41 +232,81 @@ pub(super) fn advance(s: &mut Simulation, dt: f32) {
             }
         }
     }
-    if s.battle.enabled && s.battle.town.age >= 6 && !s.battle.town.defeated {
-        if let Some(from) = {
-            let mut sites = ready(s, 1, ICBM);
-            sites.next()
-        } {
-            let air = &mut s.battle.air;
-            air.ai_wait += dt;
-            if air.ai_wait >= COOLDOWN && air.casts[1].cooldown == 0. {
-                let choices: Vec<_> = s
-                    .buildings
-                    .iter()
-                    .filter(|b| {
-                        b.active
-                            && b.progress >= 1.
-                            && matches!(b.kind, 2 | 5 | 6 | 12 | 13 | 22 | 26 | 32 | 35 | 36)
-                    })
-                    .map(|b| (b.x, b.z))
-                    .collect();
-                if !choices.is_empty() {
-                    let at = choices[(next_random(&mut s.battle) * choices.len() as f32) as usize
-                        % choices.len()];
-                    s.battle.air.casts[1].start(from, at);
-                    s.battle.air.ai_wait = 0.;
+    // The global animation channel is shared. Rotate its turn through all
+    // eligible towns and choose a different, living opponent for each.
+    if s.battle.enabled {
+        let start = s.battle.air.next_town;
+        let source = (0..teams)
+            .map(|offset| (start + offset) % teams)
+            .find_map(|team| {
+                let t = s.battle.realm(team);
+                if t.age < 6 || t.defeated {
+                    return None;
+                }
+                ready(s, team + 1, ICBM).next().map(|pos| (team, pos))
+            });
+        if let Some((team, from)) = source {
+            s.battle.air.ai_wait += dt;
+            if s.battle.air.ai_wait >= COOLDOWN && s.battle.air.casts[1].cooldown == 0. {
+                let eligible = |role| matches!(role, 2 | 5 | 6 | 12 | 13 | 22 | 26 | 32 | 35 | 36);
+                let mut choices = Vec::new();
+                for offset in 0..teams {
+                    let target = (team
+                        + 2
+                        + (s.battle.air.casts[1].serial as usize / teams + offset) % teams)
+                        % (teams + 1);
+                    if target == 0 {
+                        choices.extend(
+                            s.buildings
+                                .iter()
+                                .filter(|b| b.active && b.progress >= 1. && eligible(b.kind))
+                                .map(|b| (b.x, b.z)),
+                        );
+                    } else if !s.battle.realm(target - 1).defeated {
+                        choices.extend(
+                            s.battle
+                                .enemies
+                                .iter()
+                                .filter(|e| {
+                                    e.owner + 1 == target
+                                        && e.hp > 0.
+                                        && e.task == Task::Site(1.)
+                                        && eligible(settlement::building_kind(e.kind))
+                                })
+                                .map(|e| (e.x, e.z)),
+                        );
+                    }
+                    if !choices.is_empty() {
+                        let at = choices[(next_random(&mut s.battle) * choices.len() as f32)
+                            as usize
+                            % choices.len()];
+                        s.battle.air.casts[1].start(from, at);
+                        s.battle.air.cast_target = target;
+                        s.battle.air.next_town = (team + 1) % teams;
+                        s.battle.air.ai_wait = 0.;
+                        break;
+                    }
                 }
             }
         }
     }
     // A paid companion can leave a raiding scout car and fly independently.
     s.battle.air.scout_wait -= dt;
-    if s.battle.air.scout_wait <= 0. && s.battle.enabled && s.battle.town.age >= 6 {
+    if s.battle.air.scout_wait <= 0. && s.battle.enabled {
         s.battle.air.scout_wait = 12.;
-        if let Some(p) = settlement::scout_flight(s) {
-            insert_enemy(s, RIVAL_DRONE, p, Task::Raid);
-            s.battle.air.scout_wait = 90.;
+        for team in 0..teams {
+            if s.battle.realm(team).age < 6 || s.battle.realm(team).defeated {
+                continue;
+            }
+            factions::activate(s, team);
+            s.battle.own_roster(true);
+            if let Some(p) = settlement::scout_flight(s) {
+                insert_enemy(s, RIVAL_DRONE, p, Task::Raid);
+                s.battle.air.scout_wait = 90.;
+            }
+            s.battle.own_roster(false);
         }
+        factions::activate(s, 0);
     }
     // Practice drones remain passive. A paid raid drone gets one building order.
     if s.battle.enabled {
@@ -305,7 +353,7 @@ pub(super) fn advance(s: &mut Simulation, dt: f32) {
     }
     for i in 0..s.units.len() {
         let u = &s.units[i];
-        if u.hp > 0. && airborne(u.kind) && covered(s, 1, u.x, u.z) {
+        if u.hp > 0. && airborne(u.kind) && (1..=teams).any(|team| covered(s, team, u.x, u.z)) {
             damage_unit(s, i, 24.);
         }
     }

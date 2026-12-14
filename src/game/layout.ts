@@ -290,6 +290,8 @@ export function layoutOnMap(
   const west = Math.min(...bounds.map((b) => b.x - b.rx));
   const east = Math.max(...bounds.map((b) => b.x + b.rx));
   const desired = target.homeX - home;
+  const shiftZ =
+    target.homeZ - (classic ? -2 : battlefield(source, layout.seed ?? 0).homeZ);
   const shift = target.classic
     ? desired
     : 2 * Math.round(Math.max(-150 - west, Math.min(-24 - east, desired)) / 2);
@@ -298,7 +300,7 @@ export function layoutOnMap(
   for (let radius = 0; radius <= 80; radius += 2)
     for (let x = -radius; x <= radius; x += 2) {
       const z = radius - Math.abs(x);
-      for (const dz of z ? [z, -z] : [0]) {
+      for (const dz of z ? [shiftZ + z, shiftZ - z] : [shiftZ]) {
         const dx = shift + x;
         if (
           west + dx < -HALF_MAP + 2 ||

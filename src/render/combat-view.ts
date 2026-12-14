@@ -22,7 +22,7 @@ function healthBarHeight(kind: number) {
         : 2.6;
 }
 export class CombatView {
-  private template: ClayUnits;
+  private rigTeams: number[] = [];
   private work = new Float32Array(WORKPLACE_SIZE);
   private rivalModels = new Map<number, ClayUnits>();
   private enemies: ClayRig[] = [];
@@ -60,8 +60,6 @@ export class CombatView {
     private onWatchFire: (x: number, z: number) => void,
   ) {
     this.casualties = new Casualties(scene);
-    this.template = new ClayUnits(scene, shadows, 0, true);
-    this.rivalModels.set(0, this.template);
     this.bars = ["#6f9681", "#ae7562"].map(
       (color) => new HealthBars(scene, color),
     );
@@ -70,6 +68,7 @@ export class CombatView {
   update(
     enemies: Float32Array,
     enemyInfo: Float32Array,
+    sides: Uint8Array,
     rival: Float32Array,
     buildings: Float32Array,
     combat: Float32Array,
@@ -86,16 +85,6 @@ export class CombatView {
     flights: AirEffects,
   ) {
     if (!paused) this.casualties.update(dt);
-    const theirAge = rival[rival.length - 1] || 0;
-    if (theirAge !== this.template.age) {
-      this.template =
-        this.rivalModels.get(theirAge) ??
-        new ClayUnits(this.scene, this.shadows, theirAge, true);
-      this.rivalModels.set(theirAge, this.template);
-      for (const rig of this.enemies) rig?.root.dispose();
-      this.enemies.length = 0;
-      for (const b of this.enemyBars) b?.setEnabled(false);
-    }
     this.enemyAir.length = this.friendlyAir.length = 0;
     flights.appendInterceptions(this.friendlyAir, this.enemyAir);
     for (const [i, unit] of units.entries()) {
@@ -117,9 +106,24 @@ export class CombatView {
         continue;
       }
       const kind = enemyInfo[i * 3] || 0;
-      if (this.enemies[i]?.kind !== kind) {
+      const key = sides[i],
+        theirAge = key >> 2,
+        side = key & 3;
+      let template = this.rivalModels.get(key);
+      if (!template) {
+        template = new ClayUnits(
+          this.scene,
+          this.shadows,
+          theirAge,
+          true,
+          side,
+        );
+        this.rivalModels.set(key, template);
+      }
+      if (this.enemies[i]?.kind !== kind || this.rigTeams[i] !== key) {
+        this.rigTeams[i] = key;
         this.enemies[i]?.root.dispose();
-        this.enemies[i] = this.template.create(i, kind);
+        this.enemies[i] = template.create(i, kind);
         for (const mesh of this.enemies[i].root.getChildMeshes())
           mesh.metadata = { enemyId: i };
         this.enemyBars[i] ??= this.bars[1].create("raider health");
@@ -128,12 +132,22 @@ export class CombatView {
       const r = this.enemies[i];
       const row = taskAt(i),
         phase = rival[row],
-        stationed = kind === 3 && phase === 14 && rival[row + 2] === 4;
+        stationed = phase === 14 && rival[row + 2] === 4;
       const x = enemies[at],
         z = enemies[at + 1];
-      let y = r.rotors
-        ? droneHeight(x, z, buildings, enemyInfo[i * 3 + 2], 4, 1, ground, true)
-        : ground(x, z);
+      let y =
+        r.rotors && !r.aircraft
+          ? droneHeight(
+              x,
+              z,
+              buildings,
+              enemyInfo[i * 3 + 2],
+              4,
+              1,
+              ground,
+              true,
+            )
+          : ground(x, z);
       if (stationed) {
         const base = rival[row + 3] * 8;
         if (enemies[base + 3] > 0) y = ground(enemies[base], enemies[base + 1]);
@@ -141,7 +155,8 @@ export class CombatView {
       }
       if (!r.root.position.equalsToFloats(x, y, z))
         r.root.position.set(x, y, z);
-      if (r.rotors) this.enemyAir.push({ root: r.root, hp: enemies[at + 3] });
+      if (r.rotors && !r.aircraft)
+        this.enemyAir.push({ root: r.root, hp: enemies[at + 3] });
       // Include a full projectile range so shots entering view are preserved.
       const visible = nearView(this.scene, r.root.position, 32);
       r.root.setEnabled(visible);
@@ -179,7 +194,7 @@ export class CombatView {
         }
       }
       const cargo = rival[row + 2];
-      this.template.animate(
+      template.animate(
         r,
         time,
         i,
@@ -210,18 +225,20 @@ export class CombatView {
         const unit = enemyInfo[i * 3 + 1],
           building = enemyInfo[i * 3 + 2];
         const to =
-          unit >= 0
-            ? units[unit]?.root.position.add(new Vector3(0, 1.3, 0))
-            : building >= 0
-              ? new Vector3(
-                  buildings[building * 4 + 1],
-                  ground(
+          unit <= -2
+            ? this.enemies[-unit - 2]?.root.position.add(new Vector3(0, 1.3, 0))
+            : unit >= 0
+              ? units[unit]?.root.position.add(new Vector3(0, 1.3, 0))
+              : building >= 0
+                ? new Vector3(
                     buildings[building * 4 + 1],
+                    ground(
+                      buildings[building * 4 + 1],
+                      buildings[building * 4 + 2],
+                    ) + 2,
                     buildings[building * 4 + 2],
-                  ) + 2,
-                  buildings[building * 4 + 2],
-                )
-              : null;
+                  )
+                : null;
         if (to && kind === 7 && theirAge >= 6)
           this.projectiles.tank(r.root.position, to);
         else if (to) {

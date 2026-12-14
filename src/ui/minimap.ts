@@ -9,6 +9,7 @@ type MinimapState = {
   growth: Float32Array;
   remaining: Float32Array;
   enemies: Float32Array;
+  sides?: Uint8Array;
   enemyInfo: Float32Array;
   current: Float32Array;
   details: Float32Array;
@@ -114,6 +115,7 @@ function drawMinimap(
     growth,
     remaining,
     enemies,
+    sides,
     enemyInfo,
     current,
     details,
@@ -236,8 +238,17 @@ function drawMinimap(
     const sz = Math.max(2.6, (BUILDINGS[role].half * 2 * h) / MAP_SIZE);
     const x = px(enemies[i]) - sx / 2,
       z = pz(enemies[i + 1]) - sz / 2;
-    ctx.fillStyle = rival[taskAt(id)] === 6 ? "#ae4a42" : "#d43c39";
-    ctx.strokeStyle = "#ffb098";
+    const side = (sides?.[id] ?? 1) & 3;
+    ctx.fillStyle =
+      side === 2
+        ? "#9450da"
+        : side === 3
+          ? "#d69417"
+          : rival[taskAt(id)] === 6
+            ? "#ae4a42"
+            : "#d43c39";
+    ctx.strokeStyle =
+      side === 2 ? "#dfbcff" : side === 3 ? "#ffe597" : "#ffb098";
     ctx.fillRect(x, z, sx, sz);
     ctx.strokeRect(x, z, sx, sz);
   }
@@ -250,7 +261,15 @@ function drawMinimap(
     if (enemySite(kind)) continue;
     const civilian = kind === 1 || kind === 5;
     const garrison = rival[taskAt(id)] === 14 && rival[taskAt(id) + 2] === 4;
-    ctx.fillStyle = civilian ? "#ffad84" : "#ff5549";
+    const side = (sides?.[id] ?? 1) & 3;
+    ctx.fillStyle =
+      side === 2
+        ? "#c099ff"
+        : side === 3
+          ? "#ffcd45"
+          : civilian
+            ? "#ffad84"
+            : "#ff5549";
     ctx.beginPath();
     ctx.arc(
       px(enemies[i]),

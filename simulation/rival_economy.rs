@@ -5,6 +5,7 @@ use super::*;
 pub(crate) fn roster(kind: u32, age: u32) -> u32 {
     match kind {
         super::super::air::RIVAL_DRONE => DRONE,
+        UNIT_BASE.. => contemporary(kind - UNIT_BASE, age),
         MOTOR => CARRIAGE,
         RAM if age >= 6 => HEAVY,
         SCHOLAR => RESEARCHER,
@@ -60,7 +61,7 @@ pub(in crate::combat) fn scout_flight(s: &mut Simulation) -> Option<(f32, f32)> 
         .battle
         .enemies
         .iter()
-        .any(|e| e.hp > 0. && e.kind == 2 && e.task == Task::Raid)
+        .any(|e| e.hp > 0. && e.kind == 2 && e.task == Task::Raid && e.objective == 0)
     {
         return None;
     }

@@ -1,6 +1,7 @@
 import { mountainHeight } from "./mountains";
 import {
   homeShift,
+  homeShiftZ,
   field,
   fordDistance,
   riverHalfWidth,
@@ -84,7 +85,7 @@ export const resources = obstacles
   );
 export const workerPositions = Array.from({ length: 3 }, (_, i) => ({
   x: homeShift - 3 + (i % 3) * 2.1,
-  z: -1 + Math.floor(i / 3) * 2.1,
+  z: homeShiftZ - 1 + Math.floor(i / 3) * 2.1,
 }));
 export const blocked = new Uint8Array(GRID_SIZE * GRID_SIZE);
 export const terrainBlocked = new Uint8Array(GRID_SIZE * GRID_SIZE);
@@ -119,7 +120,7 @@ export function spawnPositions(count: number) {
   const out: { x: number; z: number }[] = [];
   if (count === STARTING_WARRIORS) {
     for (let i = 0; i < count; i++)
-      out.push({ x: homeShift - 5 + i * 2.4, z: 6 });
+      out.push({ x: homeShift - 5 + i * 2.4, z: homeShiftZ + 6 });
   } else {
     for (let z = -20; z < 48 && out.length < count; z += 2.2) {
       for (let x = -46; x < 20 && out.length < count; x += 2.2) {

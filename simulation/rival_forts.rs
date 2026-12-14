@@ -116,6 +116,10 @@ fn perimeter(expanded: bool, districts: i32) -> Vec<Piece> {
 
 // All town plots must fit inside the future wall, including the stepped west face.
 pub(in crate::combat) fn clear_of_line(s: &Simulation, x: f32, z: f32, size: SiteSize) -> bool {
+    if s.battle.town.custom_perimeter {
+        let (ox, oz) = s.battle.town.origin;
+        return (x - ox).abs() + size.w <= 72. && (z - oz).abs() + size.h <= 72.;
+    }
     if s.battle.town.home.is_none() {
         return true;
     };
@@ -176,7 +180,7 @@ pub(super) fn planned_count(age: u32) -> usize {
 
 pub(super) fn build(s: &mut Simulation, home: usize) -> bool {
     let town = &s.battle.town;
-    if town.age == 0 || town.fort_delay > 0. {
+    if town.custom_perimeter || town.age == 0 || town.fort_delay > 0. {
         return false;
     }
     let base = &s.battle.enemies[home];
@@ -241,7 +245,7 @@ pub(super) fn build(s: &mut Simulation, home: usize) -> bool {
         }
         if !can_build(&town.academy, town.age, role)
             || s.battle.enemies.iter().any(|e| {
-                e.hp > 0.
+                e.present()
                     && inside(
                         e.x,
                         e.z,
@@ -305,7 +309,10 @@ pub(super) fn release(s: &mut Simulation, torn_down: usize) {
         let Some((id, slot)) = e.station() else {
             continue;
         };
-        if e.hp <= 0. || (id != torn_down && Some(torn_down) != s.battle.town.home) {
+        if e.owner != s.battle.active
+            || e.hp <= 0.
+            || (id != torn_down && Some(torn_down) != s.battle.town.home)
+        {
             continue;
         }
         if e.on_tower() {

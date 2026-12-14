@@ -20,6 +20,18 @@ export const maps = {
     brief:
       "A winding river cuts the island in two. Cross at the central bridge, find the gravel shallows or build another crossing.",
   },
+  triad: {
+    name: "Three Crowns",
+    type: "3 players · Free-for-all",
+    brief:
+      "Three towns share a sheltered basin. Take the inner passes or follow the outer coast to reach a rival.",
+  },
+  crossroads: {
+    name: "Four Corners",
+    type: "4 players · Free-for-all",
+    brief:
+      "Four cities face a crossroads between mountain spurs. Secure the center or follow the two routes along your shores.",
+  },
 } as const;
 export type MapKind = keyof typeof maps;
 export const mapKinds = Object.keys(maps) as MapKind[];
@@ -106,24 +118,33 @@ function makeField(kind: MapKind, seed: number, classic: boolean) {
   }
   const homeX = classic ? -10 : -84,
     rivalX = classic ? 116 : 84;
-  const fronts = river
-    ? []
-    : lagoon
-      ? [
-          [-66, -94, -58],
-          [66, -94, 58],
-        ]
-      : [
-          [0, -52, 0],
-          [71, -94, 58],
-          [-71, -94, -58],
-        ];
+  const homeZ = kind === "triad" ? 70 : kind === "crossroads" ? 82 : -2;
+  const rivals: [number, number][] = [[rivalX, classic ? 12 : homeZ]];
+  if (kind === "triad") rivals.push([0, -90]);
+  if (kind === "crossroads") rivals.push([84, -86], [-84, -86]);
+  const fronts =
+    rivals.length > 1
+      ? []
+      : river
+        ? []
+        : lagoon
+          ? [
+              [-66, -94, -58],
+              [66, -94, 58],
+            ]
+          : [
+              [0, -52, 0],
+              [71, -94, 58],
+              [-71, -94, -58],
+            ];
   return {
     kind,
     seed,
     homeX,
     rivalX,
-    rivalZ: classic ? 12 : -2,
+    rivalZ: rivals[0][1],
+    homeZ,
+    rivals,
     fronts,
     classic,
     min,

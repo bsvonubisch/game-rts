@@ -2,7 +2,7 @@
 
 **[▶ Play First Dawn](https://bsvonubisch.github.io/game-rts/)** · [Browse all seven ages](https://bsvonubisch.github.io/game-rts/ages/index.html#stone) · [Build in peace](https://bsvonubisch.github.io/game-rts/?map=river&seed=17&raids=off)
 
-Three workers, a hut and a storehouse. Choose where to build your second hut and it could become the heart of a railway city. Grow a settlement through seven ages, explore a miniature clay island and face a rival that builds a town of its own.
+Three workers, a hut and a storehouse. Choose where to build your second hut and it could become the heart of a railway city. Grow a settlement through seven ages, explore a miniature clay island and face up to three independent AI rivals.
 
 **Free single-player strategy in your desktop browser.** Bring a mouse and keyboard. No download or account needed.
 
@@ -23,15 +23,15 @@ Three workers, a hut and a storehouse. Choose where to build your second hut and
 <a href="https://bsvonubisch.github.io/game-rts/ages/index.html#rail"><img width="23%" alt="Modern Age · Rail City" src="public/ages/age-rail.jpg" /></a>
 </p>
 
-| Age | Jump into a town | Try this first |
-| --- | --- | --- |
-| **I · Stone** | [Timber Village](https://bsvonubisch.github.io/game-rts/?map=river&seed=17&raids=off&demo=stone) | Watch a forester replace the trees your workers cut. |
-| **II · Bronze** | [Copper Crossing](https://bsvonubisch.github.io/game-rts/?map=river&seed=17&raids=off&demo=bronze) | Choose a research project at the Academy. |
-| **III · Iron** | [Ironhold](https://bsvonubisch.github.io/game-rts/?map=river&seed=17&raids=off&demo=iron) | Follow an ore cart through the gates. |
-| **IV · Medieval** | [Millhaven](https://bsvonubisch.github.io/game-rts/?map=river&seed=17&raids=off&demo=medieval) | Check which foresters work faster around the sawmill. |
-| **V · Gunpowder** | [Foundry Town](https://bsvonubisch.github.io/game-rts/?map=river&seed=17&raids=off&demo=gunpowder) | Trade for iron and refine it into metal for the next age. |
-| **VI · Industrial** | [Steam Junction](https://bsvonubisch.github.io/game-rts/?map=river&seed=17&raids=off&demo=industrial) | Trace two freight lines and find the mines served by tractors. |
-| **VII · Modern** | [Rail City](https://bsvonubisch.github.io/game-rts/?map=river&seed=17&raids=off&demo=rail) | Follow a train through the industrial district and check the power supply. |
+| Age                 | Jump into a town                                                                                      | Try this first                                                             |
+| ------------------- | ----------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| **I · Stone**       | [Timber Village](https://bsvonubisch.github.io/game-rts/?map=river&seed=17&raids=off&demo=stone)      | Watch a forester replace the trees your workers cut.                       |
+| **II · Bronze**     | [Copper Crossing](https://bsvonubisch.github.io/game-rts/?map=river&seed=17&raids=off&demo=bronze)    | Choose a research project at the Academy.                                  |
+| **III · Iron**      | [Ironhold](https://bsvonubisch.github.io/game-rts/?map=river&seed=17&raids=off&demo=iron)             | Follow an ore cart through the gates.                                      |
+| **IV · Medieval**   | [Millhaven](https://bsvonubisch.github.io/game-rts/?map=river&seed=17&raids=off&demo=medieval)        | Check which foresters work faster around the sawmill.                      |
+| **V · Gunpowder**   | [Foundry Town](https://bsvonubisch.github.io/game-rts/?map=river&seed=17&raids=off&demo=gunpowder)    | Trade for iron and refine it into metal for the next age.                  |
+| **VI · Industrial** | [Steam Junction](https://bsvonubisch.github.io/game-rts/?map=river&seed=17&raids=off&demo=industrial) | Trace two freight lines and find the mines served by tractors.             |
+| **VII · Modern**    | [Rail City](https://bsvonubisch.github.io/game-rts/?map=river&seed=17&raids=off&demo=rail)            | Follow a train through the industrial district and check the power supply. |
 
 You can also choose a **Starting town** on the map screen or open **Developer tools → Layouts → Towns by age** in a match. Loading a town starts a new game and keeps your saved layout.
 
@@ -42,21 +42,27 @@ You can also choose a **Starting town** on the map screen or open **Developer to
 3. **Explore close to home.** Send your rider to lift the fog. Keep your two warriors and two archers close enough to protect the workers. Click **Under attack** or the red ring on the minimap to jump to a fight.
 4. **Build a government hall.** Save 300 wood and 200 stone to enter the Bronze Age. Your people and buildings change with the town, and the Academy opens up new research.
 
-Prefer a quiet start? Turn off **Enemy raids** when you choose a map. The rival still gathers, builds, researches and trains. You can turn raids back on during the match.
+Prefer a quiet start? Turn off **Enemy raids** when you choose a map. Every rival still gathers, builds, researches and trains. You can turn raids back on during the match.
 
 ## Choose a battlefield
 
-| Map | What makes it different |
-| --- | --- |
-| **Crown Pass** | Three gaps in a basalt ridge connect the towns. Watch the narrow outer passes while you hold the center. |
-| **Twin Harbors** | Two coastal roads skirt a salt lagoon. Take one shore or divide your forces between both. |
-| **Splitwater** | A bridge and two shallow crossings connect the towns. Build another bridge to open a new route. |
+| Map                                                                                 | What makes it different                                                                                          |
+| ----------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| **Crown Pass**                                                                      | Three gaps in a basalt ridge connect the towns. Watch the narrow outer passes while you hold the center.         |
+| **Twin Harbors**                                                                    | Two coastal roads skirt a salt lagoon. Take one shore or divide your forces between both.                        |
+| **Splitwater**                                                                      | A bridge and two shallow crossings connect the towns. Build another bridge to open a new route.                  |
+| [**Three Crowns**](https://bsvonubisch.github.io/game-rts/?map=triad&raids=on)      | **You and two AI rivals.** Three towns surround a basin. Watch the passes while your neighbors fight each other. |
+| [**Four Corners**](https://bsvonubisch.github.io/game-rts/?map=crossroads&raids=on) | **You and three AI rivals.** Cross the center or follow the coast. Each corner has room for a full Rail City.    |
 
-Both sides get equal land and matching resource deposits. **Shuffle terrain** changes the coastline and forests while keeping that balance. To change maps during play, open **Developer tools → Layouts → Choose map**. Starting another match ends the current one.
+The first three islands are duels. On the free-for-all islands, Crimson, Violet and Amber mark separate towns on your minimap. Every start gets matching nearby deposits. **Shuffle terrain** changes the coastline and forests while keeping that balance. To change maps during play, open **Developer tools → Layouts → Choose map**. Starting another match ends the current one.
 
-### The rival grows too
+### Pick your challenge
 
-The other town pays for workers, housing, research and soldiers. It can expand beyond its original walls and replace losses. Later raids can take different routes or arrive from two sides. With **Match rival to my age** checked, a loaded city starts with an established neighbor.
+Each rival builds, researches and pays for its own army. Rivals attack each other and defend their own towns. You can let two opponents wear each other down before you join the fight.
+
+Choose a starting town and leave **Match rival towns and armies** checked for a level start. Rivals get the same age, buildings, research, supplies and starting units, right down to tower crews and passengers. Bridges are shared. Turn matching off to give every rival a small founding settlement.
+
+**[Play a four-way Rail City match](https://bsvonubisch.github.io/game-rts/?map=crossroads&seed=17&raids=on&demo=rail)**
 
 ### Visit the airport
 
@@ -68,14 +74,14 @@ To cross the water, select up to four infantry and right-click the helicopter. W
 
 ## Controls worth knowing
 
-| Action | Control |
-| --- | --- |
-| Select | Click a unit or building. Drag a box around units. Shift-click to add or remove a selection. |
-| Give an order | Right-click the ground, a resource, a building or a rival. |
-| Move the camera | Use WASD, the arrow keys, the screen edges or the minimap. |
-| Rotate and zoom | Q and E to rotate, mouse wheel to zoom. |
-| Find workers or troops | F1 selects workers. F2 selects the army. Space centers the camera on your selection. |
-| Pause or get help | P pauses the game. H opens the controls. Escape cancels an order. |
+| Action                 | Control                                                                                      |
+| ---------------------- | -------------------------------------------------------------------------------------------- |
+| Select                 | Click a unit or building. Drag a box around units. Shift-click to add or remove a selection. |
+| Give an order          | Right-click the ground, a resource, a building or a rival.                                   |
+| Move the camera        | Use WASD, the arrow keys, the screen edges or the minimap.                                   |
+| Rotate and zoom        | Q and E to rotate, mouse wheel to zoom.                                                      |
+| Find workers or troops | F1 selects workers. F2 selects the army. Space centers the camera on your selection.         |
+| Pause or get help      | P pauses the game. H opens the controls. Escape cancels an order.                            |
 
 ### Give a group one order
 
@@ -89,7 +95,7 @@ Try grouping two training grounds. Click an archer once to queue one at each, th
 
 Select your government building to see the stock, cost and remaining amount of each resource for the next age. A resource badge such as **Needs sulfur** marks a workplace waiting for supplies. It disappears when enough arrives for the next batch.
 
-Use **Developer tools → Layouts → Save** before leaving. Refreshing or closing the page ends the match. **Developer tools → Layouts → Load** starts a fresh game with your saved town, age and completed research in this browser. Stockpiles and queues reset. Both **Load staffed** and **Match rival to my age** start checked. Clear the first for empty workplaces and towers, or the second to let the rival start small.
+Use **Developer tools → Layouts → Save** before leaving. Refreshing or closing the page ends the match. **Developer tools → Layouts → Load** starts a fresh game with your saved town, age and completed research in this browser. Stockpiles and queues reset. Both **Load staffed** and **Match rival towns** start checked. Clear the first for empty workplaces and towers, or the second to let the rivals start small.
 
 If the battlefield goes blank while the menus still work, try **Developer tools → Layouts → Restore 3D view** before refreshing. It keeps the match running.
 

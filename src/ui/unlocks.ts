@@ -4,7 +4,7 @@ import {
   hasBuilding,
   mineSummary,
 } from "../game/buildings";
-import { rivalUnit } from "../game/rival";
+import { rivalUnit, rivalNames } from "../game/rival";
 import { homeCapacity, projects } from "../game/technologies";
 import {
   retired,
@@ -26,8 +26,9 @@ export function updateUnlocks(
   name: (k: number) => string,
   tech: number,
   rivalAge: number,
+  ages: number[] = [],
 ) {
-  const key = age + ":" + mask + ":" + tech + ":" + rivalAge;
+  const key = age + ":" + mask + ":" + tech + ":" + rivalAge + ":" + ages;
   if (key === last) return;
   last = key;
   document.getElementById("rival-era")!.textContent =
@@ -37,6 +38,24 @@ export function updateUnlocks(
   document
     .getElementById("dev-advance-rival")!
     .classList.toggle("hidden", rivalAge === AGES.length - 1);
+  if (ages.length > 1) {
+    const live = ages.filter((a) => a >= 0);
+    document.getElementById("rival-era")!.textContent = ages
+      .map((a, i) => rivalNames[i] + " · " + (AGES[a]?.name ?? "Defeated"))
+      .join(" / ");
+    const advance = document.getElementById("dev-advance-rival")!;
+    advance.textContent = "Advance all rivals";
+    advance.title = "Advance each surviving town by one age";
+    advance.classList.toggle(
+      "hidden",
+      live.every((a) => a === AGES.length - 1),
+    );
+    const match = document.getElementById("dev-match-rival")!;
+    match.textContent = live.some((a) => a < age)
+      ? "Match all to my age"
+      : "Develop all rivals";
+    match.title = "Develop each surviving town up to your age";
+  }
   for (const id of [
     "cycle-sulfur",
     "task-sulfur",

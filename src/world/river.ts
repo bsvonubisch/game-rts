@@ -32,6 +32,7 @@ export const {
   center: riverX,
   width: riverHalfWidth,
 } = field;
+export const homeShiftZ = field.homeZ + 2;
 export const homeShift = field.homeX + 10;
 
 export const MAX_SPAN = 44;

@@ -11,6 +11,7 @@ export function paintBattlefield(
   field: Battlefield,
   detail: boolean,
   town?: Layout,
+  match = false,
 ) {
   const ctx = canvas.getContext("2d")!,
     size = canvas.width,
@@ -153,8 +154,13 @@ export function paintBattlefield(
     ctx.fillRect(-0.85, 0.1, 1.7, 3.3);
     ctx.restore();
   }
-  if (town) {
-    // Draw the same translated plan that will load on this terrain.
+  const colors = ["#fb8662", "#b293ff", "#ffcb47"];
+  function plan(x: number, z: number, color: string, mirror = false) {
+    if (!town) return;
+    ctx.save();
+    ctx.translate(px(x), py(z));
+    ctx.scale(mirror ? -1 : 1, 1);
+    ctx.translate(-px(field.homeX), -py(field.homeZ));
     ctx.lineWidth = detail ? 0.8 : 1.3;
     ctx.strokeStyle = "#123833";
     for (const b of town.buildings) {
@@ -164,12 +170,18 @@ export function paintBattlefield(
       ctx.save();
       ctx.translate(px(b.x), py(b.z));
       ctx.rotate(b.rotation);
-      ctx.fillStyle = b.kind === 4 ? "#ffda81" : "#65edde";
+      ctx.fillStyle = b.kind === 4 ? "#ffda81" : color;
       ctx.fillRect(-w, -h, 2 * w, 2 * h);
       ctx.strokeRect(-w, -h, 2 * w, 2 * h);
       ctx.restore();
     }
-  } else base(field.homeX, -2, "#54decb");
-  base(field.rivalX, field.rivalZ, "#fb8662");
+    ctx.restore();
+  }
+  if (town) plan(field.homeX, field.homeZ, "#65edde");
+  else base(field.homeX, field.homeZ, "#54decb");
+  field.rivals.forEach(([x, z], i) => {
+    if (match && town) plan(x, z, colors[i], x > 0);
+    else base(x, z, colors[i]);
+  });
   ctx.restore();
 }

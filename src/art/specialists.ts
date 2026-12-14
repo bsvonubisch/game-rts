@@ -11,13 +11,14 @@ import { C, Sculpt } from "./clay";
 import { BRONZE, IRON } from "./unit-outfits";
 const ivory = "#f8e6b9",
   sage = "#4a9781",
-  red = "#b35033";
+  crimson = "#b35033";
 
 export function specialist(
   scene: Scene,
   kind: number,
   age: number,
   enemy = false,
+  red = crimson,
 ) {
   if (kind === 12) {
     const s = new Sculpt(scene);
@@ -374,6 +375,7 @@ export function equipment(
   kind: number,
   enemy: boolean,
   age = 0,
+  red = crimson,
 ): {
   frame: Mesh;
   wheel?: Mesh;
@@ -388,10 +390,10 @@ export function equipment(
   if (enemy) kind = rivalUnit(kind, age);
   const s = new Sculpt(scene),
     accent = enemy ? red : C.cloth;
-  if (!enemy && kind === 20) return strikePlane(scene);
-  if (!enemy && kind === 21) return transportHelicopter(scene);
+  if (kind === 20) return strikePlane(scene);
+  if (kind === 21) return transportHelicopter(scene);
   if (kind === 18 && (age >= 6 || enemy)) return strikeDrone(scene);
-  if (kind === 17 && age >= 6) return scoutCar(scene, enemy);
+  if (kind === 17 && age >= 6) return scoutCar(scene, enemy, red);
   if (kind === 13) return age >= 6 ? freightTruck(scene) : steamTractor(scene);
   if (age >= 6 && (kind === 11 || (kind >= 14 && kind <= 16)))
     return {

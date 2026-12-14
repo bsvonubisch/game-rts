@@ -36,7 +36,7 @@ try {
     const menu = () => useTool(p, "#dev-valley");
     await p.goto(process.env.BASE_URL || "http://127.0.0.1:4173/");
     await p.waitForSelector("#map-picker[open]", { timeout: 8000 });
-    assert.equal(await p.locator("#map-list button").count(), 3);
+    assert.equal(await p.locator("#map-list button").count(), 5);
     assert.equal(
       await p.locator("#map-list [aria-pressed=true]").getAttribute("data-map"),
       "plains",
@@ -127,7 +127,7 @@ try {
     await p.reload();
     await ready("river");
     await useTool(p, "#dev-load-layout");
-    assert.equal(await p.locator("#layout-maps button").count(), 3);
+    assert.equal(await p.locator("#layout-maps button").count(), 5);
     await p.click('#layout-maps [data-map="coast"]');
     await p.check("#layout-match-rival");
     await shot("load");

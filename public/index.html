@@ -819,7 +819,7 @@
       </section>
       <button id="dev-raids" title="Turn raids off to recall attackers. The rival keeps gathering, building, training and researching.">Raids on</button
       >
-      <span class="prototype">PROTOTYPE 0.76.0</span>
+      <span class="prototype">PROTOTYPE 0.77.0</span>
     </div>
     <dialog id="layout-confirm" aria-labelledby="layout-heading">
       <form method="dialog">
@@ -835,7 +835,7 @@
         </label>
         <label id="layout-rival" hidden>
           <input type="checkbox" id="layout-match-rival" checked />
-          <span>Match rival to my age<small>Develop their town and army. Their towers start with the same crew per tower as yours.</small></span>
+          <span>Match rival towns<small>Give every rival your buildings, age and starting army.</small></span>
         </label>
         <button value="no" autofocus>Cancel</button>
         <button id="layout-accept" value="yes">Load layout</button>
@@ -849,7 +849,7 @@
               <path d="M8 31a15 15 0 0 1 26 0M21 3v7M4 13l6 5M38 13l-6 5M2 32h38M21 15v17M15 22l6-7 6 7"/>
             </svg>First Dawn
           </div>
-          <span>Skirmish &nbsp; / &nbsp; 1 vs AI</span>
+          <span>Skirmish &nbsp; / &nbsp; 2–4 players</span>
         </header>
         <div class="atlas-body">
           <section class="atlas-sheet" aria-label="Battlefield preview">
@@ -857,7 +857,7 @@
               <canvas id="map-preview" width="864" height="864" role="img"></canvas>
             </div>
             <div class="atlas-legend">
-              <span>Your town</span><span>Rival</span><span>Deposits</span>
+              <span>Your town</span><span>Rivals</span><span>Deposits</span>
             </div>
           </section>
           <section class="atlas-options">
@@ -869,7 +869,7 @@
             </label>
             <div class="atlas-tools" id="map-town-options" hidden>
               <label><input id="map-staff" type="checkbox" checked />Load staffed</label>
-              <label><input id="map-match" type="checkbox" checked />Match rival to my age</label>
+              <label><input id="map-match" type="checkbox" checked />Match rival towns and armies</label>
             </div>
             <div class="atlas-tools">
               <label><input type="checkbox" id="map-raids" checked />Enemy raids</label>

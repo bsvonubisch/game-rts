@@ -10,6 +10,9 @@ mod army;
 pub(super) mod forts;
 #[path = "rival_growth.rs"]
 mod growth;
+#[path = "rival_match.rs"]
+mod layout;
+pub(super) use layout::release_passengers;
 #[path = "rival_economy.rs"]
 mod production;
 #[path = "rival_routes.rs"]
@@ -44,6 +47,21 @@ const EXCHANGE: u32 = 34;
 pub(super) const AIRFIELD: u32 = 35;
 const SIGNAL: u32 = 36;
 pub(super) const OBSERVATORY: u32 = 37;
+// Roles present in saved towns but absent from the AI construction plan.
+// Keep the snapshot IDs in sync with src/game/rival.ts.
+const EXTRA_SITES: [u32; 9] = [
+    KEEP,
+    FLAG,
+    STATUE,
+    GARDEN,
+    crate::roster::YARD,
+    DEPOT,
+    TRACK,
+    FOUNTAIN,
+    TORCHBEARER,
+];
+pub(super) const LAST_SITE: u32 = OBSERVATORY + EXTRA_SITES.len() as u32;
+const UNIT_BASE: u32 = 64;
 const RAW: usize = 6;
 #[derive(Default)]
 pub(super) struct Town {
@@ -71,6 +89,7 @@ pub(super) struct Town {
     teaching: Option<f32>,
     planning: f32,
     fort_delay: f32,
+    pub(super) custom_perimeter: bool,
     recruit: Option<ArmyOrder>,
     pub(super) intruders: Vec<usize>,
     pub output: Vec<f32>,
@@ -82,6 +101,8 @@ pub(super) enum Task {
     Study,
     Marker,
     Forming,
+    Passenger(usize),
+    Reserve,
     Returning,
     Sentry(usize),
     Guard(usize),
@@ -127,7 +148,7 @@ fn site(s: &Simulation, kind: u32) -> Option<usize> {
 }
 // Rival combat IDs differ from construction IDs. Reuse the player's
 // placement rules, silhouettes, access distances and age gates.
-pub(super) fn building_kind(kind: u32) -> u32 {
+pub(crate) fn building_kind(kind: u32) -> u32 {
     match kind {
         OUTPOST => 1,
         HOUSE => 0,
@@ -150,6 +171,7 @@ pub(super) fn building_kind(kind: u32) -> u32 {
         AIRFIELD => AIRPORT,
         SIGNAL => TELEGRAPH,
         OBSERVATORY => RADAR,
+        38..=LAST_SITE => EXTRA_SITES[(kind - 38) as usize],
         MILL => POWDER_MILL,
         FORESTER => workplaces::LODGE,
         SHAFT => workplaces::MINE,
@@ -215,7 +237,7 @@ pub(super) fn lost(s: &mut Simulation, id: usize) {
     }
     let kind = e.kind;
     let plot = (e.x, e.z);
-    if kind == forts::LOOKOUT {
+    if kind == forts::LOOKOUT || building_kind(kind) == KEEP {
         forts::release(s, id);
     }
     // A worker's previous site ID may be reused for a different building.
@@ -232,7 +254,7 @@ pub(super) fn lost(s: &mut Simulation, id: usize) {
     let town = &mut s.battle.town;
     // The perimeter already retries missing pieces. Remember every other
     // loss, including surplus homes, even after the population drops.
-    if !forts::is_defense(kind) {
+    if town.custom_perimeter || !forts::is_defense(kind) {
         if town.rebuild.is_empty() {
             town.planning = 8.;
         }
@@ -316,6 +338,30 @@ fn travel(s: &mut Simulation, grid: &Navigation, id: usize, home: usize, goal: J
         false
     }
 }
+// The duel's eastern bank rule would send southern and western workers
+// across the island. Each free-for-all start has its own supply district.
+fn gathering_ground(s: &Simulation, base: &Raider, r: &Resource) -> bool {
+    let t = &s.battle.town;
+    if s.battle.others.is_empty() {
+        return r.x
+            >= if r.kind != 0 && t.age >= 2 {
+                (base.x - 68.).max(20.)
+            } else {
+                base.x - 34.
+            };
+    }
+    let (x, z) = t.origin;
+    if (r.x - x).abs() > 75. || (r.z - z).abs() > 75. {
+        return false;
+    }
+    let close = |px: f32, pz: f32| (px - r.x).powi(2) + (pz - r.z).powi(2) < 34. * 34.;
+    !s.battle.enemies.iter().any(|e| {
+        e.owner != s.battle.active && e.present() && e.kind == forts::LOOKOUT && close(e.x, e.z)
+    }) && !s
+        .buildings
+        .iter()
+        .any(|b| b.active && matches!(b.kind, TOWER | KEEP) && close(b.x, b.z))
+}
 fn choose_job(s: &mut Simulation, grid: &Navigation, id: usize, home: usize) -> Option<JobSite> {
     if let Some(i) = s
         .battle
@@ -397,15 +443,22 @@ fn choose_job(s: &mut Simulation, grid: &Navigation, id: usize, home: usize) -> 
         .enumerate()
         .filter_map(|(i, r)| {
             // Mine obstructions on the future runway before the airport unlocks.
-            let town=&s.battle.town;
-            let clearing=town.expanded && age>=5 && r.kind!=0 && deposit_overlaps(r,AIRPORT,
-                town.origin.0-2.,town.origin.1+forts::OUTER_WALL as f32-12.,0.,0);
+            let town = &s.battle.town;
+            let clearing = town.expanded
+                && age >= 5
+                && r.kind != 0
+                && deposit_overlaps(
+                    r,
+                    AIRPORT,
+                    town.origin.0 - 2.,
+                    town.origin.1 + forts::OUTER_WALL as f32 - 12.,
+                    0.,
+                    0,
+                );
             if !resource_unlocked(r.kind, age)
-                // After securing the home field, expand into neutral land
-                // for scarce minerals. Leave the opposite bank to the player.
-                || r.x < if r.kind != 0 && age >= 2 { (base.x - 68.).max(20.) } else { base.x - 34. }
                 || r.remaining <= 0.001
                 || (!clearing && needs[r.kind] < 0.00001)
+                || !gathering_ground(s, base, r)
             {
                 return None;
             }
@@ -418,7 +471,7 @@ fn choose_job(s: &mut Simulation, grid: &Navigation, id: usize, home: usize) -> 
             {
                 d *= 0.25;
             }
-            Some((if clearing {-2.0} else {-needs[r.kind]}, d, i))
+            Some((if clearing { -2.0 } else { -needs[r.kind] }, d, i))
         })
         .collect();
     candidates.sort_by(|a, b| a.0.total_cmp(&b.0).then_with(|| a.1.total_cmp(&b.1)));
@@ -692,7 +745,12 @@ pub(super) fn plan(s: &mut Simulation, dt: f32) {
 
 // A cooldown is a minimum respite. The timer never creates soldiers or
 // supplies. The same actors who walked out of the yard leave on the raid.
-pub(super) fn advance(s: &mut Simulation, grid: &Navigation, dt: f32) {
+pub(super) fn advance(
+    s: &mut Simulation,
+    grid: &Navigation,
+    dt: f32,
+    contacts: &factions::Contacts,
+) {
     if s.battle.town.defeated {
         return;
     }
@@ -747,16 +805,18 @@ pub(super) fn advance(s: &mut Simulation, grid: &Navigation, dt: f32) {
             _ => {}
         }
     }
+    layout::passengers(s, grid);
     grow(s, grid, dt);
     if completed(s, OUTPOST) {
-        army::advance(s, grid, home, dt);
+        army::advance(s, grid, home, dt, contacts);
     }
 }
 
 // Header: status, timber, stone, workers, mustering, recruit type, wave.
 // Per enemy: activity, load size, cargo kind, site or training progress.
 pub(super) fn snapshot(b: &mut Battle) {
-    let town = &mut b.town;
+    let mut buffer = std::mem::take(&mut b.town.output);
+    let town = &b.town;
     let workers = b
         .enemies
         .iter()
@@ -767,7 +827,7 @@ pub(super) fn snapshot(b: &mut Battle) {
         .iter()
         .filter(|e| e.waiting() || (e.hp > 0. && matches!(e.task, Task::Sentry(_))))
         .count();
-    let status = if town.defeated {
+    let status = if town.defeated && b.others.iter().all(|r| r.town.defeated) {
         -1.
     } else if town.home.is_none() {
         0.
@@ -776,10 +836,20 @@ pub(super) fn snapshot(b: &mut Battle) {
     } else {
         2.
     };
-    let study =
-        project(town).filter(|_| b.enemies.iter().any(|e| e.hp > 0. && e.task == Task::Study));
-    let processing = [METALWORKS, MILL].map(|kind| jobs(town, kind) > 0);
-    let output = &mut town.output;
+    let projects: Vec<_> = (0..=b.others.len())
+        .map(|i| {
+            let t = b.realm(i);
+            (
+                project(t).filter(|_| {
+                    b.enemies
+                        .iter()
+                        .any(|e| e.owner == i && e.hp > 0. && e.task == Task::Study)
+                }),
+                [METALWORKS, MILL].map(|kind| jobs(t, kind) > 0),
+            )
+        })
+        .collect();
+    let output = &mut buffer;
     output.clear();
     output.extend_from_slice(&[
         status,
@@ -791,10 +861,14 @@ pub(super) fn snapshot(b: &mut Battle) {
         b.wave as f32,
     ]);
     for (id, e) in b.enemies.iter().enumerate() {
+        let town = b.realm(e.owner);
+        let (study, processing) = projects[e.owner];
         let row = match e.task {
             _ if e.hp <= 0. => [0.; 4],
             Task::Study => [21., 0., 0., 1.],
             Task::Marker => [15., 0., 0., 1.],
+            Task::Passenger(host) => [14., 0., 5., host as f32],
+            Task::Reserve => [0., 0., 0., 1.],
             Task::Labor(_) | Task::Forming | Task::Returning if town.defeated => [0., 0., 0., 1.],
             Task::Labor(w) => {
                 let phase = match w.goal {
@@ -883,6 +957,7 @@ pub(super) fn snapshot(b: &mut Battle) {
     }
     // Trailing age preserves all existing per-ID offsets.
     output.push(town.age as f32);
+    b.town.output = buffer;
 }
 #[no_mangle]
 pub extern "C" fn enemy_town_ptr() -> *const f32 {

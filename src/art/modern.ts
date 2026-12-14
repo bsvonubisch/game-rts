@@ -127,10 +127,10 @@ export function strikeDrone(scene: Scene) {
   };
 }
 
-export function scoutCar(scene: Scene, enemy: boolean) {
+export function scoutCar(scene: Scene, enemy: boolean, color = "#b7503e") {
   const s = new Sculpt(scene),
     wheel = new Sculpt(scene);
-  const paint = enemy ? "#b7503e" : turquoise;
+  const paint = enemy ? color : turquoise;
   s.box(graphite, 0, 0.51, 0, 1.66, 0.25, 2.77);
   s.box(paint, 0, 0.85, 0, 1.88, 0.59, 2.86);
   s.box("#7fabb6", 0, 1.36, -0.31, 1.7, 0.63, 1.79);
