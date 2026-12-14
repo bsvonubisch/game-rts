@@ -92,7 +92,9 @@ try {
     );
     await p.mouse.click(model.screenX, model.screenY);
     await p.click("#move-building");
-    const dest = await p.evaluate(() => window.__rts.project(-3, 24));
+    const dest = await p.evaluate(() =>
+      window.__rts.project(window.__rts.buildings[1].x + 7, 24),
+    );
     await p.mouse.move(dest.x, dest.y);
     await p.mouse.wheel(0, 120);
     await p.waitForFunction(

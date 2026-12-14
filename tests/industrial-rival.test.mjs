@@ -1,19 +1,8 @@
 import { GRID_SIZE } from "./support/map.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
-import { build } from "esbuild";
+import { world as w } from "./support/battlefield.mjs";
 import { readFile } from "node:fs/promises";
-const b = await build({
-  entryPoints: ["src/world/world.ts"],
-  bundle: true,
-  format: "esm",
-  write: false,
-  platform: "node",
-});
-const w = await import(
-  "data:text/javascript;base64," +
-    Buffer.from(b.outputFiles[0].text).toString("base64")
-);
 const module = await WebAssembly.compile(
   await readFile("public/simulation.wasm"),
 );

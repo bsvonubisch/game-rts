@@ -1,6 +1,9 @@
 // The same rugged contour drives elevation, movement and the miniature map.
 export type Range = { x: number; z: number; w: number; h: number };
 export function spur(a: number, b: Range) {
+  // Reflect each western ridge and fold central ranges around the midline.
+  // The terrain, navigation mask and previews all use this contour.
+  if (b.x < 0 || (b.x === 0 && Math.cos(a) < 0)) a = Math.PI - a;
   const k = b.h * 0.73 + b.z * 0.13;
   return (
     0.93 +

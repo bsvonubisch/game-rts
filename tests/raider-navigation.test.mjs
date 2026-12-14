@@ -2,18 +2,7 @@ import { GRID_SIZE } from "./support/map.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { build } from "esbuild";
-const bundle = await build({
-  entryPoints: ["src/world/world.ts"],
-  bundle: true,
-  format: "esm",
-  write: false,
-  platform: "node",
-});
-const world = await import(
-  "data:text/javascript;base64," +
-    Buffer.from(bundle.outputFiles[0].text).toString("base64")
-);
+import { world } from "./support/battlefield.mjs";
 async function setup(age = 0) {
   const { instance } = await WebAssembly.instantiate(
     await readFile(new URL("../public/simulation.wasm", import.meta.url)),

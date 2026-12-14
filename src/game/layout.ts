@@ -13,6 +13,7 @@ import {
 import {
   battlefield,
   isMapKind,
+  legacyValley,
   type Battlefield,
   type MapKind,
 } from "../world/battlefields";
@@ -58,7 +59,7 @@ type Site = {
 export type Layout = {
   preset?: TownId;
   technologies?: number;
-  version: 1 | 2;
+  version: 1 | 2 | 3;
   seed?: number;
   map?: MapKind;
   age: number;
@@ -67,7 +68,7 @@ export type Layout = {
 
 // A ready-made town relative to this map's starting storehouse.
 export const ironTown: Layout = {
-  version: 2,
+  version: field.classic ? 2 : 3,
   seed: mapSeed,
   map: mapKind,
   age: 2,
@@ -119,7 +120,7 @@ export function captureLayout(
     });
   }
   return {
-    version: 2,
+    version: field.classic ? 2 : 3,
     seed: mapSeed,
     map: mapKind,
     age,
@@ -132,7 +133,7 @@ export function captureLayout(
 export function adaptLayout(layout: Layout): Layout {
   if (layout.seed !== undefined) return layout;
   const legacy = layout.version === 1;
-  const valley = battlefield("river", 0);
+  const valley = legacyValley();
   const shift = (x: number, z: number) =>
     x +
     (x > (legacy ? oldRiverX(z) : valley.center(z))
@@ -173,13 +174,47 @@ export function layoutOnMap(
   saved: Layout,
   target: Battlefield,
 ): Layout | undefined {
-  const layout = adaptLayout(saved);
+  let layout = adaptLayout(saved);
   const source = layout.map ?? "river";
-  const original = source === target.kind && layout.seed === target.seed;
+  // Version 2 seed-zero plans (including the seven town templates) were
+  // authored on the wider western bank. Never reuse their old bridge in place.
+  const classic = layout.version < 3 && source === "river" && layout.seed === 0;
+  const sameSeed = source === target.kind && layout.seed === target.seed;
+  const original = sameSeed && classic === target.classic;
+  // Keep the crossing rows and custom spans of pre-balance saves when
+  // restoring the same river. The old coordinates may now be on dry ground.
+  const refit =
+    sameSeed && source === "river" && layout.version < 3 && !target.classic;
+  if (refit) {
+    layout = {
+      ...layout,
+      version: 3,
+      buildings: layout.buildings.map((b) => {
+        if (b.kind !== 3) return b;
+        const deck = crossing(b.z, b.rotation, 0, target);
+        return { ...b, ...deck, span: Math.max(deck.span, b.span ?? 0) };
+      }),
+    };
+  }
 
   const sites = layout.buildings.filter((b) => b.kind !== 3);
-  const home = battlefield(source, layout.seed ?? 0).homeX;
-  const bridge = target.kind === "river" ? crossing(13, 0, 0, target) : null;
+  const home = classic
+    ? legacyValley().homeX
+    : battlefield(source, layout.seed ?? 0).homeX;
+  const bridges: Site[] =
+    target.kind !== "river"
+      ? []
+      : sameSeed
+        ? layout.buildings.filter((b) => b.kind === 3)
+        : [
+            {
+              kind: 3,
+              ...crossing(13, 0, 0, target),
+              rotation: 0,
+              progress: 1,
+              health: 1,
+            },
+          ];
   // A town may have mined its original deposits. A fresh battlefield has
   // intact seams, so translate the entire copy away from them before loading.
   // Built-in towns begin on cleared ground, like the original Rail City.
@@ -213,9 +248,11 @@ export function layoutOnMap(
       if (Math.max(Math.abs(x) + b.rx, Math.abs(z) + b.rz) > HALF_MAP - 2)
         return false;
       if (
-        bridge &&
-        Math.abs(z - bridge.z) < b.rz + 3 &&
-        Math.abs(x - bridge.x) < b.rx + bridge.span / 2
+        bridges.some(
+          (bridge) =>
+            Math.abs(z - bridge.z) < b.rz + 3 &&
+            Math.abs(x - bridge.x) < b.rx + (bridge.span ?? MIN_SPAN) / 2,
+        )
       )
         return false;
       for (const mineral of minerals) {
@@ -282,16 +319,10 @@ export function layoutOnMap(
           }
           return site;
         });
-        if (bridge)
-          buildings.push({
-            kind: 3,
-            ...bridge,
-            rotation: 0,
-            progress: 1,
-            health: 1,
-          });
+        buildings.push(...bridges);
         const copy = {
           ...layout,
+          version: target.classic ? 2 : 3,
           map: target.kind,
           seed: target.seed,
           buildings,
@@ -307,9 +338,10 @@ export function validLayout(value: unknown): value is Layout {
   const within = (n: number, limit: number) =>
     Number.isFinite(n) && Math.abs(n) <= limit;
   if (
-    (layout?.version !== 1 && layout?.version !== 2) ||
+    (layout?.version !== 1 && layout?.version !== 2 && layout?.version !== 3) ||
+    (layout.version === 3 && layout.seed === undefined) ||
     (layout.seed !== undefined &&
-      (layout.version !== 2 || layout.seed !== layout.seed >>> 0)) ||
+      (layout.version === 1 || layout.seed !== layout.seed >>> 0)) ||
     (layout.map !== undefined &&
       (!isMapKind(layout.map) || layout.seed === undefined)) ||
     !Number.isInteger(layout.age) ||

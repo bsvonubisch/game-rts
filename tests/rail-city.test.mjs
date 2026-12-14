@@ -3,18 +3,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { catalog } from "../scripts/support/roster.mjs";
 import { GRID_SIZE } from "./support/map.mjs";
-import { build } from "esbuild";
-const b = await build({
-  entryPoints: ["src/world/world.ts"],
-  bundle: true,
-  format: "esm",
-  write: false,
-  platform: "node",
-});
-const w = await import(
-  "data:text/javascript;base64," +
-    Buffer.from(b.outputFiles[0].text).toString("base64")
-);
+import { world as w } from "./support/battlefield.mjs";
 
 const { buildings: sites, technologies } = catalog.railCity({
   ...w.startingBuildings.find((b) => b.kind === 3),

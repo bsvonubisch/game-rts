@@ -19,7 +19,7 @@ const node = <T extends HTMLElement = HTMLElement>(id: string) =>
   document.getElementById(id) as T;
 
 // A bare game link opens the skirmish screen. Existing scenario links
-// (?seed, ?raids or ?fog) keep loading directly on the original valley.
+// (?seed, ?raids or ?fog) keep loading directly on Splitwater.
 export function needsMapChoice() {
   const url = new URLSearchParams(location.search);
   return !["map", "seed", "raids", "fog"].some((k) => url.has(k));

@@ -235,10 +235,10 @@ fn regroup(s: &mut Simulation, grid: &Navigation, center: (f32, f32), dt: f32) {
 // Open maps have wide corridors independent of fords. Register these once
 // per match without modifying the terrain or construction mask.
 #[no_mangle]
-pub extern "C" fn set_rival_start(x: f32) {
+pub extern "C" fn set_rival_start(x: f32, z: f32) {
     SIM.with(|store| {
         if let Some(s) = store.borrow_mut().as_mut() {
-            s.rival_x = x;
+            s.rival_start = (x, z);
         }
     });
 }

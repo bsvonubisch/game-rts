@@ -33,7 +33,7 @@ export type API = {
     width: number,
   ) => number;
   set_raid_seed: (seed: number) => void;
-  set_rival_start: (x: number) => void;
+  set_rival_start: (x: number, z: number) => void;
   add_front: (z: number, exitX: number, exitZ: number) => void;
   add_ford: (west: number, z: number) => void;
   set_blocked: (x: number, z: number, v: number) => void;

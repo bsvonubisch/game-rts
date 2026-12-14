@@ -2,7 +2,7 @@ import type { Layout } from "./layout";
 import { buildingAge } from "./buildings";
 import { railCity, encloseTown } from "./rail-city";
 import { availableProjects } from "./technologies";
-import { battlefield } from "../world/battlefields";
+import { legacyValley } from "../world/battlefields";
 import { startingSites } from "../world/scenario";
 
 export const towns = [
@@ -70,9 +70,7 @@ type Site = Layout["buildings"][number];
 export function townLayout(age: number): Layout {
   const town = towns[age];
   if (!town) throw new RangeError("Unknown town age");
-  const bridge = startingSites(battlefield("river", 0)).find(
-    (b) => b.kind === 3,
-  )!;
+  const bridge = startingSites(legacyValley()).find((b) => b.kind === 3)!;
   const final = railCity({ ...bridge, progress: 1, health: 1 });
   if (age === 6) return final;
   const buildings = final.buildings.filter(

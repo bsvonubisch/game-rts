@@ -58,8 +58,9 @@ for (const opposing of [false, true])
     for (let i = 0; i < 200; i++) {
       const side = opposing && i >= 100 ? 1 : -1,
         k = opposing ? i % 100 : i;
-      const west = [6 + (k % 10) * 1.7, -18 + Math.floor(k / 10) * 1.7],
-        east = [65 + (k % 7) * 1.7, -13 + Math.floor(k / 7) * 1.7];
+      const bank = world.startingBuildings[2].span / 2 + 5;
+      const west = [-bank - (k % 10) * 1.7, -18 + Math.floor(k / 10) * 1.7],
+        east = [bank + (k % 7) * 1.7, -13 + Math.floor(k / 7) * 1.7];
       const start = side < 0 ? west : east,
         goal = side < 0 ? east : west;
       const id = s.spawn_kind(i % 10 === 0 ? 2 : i % 3 === 0 ? 3 : 0, ...start);

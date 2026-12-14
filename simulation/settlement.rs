@@ -180,8 +180,9 @@ pub(super) fn found(s: &mut Simulation) {
         return;
     }
     // Try another clearing if a custom player layout occupies the plain.
-    for z in [12., -10., 26., -28.] {
-        let Some(id) = foundation(s, OUTPOST, (s.rival_x, z)) else {
+    let (start_x, start_z) = s.rival_start;
+    for z in [start_z, -10., 26., -28.] {
+        let Some(id) = foundation(s, OUTPOST, (start_x, z)) else {
             continue;
         };
         s.battle.town.home = Some(id);

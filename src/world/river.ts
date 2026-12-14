@@ -1,33 +1,31 @@
-import { battlefield, isMapKind } from "./battlefields";
+import { battlefield, isMapKind, legacyValley } from "./battlefields";
+import { isModernDemo } from "../game/modern-demo";
 export { oldRiverX } from "./battlefields";
 
-// The page passes this seed to its worker. Seed zero preserves the old
-// shoreline for layouts saved before procedural rivers.
-const requested =
-  typeof location !== "undefined"
-    ? new URLSearchParams(location.search).get("seed")
-    : null;
+// The page passes this seed to its worker.
+const params = new URLSearchParams(
+  typeof location === "undefined" ? "" : location.search,
+);
+const requested = params.get("seed");
 export const mapSeed =
   requested !== null
     ? Number(requested) >>> 0
-    : typeof window === "undefined" ||
-        !new URLSearchParams(location.search).has("map")
+    : typeof window === "undefined" || !params.has("map")
       ? 0
       : crypto.getRandomValues(new Uint32Array(1))[0] || 1;
 export const FRONTIER_SHIFT = 28;
 export const EAST_SHIFT = 26 + FRONTIER_SHIFT;
 
-const requestedMap =
-  typeof location === "undefined"
-    ? null
-    : new URLSearchParams(location.search).get("map");
+const requestedMap = params.get("map");
 // Old seed-only links and saves are always river games.
 export const mapKind = isMapKind(requestedMap)
   ? requestedMap
   : requestedMap === "lake"
     ? "coast"
     : "river";
-export const field = battlefield(mapKind, mapSeed);
+export const field = isModernDemo(params, mapKind, mapSeed)
+  ? legacyValley()
+  : battlefield(mapKind, mapSeed);
 export const {
   fordRows,
   fordDistance,

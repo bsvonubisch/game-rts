@@ -170,6 +170,6 @@ export function paintBattlefield(
       ctx.restore();
     }
   } else base(field.homeX, -2, "#54decb");
-  base(field.rivalX, 12, "#fb8662");
+  base(field.rivalX, field.rivalZ, "#fb8662");
   ctx.restore();
 }

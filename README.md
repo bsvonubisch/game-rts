@@ -52,7 +52,7 @@ Prefer a quiet start? Turn off **Enemy raids** when you choose a map. The rival 
 | **Twin Harbors** | Two coastal roads skirt a salt lagoon. Take one shore or divide your forces between both. |
 | **Splitwater** | A bridge and two shallow crossings connect the towns. Build another bridge to open a new route. |
 
-**Shuffle terrain** gives you a different landscape. To change maps during play, open **Developer tools → Layouts → Choose map**. Starting another match ends the current one.
+Both sides get equal land and matching resource deposits. **Shuffle terrain** changes the coastline and forests while keeping that balance. To change maps during play, open **Developer tools → Layouts → Choose map**. Starting another match ends the current one.
 
 ### The rival grows too
 

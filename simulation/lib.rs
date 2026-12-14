@@ -81,7 +81,7 @@ struct Approach {
 }
 
 struct Simulation {
-    rival_x: f32,
+    rival_start: (f32, f32),
     fronts: Vec<Approach>,
     rail: rail::Railway,
     vision: vision::Vision,
@@ -125,7 +125,7 @@ pub extern "C" fn init() {
     SIM.with(|store| {
         *store.borrow_mut() = Some(Simulation {
             // Legacy seed-zero valley. New island matches set both start positions.
-            rival_x: 116.,
+            rival_start: (116., 12.),
             fronts: Vec::new(),
             rail: Default::default(),
             vision: Default::default(),

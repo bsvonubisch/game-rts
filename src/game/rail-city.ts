@@ -1,7 +1,7 @@
 import type { Layout } from "./layout";
 import { availableProjects } from "./technologies";
 
-// Frontier Valley, seed zero. A gate replaces a wall section without moving
+// Original valley coordinates. A gate replaces a wall section without moving
 // either of the adjacent towers. All tracks run west-east at four-unit pitch.
 export function railCity(bridge: Layout["buildings"][number]): Layout {
   const buildings: Layout["buildings"] = [];

@@ -190,6 +190,71 @@ test("a paid raid bypasses a bridge guarded by two full towers and reaches the v
   assert.ok(reached);
 });
 
+test("regular and shuffled islands split usable terrain, expansion room and supplies equally", async () => {
+  for (const kind of ["plains", "coast", "river"]) {
+    for (const seed of [0, 17, 191, 4294967295]) {
+      const m = await generate(seed, kind);
+      const { field, terrainBlocked, GRID_SIZE: n } = m;
+      const land = [0, 0],
+        inland = [0, 0];
+      for (let i = 0; i < terrainBlocked.length; i++) {
+        const x = (i % n) * 2 - n + 1,
+          z = Math.floor(i / n) * 2 - n + 1;
+        const side = Number(x > 0);
+        if (!terrainBlocked[i]) land[side]++;
+        if (field.clearance(x, z) > 6) inland[side]++;
+      }
+      assert.equal(land[0], land[1], kind + " land, seed " + seed);
+      assert.equal(inland[0], inland[1], kind + " inland, seed " + seed);
+      const supplies = (side) =>
+        m.resources
+          .filter((r) => r.x * side > 0)
+          .map((r) => [r.kind, Math.abs(r.x), r.z, r.radius]);
+      assert.deepEqual(supplies(-1), supplies(1));
+      const home = m.startingBuildings.find((b) => b.kind === 1);
+      const s = valley(0, m);
+      for (const b of m.startingBuildings)
+        s.add_starting_building(b.kind, b.x, b.z, b.rotation, b.span);
+      s.enable_raids(0);
+      s.step(0.1);
+      assert.deepEqual(
+        read(s, "enemies_ptr", 2),
+        [-home.x, home.z],
+        "mirrored storehouses",
+      );
+      if (kind === "river") {
+        assert.equal(m.startingBuildings[2].x, 0);
+        for (const z of m.fordRows) assert.equal(Math.abs(m.riverX(z)), 0);
+      }
+    }
+  }
+});
+
+test("an old seed-zero town moves once with its rally points and refitted bridges", async () => {
+  const m = await generate(0);
+  const old = structuredClone(world.ironTown);
+  old.buildings[1].rally = [-7, 9];
+  old.buildings.push({
+    ...old.buildings[2],
+    ...world.crossing(-36, 0),
+    span: 40,
+  });
+  const before = structuredClone(old);
+  const copy = m.layoutOnMap(old, m.field);
+  assert.ok(m.validLayout(copy));
+  assert.equal(copy.version, 3);
+  assert.equal(copy.buildings[1].x, -84);
+  assert.deepEqual(copy.buildings[1].rally, [-81, 9]);
+  const bridges = copy.buildings.filter((b) => b.kind === 3);
+  assert.deepEqual(
+    bridges.map((b) => b.z),
+    [13, -36],
+  );
+  assert.equal(bridges[1].span, 40);
+  assert.deepEqual(m.layoutOnMap(copy, m.field), copy);
+  assert.deepEqual(old, before);
+});
+
 test("random valleys fit the starter town and keep a dry approach at both ends of each ford", async () => {
   const shapes = new Set();
   for (const seed of [1, 2, 7, 17, 101, 989, 9234, 2074489480, 4294967295]) {

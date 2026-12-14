@@ -15,12 +15,13 @@ const fixture = (await fs.readFile("src/sim.worker.ts", "utf8"))
     `
 api.dev_advance();
 api.dev_advance();
+const shift = field.homeX + 10;
 for (const [kind, x, z, rotation = 0] of [
   [0, -27, -1], [0, -35, -1], [0, -1, -1], [2, 8, -2],
   [4, -10, 12, Math.PI], [6, 0, 12, Math.PI],
   [5, 21, 7], [5, 21, 19, Math.PI],
   [7, -2, 32], [8, -14, 32],
-]) api.restore_building(kind, x, z, rotation, 1, 1);
+]) api.restore_building(kind, x + shift, z, rotation, 1, 1);
 api.restore_mine_level(12,3);
 const positions = convoy ? [] : spawnPositions(count);`,
   )
@@ -29,10 +30,10 @@ const positions = convoy ? [] : spawnPositions(count);`,
     `
 // The lodge and mine are the last two buildings in the fixture.
 for (let i = 0; i < 6; i++) {
-  const id = api.spawn_worker(-13 + 2 * i, 6);
+  const id = api.spawn_worker(-13 + shift + 2 * i, 6);
   api.assign_workplace(id, 11 + (i % 2));
 }
-for (const [i, x, z] of [[5, -28, -9], [6, -18, 20], [7, -33, 14]]) {
+for (const [i, x, z] of [[5, -102, -24], [6, -98, 7], [7, -114, 5]]) {
   const node = resources.findIndex(r => r.x === x && r.z === z);
   if (node >= 0) api.gather(i, node);
 }
@@ -80,7 +81,8 @@ try {
       () => window.__rts?.ready && window.__rts.buildings.length === 13,
     );
     const box = await p.locator("#minimap").boundingBox();
-    await p.mouse.click(...minimapPoint(box, -10, 16));
+    const home = await p.evaluate(() => window.__rts.buildings[1].x);
+    await p.mouse.click(...minimapPoint(box, home, 16));
     await p.mouse.move(1050, 436);
     await p.mouse.down({ button: "middle" });
     await p.mouse.move(566, 512, { steps: 10 });

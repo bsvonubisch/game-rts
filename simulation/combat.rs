@@ -457,7 +457,7 @@ fn wave_kind(age: u32, i: usize) -> u32 {
 }
 // Instant waves are exclusive to the developer controls.
 fn spawn_wave(s: &mut Simulation, size: usize) -> u32 {
-    let x = s.rival_x - 46. + next_random(&mut s.battle) * 7.0;
+    let x = s.rival_start.0 - 46. + next_random(&mut s.battle) * 7.0;
     let fronts = if s.fronts.is_empty() {
         vec![]
     } else {

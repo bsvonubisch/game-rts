@@ -131,7 +131,9 @@ export function loadTown(
       : town
         ? town.feature
         : kind === original
-          ? "Original terrain and rally points. Supplies and queues reset."
+          ? saved.version < 3 && original === "river"
+            ? "Town fitted to the balanced river. Your saved layout stays unchanged."
+            : "Original terrain and rally points. Supplies and queues reset."
           : "Town positioned clear of deposits. " +
             (kind === "river"
               ? "Includes the valley’s starting bridge."

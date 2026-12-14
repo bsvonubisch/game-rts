@@ -45,7 +45,7 @@ function reset(
   staffed = false,
 ) {
   api.init();
-  api.set_rival_start(field.rivalX);
+  api.set_rival_start(field.rivalX, field.rivalZ);
   api.set_raid_seed(crypto.getRandomValues(new Uint32Array(1))[0]);
   for (const [z, exitX, exitZ] of field.fronts) api.add_front(z, exitX, exitZ);
   for (let z = 0; z < GRID_SIZE; z++)
