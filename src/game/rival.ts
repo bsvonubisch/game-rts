@@ -157,6 +157,7 @@ export function enemyHint(
     else if (phase === 4)
       label += " · Delivering " + Math.ceil(town[at + 1]) + " " + cargo;
     else if (phase === 6) label += " · Building";
+    else if (phase === 9) label += " · Repairing";
     else if (phase === 22) label += " · Working";
   }
   // For soldiers the cargo-kind slot identifies the home guard.

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { chromium } from "playwright";
 import { browserExecutable } from "./support/browser.mjs";
 import "./support/output.mjs";
+import { clickMinimap } from "./support/map.mjs";
 const base = process.env.BASE_URL || "http://127.0.0.1:4173/";
 const live = process.argv.includes("--firestore");
 const browser = await chromium.launch({
@@ -132,6 +133,82 @@ try {
   );
   for (const [i, p] of players.entries())
     await p.screenshot({ path: "test-results/screenshots/duel-" + i + ".png" });
+  if (process.argv.includes("--encounter")) {
+    // March both sides into sight, and scout the western woodline with a
+    // worker while the armies meet at the central pass. Keep real fog on.
+    await Promise.all(
+      players.map((p, side) =>
+        p.evaluate((side) => {
+          if (!side)
+            sim.postMessage({ type: "nearestTask", ids: [6], task: 2 });
+          else
+            sim.postMessage({
+              type: "move",
+              orders: [{ id: 7, x: -85, z: 15 }],
+            });
+          sim.postMessage({
+            type: "move",
+            orders: [0, 1, 2, 3, 4].map((id) => ({
+              id,
+              x: side ? 1 : -1,
+              z: id * 2 - 4,
+            })),
+          });
+          window.encounter = {
+            shot: false,
+            hit: false,
+            wood: false,
+            stone: false,
+            working: [new Set(), new Set()],
+          };
+          sim.addEventListener("message", (e) => {
+            if (e.data.type !== "state") return;
+            const { combat } = e.data;
+            for (let i = 0; i < 5; i++) {
+              if (combat[4 * i + 3] > 0) encounter.shot = true;
+              if (combat[4 * i] < combat[4 * i + 1]) encounter.hit = true;
+            }
+          });
+        }, side),
+      ),
+    );
+    await clickMinimap(b, -93, 7);
+    await Promise.all(
+      players.map((p) =>
+        p.waitForFunction(() => encounter.shot && encounter.hit, null, {
+          timeout: 85000,
+        }),
+      ),
+    );
+    console.log("Both human armies automatically engaged and took damage");
+    await b.waitForFunction(
+      () => {
+        const view = window.__rts.inspectCombat(),
+          poses = view.visuals.workerPoses;
+        for (const [index, id] of [10, 12].entries()) {
+          const pose = poses[id];
+          if (!pose) continue;
+          const row = 7 + 4 * id;
+          if (view.rival[row] === 3 && view.rival[row + 2] === index)
+            encounter.working[index].add(Math.round(100 * pose.arm));
+          if (pose.wood) encounter.wood = true;
+          if (pose.stone) encounter.stone = true;
+        }
+        return (
+          encounter.wood &&
+          encounter.stone &&
+          encounter.working.every((s) => s.size >= 3)
+        );
+      },
+      null,
+      { timeout: 100000 },
+    );
+    console.log(
+      "Saw both opposing workers swing their arms and carry wood and stone",
+      await b.evaluate(() => encounter.working.map((s) => s.size)),
+    );
+    await b.screenshot({ path: "test-results/screenshots/duel-workers.png" });
+  }
   await b.close();
   await a.waitForSelector("#match-end:visible", { timeout: 22000 });
   assert.deepEqual(errors, []);
@@ -148,6 +225,19 @@ try {
           ["#duel-info", "#match-status", "#match-result", "#load-message"].map(
             (id) => document.querySelector(id)?.textContent,
           ),
+        ),
+      );
+  for (const p of players)
+    if (!p.isClosed())
+      console.log(
+        await p.evaluate(
+          () =>
+            window.state && [
+              state.tick,
+              ...state.state.slice(20, 32),
+              ...state.details.slice(25, 40),
+              window.encounter,
+            ],
         ),
       );
   throw error;

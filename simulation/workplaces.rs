@@ -73,7 +73,7 @@ pub struct Production {
     pub station: Option<usize>,
     pub signal: usize,
     pub delivered: u32,
-    progress: [f32; SLOTS],
+    pub(crate) progress: [f32; SLOTS],
     pub stored: u8,
     // Preserve the actual cargo type of each load even if the mine upgrades.
     loads: [u8; YARD_CAPACITY as usize],

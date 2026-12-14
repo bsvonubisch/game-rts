@@ -120,11 +120,38 @@ pub(super) enum Task {
 }
 #[derive(Clone, Copy, PartialEq, Default)]
 pub(super) struct Labor {
+    // Human controls have more phases (e.g. repair) than the AI job planner.
+    human_phase: Option<u32>,
     goal: Option<JobSite>,
     cargo: usize,
     amount: f32,
     working: bool,
     progress: f32,
+}
+impl Labor {
+    pub(super) fn from_player(s: &Simulation, u: &Unit) -> Self {
+        // Rival rows use raw resource IDs 0..5, then mixed mine loads 6..9.
+        let cargo = match u.cargo {
+            workplaces::COAL_LOAD => 5,
+            n if n >= workplaces::MINE_CARGO => n + 1,
+            n => n,
+        };
+        let mut work = Self {
+            amount: u.carry,
+            cargo,
+            human_phase: Some(u.phase),
+            ..Self::default()
+        };
+        if let Job::Produce(site, slot) = u.job {
+            if u.phase == 3 {
+                work.goal = Some(JobSite::Work(site * 2 + 1));
+                work.human_phase = Some(22);
+                work.working = true;
+                work.progress = s.buildings[site].production.progress[slot].min(1.);
+            }
+        }
+        work
+    }
 }
 #[derive(Clone, Copy, PartialEq)]
 enum JobSite {
@@ -905,6 +932,9 @@ pub(super) fn snapshot(b: &mut Battle) {
             Task::Passenger(host) => [14., 0., 5., host as f32],
             Task::Reserve => [0., 0., 0., 1.],
             Task::Labor(_) | Task::Forming | Task::Returning if town.defeated => [0., 0., 0., 1.],
+            Task::Labor(w) if w.human_phase.is_some() => {
+                [w.human_phase.unwrap() as f32, w.amount, w.cargo as f32, 0.]
+            }
             Task::Labor(w) => {
                 let phase = match w.goal {
                     Some(JobSite::Construction(_)) if w.working => 6.,
@@ -934,7 +964,7 @@ pub(super) fn snapshot(b: &mut Battle) {
                     27.,
                     active as f32,
                     if e.kind == SHAFT {
-                        (town.mine_level + 1) as f32
+                        (e.human_mine_level.unwrap_or(town.mine_level) + 1) as f32
                     } else {
                         0.
                     },

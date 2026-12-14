@@ -79,7 +79,7 @@ fn project(view: &mut Simulation, own: &Simulation) {
         } else if let Some((id, k)) = u.garrison.filter(|_| u.garrisoned) {
             Task::Tower(id * 2 + 1, k)
         } else if u.kind == 1 {
-            Task::Labor(Default::default())
+            Task::Labor(settlement::Labor::from_player(own, u))
         } else {
             Task::Reserve
         };
@@ -96,6 +96,7 @@ fn project(view: &mut Simulation, own: &Simulation) {
             -1
         };
         e.attacking = u.fighting;
+        e.raiding_building = u.fighting && e.target_building >= 0;
         e.human_motion = own.output[i * 4 + 3] > 0.;
         e.human_flight =
             airfield::limited(u.kind).then(|| [airfield::display_phase(u), 0., u.flight.lift, -1.]);
@@ -118,6 +119,7 @@ fn project(view: &mut Simulation, own: &Simulation) {
         e.z = b.z;
         e.angle = b.rotation;
         e.task = Task::Site(b.progress);
+        e.human_mine_level = (b.kind == workplaces::MINE).then_some(b.production.level);
         e.hidden = false;
     }
     if dirty {

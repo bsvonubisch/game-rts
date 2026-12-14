@@ -25,6 +25,7 @@ pub(crate) fn enemy_structure(kind: u32) -> bool {
 
 pub struct Raider {
     human_motion: bool,
+    human_mine_level: Option<usize>,
     human_flight: Option<[f32; 4]>,
     flight: Option<Box<settlement::aviation::Sortie>>,
     task: Task,
@@ -420,6 +421,7 @@ fn spawn_raider(s: &mut Simulation, kind: u32, x: f32, z: f32) -> i32 {
 fn new_enemy(s: &Simulation, kind: u32, p: (f32, f32), task: Task) -> Raider {
     Raider {
         human_motion: false,
+        human_mine_level: None,
         human_flight: None,
         flight: None,
         owner: s.battle.active,

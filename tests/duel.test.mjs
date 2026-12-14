@@ -25,6 +25,33 @@ function game(init) {
   s.duel_start();
   return s;
 }
+test("The opponent sees actual harvesting and return loads for every field resource", () => {
+  for (const raw of [0, 1, 2, 3, 4, 5]) {
+    const s = game((s, side) => {
+      for (let i = 0; i < 6; i++) s.dev_advance();
+      const x = side ? 60 : -60;
+      s.add_starting_building(1, x, 0, 0, 0);
+      s.spawn_worker(x, 7);
+      s.add_resource(raw, -60, 14, 1.5, 120);
+    });
+    assert.equal(s.gather(0, 0), 1);
+    const phases = new Set();
+    for (let i = 1; i <= 600; i++) {
+      s.duel_step(i);
+      const [, phase, amount] = read(s, "details_ptr", 5);
+      if (phase !== 3 && phase !== 4) continue;
+      s.duel_switch();
+      const [action, carried, cargo] = read(s, "enemy_town_ptr", 11).slice(7);
+      assert.equal(action, phase);
+      assert.equal(carried, amount);
+      assert.equal(cargo, raw);
+      s.duel_switch();
+      phases.add(phase);
+      if (phases.size === 2) break;
+    }
+    assert.deepEqual([...phases], [3, 4]);
+  }
+});
 test("Duel separates stock, housing, fog and orders, shares depletion and blocks duplicate plots", () => {
   const s = game((s, seat) => {
     const x = seat ? 60 : -60;

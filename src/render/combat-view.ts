@@ -366,6 +366,16 @@ export class CombatView {
   inspect() {
     return {
       alive: this.enemies.filter((e) => e.root.isEnabled()).length,
+      workerPoses: this.enemies.map((e) =>
+        e.kind === 1 && e.root.isEnabled()
+          ? {
+              arm: e.arms[1]?.rotation.x,
+              torso: e.torso.rotation.x,
+              wood: e.wood?.isEnabled(),
+              stone: e.stone?.isEnabled(),
+            }
+          : null,
+      ),
       ...this.projectiles.inspect(),
       falling: this.casualties.count,
       droneBursts: this.casualties.bursts.inspect(),
