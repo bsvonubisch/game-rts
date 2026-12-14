@@ -134,8 +134,8 @@ try {
   for (const [i, p] of players.entries())
     await p.screenshot({ path: "test-results/screenshots/duel-" + i + ".png" });
   if (process.argv.includes("--encounter")) {
-    // March both sides into sight, and scout the western woodline with a
-    // worker while the armies meet at the central pass. Keep real fog on.
+    // Keep the crossing clear until the scout can observe the work cycle.
+    // Once both deliveries are visible, meet in the pass under normal fog.
     await Promise.all(
       players.map((p, side) =>
         p.evaluate((side) => {
@@ -150,8 +150,8 @@ try {
             type: "move",
             orders: [0, 1, 2, 3, 4].map((id) => ({
               id,
-              x: side ? 1 : -1,
-              z: id * 2 - 4,
+              x: side ? 62 : -62,
+              z: id * 2 - 39,
             })),
           });
           window.encounter = {
@@ -173,14 +173,6 @@ try {
       ),
     );
     await clickMinimap(b, -93, 7);
-    await Promise.all(
-      players.map((p) =>
-        p.waitForFunction(() => encounter.shot && encounter.hit, null, {
-          timeout: 85000,
-        }),
-      ),
-    );
-    console.log("Both human armies automatically engaged and took damage");
     await b.waitForFunction(
       () => {
         const view = window.__rts.inspectCombat(),
@@ -208,6 +200,28 @@ try {
       await b.evaluate(() => encounter.working.map((s) => s.size)),
     );
     await b.screenshot({ path: "test-results/screenshots/duel-workers.png" });
+    await Promise.all(
+      players.map((p, side) =>
+        p.evaluate((side) => {
+          sim.postMessage({
+            type: "move",
+            orders: [0, 1, 2, 3, 4].map((id) => ({
+              id,
+              x: side ? 1 : -1,
+              z: id * 2 - 4,
+            })),
+          });
+        }, side),
+      ),
+    );
+    await Promise.all(
+      players.map((p) =>
+        p.waitForFunction(() => encounter.shot && encounter.hit, null, {
+          timeout: 85000,
+        }),
+      ),
+    );
+    console.log("Both human armies automatically engaged and took damage");
   }
   await b.close();
   await a.waitForSelector("#match-end:visible", { timeout: 22000 });
