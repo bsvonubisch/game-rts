@@ -134,5 +134,30 @@ export function smoothRoadNodes(
     if (curve.every((v, i) => !i || segment(curve[i - 1], v)))
       run.forEach((v, i) => Object.assign(v, curve[i]));
   }
+  // The navigation grid is coarser than the wall tool. Anchor the threshold
+  // and both approaches to the arch before worn paths inherit the centerline.
+  for (const { id, gate, x, z } of doors) {
+    if (!gate) continue;
+    const center = nodes.get(id);
+    if (!center || Math.hypot(center.x - x, center.z - z) > 2.85) continue;
+    center.x = x;
+    center.z = z;
+    const { dx, dz } = gate;
+    for (const n of center.neighbors) {
+      const q = nodes.get(n)!;
+      const a = point(id),
+        b = point(n);
+      const dot = (b.x - a.x) * dx + (b.z - a.z) * dz;
+      if (Math.abs(dot) < 1) continue;
+      const d =
+        Math.sign(dot) *
+        Math.max(2.25, Math.abs((q.x - x) * dx + (q.z - z) * dz));
+      const target = { ...q, x: x + dx * d, z: z + dz * d };
+      if (free(target.x, target.z)) {
+        q.x = target.x;
+        q.z = target.z;
+      }
+    }
+  }
   return nodes;
 }

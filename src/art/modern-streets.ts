@@ -73,7 +73,12 @@ export function roadBridge(scene: Scene, span: number) {
   return s.finish("Cable bridge");
 }
 
-export function securityLine(s: Sculpt, gate: boolean, mask: number) {
+export function securityLine(
+  s: Sculpt,
+  gate: boolean,
+  mask: number,
+  arms?: number[],
+) {
   if (gate) {
     for (const side of sides) {
       const x = side * 1.72;
@@ -103,15 +108,17 @@ export function securityLine(s: Sculpt, gate: boolean, mask: number) {
     if (mask & (1 << i)) {
       const arm = (color: string, y: number, h: number, w: number) => {
         const x = i % 2 === 0,
-          offset = i < 2 ? 1.27 : -1.27;
+          reach = arms?.[i] ?? 2,
+          length = reach - 0.58,
+          offset = ((i < 2 ? 1 : -1) * (reach + 0.58)) / 2;
         s.box(
           color,
           x ? offset : 0,
           y,
           x ? 0 : offset,
-          x ? 1.46 : w,
+          x ? length : w,
           h,
-          x ? w : 1.46,
+          x ? w : length,
         );
       };
       arm(concrete, 1.45, 2.9, 0.8);

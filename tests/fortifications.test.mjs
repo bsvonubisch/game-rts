@@ -280,6 +280,21 @@ test("A short return from an empty wall socket ends on the tower and meets its v
     assert.ok(fit.width / 2 + fit.offset >= (age === 6 ? 2.73 : 1.93));
   }
 });
+test("a corner keeps one centered pier and fits all four arms independently", () => {
+  const site = wall(0),
+    sides = [wall(-2.5), wall(4), { ...wall(0), z: 3 }, { ...wall(0), z: -4 }];
+  for (const age of [2, 3, 4, 5, 6]) {
+    const fit = wallFit(site, sides, age, 15);
+    assert.deepEqual(fit.arms, [2, 1.5, 1.25, 2]);
+    assert.equal(fit.width, 4);
+    assert.equal(fit.offset, 0);
+    assert.equal(
+      wallFit(sides[0], [site], age, 1).width / 2 +
+        wallFit(sides[0], [site], age, 1).offset,
+      1.25,
+    );
+  }
+});
 test("A single click closes an existing gate without a refund or a duplicate slot", () => {
   const s = setup();
   s.add_starting_building(11, 0, 0, 0);

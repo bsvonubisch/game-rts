@@ -145,39 +145,58 @@ function masonry(s: Sculpt, x: number, w: number, d: number, rows: number) {
     }
   }
   const y = rows * 0.48;
-  s.box(lintel, x, y, 0, w + 0.08, 0.22, d + 0.22);
+  s.box(lintel, x, y, 0, w, 0.22, d + 0.22);
   for (let j = 0; j < (w < 2 ? 1 : 4); j++) {
-    const px = w < 2 ? x : x + ((j - 1.5) * (w - 0.7)) / 3;
+    const px = w < 2 ? x : x + ((j - 1.5) * (w - 1)) / 3;
     s.box(limestone, px, y + 0.34, 0, 0.68, 0.59, d);
   }
 }
-function fort(s: Sculpt, gate: boolean, connections: number) {
+function fort(s: Sculpt, gate: boolean, connections: number, arms?: number[]) {
   if (!gate) {
-    const branch = connections & 10;
-    const left = branch && !(connections & 4) ? -0.8 : -2,
-      right = branch && !(connections & 1) ? 0.8 : 2;
-    masonry(s, (left + right) / 2, right - left, 1.48, 5);
-    for (const side of [-1, 1]) {
-      if (!(connections & (side > 0 ? 2 : 8))) continue;
+    if (!(connections & 10)) {
+      masonry(s, 0, 4, 1.48, 5);
+      return;
+    }
+    // Corner and T joints own one pier. Each arm ends against the pier
+    // instead of running a complete row of battlements through its cap.
+    for (let i = 0; i < 4; i++) {
+      if (!(connections & (1 << i))) continue;
+      const side = i < 2 ? 1 : -1,
+        reach = arms?.[i] ?? 2;
+      const arm = (
+        color: string,
+        y: number,
+        h: number,
+        w: number,
+        start: number,
+        end: number,
+      ) => {
+        const offset = (side * (start + end)) / 2,
+          length = end - start;
+        if (i % 2) s.box(color, 0, y, offset, w, h, length);
+        else s.box(color, offset, y, 0, length, h, w);
+      };
       for (let j = 0; j < 5; j++)
-        s.box(
+        arm(
           j % 2 ? limestone : "#a59c8b",
-          0,
           0.24 + j * 0.48,
-          side * 1.41,
-          1.48,
-          0.47,
-          1.37,
+          0.469,
+          1.48 - (j % 2) * 0.04,
+          0.8,
+          reach - 0.012,
         );
-      s.box(lintel, 0, 2.4, side * 1.45, 1.7, 0.22, 1.32);
-      s.box(limestone, 0, 2.74, side * 1.61, 1.48, 0.59, 0.65);
+      arm(lintel, 2.4, 0.22, 1.7, 0.8, reach);
+      const count = Math.round((reach - 0.8) / 1.08);
+      for (let j = 0; j < count; j++) {
+        const span = (reach - 0.8) / count,
+          mid = 0.8 + span * (j + 0.5),
+          half = Math.min(0.34, span * 0.32);
+        arm(limestone, 2.74, 0.59, 1.48, mid - half, mid + half);
+      }
     }
-    if (branch) {
-      s.box("#a59c8b", 0, 1.32, 0, 1.6, 2.64, 1.6);
-      s.box(lintel, 0, 2.68, 0, 1.82, 0.21, 1.82);
-      s.box(limestone, 0, 2.99, 0, 1.21, 0.48, 1.21);
-    }
-
+    s.box("#a59c8b", 0, 1.32, 0, 1.6, 2.64, 1.6);
+    s.box(lintel, 0, 2.68, 0, 1.82, 0.21, 1.82);
+    s.box(limestone, 0, 2.99, 0, 1.21, 0.48, 1.21);
     return;
   }
   for (const side of [-1, 1]) {
@@ -267,12 +286,13 @@ export function ageBuilding(
   age: number,
   connections = 0,
   team?: string,
+  arms?: number[],
 ) {
   const s = new Sculpt(scene, team);
   if (kind === 9) clinic(s, age);
   else if (kind === 12) workshop(s, age >= 3);
   else {
-    fort(s, kind === 11, connections);
+    fort(s, kind === 11, connections, arms);
     if (age >= 4 && kind === 11)
       pitchedRoof(s, 0, 4.35, 0, 3.84, 3.17, 0.98, roofs.army);
     else if (age >= 4) {

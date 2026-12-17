@@ -553,7 +553,19 @@ export class TerrainSurface {
         // A short, narrower doorstep meets the shared street. Skip doors
         // with no nearby road rather than drawing a spur through an obstacle.
         for (const entry of enemy ? roads.rivalEntrances : roads.entrances) {
-          if (entry.gate) continue;
+          if (entry.gate) {
+            // Carry the paving all the way through even a one-sided entrance.
+            const { dx, dz } = entry.gate;
+            approaches.moveTo(
+              pixel(entry.x - dx * 1.35),
+              pixel(entry.z - dz * 1.35),
+            );
+            approaches.lineTo(
+              pixel(entry.x + dx * 1.35),
+              pixel(entry.z + dz * 1.35),
+            );
+            continue;
+          }
           const node = nodes.get(entry.id);
           if (!node || Math.hypot(entry.x - node.x, entry.z - node.z) > 4.1)
             continue;

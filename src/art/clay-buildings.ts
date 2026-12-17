@@ -37,9 +37,10 @@ export function buildingShell(
   age: number,
   connections = 0,
   team?: string,
+  arms?: number[],
 ) {
   if (kind === 29) return trackModel(scene, connections, age);
-  if (age >= 6) return modernBuilding(scene, kind, connections, team);
+  if (age >= 6) return modernBuilding(scene, kind, connections, team, arms);
   if (kind === 20) return ornament(scene, kind, team);
   if (age >= 5 && kind !== 10 && kind !== 11)
     return industrialBuilding(scene, kind, team);
@@ -49,7 +50,7 @@ export function buildingShell(
   if (kind === 15) return createAcademy(scene, age);
   if (age >= 3 && (kind <= 5 || kind === 13))
     return medievalBuilding(scene, kind, team);
-  if (kind >= 9) return ageBuilding(scene, kind, age, connections, team);
+  if (kind >= 9) return ageBuilding(scene, kind, age, connections, team, arms);
   if (kind === 6) return createStable(scene, age);
   if (age >= 2) return createIronBuilding(scene, kind, connections, team);
   if (kind === 5) return createDefenseTower(scene, age, team);
@@ -88,6 +89,7 @@ export function createClayBuilding(
   age = 0,
   connections = 0,
   span = 12,
+  arms?: number[],
 ) {
   const root = new TransformNode("clay building " + kind, scene),
     shell = new TransformNode("building shell", scene),
@@ -110,7 +112,7 @@ export function createClayBuilding(
       shadows.addShadowCaster(mesh);
     }
   } else {
-    const mesh = buildingShell(scene, kind, age, connections);
+    const mesh = buildingShell(scene, kind, age, connections, undefined, arms);
     mesh.parent = shell;
     shadows.addShadowCaster(mesh);
   }

@@ -14,6 +14,43 @@ const { smoothRoadNodes } = await import(
     Buffer.from(b.outputFiles[0].text).toString("base64")
 );
 const id = (x, z) => z * GRID_SIZE + x;
+test("gate thresholds and inside and outside approaches stay on axis between grid cells", () => {
+  for (const [dx, dz] of [
+    [1, 0],
+    [0, 1],
+    [Math.SQRT1_2, Math.SQRT1_2],
+  ]) {
+    const center = id(40, 40),
+      step = dx > dz ? 1 : GRID_SIZE;
+    const edges = new Map([
+      [center, [center - step, center + step]],
+      [center - step, [center]],
+      [center + step, [center]],
+    ]);
+    const entry = {
+      id: center,
+      gate: { dx, dz },
+      x: 81 - EDGE,
+      z: 79.25 - EDGE,
+    };
+    const nodes = smoothRoadNodes(
+      new Float32Array(),
+      new Uint8Array(GRID_SIZE ** 2),
+      0.1,
+      edges,
+      undefined,
+      0,
+      [entry],
+    );
+    for (const dir of [-1, 0, 1]) {
+      const q = nodes.get(center + dir * step),
+        x = q.x - entry.x,
+        z = q.z - entry.z;
+      assert.ok(Math.abs(x * dz - z * dx) < 1e-5);
+      assert.equal(Math.sign(x * dx + z * dz), dir);
+    }
+  }
+});
 test("road centerlines smooth stair-step paths without moving their endpoints", () => {
   const values = new Float32Array(GRID_SIZE * GRID_SIZE),
     blocked = new Uint8Array(GRID_SIZE * GRID_SIZE),

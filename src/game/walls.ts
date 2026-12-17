@@ -240,28 +240,33 @@ export function neighbors(p: Piece, sites: Piece[]) {
 // end of a straight wall to the neighboring stonework. Never bridge a
 // walkable gap just by stretching a model.
 export function wallFit(p: Piece, sites: Piece[], age: number, mask: number) {
-  let left = 2,
-    right = 2;
+  const arms = [2, 2, 2, 2];
   for (const s of sites) {
     if (s.kind === 29) continue;
     const { u, v } = local(p, s, p.rotation);
-    const d = Math.abs(u);
-    if (Math.abs(v) > 0.55 || d < 1.98 || d > (s.kind === 13 ? 6.06 : 4.06))
+    const d = Math.max(Math.abs(u), Math.abs(v));
+    if (
+      Math.min(Math.abs(u), Math.abs(v)) >= 0.55 ||
+      d < (s.kind === 13 ? 3.98 : 1.98) ||
+      d > (s.kind === 13 ? 6.06 : 4.06)
+    )
       continue;
+    const index = Math.abs(u) > Math.abs(v) ? (u > 0 ? 0 : 2) : v > 0 ? 1 : 3;
     const edge =
       s.kind === 13
         ? d - (age >= 6 ? 2.54 : 2.79)
         : s.kind === 5
           ? d - (age >= 6 ? 1.18 : age === 3 ? 2.05 : 1.55)
           : s.kind === 11
-            ? d - 1.97
-            : d * 0.5;
-    if (u < 0) left = edge;
-    else right = edge;
+            ? d - 2
+            : d / 2;
+    arms[index] = Math.max(0.82, edge);
   }
-  // Branches must retain the corner post at the center of the plot.
-  if (mask & 10) return { width: Math.max(left, right) * 2, offset: 0 };
-  return { width: left + right + 0.03, offset: (right - left) * 0.5 };
+  // Scaling a corner shifts the post and stretches the perpendicular arms.
+  // Leave the pier centered and build each connected arm to its own seam.
+  if (mask & 10) return { width: 4, offset: 0, arms };
+  const [right, , left] = arms;
+  return { width: left + right, offset: (right - left) * 0.5 };
 }
 export function planLine(
   tool: number,

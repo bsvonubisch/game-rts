@@ -564,6 +564,7 @@ export function modernBuilding(
   k: number,
   connections: number,
   team?: string,
+  arms?: number[],
 ) {
   if (k === 32) return powerStation(scene);
   const s = new Sculpt(scene, team);
@@ -605,7 +606,7 @@ export function modernBuilding(
       break;
     case 10:
     case 11:
-      securityLine(s, k === 11, connections);
+      securityLine(s, k === 11, connections, arms);
       break;
     case 19:
     case 20:

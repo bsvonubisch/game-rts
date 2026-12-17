@@ -54,6 +54,7 @@ export class EconomyView {
     progress: number;
     healthBar: HealthBar;
     connections: number;
+    arms?: number[];
     span: number;
     healthOffset: number;
     kind: number;
@@ -125,7 +126,12 @@ export class EconomyView {
     arrow.isPickable = false;
     this.exitMarker.setEnabled(false);
   }
-  private createBuildingModel(kind: number, mask = 0, span = 12) {
+  private createBuildingModel(
+    kind: number,
+    mask = 0,
+    span = 12,
+    arms?: number[],
+  ) {
     return createClayBuilding(
       this.scene,
       this.shadows,
@@ -133,6 +139,7 @@ export class EconomyView {
       this.age,
       mask,
       span,
+      arms,
     );
   }
   private showGrid(show: boolean, x: number, z: number, extent = 12) {
@@ -190,11 +197,12 @@ export class EconomyView {
         p.kind === 29 || p.kind === 10 || p.kind === 5
           ? neighbors(p, world)
           : 0;
-      const key = p.kind + mask * 100;
+      const fit = p.kind === 10 ? wallFit(p, world, this.age, mask) : undefined;
+      const key = [p.kind, mask, fit?.arms].join("/");
       let root = this.wallPreview[i];
       if (root?.metadata?.key !== key) {
         root?.dispose();
-        root = this.previewFor(p.kind, mask).clone(
+        root = this.previewFor(p.kind, mask, 12, fit?.arms).clone(
           "fortification preview",
           null,
         )!;
@@ -243,8 +251,7 @@ export class EconomyView {
         p.z,
       );
       root.rotation.y = p.rotation;
-      if (p.kind === 10) {
-        const fit = wallFit(p, world, this.age, mask);
+      if (fit) {
         root.scaling.x = fit.width / 4;
         root.position.x += fit.offset * Math.cos(p.rotation);
         root.position.z -= fit.offset * Math.sin(p.rotation);
@@ -298,15 +305,20 @@ export class EconomyView {
       exitVisible: this.exitMarker.isEnabled(),
     };
   }
-  private previewFor(kind: number, mask = 0, span = 12) {
+  private previewFor(kind: number, mask = 0, span = 12, arms?: number[]) {
     const key = kind + mask * 100;
     let preview = this.previews.get(key);
-    if (preview && kind === 3 && preview.metadata?.span !== span) {
+    if (
+      preview &&
+      ((kind === 3 && preview.metadata?.span !== span) ||
+        (kind === 10 && preview.metadata?.shape !== arms?.join()))
+    ) {
       preview.dispose();
       preview = undefined;
     }
     if (!preview) {
-      const model = this.createBuildingModel(kind, mask, span);
+      const model = this.createBuildingModel(kind, mask, span, arms);
+      if (arms) model.root.metadata = { shape: arms.join() };
       if (kind === 3) model.root.metadata = { span };
       preview = model.root;
       model.scaffold.dispose();
@@ -447,10 +459,24 @@ export class EconomyView {
           : kind === 29 || kind === 10 || kind === 5
             ? neighbors({ kind, x, z, rotation: rotations[i] }, this.sites)
             : 0;
+      const arms =
+        b && !lineChanged
+          ? b.arms
+          : kind === 10 && connections & 10
+            ? wallFit(
+                { x, z, rotation: rotations[i], kind },
+                sites,
+                this.age,
+                connections,
+              ).arms
+            : undefined;
       const span = kind === 3 ? workplaces[i * WORKPLACE_SIZE + 9] || 12 : 0;
       if (
         b &&
-        (b.kind !== kind || b.connections !== connections || b.span !== span)
+        (b.kind !== kind ||
+          b.connections !== connections ||
+          b.span !== span ||
+          (b.arms !== arms && b.arms?.join() !== arms?.join()))
       ) {
         b.root.dispose();
         b.healthBar.dispose();
@@ -459,7 +485,7 @@ export class EconomyView {
       if (!b) {
         this.gridKey = "";
         const { root, shell, scaffold, chimney, workplace } =
-          this.createBuildingModel(kind, connections, span);
+          this.createBuildingModel(kind, connections, span, arms);
         if (
           window.firstDawnPeer &&
           !decoration(kind) &&
@@ -496,6 +522,7 @@ export class EconomyView {
           workplace,
           kind,
           connections,
+          arms,
           span,
           healthBar: this.healthBars.create(),
           healthOffset:
