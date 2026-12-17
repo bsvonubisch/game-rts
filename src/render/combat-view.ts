@@ -14,7 +14,10 @@ import { Vector3 } from "@babylonjs/core/Maths/math.vector";
 import { ClayUnits, type ClayRig } from "../art/clay-units";
 import { Projectiles } from "./projectiles";
 import { HealthBars, inspectHealthBar, type HealthBar } from "./health-bars";
-const shoots = new Set([3, 9, 11, 15, 16, 19, 20]);
+const ranged = new Set([3, 9, 11, 15, 16, 19, 20]);
+function shoots(role: number, age: number) {
+  return ranged.has(role) || (role === 4 && age >= 6);
+}
 function healthBarHeight(kind: number) {
   return kind === 9
     ? 5.5
@@ -69,6 +72,48 @@ export class CombatView {
     this.projectiles = new Projectiles(scene);
   }
   private readonly probe = new Vector3();
+  // Both armies fire by their current unit role. Enemy IDs may encode a
+  // compact AI type or a copy of the other player's full roster.
+  private fire(
+    rig: ClayRig,
+    role: number,
+    age: number,
+    to: Vector3 | null | undefined,
+    carrier?: ClayRig,
+  ) {
+    if (role === 16 && age >= 6) {
+      if (to) this.projectiles.tank(rig.root.position, to);
+      return;
+    }
+    if (role === 11 && age >= 6) {
+      if (to)
+        for (let j = 0; j < 3; j++)
+          this.projectiles.add(
+            "rocket",
+            rig.root.position.add(new Vector3((j - 1) * 0.63, 2.6, 0)),
+            to,
+            j * 0.105,
+          );
+      return;
+    }
+    if (role === 9 || role === 11 || role === 16) this.swings.set(rig, 0);
+    if (!to) return;
+    const height = carrier ? 2.45 : role === 9 ? 4.85 : role === 19 ? 1.9 : 1.5;
+    const from = (carrier ?? rig).root.position.add(new Vector3(0, height, 0));
+    const style =
+      role === 20 || role === 11 || role === 16
+        ? "stone"
+        : role === 19
+          ? "rpg"
+          : role === 9
+            ? "lob"
+            : age >= 6
+              ? "tracer"
+              : age >= 4
+                ? "shot"
+                : "arrow";
+    this.projectiles.add(style, from, to);
+  }
   private ghosts = new Map<Observation, ClayRig>();
   private models(key: number) {
     let template = this.rivalModels.get(key);
@@ -270,12 +315,9 @@ export class CombatView {
           ? 3.5
           : 2.6;
       bar.setFraction(enemies[at + 3] / enemies[at + 4]);
+      const role = enemySite(kind) ? -1 : rivalUnit(kind, theirAge);
       if (
-        (kind === 3 ||
-          kind === 84 ||
-          kind === 9 ||
-          (kind === 7 && theirAge >= 3) ||
-          (kind === 0 && theirAge >= 6)) &&
+        shoots(role, theirAge) &&
         enemies[at + 6] > 0 &&
         enemies[at + 6] !== this.enemyShots[i]
       ) {
@@ -296,28 +338,7 @@ export class CombatView {
                     buildings[building * 4 + 2],
                   )
                 : null;
-        if (to && kind === 7 && theirAge >= 6)
-          this.projectiles.tank(r.root.position, to);
-        else if (to) {
-          if (kind === 7) this.swings.set(r, 0);
-          const style =
-            kind === 84
-              ? "stone"
-              : kind === 7
-                ? theirAge === 3
-                  ? "lob"
-                  : "stone"
-                : theirAge >= 6
-                  ? "tracer"
-                  : theirAge >= 4
-                    ? "shot"
-                    : "arrow";
-          this.projectiles.add(
-            style,
-            r.root.position.add(new Vector3(0, 1.5, 0)),
-            to,
-          );
-        }
+        this.fire(r, role, theirAge, to);
       }
       this.enemyShots[i] = enemies[at + 6];
     }
@@ -343,15 +364,10 @@ export class CombatView {
       }
       if (
         i < units.length &&
-        (shoots.has(units[i].kind) || (age >= 6 && units[i].kind === 4)) &&
+        shoots(units[i].kind, age) &&
         combat[at + 3] > 0 &&
         combat[at + 3] !== this.shots[i]
       ) {
-        const kind = units[i].kind,
-          volley = kind === 11 && age >= 6;
-        const tank = kind === 16 && age >= 6;
-        if (!volley && !tank && [9, 11, 16].includes(kind))
-          this.swings.set(units[i], 0);
         const target = combat[at + 2],
           hit = this.enemies[target];
         // A finishing hit can arrive with a dead target in the same snapshot.
@@ -362,41 +378,9 @@ export class CombatView {
                 new Vector3(0, enemySite(hit.kind) ? 2.4 : 1.3, 0),
               )
             : null;
-        if (to && tank) this.projectiles.tank(units[i].root.position, to);
-        else if (to && volley) {
-          for (let j = 0; j < 3; j++)
-            this.projectiles.add(
-              "rocket",
-              units[i].root.position.add(new Vector3((j - 1) * 0.63, 2.6, 0)),
-              to,
-              j * 0.105,
-            );
-        } else if (to) {
-          const carrier =
-            transport[i * 2 + 1] === 1 ? units[transport[i * 2]] : undefined;
-          const from = (carrier ?? units[i]).root.position.add(
-            new Vector3(
-              0,
-              carrier ? 2.45 : kind === 9 ? 4.85 : kind === 19 ? 1.9 : 1.5,
-              0,
-            ),
-          );
-          const style =
-            kind === 20
-              ? "stone"
-              : kind === 19
-                ? "rpg"
-                : age >= 6 && [3, 4, 15].includes(kind)
-                  ? "tracer"
-                  : kind === 9
-                    ? "lob"
-                    : kind === 11 || kind === 16
-                      ? "stone"
-                      : age >= 4
-                        ? "shot"
-                        : "arrow";
-          this.projectiles.add(style, from, to);
-        }
+        const carrier =
+          transport[i * 2 + 1] === 1 ? units[transport[i * 2]] : undefined;
+        this.fire(units[i], units[i].kind, age, to, carrier);
       }
       this.shots[i] = combat[at + 3] || 0;
     }

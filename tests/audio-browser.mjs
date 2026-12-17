@@ -1,6 +1,6 @@
 import { chromium } from "playwright";
 import { browserExecutable } from "./support/browser.mjs";
-import { minimapPoint } from "./support/map.mjs";
+import { clickMinimap } from "./support/map.mjs";
 import assert from "node:assert/strict";
 import { mkdir } from "node:fs/promises";
 await mkdir("test-results/screenshots", { recursive: true });
@@ -37,10 +37,6 @@ try {
       page.screenshot({
         path: "test-results/screenshots/audio-" + n + "-" + mode + ".png",
       });
-    const pan = async (x, z) => {
-      const b = await page.locator("#minimap").boundingBox();
-      await page.mouse.click(...minimapPoint(b, x, z));
-    };
     try {
       await page.goto(
         process.env.BASE_URL || "http://127.0.0.1:4173/?raids=off",
@@ -74,12 +70,13 @@ try {
       const bridge = await page.evaluate(() =>
         window.__rts.buildings.find((b) => b.kind === 3),
       );
-      await pan(bridge.x, bridge.z);
+      await clickMinimap(page, bridge.x, bridge.z);
       await page.waitForFunction(
         () => window.__rts.inspectAudio().water > 0.85,
       );
       await page.waitForFunction(() => window.peak() > 0.001);
-      await pan(-4, 6);
+      const home = await page.evaluate(() => window.__rts.buildings[0]);
+      await clickMinimap(page, home.x, home.z);
       await page.keyboard.press("F1");
       await page.click("#task-wood");
       await page.waitForFunction(

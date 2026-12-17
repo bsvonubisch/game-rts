@@ -901,6 +901,9 @@ export class ClayUnits {
       }
     }
     if (paused) return;
+    // Animate the same joints for both armies, including copied duel units.
+    if (this.enemy && enemySite(r.kind)) return;
+    const role = this.enemy ? rivalUnit(r.kind, this.age) : r.kind;
     // At city scale the idle bob is less than a pixel. Hold just the resting
     // infantry pose between orders, keeping the stealth pulse independent.
     const resting =
@@ -916,7 +919,7 @@ export class ClayUnits {
     r.resting = resting;
     // Snappy, slightly stepped clay motion; distance/commands stay in the authoritative simulation.
     const t = Math.floor(time * 24) / 24,
-      cycle = t * (r.kind === 2 ? 11 : 9) + id * 1.7,
+      cycle = t * (role === 2 ? 11 : 9) + id * 1.7,
       bob = walking
         ? Math.abs(Math.sin(cycle)) * 0.055
         : resting
@@ -925,10 +928,10 @@ export class ClayUnits {
     if (walking)
       for (const wheel of r.wheels)
         wheel.rotation.x =
-          t * (r.kind === 7 ? 4.7 : r.kind === 13 ? 7 / wheel.scaling.x : 10);
+          t * (role === 7 ? 4.7 : role === 13 ? 7 / wheel.scaling.x : 10);
     if (r.aircraft) {
       const lift = cargoKind;
-      const hovering = r.kind === 21 || r.kind === 85;
+      const hovering = role === 21;
       r.torso.position.y =
         lift * (hovering ? 0.14 : 0.062) * Math.sin(t * 3 + id);
       r.torso.rotation.x = lift * (walking && hovering ? 0.15 : 0);
@@ -977,38 +980,35 @@ export class ClayUnits {
     });
     if (r.operator) animateOperator(r.operator, walking, cycle, bob);
     if (!r.horse && !r.arms.length) {
-      if (r.kind === 7 && this.age < 3)
+      if (role === 7 && this.age < 3)
         r.torso.position.z = phase === 7 ? Math.sin(t * 6.28) * 0.41 : 0;
       return;
     }
     r.torso.position.y =
       (r.horse
-        ? r.kind === 6 || (r.kind === 2 && this.age === 1)
+        ? role === 6 || (role === 2 && this.age === 1)
           ? 0.68
           : 1.12
         : 0) + bob;
     r.torso.rotation.z = walking ? Math.sin(cycle) * 0.035 : 0;
     const working =
-        (r.kind === 1 || r.kind === 10) &&
+        (role === 1 || role === 10) &&
         !walking &&
         (phase === 3 || phase === 6 || phase === 9),
-      loaded = (r.kind === 1 || r.kind === 6) && carry > 0.01 && !working;
+      loaded = (role === 1 || role === 6) && carry > 0.01 && !working;
     r.torso.rotation.x = working ? 0.07 + Math.sin(t * 7 + id) * 0.09 : 0;
     for (let j = 0; j < r.legs.length; j++)
       r.legs[j].rotation.x = walking
         ? Math.sin(cycle + (j === 0 || j === 3 ? 0 : Math.PI)) *
-          (r.kind === 2 ? 0.55 : 0.48)
+          (role === 2 ? 0.55 : 0.48)
         : 0;
     r.arms.forEach((a, j) => {
-      if (
-        (r.kind === 19 && !this.enemy) ||
-        (this.age >= 6 && (this.enemy ? r.kind === 0 : r.kind === 4))
-      ) {
+      if (role === 19 || (this.age >= 6 && role === 4)) {
         a.rotation.x =
           phase === 7 ? -0.12 : walking ? 0.25 + 0.07 * Math.sin(cycle) : 0.16;
         return;
       }
-      if (r.kind === 3 && this.age >= 6) {
+      if (role === 3 && this.age >= 6) {
         a.rotation.x =
           phase === 7
             ? -0.12 + 0.036 * Math.sin(t * 56)
@@ -1018,16 +1018,16 @@ export class ClayUnits {
         return;
       }
       a.rotation.x =
-        r.kind === 6
+        role === 6
           ? -0.78
           : phase === 12
             ? -0.64 + 0.22 * Math.sin(t * 5 + j)
-            : (r.kind === 4 || r.kind === 8) && j === 1
+            : (role === 4 || role === 8) && j === 1
               ? phase === 7
                 ? 0.9 + 0.42 * Math.sin(t * 6.28)
                 : 0.12
               : phase === 7
-                ? r.kind === 3
+                ? role === 3
                   ? -1.3 + (j ? Math.sin(t * 7) * 0.15 : 0)
                   : j
                     ? -0.6 - Math.sin(t * 8) * 0.8

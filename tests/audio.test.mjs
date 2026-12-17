@@ -46,6 +46,7 @@ function scenario() {
     battle: [0],
     enemies: [],
     enemyInfo: [],
+    sides: [],
     rival: [1],
     rotations: [0],
     workplaces: [],
@@ -167,6 +168,20 @@ test("Air watch audio follows nearby firing, favors the nearest tower and stops 
   assert.equal(heard[2].clip, "cannon");
   assert.ok(heard[2].pan < 0 && heard[2].channel === "combat");
 });
+test("A mixed-age battle uses the firing army's own age for each cue", () => {
+  const { state, step, heard } = scenario();
+  state.enemies = [-5, 0, 0, 60, 60, 0, 0, 0, 3, 0, 0, 60, 60, 0, 0, 0];
+  state.enemyInfo = [3, -1, -1, 3, -1, -1];
+  state.rival = Array(16).fill(0);
+  state.sides = [1, (6 << 2) | 2];
+  step();
+  heard.length = 0;
+  state.enemies[6] = 1;
+  state.enemies[14] = 1;
+  step();
+  const names = heard.map((s) => s.clip);
+  assert.ok(names.includes("bow") && names.includes("musket"), names.join(","));
+});
 test("A vehicle loss sounds once and hidden rival vehicles stay quiet", () => {
   const { state, heard, step } = scenario();
   state.age = 6;
@@ -174,6 +189,7 @@ test("A vehicle loss sounds once and hidden rival vehicles stay quiet", () => {
   state.enemies = [1, 0, 0, 12, 100, 0, 0, 0];
   state.enemyInfo = [7, 0, -1];
   state.rival = [1, 6];
+  state.sides = [(6 << 2) | 1];
   step();
   heard.length = 0;
   state.enemies[3] = -1;
@@ -284,6 +300,7 @@ test("Scouts switch from horse to vehicle sounds on each side's own advancement"
     const enemy = scenario();
     enemy.state.enemies = [0, 0, 0, 115, 115, 1, 0, 0];
     enemy.state.enemyInfo = [2, -1, -1];
+    enemy.state.sides = [(age << 2) | 1];
     enemy.state.rival = [1, 0, 0, 0, 0, 0, 0, 14, 0, 0, 1, age];
     enemy.step();
     assert.ok(
@@ -299,6 +316,7 @@ test("Modern street traffic omits legacy cart, paving and horse cues even with a
     state.state[3] = 1;
     state.enemies = [0, 0, 0, 115, 115, 1, 0, 0];
     state.enemyInfo = [2, -1, -1];
+    state.sides = [(2 << 2) | 1];
     state.rival = [1, 0, 0, 0, 0, 0, 0, 14, 0, 0, 1, 2];
     step(false, true);
     game.select(new Set([0]), kind, null);

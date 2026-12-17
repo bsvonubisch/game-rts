@@ -14,6 +14,7 @@ type Snapshot = {
   combat: Float32Array;
   enemies: Float32Array;
   enemyInfo: Float32Array;
+  sides: Uint8Array;
   rival: Float32Array;
   healing: Uint8Array;
   buildings: Float32Array;
@@ -499,13 +500,16 @@ export class GameSounds {
         kind = s.enemyInfo[(3 * i) / 8],
         task = taskAt(i / 8);
       if (s.enemies[i + 3] < 0 || prev.enemies[i + 3] < 0) continue;
+      // Rivals can be in different ages in the same battle.
+      const age = s.sides[i / 8] >> 2;
+      const role = rivalUnit(kind, age);
       if (s.enemies[i + 3] <= 0) {
         if (prev.enemies[i + 3] > 0 && kind === 28)
           this.droneBurst(prev.enemies[i], prev.enemies[i + 1]);
         else if (
           prev.enemies[i + 3] > 0 &&
           !enemySite(kind) &&
-          vehicle(rivalUnit(kind, s.rival.at(-1) ?? 0), s.rival.at(-1) ?? 0)
+          vehicle(role, age)
         )
           this.local(
             "cannon",
@@ -549,15 +553,8 @@ export class GameSounds {
         continue;
       }
       if (s.enemies[i + 6] > 0 && prev.enemies[i + 6] !== s.enemies[i + 6])
-        this.strike(
-          rivalUnit(kind, s.rival[s.rival.length - 1]),
-          x,
-          z,
-          s.rival[s.rival.length - 1],
-        );
+        this.strike(role, x, z, age);
       if (s.enemies[i + 5]) {
-        const age = s.rival[s.rival.length - 1];
-        const role = rivalUnit(kind, age);
         if (!airborne(role)) this.footfall(s, x, z, role, age);
       } else if (kind === 1) this.work(x, z, s.rival[task], s.rival[task + 2]);
       if (kind === 1 && prev.rival[task + 1] > 0 && !s.rival[task + 1])

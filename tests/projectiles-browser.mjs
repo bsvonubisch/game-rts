@@ -28,6 +28,11 @@ try {
               const { ids, target, serial, x, z, finish } = f;
               data.enemies[target * 8] = x + 14;
               data.enemies[target * 8 + 1] = z + 6;
+              if (f.attacker !== undefined) {
+                data.enemyInfo.set([f.attacker, ids[0], -1], target * 3);
+                data.enemies[target * 8 + 6] = serial;
+                return;
+              }
               if (finish) data.enemies[target * 8 + 3] = 0;
               for (const id of ids) {
                 data.combat[id * 4 + 2] = target;
@@ -121,6 +126,39 @@ try {
         await page.waitForFunction(
           () => !window.__rts.inspectCombat().visuals.rpg,
         );
+        // Human opponents use 64 + role for units that have no compact AI
+        // code, while the same tank may arrive under the AI's siege code.
+        if (location === "foot") {
+          for (const [attacker, effect, count] of [
+            [83, "rpg", 1],
+            [75, "rockets", 3],
+            [7, "tankShots", 1],
+            [80, "tankShots", 1],
+            [3, "tracers", 1],
+          ]) {
+            await page.evaluate((f) => (window.fixture = f), {
+              ...f,
+              attacker,
+              serial: 0,
+            });
+            await page.waitForFunction(
+              ([kind, id]) =>
+                window.__rts.inspectCombat().enemyInfo[id * 3] === kind,
+              [attacker, f.target],
+            );
+            await page.evaluate(() => (window.fixture.serial = 2));
+            await page.waitForFunction(
+              ([name, n]) => window.__rts.inspectCombat().visuals[name] === n,
+              [effect, count],
+              { timeout: 3200 },
+            );
+            await page.waitForFunction(
+              (name) => !window.__rts.inspectCombat().visuals[name],
+              effect,
+            );
+            console.log("rival", attacker, effect, count);
+          }
+        }
         if (location === "carrier") {
           await page.evaluate(() => {
             const g = window.__rts;
