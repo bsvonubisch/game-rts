@@ -94,6 +94,25 @@ try {
         beside: true,
         overPanel: true,
       });
+      // Open Activity on top of a selection and exercise a log that needs
+      // vertical scrolling. The unit strip's ornaments used to add 14px here.
+      await p.click("#activity-toggle");
+      const log = await p.locator("#activity-entries").evaluate((list) => {
+        const dock = list.closest(".hud");
+        const dialog = list.closest("#activity-log");
+        const noOverflow = () =>
+          [dock, dialog, list].every((el) => el.scrollWidth <= el.clientWidth);
+        const empty = noOverflow();
+        list.innerHTML =
+          "<li><time>102:30</time><span>Armored carrier created at the vehicle plant</span></li>".repeat(
+            24,
+          );
+        list.scrollTop = list.scrollHeight;
+        return { empty, full: noOverflow(), scrolled: list.scrollTop > 0 };
+      });
+      assert.deepEqual(log, { empty: true, full: true, scrolled: true });
+      await p.click("#activity-close");
+      assert.ok(await p.isHidden("#activity-log"));
     }
   }
   console.log(

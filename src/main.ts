@@ -97,6 +97,7 @@ import { BuildingStatus } from "./ui/building-status";
 import { SelectionHealth } from "./ui/selection-health";
 import { townView, towns } from "./game/town-presets";
 import { isModernDemo } from "./game/modern-demo";
+import { SelectionRings } from "./render/selection-rings";
 import { MoveOverlay } from "./render/move-overlay";
 import { AirOrders } from "./ui/air-orders";
 import { AirEffects } from "./render/air-effects";
@@ -133,7 +134,6 @@ import { DirectionalLight } from "@babylonjs/core/Lights/directionalLight";
 import { MeshBuilder } from "@babylonjs/core/Meshes/meshBuilder";
 import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial";
 import { Mesh } from "@babylonjs/core/Meshes/mesh";
-import type { InstancedMesh } from "@babylonjs/core/Meshes/instancedMesh";
 import { TransformNode } from "@babylonjs/core/Meshes/transformNode";
 import { VertexBuffer } from "@babylonjs/core/Buffers/buffer";
 import { ShadowGenerator } from "@babylonjs/core/Lights/Shadows/shadowGenerator";
@@ -206,7 +206,7 @@ let buildingRange: BuildingRange;
 let unitRanges: UnitRanges;
 const worldBadges = new WorldBadges();
 let unitNodes: TransformNode[] = [];
-let rings: InstancedMesh[] = [];
+let selectionRings: SelectionRings;
 let current = new Float32Array(0),
   previous = new Float32Array(0);
 let lastSnapshot = 0;
@@ -237,7 +237,6 @@ const keys = new Set<string>();
 const edgePan = trackEdgePan(() => canvas);
 
 let ground: Mesh;
-let ringTemplate: Mesh;
 let shadows: ShadowGenerator;
 let railView: RailView;
 let economy: EconomyView;
@@ -631,7 +630,7 @@ const debug = {
       ?.getVerticesData(VertexBuffer.PositionKind)
       ?.slice(0, 6),
   }),
-  artStats: { meshes: 0, vertices: 0, drawCalls: 0 },
+  artStats: { meshes: 0, vertices: 0, drawCalls: 0, selectionRings: 0 },
   age: 0,
   ageProgress: 0,
   ageHall: -1,
@@ -952,7 +951,6 @@ function restoreDisplay(reason: string) {
   debug.renderer = "WebGL2";
   unitTemplates.clear();
   unitNodes = [];
-  rings = [];
   clayRigs = [];
   createScene();
   camera.setTarget(target);
@@ -1191,9 +1189,7 @@ function startSimulation() {
           );
         clayUnits = unitTemplates.get(settlementAge)!;
         for (const n of unitNodes) n.dispose();
-        for (const r of rings) r.dispose();
         unitNodes = [];
-        rings = [];
         clayRigs = [];
         if (settlementAge && m.tick > 0)
           toast(
@@ -1485,23 +1481,14 @@ function buildUnitTemplates() {
   unitTemplates.set(0, clayUnits);
   const ringMat = material("selection gold", "#f1d49a");
   ringMat.emissiveColor = new Color3(0.5, 0.35, 0.1);
-  ringTemplate = MeshBuilder.CreateTorus(
-    "selection template",
-    { diameter: 1.55, thickness: 0.052, tessellation: 24 },
-    scene,
-  );
-  ringTemplate.material = ringMat;
-  ringTemplate.setEnabled(false);
-  ringTemplate.isPickable = false;
+  selectionRings = new SelectionRings(scene, ringMat);
 }
 function rebuildUnits(count: number) {
   // Simulation slots are stable across recruitment. Replace only the rig
   // in a reused slot, leaving other animations and selections intact.
   if (count < unitNodes.length) {
     for (const n of unitNodes) n.dispose();
-    for (const r of rings) r.dispose();
     unitNodes = [];
-    rings = [];
     clayRigs = [];
     selected.clear();
     selectedBuilding = null;
@@ -1510,21 +1497,10 @@ function rebuildUnits(count: number) {
   for (let i = 0; i < count; i++) {
     if (clayRigs[i]?.kind === details[i * 5]) continue;
     unitNodes[i]?.dispose();
-    rings[i]?.dispose();
-    const kind = details[i * 5],
-      rider = [2, 6, 7, 8, 9, 11, 13, 14, 15, 16, 17].includes(kind);
+    const kind = details[i * 5];
     const rig = clayUnits.create(i, kind);
     clayRigs[i] = rig;
     unitNodes[i] = rig.root;
-    const ring = ringTemplate.createInstance("selection " + i);
-    ring.isPickable = false;
-    // The parent unit already determines visibility each frame.
-    ring.doNotSyncBoundingInfo = true;
-    ring.alwaysSelectAsActiveMesh = true;
-    ring.setEnabled(false);
-    if (rider) ring.scaling.set(1.5, 1, 1.9);
-    if (airborne(kind)) ring.scaling.set(2.8, 1.4, 2.8);
-    rings[i] = ring;
   }
   updateArmyStatus();
   updateSelection();
@@ -1711,7 +1687,6 @@ function updateSelection() {
   for (const id of ["move-mode", "stop", "focus"])
     $<HTMLButtonElement>(id).disabled = selected.size === 0;
   $<HTMLButtonElement>("focus").disabled = !selected.size && !building;
-  for (let i = 0; i < rings.length; i++) rings[i].setEnabled(selected.has(i));
   if (selected.size === 0) setMoveMode(false);
   if (!builderIds().length && placementKind !== null) cancelPlacement();
   updateEconomyHUD();
@@ -3393,9 +3368,7 @@ function reset(
   rallies = new Float32Array(0);
   // Reset replaces unit identities, unlike recruitment which only appends them.
   for (const n of unitNodes) n.dispose();
-  for (const r of rings) r.dispose();
   unitNodes = [];
-  rings = [];
   clayRigs = [];
   selectedBuilding = null;
   cancelPlacement();
@@ -4406,13 +4379,13 @@ function render() {
   const pose = Math.floor(artTime * 24);
   const newPose = pose !== poseFrame;
   poseFrame = pose;
+  selectionRings.begin(selected.size);
   const blend = Math.min(1, (performance.now() - lastSnapshot) / (1000 / 30));
   for (let i = 0; i < unitNodes.length; i++) {
     const n = unitNodes[i],
       at = i * 4;
     if (!alive(i)) {
       n.setEnabled(false);
-      rings[i].setEnabled(false);
       continue;
     }
     const x = previous[at] + (current[at] - previous[at]) * blend,
@@ -4451,7 +4424,6 @@ function render() {
     const visible =
       !aboard(i) && (unitNodes.length < 80 || nearView(scene, n.position, 10));
     n.setEnabled(visible);
-    rings[i].setEnabled(visible && selected.has(i));
     if (!visible) {
       posed.delete(clayRigs[i]);
       continue;
@@ -4494,13 +4466,9 @@ function render() {
         wideView,
       );
     }
-    if (selected.has(i))
-      rings[i].position.set(
-        x,
-        n.position.y + (airborne(details[i * 5]) ? -0.76 : 0.06),
-        z,
-      );
+    if (selected.has(i)) selectionRings.add(details[i * 5], n.position);
   }
+  debug.artStats.selectionRings = selectionRings.draw();
   airEffects.render(airOrders.point, battle, paused ? 0 : dt, unitSurface);
   combatView.update(
     enemies,
