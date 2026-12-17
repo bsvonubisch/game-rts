@@ -17,7 +17,7 @@ try {
     page.on("pageerror", (err) => errors.push(err.message));
     try {
       await page.goto(
-        "http://127.0.0.1:4173/?map=river&seed=0&raids=off&fog=off&demo=rail" +
+        "http://127.0.0.1:4173/?map=river&seed=0&raids=off&fog=off&demo=rail&match=off" +
           (gl ? "&renderer=webgl" : ""),
       );
       await page.waitForFunction(

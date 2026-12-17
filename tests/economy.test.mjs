@@ -802,6 +802,23 @@ test("rotation changes the blocked footprint, rejects invalid angles and survive
   );
 });
 
+test("a rotated training site clears its driveway without consuming off-site trees or minerals", async () => {
+  const s = await setup();
+  s.dev_grant_all();
+  const worker = s.spawn_worker(11, 0);
+  s.add_resource(0, 27, 0, 1.25, 300);
+  s.add_resource(0, 27, 6, 1.25, 300);
+  s.add_resource(1, 47, 0, 1.8, 800);
+  const turn = Math.PI / 2;
+  assert.equal(s.can_place_rotated(2, 20, 0, turn), 1);
+  assert.equal(s.can_place_rotated(2, 40, 0, turn), 0);
+  assert.equal(s.build_rotated(worker, 2, 20, 0, turn), 1);
+  s.step(0);
+  assert.deepEqual(
+    [...new Float32Array(s.memory.buffer, s.resources_ptr(), 5)].slice(2),
+    [0, 300, 800],
+  );
+});
 test("recruits use the rotated marked exit and wait if it becomes blocked", async () => {
   const s = await setup();
   for (let i = 0; i < 6; i++) {

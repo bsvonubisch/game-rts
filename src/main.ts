@@ -2686,6 +2686,9 @@ function siteResources(kind: number, x: number, z: number, rotation: number) {
   const w = kind === 3 ? placementSpan / 2 : halfWidth(kind),
     h = kind === 3 ? 2.4 : BUILDINGS[kind].half;
   const margin = kind === 3 ? 1.85 : wallTool(kind) ? 1.45 : 2.05;
+  // Match tree_in_driveway in the simulation. Heavy vehicles turn across the door.
+  const driveway =
+    hasRecruits(kind) && kind !== 33 ? (kind === 22 || kind === 26 ? 6 : 3) : 0;
   let trees = 0;
   for (let id = 0; id < resources.length; id++) {
     if (!(remaining[id] > 0.001)) continue;
@@ -2697,8 +2700,9 @@ function siteResources(kind: number, x: number, z: number, rotation: number) {
       v = Math.abs(dx * sn + dz * cs);
     if (r.kind === "tree") {
       if (
-        u < (kind === 5 ? 2 : w) + margin &&
-        v < (kind === 5 ? 2 : h) + margin
+        (u < (kind === 5 ? 2 : w) + margin &&
+          v < (kind === 5 ? 2 : h) + margin) ||
+        (u < driveway && Math.abs(dx * sn + dz * cs - 7) < 3)
       )
         trees++;
     } else if (
@@ -2932,9 +2936,14 @@ function validPlacement(
       )
         return false;
     }
-  if (canTrain(kind) && kind !== 33) {
+  if (hasRecruits(kind) && kind !== 33) {
     const p = exitPoint(x, z, rotation);
-    if (isBlocked(p.x, p.z)) return false;
+    if (
+      isBlocked(p.x, p.z) &&
+      (!treeCells[cellIndex(p.x, p.z)] ||
+        Math.max(Math.abs(p.x), Math.abs(p.z)) >= BUILD_LIMIT)
+    )
+      return false;
   }
   return true;
 }
@@ -4521,7 +4530,7 @@ function render() {
     enemyInfo,
     sides,
     rival,
-    scouting.remembered,
+    scouting,
     buildingState,
     combatState,
     clayRigs,

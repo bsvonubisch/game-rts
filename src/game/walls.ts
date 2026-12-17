@@ -268,6 +268,17 @@ export function wallFit(p: Piece, sites: Piece[], age: number, mask: number) {
   const [right, , left] = arms;
   return { width: left + right, offset: (right - left) * 0.5 };
 }
+export type WallShape = ReturnType<typeof wallShape>;
+export function wallShape(site: Piece, sites: Piece[], age: number) {
+  const mask = neighbors(site, sites);
+  const fit = wallFit(site, sites, age, mask);
+  // All straight runs share one mesh. Shortened branches need distinct
+  // geometry, but tiny variations in floating point rotations do not.
+  const model = fit.arms
+    ? [mask, ...fit.arms.map((d) => Math.round(d * 1000))].join("/")
+    : "straight";
+  return { ...fit, mask, model, key: [model, fit.width, fit.offset].join("/") };
+}
 export function planLine(
   tool: number,
   start: Point | null,

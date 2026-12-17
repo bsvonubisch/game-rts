@@ -4,7 +4,8 @@ import {
   operatorModel,
 } from "./cannon-operator";
 import type { WorkplaceModel } from "./workplaces";
-import { createWorkplace } from "./clay-buildings";
+import { buildingShell, createWorkplace } from "./clay-buildings";
+import type { WallShape } from "../game/walls";
 import { BUILDINGS, halfWidth, decoration } from "../game/buildings";
 import { rivalStandard, factionColors } from "./rival-buildings";
 import { enemySite, rivalRole, rivalUnit } from "../game/rival";
@@ -45,6 +46,7 @@ export type ClayRig = {
   freight?: TransformNode;
   sparks?: TransformNode[];
   kind: number;
+  wallKey?: string;
   workplace?: WorkplaceModel;
   appearance?: number;
   cloak?: { halo: Mesh; parts: Mesh[] };
@@ -81,6 +83,7 @@ export class ClayUnits {
   }
   private bodies: Mesh[] = [];
   private specialists = new Map<number, ReturnType<typeof specialist>>();
+  private walls = new Map<string, Mesh>();
   private vehicles = new Map<number, ReturnType<typeof equipment>>();
   private workers = new Map<number, ReturnType<typeof createWorkerTemplate>>();
   private arms: Mesh[][] = [];
@@ -506,7 +509,7 @@ export class ClayUnits {
     }
     return template;
   }
-  create(id: number, kind: number): ClayRig {
+  create(id: number, kind: number, wall?: WallShape): ClayRig {
     const root = new TransformNode("clay unit " + id, this.scene),
       torso = new TransformNode("animated torso", this.scene);
     torso.parent = root;
@@ -538,6 +541,33 @@ export class ClayUnits {
       return m;
     };
     const wheels: TransformNode[] = [];
+    if (wall) {
+      let source = this.walls.get(wall.model);
+      if (!source) {
+        source = buildingShell(
+          this.scene,
+          10,
+          this.age,
+          wall.mask,
+          factionColors[this.team],
+          wall.arms,
+        );
+        source.setEnabled(false);
+        this.walls.set(wall.model, source);
+      }
+      const section = instance(source, root);
+      section.position.x = wall.offset;
+      section.scaling.x = wall.width / 4;
+      return {
+        root,
+        torso,
+        arms: [],
+        legs: [],
+        wheels,
+        kind,
+        wallKey: wall.key,
+      };
+    }
     if (
       this.enemy &&
       enemySite(kind) &&

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { catalog } from "../scripts/support/roster.mjs";
 import { GRID_SIZE } from "./support/map.mjs";
-import { world as w } from "./support/battlefield.mjs";
+import { world as w, generate, valley, read } from "./support/battlefield.mjs";
 
 const { buildings: sites, technologies } = catalog.railCity({
   ...w.startingBuildings.find((b) => b.kind === 3),
@@ -55,6 +55,49 @@ test("Rail city has every building, no overlaps, full air coverage, spaced tower
         "uncovered " + x + "," + z,
       );
 });
+test("Rail City dispatches tanks from both Vehicle Plants on every island, including the tree at the west exit", async () => {
+  for (const kind of ["plains", "coast", "river", "triad", "crossroads"]) {
+    const map = await generate(212558737, kind);
+    const town = w.layoutOnMap(catalog.townLayout(6), map.field);
+    const s = valley(6, map);
+    s.restore_technologies(town.technologies);
+    const plants = [];
+    for (const b of town.buildings) {
+      const id = s.restore_building(
+        b.kind,
+        b.x,
+        b.z,
+        b.rotation,
+        1,
+        1,
+        b.span ?? 0,
+      );
+      if (b.kind === 22) plants.push({ ...b, id });
+    }
+    assert.equal(plants.length, 2);
+    s.enable_raids(0);
+    s.dev_grant_all();
+    for (const b of plants) {
+      assert.equal(
+        s.set_rally(b.id, b.x - 7, b.z + 5),
+        1,
+        kind + " blocked driveway at " + b.x,
+      );
+      assert.equal(s.train(b.id, 16), 1);
+    }
+    for (let i = 0; i < 35 * 30; i++) s.step(1 / 30);
+    assert.equal(s.unit_count(), 2, kind);
+    const coords = read(s, "state_ptr", 8);
+    for (const b of plants)
+      assert.ok(
+        [0, 4].some(
+          (i) => Math.hypot(coords[i] - b.x + 7, coords[i + 1] - b.z - 5) < 1,
+        ),
+        kind + " tank did not reach rally",
+      );
+  }
+});
+
 test("Staffed Rail city sustains two independent trains and full garrisons", async () => {
   const {
     instance: { exports: s },

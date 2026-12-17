@@ -1,5 +1,6 @@
 import { enemySite, rivalRole, taskAt } from "./rival";
 import { cellIndex } from "../world/map-size";
+import { wallShape, type Piece, type WallShape } from "./walls";
 
 // Observations belong to places. A rival that moves a building or reuses
 // its ID must not erase the old location until a scout checks that ground.
@@ -27,7 +28,56 @@ export class Scouting {
   readonly sites: Observation[] = [];
   readonly remembered = new Set<Observation>();
 
+  private defenses: (Piece & { sideAge: number; cell: number })[] = [];
+  private wallShapes = new Map<number, WallShape>();
+  wallAt(x: number, z: number) {
+    return this.wallShapes.get(cellIndex(x, z));
+  }
+
+  // Use only the defenses we have actually seen. A hidden demolition must
+  // not change a visible wall end until its neighbor is scouted again.
+  private joinDefenses() {
+    let count = 0,
+      changed = false;
+    for (const s of this.sites) {
+      if (s.role !== 10 && s.role !== 11 && s.role !== 5 && s.role !== 13)
+        continue;
+      const p = this.defenses[count];
+      if (
+        !p ||
+        p.kind !== s.role ||
+        p.x !== s.x ||
+        p.z !== s.z ||
+        p.rotation !== s.rotation ||
+        p.sideAge !== s.sideAge
+      ) {
+        this.defenses[count] = {
+          kind: s.role,
+          x: s.x,
+          z: s.z,
+          rotation: s.rotation,
+          sideAge: s.sideAge,
+          cell: s.cell,
+        };
+        changed = true;
+      }
+      count++;
+    }
+    if (!changed && count === this.defenses.length) return;
+    this.defenses.length = count;
+    this.wallShapes.clear();
+    const towns: Piece[][] = [[], [], [], []];
+    for (const p of this.defenses) towns[p.sideAge & 3].push(p);
+    for (const p of this.defenses)
+      if (p.kind === 10)
+        this.wallShapes.set(
+          p.cell,
+          wallShape(p, towns[p.sideAge & 3], p.sideAge >> 2),
+        );
+  }
   clear() {
+    this.defenses.length = 0;
+    this.wallShapes.clear();
     this.known.clear();
     this.remembered.clear();
     this.sites.length = 0;
@@ -81,5 +131,6 @@ export class Scouting {
       this.sites.push(site);
       if (!site.current) this.remembered.add(site);
     }
+    this.joinDefenses();
   }
 }

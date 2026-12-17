@@ -279,11 +279,34 @@ pub(crate) fn cost(kind: u32) -> [f32; 2] {
         [60.0, 30.0]
     }
 }
+// The spawn point lies beyond the foundation. Clearing only the footprint
+// can leave a recruit permanently queued behind a single tree. A three-unit
+// margin covers its navigation cell (half-diagonal sqrt(2)) plus tree radius.
+fn ground_exit(kind: u32, x: f32, z: f32, angle: f32) -> Option<(f32, f32)> {
+    (producer(kind) && kind != AIRPORT).then(|| building_exit(x, z, angle))
+}
+fn tree_in_driveway(r: &Resource, kind: u32, exit: Option<(f32, f32)>, angle: f32) -> bool {
+    // Tanks and construction trucks need space to turn onto a cross street.
+    let w = if matches!(kind, FACTORY | YARD) { 6. } else { 3. };
+    r.kind == 0 && exit.is_some_and(|(x, z)| inside(r.x, r.z, x, z, angle, SiteSize { w, h: 3. }))
+}
+
 // Placement may clear trees, never water, ore or other structures. Leave the
 // order of resource IDs intact so gatherers can finish carrying their loads.
 pub(crate) fn clear_site(s: &mut Simulation, id: usize) -> bool {
     let b = &s.buildings[id];
-    clear_trees(s, b.kind, b.x, b.z, b.rotation, b.span)
+    let (kind, x, z, angle) = (b.kind, b.x, b.z, b.rotation);
+    let mut changed = clear_trees(s, kind, x, z, angle, b.span);
+    if let Some(exit) = ground_exit(kind, x, z, angle) {
+        for r in &mut s.resources {
+            if !r.cleared && tree_in_driveway(r, kind, Some(exit), angle) {
+                r.remaining = 0.;
+                r.cleared = true;
+                changed = true;
+            }
+        }
+    }
+    changed
 }
 pub(crate) fn clear_trees(
     s: &mut Simulation,
@@ -986,7 +1009,7 @@ pub(crate) fn placement_geometry(
     if kind == 3 {
         return bridge_placement(s, x, z, rotation, span);
     }
-    site_geometry(s, kind, x, z, rotation)
+    plot_clear(s, kind, x, z, rotation, true)
 }
 
 // The last section of a fitted run can share a seam with the next
@@ -1014,6 +1037,18 @@ fn masonry_joint(kind: u32, x: f32, z: f32, rotation: f32, b: &Building) -> bool
 
 // Ownership checks such as the single government hall apply to one town only.
 pub(crate) fn site_geometry(s: &Simulation, kind: u32, x: f32, z: f32, rotation: f32) -> bool {
+    // The autonomous planner picks a plot with an existing open exit.
+    // Only explicit build and move orders also clear the marked driveway.
+    plot_clear(s, kind, x, z, rotation, false)
+}
+fn plot_clear(
+    s: &Simulation,
+    kind: u32,
+    x: f32,
+    z: f32,
+    rotation: f32,
+    clear_exit_trees: bool,
+) -> bool {
     for b in &s.buildings {
         if b.active && producer(b.kind) && b.kind != AIRPORT {
             let p = building_exit(b.x, b.z, b.rotation);
@@ -1097,9 +1132,14 @@ pub(crate) fn site_geometry(s: &Simulation, kind: u32, x: f32, z: f32, rotation:
             return false;
         }
     }
-    if producer(kind) && kind != AIRPORT {
-        let p = building_exit(x, z, rotation);
-        if !free(&s.blocked, p.0, p.1) {
+    if let Some((ex, ez)) = ground_exit(kind, x, z, rotation) {
+        let driveway = clear_exit_trees
+            && s.blocked.tree_only[cell(ex, ez)]
+            && ex.abs() < EDGE
+            && ez.abs() < EDGE
+            && s.blocked.on_ground(ex, ez)
+            && s.blocked.off_rails(ex, ez);
+        if !free(&s.blocked, ex, ez) && !driveway {
             return false;
         }
     }
@@ -1556,6 +1596,7 @@ pub(crate) fn clear_restored_site(
     rotation: f32,
     span: u32,
 ) {
+    let exit = ground_exit(kind, x, z, rotation);
     for r in &mut s.resources {
         let covered = if kind == 3 {
             bridge_inside(r.x, r.z, x, z, rotation, span, r.radius)
@@ -1569,7 +1610,7 @@ pub(crate) fn clear_restored_site(
                 footprint_size(kind).padded(0.6 + r.radius),
             )
         };
-        if covered {
+        if covered || tree_in_driveway(r, kind, exit, rotation) {
             r.remaining = 0.0;
             r.cleared = true;
         }

@@ -1,4 +1,4 @@
-import type { Observation } from "../game/scouting";
+import type { Observation, Scouting } from "../game/scouting";
 import { mapColors } from "../game/colors";
 import type { AirEffects } from "./air-effects";
 import type { VisibleAircraft } from "../art/workplaces";
@@ -153,9 +153,10 @@ export class CombatView {
   // Last sightings are inert scenery. Never put them in the target list
   // or give them a health bar, live work animations or picking metadata.
   private showMemory(
-    memory: ReadonlySet<Observation>,
+    scouting: Scouting,
     ground: (x: number, z: number) => number,
   ) {
+    const memory = scouting.remembered;
     for (const [site, rig] of this.ghosts) {
       if (memory.has(site)) continue;
       rig.root.dispose();
@@ -168,8 +169,11 @@ export class CombatView {
         rig?.root.setEnabled(false);
         continue;
       }
-      if (!rig) {
-        rig = this.models(site.sideAge).create(-1, site.kind);
+      const wall =
+        site.role === 10 ? scouting.wallAt(site.x, site.z) : undefined;
+      if (!rig || rig.wallKey !== wall?.key) {
+        rig?.root.dispose();
+        rig = this.models(site.sideAge).create(-1, site.kind, wall);
         this.ghosts.set(site, rig);
         for (const m of rig.root.getChildMeshes()) {
           m.isPickable = false;
@@ -187,7 +191,7 @@ export class CombatView {
     enemyInfo: Float32Array,
     sides: Uint8Array,
     rival: Float32Array,
-    memory: ReadonlySet<Observation>,
+    scouting: Scouting,
     buildings: Float32Array,
     combat: Float32Array,
     units: ClayRig[],
@@ -202,7 +206,7 @@ export class CombatView {
     wideView: boolean,
     flights: AirEffects,
   ) {
-    this.showMemory(memory, ground);
+    this.showMemory(scouting, ground);
     if (!paused) this.casualties.update(dt);
     this.enemyAir.length = this.friendlyAir.length = 0;
     flights.appendInterceptions(this.friendlyAir, this.enemyAir);
@@ -243,10 +247,15 @@ export class CombatView {
         continue;
       }
       const template = this.models(key);
-      if (this.enemies[i]?.kind !== kind || this.rigTeams[i] !== key) {
+      const wall = rivalRole(kind) === 10 ? scouting.wallAt(x, z) : undefined;
+      if (
+        this.enemies[i]?.kind !== kind ||
+        this.rigTeams[i] !== key ||
+        this.enemies[i].wallKey !== wall?.key
+      ) {
         this.rigTeams[i] = key;
         this.enemies[i]?.root.dispose();
-        this.enemies[i] = template.create(i, kind);
+        this.enemies[i] = template.create(i, kind, wall);
         for (const mesh of this.enemies[i].root.getChildMeshes())
           mesh.metadata = { enemyId: i };
         this.enemyBars[i] ??= this.bars[1].create();
