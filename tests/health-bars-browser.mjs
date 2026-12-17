@@ -1,5 +1,5 @@
 import { useTool } from "./support/toolbar.mjs";
-import { minimapPoint } from "./support/map.mjs";
+import { clickMinimap } from "./support/map.mjs";
 import { reportPath } from "./support/output.mjs";
 import { browserExecutable } from "./support/browser.mjs";
 import { chromium } from "playwright";
@@ -35,8 +35,7 @@ try {
     const point = (x, z) =>
       page.evaluate(([x, z]) => window.__rts.project(x, z), [x, z]);
     async function pan(x, z) {
-      const b = await page.locator("#minimap").boundingBox();
-      await page.mouse.click(...minimapPoint(b, x, z));
+      await clickMinimap(page, x, z);
       await page.waitForTimeout(750);
     }
     async function move(key, x, z) {
@@ -125,8 +124,9 @@ try {
         .evaluate((e) => getComputedStyle(e).color);
       assert.equal(idle, "rgb(244, 203, 112)");
       await page.keyboard.press("Escape");
-      await pan(-2, -3);
-      let b = (await state()).selectableBuildings.find(
+      const home = (await state()).buildings[0];
+      await pan(home.x + 10, home.z);
+      const b = (await state()).selectableBuildings.find(
         (b) => b.key === "built:0",
       );
       await page.mouse.move(b.screenX, b.screenY);
@@ -181,8 +181,8 @@ try {
         path: "test-results/screenshots/worker-counts-1280.png",
       });
       await page.setViewportSize({ width: 1440, height: 960 });
-      await move("F2", -42, -40);
-      await move("F1", -42, -30);
+      await move("F2", home.x - 26, home.z - 38);
+      await move("F1", home.x - 26, home.z - 28);
       await page.waitForFunction(
         () => window.__rts.units.every((u) => !u.moving),
         null,

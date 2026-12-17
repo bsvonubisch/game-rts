@@ -47,6 +47,7 @@ try {
         const { rivalAges, sides, battle, enemyInfo } = game.inspectCombat();
         return {
           rivalAges,
+          created: game.inspectCombat().visuals.created,
           raids: battle[3],
           sites: game.buildings.length,
           armies: rivalAges.map((_, i) =>
@@ -58,6 +59,10 @@ try {
       });
       assert.deepEqual(report.rivalAges, Array(count).fill(6));
       assert.equal(report.raids, 0);
+      assert.ok(
+        report.created < report.armies.flat().length / 2,
+        "An active radar must not instantiate whole distant towns",
+      );
       assert.equal(report.sites, 221);
       for (const army of report.armies) {
         assert.ok(army.length >= 413);

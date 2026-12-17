@@ -491,7 +491,7 @@ export class EconomyView {
           kind,
           connections,
           span,
-          healthBar: this.healthBars.create("building health"),
+          healthBar: this.healthBars.create(),
           healthOffset:
             shell.getHierarchyBoundingVectors(true).max.y -
             root.position.y +

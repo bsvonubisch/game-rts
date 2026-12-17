@@ -3,10 +3,11 @@ import { mapColors } from "../game/colors";
 import type { AirEffects } from "./air-effects";
 import type { VisibleAircraft } from "../art/workplaces";
 import { Casualties, droneHeight } from "./casualties";
+import { airborne } from "../game/roster";
 import { nearView } from "./visibility";
 import { COAL_LOAD, MINE_CARGO, WORKPLACE_SIZE } from "../game/buildings";
 import { bastionDeck } from "../art/gunpowder-buildings";
-import { taskAt, enemySite, rivalRole } from "../game/rival";
+import { taskAt, enemySite, rivalRole, rivalUnit } from "../game/rival";
 import { Scene } from "@babylonjs/core/scene";
 import { ShadowGenerator } from "@babylonjs/core/Lights/Shadows/shadowGenerator";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector";
@@ -67,6 +68,7 @@ export class CombatView {
     );
     this.projectiles = new Projectiles(scene);
   }
+  private readonly probe = new Vector3();
   private ghosts = new Map<Observation, ClayRig>();
   private models(key: number) {
     let template = this.rivalModels.get(key);
@@ -95,6 +97,11 @@ export class CombatView {
     }
     for (const site of memory) {
       let rig = this.ghosts.get(site);
+      this.probe.set(site.x, ground(site.x, site.z), site.z);
+      if (!nearView(this.scene, this.probe, 32)) {
+        rig?.root.setEnabled(false);
+        continue;
+      }
       if (!rig) {
         rig = this.models(site.sideAge).create(-1, site.kind);
         this.ghosts.set(site, rig);
@@ -105,8 +112,8 @@ export class CombatView {
         rig.root.rotation.y = site.rotation;
         rig.root.scaling.y = 0.12 + 0.88 * site.progress;
       }
-      rig.root.position.set(site.x, ground(site.x, site.z), site.z);
-      rig.root.setEnabled(nearView(this.scene, rig.root.position, 32));
+      rig.root.position.copyFrom(this.probe);
+      rig.root.setEnabled(true);
     }
   }
   update(
@@ -154,6 +161,20 @@ export class CombatView {
       const kind = enemyInfo[i * 3] || 0;
       const key = sides[i],
         theirAge = key >> 2;
+      const x = enemies[at],
+        z = enemies[at + 1];
+      // Radar can uncover three entire towns. Defer distant models until
+      // their shots or shadows could enter view. Aircraft still feed AA.
+      this.probe.set(x, 0, z);
+      if (
+        !nearView(this.scene, this.probe, 48) &&
+        (enemySite(kind) || !airborne(rivalUnit(kind, theirAge)))
+      ) {
+        this.enemies[i]?.root.setEnabled(false);
+        this.enemyBars[i]?.setEnabled(false);
+        this.enemyShots[i] = enemies[at + 6];
+        continue;
+      }
       const template = this.models(key);
       if (this.enemies[i]?.kind !== kind || this.rigTeams[i] !== key) {
         this.rigTeams[i] = key;
@@ -161,15 +182,13 @@ export class CombatView {
         this.enemies[i] = template.create(i, kind);
         for (const mesh of this.enemies[i].root.getChildMeshes())
           mesh.metadata = { enemyId: i };
-        this.enemyBars[i] ??= this.bars[1].create("raider health");
+        this.enemyBars[i] ??= this.bars[1].create();
       }
       if (this.enemyShots[i] === -1) this.enemyShots[i] = enemies[at + 6];
       const r = this.enemies[i];
       const row = taskAt(i),
         phase = rival[row],
         stationed = phase === 14 && rival[row + 2] === 4;
-      const x = enemies[at],
-        z = enemies[at + 1];
       let y =
         r.rotors && !r.aircraft
           ? droneHeight(
@@ -303,7 +322,7 @@ export class CombatView {
       this.enemyShots[i] = enemies[at + 6];
     }
     while (this.friendlyBars.length < units.length) {
-      const b = this.bars[0].create("unit health");
+      const b = this.bars[0].create();
       this.friendlyBars.push(b);
     }
     for (let i = 0; i < this.friendlyBars.length; i++) {
@@ -400,6 +419,7 @@ export class CombatView {
   }
   inspect() {
     return {
+      created: this.enemies.filter(Boolean).length,
       alive: this.enemies.filter((e) => e.root.isEnabled()).length,
       workerPoses: this.enemies.map((e) =>
         e.kind === 1 && e.root.isEnabled()
