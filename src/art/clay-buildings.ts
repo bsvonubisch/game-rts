@@ -57,7 +57,7 @@ export function buildingShell(
     return createStoneCivic(scene, kind, team);
   return age
     ? createBronzeBuilding(scene, kind, team)
-    : createStoneBuilding(scene, kind);
+    : createStoneBuilding(scene, kind, team);
 }
 
 // Both towns use the same moving parts and age-specific silhouettes.

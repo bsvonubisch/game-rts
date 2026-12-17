@@ -183,11 +183,12 @@ export class Sculpt {
     z: number,
     diameter: number,
     thickness: number,
+    tessellation = 20,
   ) {
     return this.add(
       MeshBuilder.CreateTorus(
         "clay binding",
-        { diameter, thickness, tessellation: 20 },
+        { diameter, thickness, tessellation },
         this.scene,
       ),
       c,
