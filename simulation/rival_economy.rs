@@ -141,8 +141,14 @@ pub(super) fn develop(s: &mut Simulation, home: usize) {
         return;
     }
     for index in 0..s.battle.town.rebuild.len() {
-        let (kind, plot) = s.battle.town.rebuild[index];
-        if place(s, kind, plot) {
+        let (kind, (x, z, angle)) = s.battle.town.rebuild[index];
+        // An occupied breach is still the only useful place for this wall.
+        let placed = if forts::is_defense(kind) || building_kind(kind) == KEEP {
+            forts::restore(s, home, kind, x, z, angle)
+        } else {
+            place(s, kind, (x, z))
+        };
+        if placed {
             s.battle.town.rebuild.remove(index);
             return;
         }

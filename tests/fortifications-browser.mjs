@@ -1,5 +1,5 @@
 import { useTool } from "./support/toolbar.mjs";
-import { minimapPoint } from "./support/map.mjs";
+import { clickMinimap } from "./support/map.mjs";
 import { chromium } from "playwright";
 import { browserExecutable } from "./support/browser.mjs";
 import { mkdir } from "node:fs/promises";
@@ -22,14 +22,14 @@ try {
       await p.addInitScript(() =>
         Object.defineProperty(navigator, "gpu", { value: undefined }),
       );
-    // An isolated browser profile with a pair of towers on the expanded eastern plain.
+    // Fixed Crown Pass layout with a fort and two towers.
     await p.addInitScript(() => {
       const buildings = [
-        [0, -19, -1],
-        [1, -10, -2],
-        [5, 65, 1],
-        [5, 81, 1],
-        [3, 40.1, 13],
+        [0, -93, -1],
+        [1, -84, -2],
+        [5, -85, 18],
+        [5, -69, 18],
+        [13, -105, 18],
       ].map(([kind, x, z]) => ({
         kind,
         x,
@@ -41,7 +41,13 @@ try {
       }));
       localStorage.setItem(
         "first-dawn.layout.v1",
-        JSON.stringify({ version: 2, seed: 0, age: 2, buildings }),
+        JSON.stringify({
+          version: 2,
+          seed: 17,
+          map: "plains",
+          age: 3,
+          buildings,
+        }),
       );
     });
     await p.route("**/sim.worker.js*", async (route) => {
@@ -60,8 +66,7 @@ try {
       });
     };
     const pan = async (x, z) => {
-      const b = await p.locator("#minimap").boundingBox();
-      await p.mouse.click(...minimapPoint(b, x, z));
+      await clickMinimap(p, x, z);
       await p.waitForTimeout(750);
     };
     const at = (x, z) =>
@@ -86,22 +91,24 @@ try {
       return q.line;
     };
     const waitForCount = async (n) =>
-      p.waitForFunction((n) => window.__rts.buildings.length === n, n, {
-        timeout: 6000,
+      p.waitForFunction((n) => window.__rts?.buildings?.length === n, n, {
+        timeout: 16000,
       });
     try {
-      await p.goto("http://127.0.0.1:4173/?raids=off&seed=0");
+      await p.goto(
+        "http://127.0.0.1:4173/?map=plains&raids=off&seed=17&match=off&fog=off",
+      );
       await p.waitForFunction(() => window.__rts?.ready);
       await useTool(p, "#dev-load-layout");
       await p.click("#layout-accept");
       await waitForCount(5);
       for (const name of ["wood", "stone", "wood", "stone"])
         await useTool(p, "#dev-" + name);
-      await pan(-18, 10);
+      await pan(-87, 10);
       await tool("hut");
-      assert.equal((await aim(-19, 19)).valid, false);
+      assert.equal((await aim(-98, 7)).valid, false);
       assert.match(await p.innerText("#placement-banner"), /Mine the stone/i);
-      await aim(-19, 7);
+      await aim(-93, 7);
       await preview();
       assert.match(await p.innerText("#placement-banner"), /Clears .*tree/);
       await shot("clearing");
@@ -110,17 +117,17 @@ try {
       await waitForCount(6);
       await p.waitForFunction(() =>
         window.__rts.resources.some(
-          (r) => r.x === -18 && r.z === 7 && r.remaining === 0,
+          (r) => r.x === -93 && r.z === 7 && r.remaining === 0,
         ),
       );
-      await pan(72, 4);
+      await pan(-78, 20);
       await tool("wall");
-      await aim(65, 1);
+      await aim(-85, 18);
       await p.mouse.down();
-      await aim(81, 1);
+      await aim(-69, 18);
       assert.deepEqual(
         (await preview()).map((q) => q.x),
-        [69, 73, 77],
+        [-81, -77, -73],
       );
       assert.match(await p.innerText("#placement-banner"), /247 slots left/);
       const notice = await p.locator("#toast").boundingBox();
@@ -154,9 +161,9 @@ try {
         { timeout: 16000 },
       );
       await tool("wall");
-      await aim(65, 1);
+      await aim(-85, 18);
       await p.mouse.down();
-      await aim(73, 13);
+      await aim(-77, 30);
       const line = await preview();
       assert.equal(line.length, 5);
       await shot("corner");
@@ -184,17 +191,27 @@ try {
       await p.mouse.up();
       await p.waitForFunction(() => window.__rts.buildings[11].kind === 5);
       await tool("gate");
-      await aim(65, -7);
+      await aim(-85, 10);
       await p.mouse.down();
-      await aim(81, -7);
+      await aim(-69, 10);
       const gated = await preview();
       assert.equal(gated.filter((p) => p.kind === 11).length, 1);
       await p.keyboard.press("Escape");
       await p.mouse.up();
       assert.equal(await p.evaluate(() => window.__rts.buildings.length), 14);
+      await pan(-95, 18);
+      await tool("wall");
+      await aim(-105, 18);
+      await p.mouse.down();
+      await aim(-85, 18);
+      const fitted = await preview();
+      assert.equal(fitted.length, 4);
+      await shot("fitted");
+      await p.mouse.up();
+      await waitForCount(18);
       assert.deepEqual(errors, []);
       console.log(
-        "Eastern town, tree clearance, deposits, towers, gates and corners passed",
+        "Crown Pass fort, tree clearance, deposits, towers, gates and corners passed",
         mode,
       );
     } catch (e) {

@@ -112,16 +112,16 @@ fn place(
                 return Err(-4);
             };
             if !b.active
-                || b.kind != WALL
-                || kind == WALL
+                || !matches!(b.kind, WALL | GATE)
+                || kind == b.kind
                 || (x - b.x).hypot(z - b.z) > 0.01
                 || ((angle - b.rotation) * 2.).sin().abs() > 0.001
             {
                 return Err(-4);
             }
-            health = b.hp / building_health(WALL);
-            for (p, credit) in price.iter_mut().zip(cost(WALL)) {
-                *p -= credit;
+            health = b.hp / building_health(b.kind);
+            for (p, credit) in price.iter_mut().zip(cost(b.kind)) {
+                *p = (*p - credit).max(0.);
             }
             b.active = false;
             rebuild_navigation(s);

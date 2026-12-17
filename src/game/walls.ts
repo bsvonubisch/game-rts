@@ -20,10 +20,47 @@ function local(a: Point, b: Point, angle: number) {
     v: dx * Math.sin(angle) + dz * Math.cos(angle),
   };
 }
+// Match masonry_joint in the simulation. Only the ends of aligned
+// defenses can share a grid cell. Never relax terrain or deposit rules.
+export function masonryJoint(
+  k: number,
+  x: number,
+  z: number,
+  angle: number,
+  other: number,
+  bx: number,
+  bz: number,
+  rotation: number,
+) {
+  if (k !== 10 && other !== 10) return false;
+  const anchor = k === 10 ? other : k;
+  if (![5, 10, 11, 13].includes(anchor)) return false;
+  const { u, v } = local(
+    { x, z },
+    { x: bx, z: bz },
+    k === 10 ? angle : rotation,
+  );
+  const length = Math.max(Math.abs(u), Math.abs(v));
+  // Inside a bend the clearances of the two perpendicular arms meet.
+  if (
+    anchor === 10 &&
+    Math.min(Math.abs(u), Math.abs(v)) >= 1.99 &&
+    length <= 4.01 &&
+    Math.abs(Math.cos(angle - rotation)) < 0.01
+  )
+    return true;
+  if (anchor === 13 && length >= 5.99 && length <= 6.06) return true;
+  const trim = anchor === 13 ? 2 : 0;
+  return (
+    Math.min(Math.abs(u), Math.abs(v)) < 0.55 &&
+    length >= trim + (anchor === 11 ? 3 : 1.99) &&
+    length <= trim + 4.06
+  );
+}
 export function lineSites(data: Float32Array, angles: Float32Array) {
   const sites: Site[] = [];
   for (let i = 0; i < data.length; i += 4)
-    if (data[i + 3] >= 0 && wallTool(data[i]))
+    if (data[i + 3] >= 0 && (wallTool(data[i]) || data[i] === 13))
       sites.push({
         id: i / 4,
         kind: data[i],
@@ -53,7 +90,13 @@ function anchor(p: Point, sites: Site[]) {
   for (const site of sites) {
     for (const side of [-1, 0, 1, 2, 3]) {
       const q =
-        side < 0 ? site : along(site, site.rotation + side * quarter, step);
+        side < 0
+          ? site
+          : along(
+              site,
+              site.rotation + side * quarter,
+              site.kind === 13 ? 6 : step,
+            );
       const d = distance(p, q) + (side < 0 ? 0 : 0.24);
       if (d < best) {
         best = d;
@@ -90,6 +133,91 @@ export function traceLine(
     ...b.points.slice(1).map((p) => ({ ...p, rotation: b.rotation })),
   ];
 }
+// A keep fills two sections. Its center is an anchor, never a wall plot.
+// Subdivide the space *between* existing defenses. Fitting each gap on its
+// own keeps a second drag over a repaired line free of duplicate sections.
+function fittedPath(
+  start: Piece,
+  end: Point,
+  fixed: boolean,
+  angle: number,
+  flip: boolean,
+  sites: Site[],
+) {
+  const { u, v } = local(start, end, angle);
+  const across = Math.abs(v) > Math.abs(u) !== flip;
+  const bend = Math.min(Math.abs(u), Math.abs(v)) >= 4;
+  const points: Point[] = [start];
+  if (bend)
+    points.push(along(start, across ? angle - quarter : angle, across ? v : u));
+  points.push(end);
+  // A fort trains troops. Approach its flank instead of running wall
+  // sections straight through the door at local +Z.
+  for (const first of [true, false]) {
+    if (!first && !fixed) continue;
+    const i = first ? 0 : points.length - 1,
+      j = first ? 1 : i - 1;
+    const fort = sites.find(
+      (s) => s.kind === 13 && distance(s, points[i]) < 0.05,
+    );
+    if (!fort) continue;
+    const next = points[j];
+    const d = local(fort, next, fort.rotation);
+    if (d.v < 6 || Math.abs(d.u) > 3.5) continue;
+    const side = along(fort, fort.rotation, (flip ? -1 : 1) * 6);
+    const outer = along(side, fort.rotation - quarter, d.v);
+    if (bend && points.length === 3 && d.v >= 10) points[j] = outer;
+    else if (d.v >= 10) points.splice(first ? 1 : i, 0, outer);
+    points.splice(first ? 1 : points.length - 1, 0, side);
+  }
+  const path: (Point & { rotation: number })[] = [];
+  for (let leg = 1; leg < points.length; leg++) {
+    const a = points[leg - 1],
+      b = points[leg];
+    const delta = local(a, b, angle);
+    const vertical = Math.abs(delta.v) > Math.abs(delta.u);
+    const length = vertical ? delta.v : delta.u;
+    const axis = vertical ? angle - quarter : angle;
+    const sign = Math.sign(length) || 1;
+    const constrained = fixed || leg < points.length - 1;
+    const heading = constrained
+      ? Math.atan2((a.z - b.z) * sign, (b.x - a.x) * sign)
+      : axis;
+    const size = constrained ? distance(a, b) : Math.abs(length);
+    const stops = [
+      { at: 0, trim: 0 },
+      { at: size, trim: 0 },
+    ];
+    for (const s of sites) {
+      const offset = local(a, s, heading),
+        at = offset.u * sign;
+      if (Math.abs(offset.v) > 0.06) continue;
+      const trim = s.kind === 13 ? 2 : 0;
+      if (Math.abs(at) < 0.06) stops[0].trim = trim;
+      else if (constrained && Math.abs(at - size) < 0.06) stops[1].trim = trim;
+      else if (at > 1.99 && at < size - 1.99) stops.push({ at, trim });
+    }
+    stops.sort((a, b) => a.at - b.at);
+    if (!path.length) path.push({ ...a, rotation: heading });
+    for (let i = 1; i < stops.length; i++) {
+      const left = stops[i - 1],
+        right = stops[i];
+      const gap = right.at - left.at - left.trim - right.trim;
+      const exact = constrained || i < stops.length - 1;
+      const count = exact
+        ? Math.max(1, Math.ceil((gap - 0.01) / step))
+        : Math.round(gap / step);
+      for (let n = 1; n <= count; n++) {
+        const d =
+          exact && n === count
+            ? right.at
+            : left.at + left.trim + n * (exact ? gap / count : step);
+        path.push({ ...along(a, heading, d * sign), rotation: heading });
+      }
+    }
+  }
+  return path;
+}
 // The four bits are local +X, +Z, -X and -Z. These are also the masonry
 // connections for corners and branches, recalculated when a neighbor moves.
 export function neighbors(p: Piece, sites: Piece[]) {
@@ -97,10 +225,14 @@ export function neighbors(p: Piece, sites: Piece[]) {
   for (const q of sites) {
     if ((p.kind === 29) !== (q.kind === 29)) continue;
     const { u, v } = local(p, q, p.rotation);
-    if (Math.abs(Math.abs(u) - step) < 0.04 && Math.abs(v) < 0.04)
-      mask |= u > 0 ? 1 : 4;
-    if (Math.abs(Math.abs(v) - step) < 0.04 && Math.abs(u) < 0.04)
-      mask |= v > 0 ? 2 : 8;
+    const joint = (d: number, offset: number) =>
+      p.kind === 29
+        ? Math.abs(Math.abs(d) - step) < 0.04 && Math.abs(offset) < 0.04
+        : Math.abs(d) >= (q.kind === 13 ? 3.98 : 1.98) &&
+          Math.abs(d) <= (q.kind === 13 ? 6.06 : 4.06) &&
+          Math.abs(offset) < 0.55;
+    if (joint(u, v)) mask |= u > 0 ? 1 : 4;
+    if (joint(v, u)) mask |= v > 0 ? 2 : 8;
   }
   return mask;
 }
@@ -131,7 +263,12 @@ export function planLine(
       : raw);
   const to = reverse ? raw : (b ?? cursor);
   const axis = snap?.rotation ?? angle;
-  const path = traceLine(from, to, axis, flip);
+  const fixedStart = snap && sites.find((s) => distance(s, snap) < 0.05);
+  const fixedEnd = b && sites.find((s) => distance(s, to) < 0.05);
+  const path =
+    tool !== 29 && fixedStart && distance(from, to) > 0.1
+      ? fittedPath(fixedStart, to, !!fixedEnd, axis, flip, sites)
+      : traceLine(from, to, axis, flip);
   if (reverse) path.reverse();
   const occupied = path.map((p) => sites.find((q) => distance(p, q) < 0.05));
   const world: Piece[] = [...sites, ...path.map((p) => ({ ...p, kind: 10 }))];
@@ -143,7 +280,8 @@ export function planLine(
   if (tool === 11) {
     let best = -Infinity;
     for (const [i, p] of path.entries()) {
-      if (bends[i] || occupied[i]?.kind === 5) continue;
+      if (bends[i] || occupied[i]?.kind === 5 || occupied[i]?.kind === 13)
+        continue;
       const centrality = 1 - Math.abs(2 * i + 1 - path.length) / path.length;
       const score =
         centrality +
@@ -171,7 +309,9 @@ export function planLine(
           : tool === 5 && (i === 0 || i === path.length - 1)
             ? 5
             : 10;
-    if (existing && (existing.kind !== 10 || kind === 10)) {
+    const changeGate =
+      existing?.kind === 11 && path.length === 1 && (kind === 10 || kind === 5);
+    if (existing && !changeGate && (existing.kind !== 10 || kind === 10)) {
       reused++;
       continue;
     }
@@ -192,8 +332,14 @@ export function planLine(
       if (q.kind === 11 && neighbors(q, [piece]) & 10) piece.blocked = true;
     }
     pieces.push(piece);
-    wood += BUILDINGS[kind].wood - (existing ? BUILDINGS[10].wood : 0);
-    stone += BUILDINGS[kind].stone - (existing ? BUILDINGS[10].stone : 0);
+    wood += Math.max(
+      0,
+      BUILDINGS[kind].wood - (existing ? BUILDINGS[existing.kind].wood : 0),
+    );
+    stone += Math.max(
+      0,
+      BUILDINGS[kind].stone - (existing ? BUILDINGS[existing.kind].stone : 0),
+    );
   }
   const towers = pieces.filter((p) => p.kind === 5);
   for (const t of towers)
@@ -206,6 +352,10 @@ export function planLine(
     reused,
     snapped: !!snap,
     problem,
-    bent: path.length > 2 && path[0].rotation !== path.at(-1)!.rotation,
+    bent:
+      path.length > 2 &&
+      path.some(
+        (p) => Math.abs(Math.sin(p.rotation - path[0].rotation)) > 0.01,
+      ),
   };
 }

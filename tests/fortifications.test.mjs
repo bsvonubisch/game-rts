@@ -204,6 +204,89 @@ test("Lumberjacks en route to a cleared plot continue at the next grove", () => 
   assert.ok(s.stock(0) > 960);
 });
 
+test("One drag fits odd, off-grid and mixed fort gaps and retracing costs nothing", () => {
+  for (const [a, b, x, z] of [
+    [5, 5, 18, 0],
+    [5, 5, 19.5, 1.5],
+    [13, 5, 20, 0],
+    [5, 13, 22, 0],
+    [13, 13, 23, 0],
+    [13, 5, 0, 20],
+    [5, 13, 0, -20],
+    [5, 5, 18, 10],
+  ]) {
+    for (const reverse of [false, true]) {
+      const s = setup(4000);
+      s.dev_advance();
+      const ends = [
+        { ...wall(0), kind: a, id: 0 },
+        { ...wall(x, z), kind: b, id: 1 },
+      ];
+      for (const e of ends) s.add_starting_building(e.kind, e.x, e.z, 0);
+      const args = reverse ? [ends[1], ends[0]] : ends;
+      const p = plan(10, ...args, ends);
+      assert.equal(p.reused, 2);
+      assert.ok(p.pieces.length > 0);
+      assert.equal(place(s, ...p.pieces), 2, JSON.stringify({ ends, p }));
+      run(s);
+      if (!z) {
+        const grid = new Uint8Array(
+          s.memory.buffer,
+          s.navigation_ptr(),
+          GRID_SIZE ** 2,
+        );
+        for (let i = 0; i < x; i += 1)
+          assert.equal(grid[cellIndex(i, 0)], 1, "no open seam at " + i);
+      }
+      if (a === 13)
+        assert.equal(
+          new Uint8Array(s.memory.buffer, s.navigation_ptr(), GRID_SIZE ** 2)[
+            cellIndex(0, 7)
+          ],
+          0,
+        );
+      const repeat = plan(10, ...args, [
+        ...ends,
+        ...p.pieces.map((e, i) => ({ ...e, id: i + 2 })),
+      ]);
+      assert.equal(repeat.pieces.length, 0, JSON.stringify({ ends, repeat }));
+    }
+  }
+});
+test("A single click closes an existing gate without a refund or a duplicate slot", () => {
+  const s = setup();
+  s.add_starting_building(11, 0, 0, 0);
+  const p = plan(10, null, wall(0), [{ ...wall(0), kind: 11, id: 0 }]);
+  assert.equal(p.pieces[0].replace, 0);
+  const stock = s.stock(1);
+  assert.equal(place(s, ...p.pieces), 0);
+  assert.equal(s.stock(1), stock);
+  run(s);
+  assert.equal(buildings(s)[0], 10);
+  assert.equal(s.building_count(), 1);
+});
+test("A rival replaces a breached gate on its original odd-grid plot with the same facing", () => {
+  const s = setup(2000);
+  s.set_rival_start(88, 0);
+  s.add_starting_building(1, -88, 0, 0);
+  s.add_starting_building(0, -95, 11, 0);
+  s.spawn_worker(-90, 7);
+  for (const z of [1, -3, 5])
+    s.add_starting_building(z === 1 ? 11 : 10, -73, z, Math.PI / 2);
+  assert.equal(s.dev_match_layout(-88, 0), 0);
+  s.enable_raids(0);
+  run(s);
+  const gate = () =>
+    floats(s, "enemies_ptr", s.enemy_count() * 8).slice(16, 20);
+  const initial = gate();
+  for (let i = 0; i < 6; i++)
+    assert.equal(s.attack_enemy(s.spawn_kind(3, 62, i - 3), 2), 1);
+  run(s, 10);
+  assert.equal(gate()[3], 0);
+  run(s, 20);
+  assert.deepEqual(gate(), initial);
+  assert.equal(floats(s, "enemy_info_ptr", s.enemy_count() * 3)[6], 20);
+});
 test("one wall order can reserve more than 64 sections", () => {
   const s = setup(10000);
   const pieces = Array.from({ length: 66 }, (_, i) => wall(-130 + i * 4, -20));

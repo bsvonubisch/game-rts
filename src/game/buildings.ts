@@ -193,7 +193,7 @@ export const BUILDINGS = [
     stone: 30,
     half: 2,
     description:
-      "Drag to connect towers or extend walls. Tab switches corners.",
+      "Drag between towers and forts. Click a gate to replace it with a wall. Tab switches corners.",
   },
   {
     name: "Gatehouse",

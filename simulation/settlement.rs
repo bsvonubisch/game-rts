@@ -77,7 +77,7 @@ pub(super) struct Town {
     next_expansion: f32,
     raid_roll: u32,
     last_approaches: [Option<f32>; 2],
-    rebuild: Vec<(u32, (f32, f32))>,
+    rebuild: Vec<(u32, (f32, f32, f32))>,
     dev_limit: Option<u32>,
     opening_crew: Option<(u32, f32)>,
     blocked_deposits: Vec<usize>,
@@ -269,7 +269,7 @@ pub(super) fn lost(s: &mut Simulation, id: usize) {
         return;
     }
     let kind = e.kind;
-    let plot = (e.x, e.z);
+    let plot = (e.x, e.z, e.angle);
     if kind == AIRFIELD {
         s.battle.town.flight_order = None;
     }

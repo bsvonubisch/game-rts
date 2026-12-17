@@ -15,7 +15,7 @@ export function describeLine(
   }
   const upgrade = plan.pieces.some((p) => p.replace >= 0);
   const caption = summary.length
-    ? (upgrade ? "Upgrade · " : "") + summary.join(" + ")
+    ? (upgrade ? "Replace · " : "") + summary.join(" + ")
     : "Connected";
   const tip =
     plan.problem ||
@@ -27,7 +27,7 @@ export function describeLine(
           ? "Drag a tower pair · Click a wall to upgrade"
           : tool === 11
             ? "Drag a gated wall · Click a wall to upgrade"
-            : "Drag from open ground or an existing wall, gate or tower");
+            : "Drag between towers, forts or walls · Click a gate to close it");
   const slots =
     plan.added > plan.freeSlots
       ? `${plan.freeSlots} slots free`

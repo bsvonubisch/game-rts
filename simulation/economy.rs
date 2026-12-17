@@ -989,6 +989,29 @@ pub(crate) fn placement_geometry(
     site_geometry(s, kind, x, z, rotation)
 }
 
+// The last section of a fitted run can share a seam with the next
+// defensive footprint. Mirror masonryJoint in src/game/walls.ts.
+fn masonry_joint(kind: u32, x: f32, z: f32, rotation: f32, b: &Building) -> bool {
+    if kind != WALL && b.kind != WALL {
+        return false;
+    }
+    let anchor = if kind == WALL { b.kind } else { kind };
+    if !matches!(anchor, WALL | GATE | TOWER | KEEP) {
+        return false;
+    }
+    let (sn, cs) = if kind == WALL { rotation } else { b.rotation }.sin_cos();
+    let u = ((b.x - x) * cs - (b.z - z) * sn).abs();
+    let v = ((b.x - x) * sn + (b.z - z) * cs).abs();
+    if anchor == WALL && u.min(v) >= 1.99 && u.max(v) <= 4.01 && (rotation - b.rotation).cos().abs() < 0.01 {
+        return true;
+    }
+    if anchor == KEEP && (5.99..=6.06).contains(&u.max(v)) {
+        return true;
+    }
+    let length = u.max(v) - if anchor == KEEP { 2. } else { 0. };
+    u.min(v) < 0.55 && length >= if anchor == GATE { 3. } else { 1.99 } && length <= 4.06
+}
+
 // Ownership checks such as the single government hall apply to one town only.
 pub(crate) fn site_geometry(s: &Simulation, kind: u32, x: f32, z: f32, rotation: f32) -> bool {
     for b in &s.buildings {
@@ -1006,7 +1029,12 @@ pub(crate) fn site_geometry(s: &Simulation, kind: u32, x: f32, z: f32, rotation:
         return false;
     }
     let h = ground_size(kind);
+    let mut seams = Vec::new();
     for b in &s.buildings {
+        if b.active && masonry_joint(kind, x, z, rotation, b) {
+            seams.push(b);
+            continue;
+        }
         let joined = kind == TRACK && b.kind == TRACK
             || defensive_line(kind)
                 && defensive_line(b.kind)
@@ -1062,7 +1090,8 @@ pub(crate) fn site_geometry(s: &Simulation, kind: u32, x: f32, z: f32, rotation:
     }
     for i in site_cells(x, z, rotation, h) {
         let p = center(i);
-        if (s.terrain[i] || (s.blocked[i] && !s.blocked.tree_only[i]))
+        if (s.terrain[i] || (s.blocked[i] && !s.blocked.tree_only[i]
+            && !seams.iter().any(|b| covers_cell(p, b.x, b.z, b.rotation, ground_size(b.kind)))))
             && covers_cell(p, x, z, rotation, h)
         {
             return false;

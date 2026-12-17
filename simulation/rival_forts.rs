@@ -178,6 +178,38 @@ pub(super) fn planned_count(age: u32) -> usize {
     }
 }
 
+// Preserve the original footprint and facing even for off-grid layouts.
+pub(super) fn restore(s: &mut Simulation, home: usize, kind: u32, x: f32, z: f32, angle: f32) -> bool {
+    let role = building_kind(kind);
+    let bill = cost(role);
+    let h = clearance(role);
+    if !afford(&s.battle.town, &bill)
+        || !site_geometry(s, role, x, z, angle)
+        || s.units.iter().any(|u| site_contains(u, x, z, angle, h))
+        || s.battle.enemies.iter().any(|e| {
+            e.present() && !enemy_structure(e.kind) && inside(e.x, e.z, x, z, angle, h + 0.35)
+        })
+    {
+        return false;
+    }
+    let base = &s.battle.enemies[home];
+    let mut future = hostile_grid(s);
+    block_site(&mut future, x, z, angle, h);
+    if raid_route(&future, (base.x, base.z + 5.), (x, z), |i| {
+        let c = center(i);
+        ((c.0 - x).hypot(c.1 - z) < h + 1.55).then_some(c)
+    }).is_none() {
+        return false;
+    }
+    clear_trees(s, role, x, z, angle, 0);
+    let id = insert_enemy(s, kind, (x, z), Task::Site(0.));
+    s.battle.enemies[id].angle = angle;
+    spend(&mut s.battle.town, &bill);
+    rebuild_navigation(s);
+    reroute_units(s);
+    true
+}
+
 pub(super) fn build(s: &mut Simulation, home: usize) -> bool {
     let town = &s.battle.town;
     if town.custom_perimeter || town.age == 0 || town.fort_delay > 0. {

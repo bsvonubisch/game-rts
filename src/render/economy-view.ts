@@ -182,7 +182,7 @@ export class EconomyView {
       hasBlock = pieces.some((p) => p.blocked);
     pieces.forEach((p, i) => {
       const upgraded = this.buildings[p.replace];
-      if (upgraded?.kind === 10) {
+      if (upgraded?.kind === 10 || upgraded?.kind === 11) {
         upgraded.root.setEnabled(false);
         this.hiddenWalls.push(upgraded.root);
       }

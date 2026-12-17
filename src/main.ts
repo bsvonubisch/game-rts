@@ -29,7 +29,7 @@ import {
   cellIndex,
 } from "./world/map-size";
 import { RailView } from "./art/railway";
-import { lineSites, planLine, wallTool } from "./game/walls";
+import { lineSites, planLine, wallTool, masonryJoint } from "./game/walls";
 import { describeLine } from "./ui/defense-plan";
 import {
   retired,
@@ -768,7 +768,8 @@ function cursorGround(x: number, y: number) {
     return (
       snap &&
       id != null &&
-      wallTool(buildingState[id * 4]) &&
+      (wallTool(buildingState[id * 4]) ||
+        (placementKind !== 29 && buildingState[id * 4] === 13)) &&
       buildingState[id * 4 + 3] >= 0
     );
   });
@@ -2740,6 +2741,7 @@ function validPlacement(
   if (replace < 0 && structureCount() >= MAX_BUILDINGS) return false;
   if ((kind === 4 || kind === 35) && hasUniqueSite(kind) && replace < 0)
     return false;
+  const seams: number[] = [];
   const b = BUILDINGS[kind],
     length = kind === 3 ? placementSpan / 2 : halfWidth(kind),
     h = wallTool(kind) ? 2 : b.half + 0.6,
@@ -2781,6 +2783,21 @@ function validPlacement(
             )
       )
         return false;
+    }
+    if (
+      masonryJoint(
+        kind,
+        x,
+        z,
+        rotation,
+        buildingState[i],
+        buildingState[i + 1],
+        buildingState[i + 2],
+        actualAngle,
+      )
+    ) {
+      seams.push(i);
+      continue;
     }
     const joined =
       (kind === 29 && buildingState[i] === 29) ||
@@ -2832,8 +2849,12 @@ function validPlacement(
     paused ||
     !builderIds().length ||
     (kind === 20 && stock[2] < STATUE_BRONZE) ||
-    stock[0] + 0.001 < b.wood - (replace >= 0 ? 5 : 0) ||
-    stock[1] + 0.001 < b.stone - (replace >= 0 ? 30 : 0) ||
+    stock[0] + 0.001 <
+      b.wood -
+        (replace >= 0 ? BUILDINGS[buildingState[replace * 4]].wood : 0) ||
+    stock[1] + 0.001 <
+      b.stone -
+        (replace >= 0 ? BUILDINGS[buildingState[replace * 4]].stone : 0) ||
     Math.abs(x) + extentX >= BUILD_LIMIT ||
     Math.abs(z) + extentZ >= BUILD_LIMIT
   )
@@ -2894,7 +2915,19 @@ function validPlacement(
     ) {
       const i = gz * GRID_SIZE + gx;
       if (
-        (terrainBlocked[i] || (blocked[i] && !treeCells[i])) &&
+        (terrainBlocked[i] ||
+          (blocked[i] &&
+            !treeCells[i] &&
+            !seams.some((j) =>
+              rotatedInside(
+                gx * 2 - EDGE,
+                gz * 2 - EDGE,
+                buildingState[j + 1],
+                buildingState[j + 2],
+                buildingRotations[j / 4],
+                buildingState[j] === 13 ? 4.6 : 2,
+              ),
+            ))) &&
         rotatedInside(gx * 2 - EDGE, gz * 2 - EDGE, x, z, rotation, h, w)
       )
         return false;
