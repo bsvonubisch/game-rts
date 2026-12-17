@@ -211,6 +211,13 @@ test("regular and shuffled islands split usable terrain, expansion room and supp
           .filter((r) => r.x * side > 0)
           .map((r) => [r.kind, Math.abs(r.x), r.z, r.radius]);
       assert.deepEqual(supplies(-1), supplies(1));
+      // Central contestable deposits are a bonus. Each side needs the full
+      // inland belt to fund its walls and advance without crossing the map.
+      const quarries = m.resources.filter(
+        (r) => r.kind === "rock" && r.x >= 20,
+      );
+      assert.ok(quarries.length >= 10, kind + " inland quarries, seed " + seed);
+      for (const r of quarries) assert.ok(field.clearance(r.x, r.z) >= 5);
       const home = m.startingBuildings.find((b) => b.kind === 1);
       const s = valley(0, m);
       for (const b of m.startingBuildings)

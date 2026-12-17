@@ -114,6 +114,9 @@ export function frontierResources(field: Battlefield) {
     [91, 12],
   ])
     pair(x, z, "tree", 1.25);
+  // Twin Harbors cuts into both outer quarries. Pull those two pairs
+  // inland without changing the deposits used by the opening workers.
+  const coastal = field.kind === "coast";
   // Resource belts outside the rival perimeter and clear of the Iron town.
   for (const [x, z, k] of [
     [105, -11, "rock"],
@@ -131,13 +134,13 @@ export function frontierResources(field: Battlefield) {
     [52, -18, "bronze"],
     [45, -6, "rock"],
     [41, 44, "iron"],
-    [54, 77, "rock"],
+    [54, coastal ? 70 : 77, "rock"],
     [83, 85, "coal"],
     [114, 98, "iron"],
     [124, 118, "bronze"],
     [27, 121, "sulfur"],
     [88, -108, "iron"],
-    [113, -88, "rock"],
+    [coastal ? 106 : 113, coastal ? -92 : -88, "rock"],
     [30, -107, "coal"],
     [45, -70, "sulfur"],
   ] as const)
