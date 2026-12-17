@@ -24,7 +24,8 @@ try {
     const stats = await p.evaluate(() => window.__rts.inspectRoads());
     assert.deepEqual(stats.treeSpecies, ["oak", "alder", "pine"]);
     assert.ok(stats.treeCounts.every((n) => n > 10));
-    assert.equal(stats.depositVariants, 9);
+    assert.equal(stats.depositVariants, 15);
+    assert.equal(stats.depositBatches, 5);
     assert.equal(stats.waterLayers, 2);
     assert.ok(stats.bankDetails > 150);
     const pan = async (x, z) => {

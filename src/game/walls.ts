@@ -146,7 +146,7 @@ function fittedPath(
 ) {
   const { u, v } = local(start, end, angle);
   const across = Math.abs(v) > Math.abs(u) !== flip;
-  const bend = Math.min(Math.abs(u), Math.abs(v)) >= 4;
+  const bend = Math.min(Math.abs(u), Math.abs(v)) >= (fixed ? 3.99 : 2.65);
   const points: Point[] = [start];
   if (bend)
     points.push(along(start, across ? angle - quarter : angle, across ? v : u));
@@ -236,6 +236,33 @@ export function neighbors(p: Piece, sites: Piece[]) {
   }
   return mask;
 }
+// The occupied cell and the visible shaft have different widths. Fit each
+// end of a straight wall to the neighboring stonework. Never bridge a
+// walkable gap just by stretching a model.
+export function wallFit(p: Piece, sites: Piece[], age: number, mask: number) {
+  let left = 2,
+    right = 2;
+  for (const s of sites) {
+    if (s.kind === 29) continue;
+    const { u, v } = local(p, s, p.rotation);
+    const d = Math.abs(u);
+    if (Math.abs(v) > 0.55 || d < 1.98 || d > (s.kind === 13 ? 6.06 : 4.06))
+      continue;
+    const edge =
+      s.kind === 13
+        ? d - (age >= 6 ? 2.54 : 2.79)
+        : s.kind === 5
+          ? d - (age >= 6 ? 1.18 : age === 3 ? 2.05 : 1.55)
+          : s.kind === 11
+            ? d - 1.97
+            : d * 0.5;
+    if (u < 0) left = edge;
+    else right = edge;
+  }
+  // Branches must retain the corner post at the center of the plot.
+  if (mask & 10) return { width: Math.max(left, right) * 2, offset: 0 };
+  return { width: left + right + 0.03, offset: (right - left) * 0.5 };
+}
 export function planLine(
   tool: number,
   start: Point | null,
@@ -263,11 +290,14 @@ export function planLine(
       : raw);
   const to = reverse ? raw : (b ?? cursor);
   const axis = snap?.rotation ?? angle;
-  const fixedStart = snap && sites.find((s) => distance(s, snap) < 0.05);
-  const fixedEnd = b && sites.find((s) => distance(s, to) < 0.05);
+  // A snap may be an empty socket one step away from a real tower.
+  // Lock both sockets when dragging, including a bend that begins on one.
+  const fixedEnd = !reverse && !!b;
+  const fixedStart =
+    snap && (fixedEnd || sites.some((s) => distance(s, snap) < 0.05));
   const path =
-    tool !== 29 && fixedStart && distance(from, to) > 0.1
-      ? fittedPath(fixedStart, to, !!fixedEnd, axis, flip, sites)
+    tool !== 29 && fixedStart && snap && distance(from, to) > 0.1
+      ? fittedPath(snap, to, fixedEnd, axis, flip, sites)
       : traceLine(from, to, axis, flip);
   if (reverse) path.reverse();
   const occupied = path.map((p) => sites.find((q) => distance(p, q) < 0.05));

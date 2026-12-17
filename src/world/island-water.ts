@@ -25,16 +25,22 @@ export function islandWater(scene: Scene) {
     positions.push(x, -0.12, z);
     normals.push(0, 1, 0);
     uv.push((x + HALF_MAP) / MAP_SIZE, (z + HALF_MAP) / MAP_SIZE);
-    const shelf = Math.max(0, 1 + d / 18) ** 2;
+    const undulation =
+      Math.sin(x * 0.49 + Math.sin(z * 0.7) * 1.3) +
+      Math.cos(z * 0.8 - x * 0.32);
+    const shelf = Math.max(0, 1 + d / (17 + undulation * 2.7)) ** 2;
+    const foam =
+      Math.max(0, 1 + d / 1.26) ** 2 *
+      (0.72 + 0.28 * Math.sin(z * 1.6 + x * 2.7));
     const ford =
       field.channelDistance(x, z) < 0
         ? Math.max(0, Math.min(1, (5.4 - field.fordDistance(z)) / 2))
         : 0;
     const v = 0.96 + 0.04 * Math.sin(z * 0.39 + x * 0.8);
     colors.push(
-      v * (0.17 + 0.38 * shelf + 0.33 * ford),
-      v * (0.42 + 0.32 * shelf + 0.22 * ford),
-      v * (0.5 + 0.18 * shelf + 0.08 * ford),
+      v * (0.14 + 0.33 * shelf + 0.36 * ford + 0.48 * foam),
+      v * (0.41 + 0.47 * shelf + 0.22 * ford + 0.24 * foam),
+      v * (0.55 + 0.28 * shelf + 0.08 * ford + 0.28 * foam),
       1,
     );
     p.index = i;

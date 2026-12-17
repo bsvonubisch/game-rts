@@ -1,4 +1,3 @@
-import { MAP_SIZE } from "./map-size";
 import { islandWater } from "./island-water";
 import { sampleBank } from "./shoreline";
 import { Scene } from "@babylonjs/core/scene";
@@ -9,6 +8,57 @@ import { Texture } from "@babylonjs/core/Materials/Textures/texture";
 import { Sculpt } from "../art/clay";
 import { field, fordRows } from "./river";
 import { height, riverHalfWidth, riverX } from "./world";
+
+// Bake small wave trains once. All frequencies wrap at the texture
+// boundaries, so the two moving layers never reveal a straight tile seam.
+function paintCurrent(c: CanvasRenderingContext2D) {
+  const tile = c.createImageData(256, 512);
+  for (let y = 0; y < 512; y++) {
+    const v = (y * Math.PI) / 256;
+    for (let x = 0; x < 256; x++) {
+      const u = (x * Math.PI) / 128;
+      const swell =
+        Math.sin(u * 2 + Math.cos(v * 3)) + 0.6 * Math.sin(v * 4 - u * 3);
+      const crest = Math.sin(v * 12 + 1.4 * swell + Math.cos(u * 5 + v));
+      const eddy = Math.sin(
+        v * 23 + u * 3 + 1.8 * crest + 0.7 * Math.sin(7 * u - v),
+      );
+      const lum =
+        5 * swell +
+        5 * crest +
+        3 * eddy +
+        22 * Math.max(0, eddy + crest - 1.42);
+      const i = (y * 256 + x) * 4;
+      tile.data[i] = 203 + lum;
+      tile.data[i + 1] = 222 + lum;
+      tile.data[i + 2] = 218 + lum;
+      tile.data[i + 3] = 255;
+    }
+  }
+  c.putImageData(tile, 0, 0);
+  let seed = 39129;
+  const rand = () =>
+    (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
+  c.lineCap = "round";
+  for (let i = 0; i < 82; i++) {
+    const x = rand() * 256,
+      y = rand() * 512,
+      w = 3 + rand() * 15;
+    c.lineWidth = 0.7 + rand() * 1.25;
+    c.strokeStyle = i % 4 ? "#ffffffa0" : "#456f7d45";
+    for (const a of [x, x - 256])
+      for (const b of [y, y - 512, y + 512]) {
+        c.beginPath();
+        c.moveTo(a, b);
+        c.quadraticCurveTo(a + w * 0.4, b + 2, a + w, b);
+        if (i % 3 === 0) {
+          c.moveTo(a + w * 0.4, b + 4);
+          c.lineTo(a + w * 0.83, b + 3.5);
+        }
+        c.stroke();
+      }
+  }
+}
 
 /** Opaque river: depth colors, two scrolling texture layers and instanced banks.
  * No reflections pass, transparency sorting or per-frame geometry rebuilds. */
@@ -24,21 +74,8 @@ export function createClayRiver(scene: Scene) {
     true,
   );
   const c = flow.getContext() as CanvasRenderingContext2D;
-  c.fillStyle = "#cfdfd8";
-  c.fillRect(0, 0, 256, 512);
-  for (let i = 0; i < 100; i++) {
-    const x = (i * 83) % 256,
-      y = (i * 137) % 512;
-    c.strokeStyle = i % 4 ? "#649c9b40" : "#ffffff80";
-    c.lineWidth = 1.8 + (i % 3) * 0.65;
-    c.beginPath();
-    c.moveTo(x - 9, y);
-    c.bezierCurveTo(x - 3, y - 2, x + 7, y + 3, x + 13 + (i % 7), y + 1);
-    c.stroke();
-  }
+  paintCurrent(c);
   flow.update(false);
-  flow.uScale = MAP_SIZE / 9.3;
-  flow.vScale = 3.6;
   material.diffuseTexture = flow;
   const normal = new DynamicTexture("water ripple normals", 256, scene, true),
     nc = normal.getContext() as CanvasRenderingContext2D,
@@ -56,9 +93,7 @@ export function createClayRiver(scene: Scene) {
     }
   nc.putImageData(pixels, 0, 0);
   normal.update(false);
-  normal.uScale = 32;
-  normal.vScale = 7;
-  normal.level = 0.32;
+  normal.level = 0.48;
   material.bumpTexture = normal;
   for (const layer of [flow, normal])
     layer.wrapU = layer.wrapV = Texture.WRAP_ADDRESSMODE;
@@ -79,13 +114,19 @@ export function createClayRiver(scene: Scene) {
       -1.7 - (1 + Math.sin(17 * i)) * 5,
     );
     if (field.distance(x, z) > -0.7) continue;
-    for (let j = 0; j < 3; j++)
-      ripples.log(
-        i % 3 ? "#78a19e" : "#a0bcb0",
-        [x + j * 0.22, -0.094, z + Math.sin(j) * 0.05],
-        [x + (j + 1) * 0.22, -0.094, z + Math.sin(j + 1) * 0.05],
-        0.022,
-      );
+    const crest = ripples.ball(
+      i % 4 ? "#82b9b1" : "#d6ecdb",
+      x,
+      -0.099,
+      z,
+      0.22 + 0.39 * (1 + Math.sin(i * 37)),
+      0.028,
+      0.052,
+      2,
+    );
+    crest.rotation.y = Math.sin(i * 43) * 0.22;
+    if (i % 5 === 0)
+      ripples.ball("#bbdace", x + 0.19, -0.098, z + 0.09, 0.24, 0.022, 0.04, 2);
   }
   // A pair of broken gravel lines frames each shallow crossing.
   for (const row of fordRows)
@@ -139,6 +180,24 @@ export function createClayRiver(scene: Scene) {
             0.055,
           );
       }
+    if (kind === 0) {
+      s.rock("#9b9177", 0.17, 0.075, 0.12, 0.62, 0.34, 0.45, 3);
+      s.rock("#929a57", 0.11, 0.2, 0.15, 0.35, 0.13, 0.31, 1);
+    } else {
+      for (let j = 0; j < 10; j++) {
+        const a = j * 2.4;
+        s.ball(
+          j % 3 ? "#778b42" : "#b9ba61",
+          Math.sin(a) * 0.23,
+          0.17,
+          Math.cos(a) * 0.23,
+          0.08,
+          0.52,
+          0.11,
+          2,
+        ).rotation.set(0.82, a, 0);
+      }
+    }
     const m = s.finish(["bank gravel", "river sedges", "clay cattails"][kind]);
     m.setEnabled(false);
     return m;

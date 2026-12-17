@@ -10,7 +10,7 @@ import { Texture } from "@babylonjs/core/Materials/Textures/texture";
 import { Roads } from "./roads";
 import { field } from "./river";
 import { paintMountains } from "./mountains";
-import { traceWater, sampleBank } from "./shoreline";
+import { traceWater, traceRidges, sampleBank } from "./shoreline";
 import { resources } from "./world";
 import { FoundationSurface, FOUNDATION_STYLES } from "./foundation-surface";
 import type { BuildingSite } from "./building-ground";
@@ -30,11 +30,65 @@ function random(seed: number) {
   };
 }
 
+// A world-anchored tile adds fine relief to the existing close terrain
+// texture. It is drawn under foundations and roads, with no extra meshes.
+function meadowTile() {
+  const sheet = canvas(768),
+    c = sheet.getContext("2d")!,
+    r = random(417);
+  c.lineCap = "round";
+  for (let i = 0; i < 1220; i++) {
+    const x = r() * 768,
+      y = r() * 768,
+      h = 2 + r() * 4,
+      lean = (r() - 0.45) * 5;
+    c.strokeStyle = i % 4 ? "#405e2e48" : "#e6ce778a";
+    c.lineWidth = 1.2;
+    c.beginPath();
+    c.moveTo(x - 1, y);
+    c.quadraticCurveTo(x, y - h * 0.4, x - 2 + lean, y - h);
+    c.moveTo(x, y);
+    c.lineTo(x + 2 + lean, y - h * 0.72);
+    c.stroke();
+    c.strokeStyle = "#f1e69276";
+    c.beginPath();
+    c.moveTo(x, y - 1);
+    c.lineTo(x + lean, y - h - 1);
+    c.stroke();
+  }
+  for (let i = 0; i < 122; i++) {
+    const x = r() * 768,
+      y = r() * 768;
+    for (let j = 0; j < 4; j++) {
+      const a = r() * 6.28,
+        dx = x + r() * 13 * Math.cos(a),
+        dy = y + r() * 12 * Math.sin(a);
+      c.fillStyle = "#405c2d64";
+      c.beginPath();
+      c.ellipse(dx, dy + 1, 3, 1.8, a, 0, Math.PI * 2);
+      c.fill();
+      c.fillStyle =
+        i % 7 === 0
+          ? j % 2
+            ? "#ffe09bcc"
+            : "#fff7ddcf"
+          : i % 3
+            ? "#a0b953b5"
+            : "#e3ce9580";
+      c.beginPath();
+      c.ellipse(dx, dy - 0.6, 2.4, 1.55, a, 0, Math.PI * 2);
+      c.fill();
+    }
+  }
+  return sheet;
+}
+
 // One opaque, mipmapped terrain atlas. Paint only when roads change, never per
 // frame. Road geometry stays on the terrain, so slopes/foundations cannot clip it.
 export class TerrainSurface {
   readonly texture: DynamicTexture;
   private base = canvas(SIZE);
+  private meadow = meadowTile();
   private grassMask = canvas(SIZE / 4);
   private grassPixels = new Uint8ClampedArray(0);
   private rivalTile?: { age: number; image: HTMLCanvasElement };
@@ -115,6 +169,20 @@ export class TerrainSurface {
       rand = random(942);
     c.fillStyle = "#8b9b54";
     c.fillRect(0, 0, SIZE, SIZE);
+    const wash = random(77491);
+    for (let i = 0; i < 176; i++) {
+      const x = wash() * SIZE,
+        y = wash() * SIZE,
+        r = (10 + wash() * 25) * SCALE;
+      const g = c.createRadialGradient(x, y, 0, x, y, r);
+      g.addColorStop(
+        0,
+        ["#3c743ba6", "#cab56895", "#65894ea1", "#b5b95e99"][i % 4],
+      );
+      g.addColorStop(1, "#849b5500");
+      c.fillStyle = g;
+      c.fillRect(x - r, y - r, 2 * r, 2 * r);
+    }
     // Broad, restrained patches of clover, dry meadow and darker damp ground.
     for (let i = 0; i < 600; i++) {
       const x = rand() * SIZE,
@@ -131,9 +199,11 @@ export class TerrainSurface {
     }
     {
       for (const [width, color] of [
-        [4.5, "#92916a"],
-        [4.12, "#b4a17b"],
-        [3.72, "#817d65"],
+        [5.06, "#95a165a0"],
+        [4.7, "#ac9f68"],
+        [4.38, "#dbbf89"],
+        [4.04, "#bca478"],
+        [3.77, "#8c8268"],
       ] as const) {
         traceWater(c, field, pixel, pixel, width - 3.6);
         c.fillStyle = color;
@@ -144,7 +214,7 @@ export class TerrainSurface {
           field,
           rand(),
           rand() < 0.5 ? -1 : 1,
-          rand() * 1.25 - 0.12,
+          rand() * 1.76 - 0.12,
         );
         c.fillStyle = ["#ded1aa60", "#6d725240", "#bbaa7f60"][i % 3];
         c.beginPath();
@@ -168,7 +238,7 @@ export class TerrainSurface {
         g = c.createRadialGradient(x, y, 0, x, y, r);
       const color =
         node.kind === "tree"
-          ? "#685f3740"
+          ? "#43552980"
           : node.kind === "bronze"
             ? "#a3876299"
             : node.kind === "sulfur"
@@ -664,6 +734,16 @@ export class TerrainSurface {
         -(z + HALF_MAP) * scale,
       );
       context.drawImage(this.base, 0, 0);
+      context.save();
+      traceRidges(context, field, pixel, pixel);
+      context.rect(0, 0, SIZE, SIZE);
+      context.clip("evenodd");
+      const grass = context.createPattern(this.meadow, "repeat")!;
+      grass.setTransform(new DOMMatrix().scale(SCALE / 32));
+      context.fillStyle = grass;
+      context.globalAlpha = Math.min(1, scale / 18);
+      context.fillRect(0, 0, SIZE, SIZE);
+      context.restore();
       this.foundations.paint(context, this.sites, this.age, SCALE);
       context.lineCap = context.lineJoin = "round";
       drawStreets(context, true);

@@ -1,3 +1,6 @@
+import { VertexData } from "@babylonjs/core/Meshes/mesh.vertexData";
+import { VertexBuffer } from "@babylonjs/core/Buffers/buffer";
+import { Color3 } from "@babylonjs/core/Maths/math.color";
 import { HALF_MAP } from "./map-size";
 import { Scene } from "@babylonjs/core/scene";
 import { MeshBuilder } from "@babylonjs/core/Meshes/meshBuilder";
@@ -38,6 +41,27 @@ function tree(scene: Scene, species: number) {
         0.025,
       );
   }
+  for (let i = 0; i < 7; i++) {
+    const a = i * 2.4;
+    s.ball(
+      i % 2 ? "#7f9844" : "#97aa50",
+      0.48 * Math.sin(a),
+      0.14,
+      0.48 * Math.cos(a),
+      0.17,
+      0.39,
+      0.17,
+      2,
+    ).rotation.set(0.94, a, 0);
+  }
+  if (species === 0)
+    for (const [x, z] of [
+      [0.38, 0.51],
+      [0.57, 0.6],
+    ]) {
+      s.ball("#f4debd", x, 0.11, z, 0.09, 0.24, 0.09, 2);
+      s.ball("#b65d36", x, 0.23, z, 0.22, 0.14, 0.22, 2);
+    }
   const result = [s.finish(speciesNames[species] + " trunk")];
   for (let k = 0; k < 3; k++) {
     const leaf = new Sculpt(scene),
@@ -159,104 +183,191 @@ function tree(scene: Scene, species: number) {
   result.forEach((m) => m.dispose());
   return stages;
 }
-function deposit(scene: Scene, kind: string) {
-  const s = new Sculpt(scene),
-    stone = kind === "rock",
-    copper = kind === "bronze",
-    sulfur = kind === "sulfur";
-  const palette =
-    kind === "coal"
-      ? ["#1f252b", "#383945", "#50535b"]
-      : sulfur
-        ? ["#918047", "#746441", "#b5a15e"]
-        : stone
-          ? ["#96968a", "#b8b4a0", "#a6a394"]
-          : copper
-            ? ["#8e7257", "#ac8c68", "#795e47"]
-            : ["#626b68", "#808780", "#535e5c"];
-  for (let i = 0; i < 4; i++) {
-    const a = i * 2.4,
-      x = Math.sin(a) * 0.55,
-      z = Math.cos(a) * 0.43,
-      h = 0.9 + (i % 3) * 0.32,
-      w = i === 0 ? 1.55 : 1.05;
-    s.rock(palette[i % 3], x, h * 0.5, z, w, h, 0.92, i);
-    // Thin strata and fractures give a rock face, rather than colored pellets.
-    for (let band = 0; band < 2; band++)
+// Tilted seams, chipped edges and a beveled top are baked into the same
+// static mesh. The paired rings straddling a seam share their edge profile.
+function stratum(
+  s: Sculpt,
+  stone: string,
+  ore: string,
+  x: number,
+  z: number,
+  r: number,
+  h: number,
+  seed: number,
+  pointed = false,
+) {
+  const shape = new Mesh("mineral seam", s.scene);
+  const data = new VertexData();
+  const pos: number[] = [],
+    indices: number[] = [],
+    uv: number[] = [],
+    normals: number[] = [];
+  const sides = pointed ? 5 : 7;
+  const levels = pointed
+    ? [0, 0.12, 0.62, 0.7, 0.76, 1]
+    : [0, 0.09, 0.42, 0.49, 0.86, 1];
+  const widths = pointed
+    ? [0.84, 1, 1, 1, 0.95, 0.09]
+    : [0.87, 1, 0.98, 1.01, 0.91, 0.69];
+  const fleck = (i: number) => Math.sin(seed * 17 + i * 31.85 + 1);
+  for (const [row, y] of levels.entries())
+    for (let j = 0; j < sides; j++) {
+      const a = (2 * Math.PI * j) / sides + seed,
+        dx = Math.cos(a),
+        dz = Math.sin(a);
+      const wide = r * widths[row] * (1 + 0.12 * fleck(j));
+      const tilt =
+        row === 2 || row === 3
+          ? 0.16 * dz + 0.07 * Math.sin(a * 3 + seed)
+          : 0.07 * dx;
+      pos.push(wide * dx + y * r * 0.19, h * (y + tilt), wide * dz * 0.83);
+      uv.push(0.5 + 0.4 * dx, y);
+      if (row) {
+        const k = row * sides + j,
+          next = row * sides + ((j + 1) % sides);
+        indices.push(k - sides, next - sides, k, k, next - sides, next);
+      }
+    }
+  const cap = 5 * sides;
+  for (let i = 1; i < sides - 1; i++) indices.push(cap, cap + i, cap + i + 1);
+  VertexData.ComputeNormals(pos, indices, normals);
+  data.positions = pos;
+  data.normals = normals;
+  data.uvs = uv;
+  data.indices = indices;
+  data.applyToMesh(shape);
+  s.add(shape, stone, x, -0.05, z);
+  const color = Color3.FromHexString(stone),
+    vein = Color3.FromHexString(ore);
+  // Give each face its own normals and tint. The silhouette stays low-poly.
+  shape.convertToFlatShadedMesh();
+  const colors: number[] = [];
+  for (const [i, index] of indices.entries()) {
+    const band = Math.floor(i / (6 * sides));
+    const material = band === 2 ? vein : color;
+    const value =
+      (band === 0 ? 0.65 : band === 4 ? 1.09 : 0.93) +
+      0.085 * fleck(Math.floor(i / 6)) +
+      (0.04 * index) / cap;
+    colors.push(material.r * value, material.g * value, material.b * value, 1);
+  }
+  shape.setVerticesData(VertexBuffer.ColorKind, colors);
+  shape.rotation.y = seed * 1.17;
+  return shape;
+}
+
+const minerals = {
+  rock: {
+    stone: ["#8b8b80", "#b8b3a5", "#a39d92"],
+    vein: ["#e3dac1", "#767367"],
+  },
+  bronze: {
+    stone: ["#925933", "#955c3f", "#804835"],
+    vein: ["#51ab92", "#f7a353"],
+  },
+  iron: {
+    stone: ["#59626a", "#737c85", "#454e59"],
+    vein: ["#d08b53", "#c7dce0"],
+  },
+  sulfur: {
+    stone: ["#b19b54", "#867348", "#927948"],
+    vein: ["#ffdb32", "#fff387"],
+  },
+  coal: {
+    stone: ["#252537", "#3b3a48", "#282735"],
+    vein: ["#62627a", "#151722"],
+  },
+};
+function deposit(scene: Scene, kind: keyof typeof minerals) {
+  const s = new Sculpt(scene);
+  const { stone, vein } = minerals[kind];
+  // Tall iron spines, stepped coal shale, and broad limestone ledges.
+  const heights =
+    kind === "iron"
+      ? [1.93, 1.22, 0.86, 0.48]
+      : kind === "coal"
+        ? [1.14, 0.94, 0.62, 0.39]
+        : [1.45, 0.93, 0.72, 0.46];
+  for (const [i, [x, z, width]] of [
+    [-0.18, -0.27, 0.79],
+    [0.61, 0.19, 0.57],
+    [-0.58, 0.44, 0.55],
+    [0.06, 0.68, 0.47],
+  ].entries()) {
+    const h = heights[i];
+    stratum(s, stone[i % 3], vein[i % 2], x, z, width, h, i + 1);
+    if (kind === "rock") {
       s.rock(
-        stone ? "#777d70" : palette[(i + 1) % 3],
-        x,
-        h * (0.28 + band * 0.26),
-        z + 0.07,
-        w * 0.93,
-        0.055,
-        0.9,
+        "#899359",
+        x - 0.12,
+        h - 0.035,
+        z,
+        width * 0.69,
+        0.085,
+        width * 0.6,
         i,
       );
-    if (!stone) {
-      if (sulfur)
-        for (let j = -1; j <= 1; j++) {
-          s.rock(
-            j ? "#eed33d" : "#fff17a",
-            x + j * 0.21,
-            h - 0.03,
-            z + 0.04 * j,
-            0.35,
-            0.47 + (j + 1) * 0.15,
-            0.42,
-            i + j + 2,
-          );
-        }
-      const mineral =
-        kind === "coal"
-          ? "#222028"
-          : sulfur
-            ? "#ffe144"
-            : copper
-              ? i % 2
-                ? "#bc9655"
-                : "#67988a"
-              : i % 2
-                ? "#a78059"
-                : "#b0b4a4";
-      s.log(
-        mineral,
-        [x - w * 0.25, h * 0.2, z + 0.43],
-        [x + w * 0.05, h * 0.6, z + 0.43],
-        0.065,
+      s.rock(
+        "#b2b66e",
+        x - 0.22,
+        h,
+        z + 0.06,
+        width * 0.32,
+        0.062,
+        width * 0.27,
+        i + 2,
       );
-      s.log(
-        mineral,
-        [x + w * 0.05, h * 0.6, z + 0.43],
-        [x + w * 0.3, h * 0.75, z + 0.34],
-        0.05,
-      );
-      s.rock(mineral, x + 0.06, h - 0.04, z, 0.6, 0.1, 0.4, i);
-    } else s.rock("#85925c", x - 0.2, 0.09, z + 0.28, 0.5, 0.1, 0.32, i);
+    } else {
+      const crystal = kind === "sulfur";
+      const count = crystal ? 5 : 3;
+      for (let j = 0; j < count; j++) {
+        const a = j * 2.4 + i,
+          ore = vein[(i + j) % 2];
+        const height = crystal
+          ? 0.88 - j * 0.1
+          : kind === "coal"
+            ? 0.25
+            : 0.42 - 0.07 * j;
+        const shard = stratum(
+          s,
+          crystal ? ore : kind === "coal" ? stone[(i + j) % 3] : ore,
+          crystal ? "#fff099" : vein[j % 2],
+          x + Math.sin(a) * width * 0.41,
+          z + Math.cos(a) * width * 0.36,
+          width * (crystal ? 0.2 : 0.3),
+          height,
+          i * 7 + j,
+          crystal,
+        );
+        shard.position.y = h - 0.15;
+        shard.rotation.z = 0.36 * Math.cos(a);
+      }
+    }
   }
-  for (let i = 0; i < 15; i++) {
+  for (let i = 0; i < 16; i++) {
     const a = i * 2.4,
-      r = 0.7 + (i % 4) * 0.13;
+      r = 0.93 + (i % 4) * 0.103;
+    const color = i % 5 ? stone[i % 3] : vein[i % 2];
     s.rock(
-      palette[i % 3],
+      color,
       Math.sin(a) * r,
-      0.045,
+      0.038,
       Math.cos(a) * r,
-      0.1 + (i % 3) * 0.065,
-      0.13,
-      0.15,
+      0.14 + (i % 4) * 0.067,
+      0.11 + (i % 3) * 0.04,
+      0.25,
       i,
     );
   }
-  const m = s.finish(kind + " layered outcrop");
-  m.setEnabled(false);
-  return m;
+  const mesh = s.finish(kind + " layered outcrop");
+  mesh.setEnabled(false);
+  return mesh;
 }
 
 export function createResourceModels(scene: Scene, shadows: ShadowGenerator) {
   const trees = [0, 1, 2].map((species) => tree(scene, species));
   const deposits = Object.fromEntries(
-    ["rock", "bronze", "iron", "sulfur", "coal"].map((kind) => [
+    (Object.keys(minerals) as (keyof typeof minerals)[]).map((kind) => [
       kind,
       deposit(scene, kind),
     ]),
@@ -309,7 +420,7 @@ export function createResourceModels(scene: Scene, shadows: ShadowGenerator) {
   return {
     treeSpecies: speciesNames,
     treeCounts: counts,
-    depositVariants: 9,
-    depositBatches: 3,
+    depositVariants: Object.keys(deposits).length * 3,
+    depositBatches: Object.keys(deposits).length,
   };
 }

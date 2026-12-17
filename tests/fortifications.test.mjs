@@ -14,7 +14,7 @@ const bundle = await build({
   write: false,
   platform: "node",
 });
-const { planLine, neighbors } = await import(
+const { planLine, neighbors, wallFit } = await import(
   "data:text/javascript;base64," +
     Buffer.from(bundle.outputFiles[0].text).toString("base64")
 );
@@ -251,6 +251,33 @@ test("One drag fits odd, off-grid and mixed fort gaps and retracing costs nothin
       ]);
       assert.equal(repeat.pieces.length, 0, JSON.stringify({ ends, repeat }));
     }
+  }
+});
+test("A short return from an empty wall socket ends on the tower and meets its visible shaft", () => {
+  const ends = [
+    { ...wall(0), id: 0 },
+    { ...wall(10, 12), id: 1, kind: 5 },
+  ];
+  for (const pair of [
+    [wall(4), ends[1]],
+    [ends[1], wall(4)],
+  ]) {
+    const p = plan(10, ...pair, ends);
+    assert.equal(p.reused, 1);
+    const all = [...ends, ...p.pieces];
+    assert.ok(p.pieces.some((piece) => neighbors(piece, [ends[1]]) !== 0));
+    const s = setup();
+    for (const e of ends) s.add_starting_building(e.kind, e.x, e.z, 0);
+    assert.equal(place(s, ...p.pieces), 2, JSON.stringify(p));
+  }
+  for (const age of [2, 3, 4, 5, 6]) {
+    const sites = [
+      { ...wall(-6), kind: 13 },
+      { ...wall(4), kind: 5 },
+    ];
+    const fit = wallFit(wall(0), sites, age, 5);
+    assert.ok(fit.width / 2 - fit.offset >= 3.2);
+    assert.ok(fit.width / 2 + fit.offset >= (age === 6 ? 2.73 : 1.93));
   }
 });
 test("A single click closes an existing gate without a refund or a duplicate slot", () => {

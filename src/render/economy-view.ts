@@ -3,7 +3,7 @@ import { rivalStandard } from "../art/rival-buildings";
 import { decoration } from "../game/buildings";
 import { WORKPLACE_SIZE } from "../game/buildings";
 import { bastionDeck } from "../art/gunpowder-buildings";
-import { lineSites, neighbors, type Planned } from "../game/walls";
+import { lineSites, neighbors, wallFit, type Planned } from "../game/walls";
 import { producer, garrisonSite } from "../game/roster";
 import { BUILDINGS, halfWidth, exitPoint } from "../game/buildings";
 import { createClayBuilding } from "../art/clay-buildings";
@@ -243,6 +243,12 @@ export class EconomyView {
         p.z,
       );
       root.rotation.y = p.rotation;
+      if (p.kind === 10) {
+        const fit = wallFit(p, world, this.age, mask);
+        root.scaling.x = fit.width / 4;
+        root.position.x += fit.offset * Math.cos(p.rotation);
+        root.position.z -= fit.offset * Math.sin(p.rotation);
+      }
       root.setEnabled(true);
     });
   }
@@ -515,6 +521,17 @@ export class EconomyView {
         this.gridKey = "";
       }
       if (b.root.rotation.y !== angle) b.root.rotation.y = angle;
+      if (kind === 10 && (lineChanged || !b.shell.metadata?.wallFitted)) {
+        const fit = wallFit(
+          { x, z, rotation: angle, kind },
+          sites,
+          this.age,
+          connections,
+        );
+        b.shell.scaling.x = fit.width / 4;
+        b.shell.position.x = fit.offset;
+        b.shell.metadata = { wallFitted: true };
+      }
       if (kind === 3)
         fitBridge(b.shell, x, z, b.root.rotation.y, this.age, span);
       if (b.chimney && b.progress < 1 && progress >= 1) {

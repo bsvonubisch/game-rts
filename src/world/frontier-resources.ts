@@ -72,6 +72,7 @@ export function frontierResources(field: Battlefield) {
         district(x + Math.cos(a) * r, z + Math.sin(a) * r, "tree", 1.25);
       }
     }
+    outerResources(field, out, random);
     return out;
   }
   function pair(x: number, z: number, kind: Obstacle["kind"], radius = 1.8) {
@@ -204,5 +205,73 @@ export function frontierResources(field: Battlefield) {
       pair(x, z, "tree", 1.25);
     }
   }
+  outerResources(field, out, random);
   return out;
+}
+
+// Add satellite groves and exposed veins outside even the Rail City
+// perimeter. Append after the original supply plots to keep their IDs stable.
+// Reject an entire set if any side would get a blocked or missing deposit.
+function outerResources(
+  field: Battlefield,
+  out: Obstacle[],
+  random: () => number,
+) {
+  const starts = [[field.homeX, field.homeZ], ...field.rivals];
+  const free = starts.length > 2;
+  const ores = [
+    "rock",
+    "bronze",
+    "iron",
+    "coal",
+    "sulfur",
+    "rock",
+    "iron",
+    "bronze",
+    "coal",
+    "sulfur",
+  ] as const;
+  const count = free ? 7 : ores.length;
+  for (let i = 0; i < count; i++) {
+    for (let trial = 0; trial < 80; trial++) {
+      const along = free ? random() * 98 - 48 : random() * 103 + 31;
+      const row = free
+        ? 68 + random() * 5
+        : (i % 2 ? 1 : -1) * (78 + random() * 53);
+      const tryPlace = (kind: Obstacle["kind"], dx: number, dz: number) => {
+        const radius = kind === "tree" ? 1.25 : 1.8;
+        const batch = starts.map(([x, z]) => ({
+          x: free
+            ? x + (x > 0 ? -1 : 1) * (along + dx)
+            : Math.sign(x) * (along + dx),
+          z: free
+            ? z + Math.sign(z) * (field.kind === "triad" ? -1 : 1) * (row + dz)
+            : row + dz,
+          kind,
+          radius,
+        }));
+        if (
+          batch.some(
+            (p) =>
+              field.clearance(p.x, p.z) < 6 ||
+              starts.some(([, z]) => Math.abs(p.z - z) < 67) ||
+              out.some(
+                (o) =>
+                  Math.hypot(p.x - o.x, p.z - o.z) < radius + o.radius + 1.25,
+              ),
+          )
+        )
+          return false;
+        out.push(...batch);
+        return true;
+      };
+      if (!tryPlace(ores[i], 0, 0)) continue;
+      for (let j = 0; j < 5; j++) {
+        const a = j * 2.4 + i,
+          r = 5 + 3 * random();
+        tryPlace("tree", Math.cos(a) * r, Math.sin(a) * r);
+      }
+      break;
+    }
+  }
 }
