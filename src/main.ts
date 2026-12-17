@@ -4200,6 +4200,19 @@ function setupControls() {
   };
   $("pause").onclick = pause;
   $("reset").onclick = () => confirmReset(() => reset());
+  const exit = $<HTMLDialogElement>("exit-match");
+  let resumeAfterCancel = false;
+  $("return-menu").onclick = () => {
+    resumeAfterCancel = !peer && !paused;
+    if (resumeAfterCancel) pause();
+    exit.showModal();
+  };
+  $("exit-cancel").onclick = () => exit.close();
+  exit.onclose = () => {
+    if (resumeAfterCancel && paused) pause();
+    resumeAfterCancel = false;
+  };
+  if (!peer) $("exit-confirm").onclick = () => location.replace("./");
   setupLayoutControls(
     () =>
       captureLayout(

@@ -295,8 +295,22 @@ try {
   assert.deepEqual(rematches[0].slice(2), [8, 0, sites, 2, 4]);
   assert.equal(rematches[0][0], results[0].hashes[0]);
   console.log("Rematch in sync on", kind);
-  await b.close();
-  await a.waitForSelector("#match-end:visible", { timeout: 22000 });
+  if (process.argv.includes("--exit")) {
+    await b.click("#return-menu");
+    assert.match(await b.innerText("#exit-warning"), /resignation/);
+    await b.click("#exit-cancel");
+    assert.equal(await b.isVisible("#paused-banner"), false);
+    await b.click("#return-menu");
+    await b.click("#exit-confirm");
+    await b.waitForSelector("#title-menu:visible");
+    await a.waitForSelector("#match-end:visible");
+    assert.equal(await a.textContent("#match-result"), "Victory");
+    await a.waitForSelector("#rematch", { state: "hidden" });
+    console.log("Confirmed menu exit awards a victory and closes the match");
+  } else {
+    await b.close();
+    await a.waitForSelector("#match-end:visible", { timeout: 22000 });
+  }
   assert.ok(!(await a.isVisible("#rematch")));
   assert.deepEqual(errors, []);
   console.log(

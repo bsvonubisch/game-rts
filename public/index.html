@@ -177,6 +177,7 @@
         >
           ↻
         </button>
+        <button id="return-menu" title="Return to the main menu" aria-haspopup="dialog" aria-controls="exit-match">Menu</button>
       </div>
     </header>
     <section id="sound-panel" class="glass" hidden aria-label="Sound levels">
@@ -822,7 +823,7 @@
       </section>
       <button id="dev-raids" title="Turn raids off to recall attackers. The rival keeps gathering, building, training and researching.">Raids on</button
       >
-      <span class="prototype">PROTOTYPE 0.80.6</span>
+      <span class="prototype">PROTOTYPE 0.80.7</span>
     </div>
     <dialog id="layout-confirm" aria-labelledby="layout-heading">
       <form method="dialog">
@@ -943,6 +944,15 @@
       <footer><button id="duel-back">← Back</button><small>Private game · Direct connection</small></footer>
     </dialog>
     <div id="match-connection" hidden><span id="match-status"></span><button id="leave-duel">Resign</button></div>
+    <dialog id="exit-match" class="duel-dialog" aria-labelledby="exit-title" aria-describedby="exit-warning">
+      <span class="duel-kicker" id="exit-mode">Single player</span>
+      <h2 id="exit-title">Leave this match?</h2>
+      <p id="exit-warning">Your current match will end. Saved layouts will stay available.</p>
+      <footer>
+        <button id="exit-cancel" autofocus>Stay in match</button>
+        <button id="exit-confirm" class="duel-primary">Main menu</button>
+      </footer>
+    </dialog>
     <dialog id="match-end" class="duel-dialog" aria-labelledby="match-result">
       <div class="duel-kicker"><span id="result-map"></span> &nbsp; / &nbsp; Match over</div>
       <h2 id="match-result">Match over</h2>

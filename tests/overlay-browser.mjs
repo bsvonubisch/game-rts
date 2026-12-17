@@ -115,6 +115,24 @@ try {
       assert.ok(await p.isHidden("#activity-log"));
     }
   }
+  await p.click("#return-menu");
+  await p.waitForSelector("#paused-banner:visible");
+  assert.ok(await p.isVisible("#exit-match"));
+  await p.screenshot({ path: "test-results/screenshots/exit-match.png" });
+  await p.keyboard.press("Escape");
+  await p.waitForSelector("#paused-banner", { state: "hidden" });
+  await p.click("#pause");
+  await p.click("#return-menu");
+  await p.click("#exit-cancel");
+  assert.ok(await p.isVisible("#paused-banner"));
+  await p.click("#return-menu");
+  await p.click("#exit-confirm");
+  await p.waitForSelector("#title-menu:visible");
+  assert.equal(new URL(p.url()).search, "");
+  assert.ok(
+    (await p.isVisible("#single-player")) && (await p.isVisible("#duel-open")),
+  );
+  console.log("Cancel, resume, preserve existing pause, return to menu passed");
   console.log(
     "World overlays skip off-screen work and avoid both docks at 1440×960 and 1280×720.",
   );

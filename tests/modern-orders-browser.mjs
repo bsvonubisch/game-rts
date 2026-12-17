@@ -21,7 +21,10 @@ try {
         Object.defineProperty(navigator, "gpu", { value: undefined }),
       );
     try {
-      await p.goto("http://127.0.0.1:4173/?seed=0&raids=off&demo=rail");
+      // Keep the firing range clear of the matched town’s perimeter wall.
+      await p.goto(
+        "http://127.0.0.1:4173/?seed=0&raids=off&demo=rail&match=off",
+      );
       await p.waitForFunction(() => window.__rts?.units.length > 170, null, {
         timeout: 50000,
       });
@@ -112,7 +115,7 @@ try {
         () => window.__rts.inspectCombat().visuals.rockets === 0,
       );
       // Friendly stationary snipers visibly pulse while their HP and selection remain opaque.
-      await clickMinimap(p, target.x - 3, target.z + 23);
+      await clickMinimap(p, 48, 47);
       await p.waitForTimeout(600);
       await add(4);
       await p.waitForFunction(() =>

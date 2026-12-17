@@ -54,6 +54,12 @@ body :is(.toolbar-menu,.order-book,#group-picker,#sound-panel, #layout-confirm),
 .topbar .top-actions .stat-button strong {font-size:inherit; line-height:1;}
 .topbar .top-actions .stat-button small {grid-area:1/2; letter-spacing:1px; font-size:10px;}
 .topbar .game-tools {gap:3px; padding:0 10px;}
+.game-tools #return-menu {
+  border:1px solid #aa905f88; border-radius:3px; padding:0 9px; height:32px;
+  margin-left:3px; background:#243334; color:var(--gold); font:700 12px/1 system-ui,sans-serif;
+}
+.game-tools #return-menu:hover {background:#4b4838; border-color:var(--gold);}
+@media (max-width:1280px){.game-tools #return-menu {padding:0 5px; font-size:11px;}}
 .game-tools #worker-summary {display:flex; align-items:center; width:auto; gap:7px; padding:0; margin-right:4px; border:0;}
 .topbar .game-tools #worker-summary > button:is(#workers-toggle,#cycle-idle) {display:flex; flex-direction:row; align-items:center; gap:6px; min-width:0; margin:0; padding:0 7px; height:38px; border:none;}
 .topbar .game-tools #worker-summary #cycle-idle:enabled {background:#d39d3326; border-radius:2px; color:var(--gold);}

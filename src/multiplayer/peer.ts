@@ -18,6 +18,7 @@ export function attachMatch(peer: Peer, worker: Worker, restart: () => Worker) {
   const status = document.getElementById("match-connection")!;
   const label = document.getElementById("match-status")!;
   const dialog = document.getElementById("match-end") as HTMLDialogElement;
+  const exit = document.getElementById("exit-match") as HTMLDialogElement;
   const { channel, pc } = peer;
   const rematch = document.getElementById("rematch") as HTMLButtonElement;
   const info = document.getElementById("rematch-info")!;
@@ -101,6 +102,7 @@ export function attachMatch(peer: Peer, worker: Worker, restart: () => Worker) {
     status.hidden = true;
     document.getElementById("match-result")!.textContent = reason;
     dialog.oncancel = (e) => e.preventDefault();
+    exit.close();
     dialog.showModal();
     const canReplay =
       ["Defeat", "Victory", "Draw"].includes(reason) &&
@@ -155,6 +157,35 @@ export function attachMatch(peer: Peer, worker: Worker, restart: () => Worker) {
     if (pc.connectionState === "failed") disconnect();
   };
   window.addEventListener("pagehide", () => pc.close(), { once: true });
+  document.getElementById("exit-mode")!.textContent = "Online 1v1";
+  document.getElementById("exit-warning")!.textContent =
+    "Leaving counts as a resignation. Your opponent wins. Play continues while you decide.";
+  const confirmExit = document.getElementById(
+    "exit-confirm",
+  ) as HTMLButtonElement;
+  confirmExit.textContent = "Resign & exit";
+  confirmExit.onclick = () => {
+    if (ended) return;
+    if (channel.readyState !== "open") return location.replace("./");
+    // Use the ordinary resignation packet. Let the ordered channel flush
+    // before navigation, without waiting forever for a disconnected peer.
+    channel.send("resign");
+    ended = true;
+    clearInterval(timer);
+    worker.terminate();
+    confirmExit.disabled = true;
+    confirmExit.textContent = "Leaving…";
+    exit.oncancel = (e) => e.preventDefault();
+    (document.getElementById("exit-cancel") as HTMLButtonElement).disabled =
+      true;
+    const menu = () => location.replace("./");
+    const fallback = setTimeout(menu, 1200);
+    channel.onclose = () => {
+      clearTimeout(fallback);
+      menu();
+    };
+    channel.close();
+  };
   document.getElementById("leave-duel")!.onclick = () => {
     if (!ended && confirm("Resign this match? Your opponent will win.")) {
       send("resign");
