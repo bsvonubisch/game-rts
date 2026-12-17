@@ -20,6 +20,7 @@ type Snapshot = {
   buildings: Float32Array;
   health: Float32Array;
   battle: Float32Array;
+  rivalStrikeTarget: number;
   remaining: Float32Array;
   rotations: Float32Array;
   workplaces: Float32Array;
@@ -393,6 +394,7 @@ export class GameSounds {
     );
     const reset = !prev || s.tick < prev.tick || s.tick === 0;
     for (const side of [0, 1]) {
+      if (side && s.rivalStrikeTarget) continue;
       const row = 5 + side * 8,
         left = s.battle[row + 1] || 0;
       if (reset || paused || !left) {

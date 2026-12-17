@@ -230,6 +230,17 @@ test("Near drone strikes and interceptions sound once at the last visible positi
       assert.equal(heard[0].pan < 0, rival);
     }
 });
+test("A strike between two rival towns plays no local warning or impact cue", () => {
+  const { state, heard, step } = scenario();
+  state.rivalStrikeTarget = 2;
+  state.battle = Array(21).fill(0);
+  state.battle[14] = 6;
+  step();
+  state.battle[14] = 0;
+  state.battle[19] = -1;
+  step();
+  assert.deepEqual(heard, []);
+});
 test("Flight audio tracks both players, pauses, and ends once per outcome", () => {
   const { state, heard, step } = scenario();
   state.battle = [

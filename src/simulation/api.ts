@@ -94,6 +94,7 @@ export type API = {
   enemy_count: () => number;
   building_health_ptr: () => number;
   battle_ptr: () => number;
+  rival_strike_target: () => number;
   enemy_town_ptr: () => number;
   enable_raids: (enabled: number) => void;
   spawn_raid: () => number;

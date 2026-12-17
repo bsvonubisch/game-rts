@@ -5,6 +5,7 @@ const result = await build({
   stdin: {
     contents: `
   export * from "./src/world/world";
+  export * from "./src/render/altitude";
   export * from "./src/world/river";
   export * from "./src/game/layout";
   export * from "./src/game/formations";

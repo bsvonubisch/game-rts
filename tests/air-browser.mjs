@@ -20,7 +20,10 @@ try {
       localStorage.setItem("first-dawn.layout.v1", "original");
     }, gl);
     try {
-      await p.goto("http://127.0.0.1:4173/?seed=0&raids=off&demo=rail");
+      // Isolate drone loss from the matched city’s random interception chance.
+      await p.goto(
+        "http://127.0.0.1:4173/?seed=0&raids=off&demo=rail&match=off",
+      );
       await p.waitForFunction(
         () => window.__rts?.ready && window.__rts.units.length > 160,
         null,

@@ -43,6 +43,7 @@ function marker(scene: Scene, hex: string) {
     age: 3,
     fx: null as Flight | null,
     time: 0,
+    localTarget: false,
     intercept: { root: light, hp: 1, intercept: true },
   };
 }
@@ -73,7 +74,7 @@ export class AirEffects {
   appendInterceptions(friendly: VisibleAircraft[], enemy: VisibleAircraft[]) {
     for (const [side, f] of this.flights.entries()) {
       if (f.outcome < 0 && f.age < BLOCK_TIME)
-        (side ? enemy : friendly).push(f.intercept);
+        (side && f.localTarget ? enemy : friendly).push(f.intercept);
     }
   }
   stopFollowing() {
@@ -109,6 +110,7 @@ export class AirEffects {
     data: Float32Array,
     dt: number,
     ground: Ground,
+    rivalStrikeTarget: number,
   ) {
     show(this.preview, !!point);
     if (point) {
@@ -139,22 +141,25 @@ export class AirEffects {
           this.camera.radius = 46;
         }
         f.material.emissiveColor = f.color;
-        if (side) this.signal("Incoming ICBM · 6 seconds");
+        f.localTarget = side === 1 && rivalStrikeTarget === 0;
+        if (f.localTarget && remaining > 0)
+          this.signal("Incoming ICBM · 6 seconds");
       }
       if (result !== f.outcome) {
         f.outcome = result;
         f.age = 0;
         if (result < 0)
           f.material.emissiveColor = Color3.FromHexString("#73ebfa");
-        this.signal(
-          result < 0
-            ? side
-              ? "Incoming ICBM blocked"
-              : "Rival blocked the ICBM"
-            : side
-              ? "Your city was hit"
-              : "ICBM impact",
-        );
+        if (!side || f.localTarget)
+          this.signal(
+            result < 0
+              ? side
+                ? "Incoming ICBM blocked"
+                : "Rival blocked the ICBM"
+              : side
+                ? "Your city was hit"
+                : "ICBM impact",
+          );
       }
       if (result) f.age += dt;
       const blocked = result < 0;
@@ -194,7 +199,7 @@ export class AirEffects {
         // Sample the exact last pose even on a slow frame or when resuming.
         if (blocked && f.age - dt < duration) {
           fly(BURST);
-          this.onSkyBurst(x, z);
+          if (!side || f.localTarget) this.onSkyBurst(x, z);
         }
         const y = blocked ? f.fx.position.y : h;
         f.fx.impact(x, y, z, aftermath, blocked);

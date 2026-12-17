@@ -1,10 +1,45 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
+import { generate } from "./support/battlefield.mjs";
 import { GRID_SIZE } from "./support/map.mjs";
 const wasm = await WebAssembly.compile(
   await readFile("public/simulation.wasm"),
 );
+test("Aircraft hold a steady cruise across each mountain and stay on the apron when parked", async () => {
+  for (const map of ["river", "plains", "coast", "triad", "crossroads"]) {
+    const { field, aircraftHeight, cruiseHeight, height } = await generate(
+      3279527557,
+      map,
+    );
+    for (const { x, z, w, h } of field.ridges) {
+      for (const plane of [true, false]) {
+        const base = plane ? 12.78 : 9.55;
+        assert.equal(
+          aircraftHeight(x, z, plane, 0, () => 0.15),
+          0.15 + (plane ? 0.78 : 1.55),
+        );
+        for (let dz = -h; dz <= h; dz += 2) {
+          let last;
+          for (let dx = -w - 65; dx <= w + 65; dx++) {
+            const y = aircraftHeight(x + dx, z + dz, plane, 1, height);
+            assert.ok(
+              y > height(x + dx, z + dz) + 0.5,
+              map + " peak clearance",
+            );
+            if (last !== undefined)
+              assert.ok(
+                Math.abs(y - last) <= 0.3001,
+                map + " gradual approach",
+              );
+            assert.equal(y, cruiseHeight(x + dx, z + dz, base));
+            last = y;
+          }
+        }
+      }
+    }
+  }
+});
 function city() {
   const s = new WebAssembly.Instance(wasm).exports;
   s.init();

@@ -108,6 +108,21 @@ for (const kind of ["plains", "coast", "river", "triad", "crossroads"]) {
     },
   );
 }
+test("The strike warning identifies the defending seat on duel and free-for-all maps", async () => {
+  for (const map of ["plains", "triad", "crossroads"]) {
+    const world = await generate(3279527557, map),
+      s = setup(world, 6);
+    for (const b of world
+      .demoTown("rail")
+      .buildings.filter((b) => [0, 1, 35].includes(b.kind)))
+      s.restore_building(b.kind, b.x, b.z, b.rotation, 1, 1, 0);
+    assert.equal(s.dev_match_layout(world.field.homeX, world.field.homeZ), 0);
+    s.enable_raids(1);
+    for (let n = 0; n < 3010; n++) s.step(0.1);
+    assert.ok(read(s, "battle_ptr", 21)[14] > 0);
+    assert.equal(s.rival_strike_target(), map === "plains" ? 0 : 2);
+  }
+});
 test("a defeated rival loses all sites, including defenses and construction, while adjacent cities survive", async () => {
   const world = await generate(17, "crossroads");
   const plan = world.demoTown("rail"),

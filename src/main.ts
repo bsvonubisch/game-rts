@@ -82,6 +82,7 @@ import {
 } from "./game/influence";
 import { WorldBadges } from "./ui/world-badges";
 import { AGES, ageCostLabel } from "./game/ages";
+import { aircraftHeight } from "./render/altitude";
 import { droneHeight } from "./render/casualties";
 import { Scouting } from "./game/scouting";
 import { mapColors } from "./game/colors";
@@ -304,6 +305,7 @@ let combatState = new Float32Array(0),
   enemies = new Float32Array(0),
   buildingHealth = new Float32Array(0),
   battle = new Float32Array(21);
+let rivalStrikeTarget = 0;
 const alive = (id: number) => combatState[id * 4] > 0;
 const commandable = (id: number) =>
   alive(id) && !aboard(id) && garrison[id * 2 + 1] !== 1;
@@ -1088,6 +1090,7 @@ function startSimulation() {
       enemies = m.enemies;
       buildingHealth = m.health;
       battle = m.battle;
+      rivalStrikeTarget = m.rivalStrikeTarget;
       const notice = $("recovery-notice");
       if (notice.dataset.status !== String(m.recovery)) {
         notice.dataset.status = String(m.recovery);
@@ -4461,8 +4464,7 @@ function render() {
       tower >= 0
         ? economy.garrisonHeight(tower)
         : flying
-          ? unitSurface(x, z) +
-            (plane ? 0.78 + altitude * 12 : 1.55 + altitude * 8)
+          ? aircraftHeight(x, z, plane, altitude, unitSurface)
           : airborne(details[i * 5])
             ? droneHeight(
                 x,
@@ -4524,7 +4526,13 @@ function render() {
     if (selected.has(i)) selectionRings.add(details[i * 5], n.position);
   }
   debug.artStats.selectionRings = selectionRings.draw();
-  airEffects.render(airOrders.point, battle, paused ? 0 : dt, unitSurface);
+  airEffects.render(
+    airOrders.point,
+    battle,
+    paused ? 0 : dt,
+    unitSurface,
+    rivalStrikeTarget,
+  );
   combatView.update(
     enemies,
     enemyInfo,

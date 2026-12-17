@@ -2,6 +2,7 @@ import type { Observation, Scouting } from "../game/scouting";
 import { mapColors } from "../game/colors";
 import type { AirEffects } from "./air-effects";
 import type { VisibleAircraft } from "../art/workplaces";
+import { aircraftHeight } from "./altitude";
 import { Casualties, droneHeight } from "./casualties";
 import { airborne } from "../game/roster";
 import { nearView } from "./visibility";
@@ -265,8 +266,10 @@ export class CombatView {
       const row = taskAt(i),
         phase = rival[row],
         stationed = phase === 14 && rival[row + 2] === 4;
-      let y =
-        r.rotors && !r.aircraft
+      const lift = rival[row + 2];
+      let y = r.aircraft
+        ? aircraftHeight(x, z, kind === 84, lift, ground)
+        : r.rotors
           ? droneHeight(
               x,
               z,
@@ -278,8 +281,6 @@ export class CombatView {
               true,
             )
           : ground(x, z);
-      const lift = rival[row + 2];
-      if (r.aircraft) y += kind === 84 ? 0.78 + lift * 12 : 1.55 + lift * 8;
       if (stationed) {
         const base = rival[row + 3] * 8;
         if (enemies[base + 3] > 0) y = ground(enemies[base], enemies[base + 1]);

@@ -213,6 +213,7 @@ export function sendSnapshot(
       enemies,
       health,
       battle,
+      rivalStrikeTarget: api.rival_strike_target(),
       state,
       details,
       repairPosts,

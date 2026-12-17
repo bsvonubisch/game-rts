@@ -52,6 +52,17 @@ impl Air {
         }
     }
 }
+// Seat zero owns the local town. Duel frames project the other human's
+// launch into the incoming slot, whose only possible opponent is this seat.
+#[no_mangle]
+pub extern "C" fn rival_strike_target() -> u32 {
+    SIM.with(|store| {
+        store
+            .borrow()
+            .as_ref()
+            .map_or(0, |s| s.battle.air.cast_target as u32)
+    })
+}
 #[no_mangle]
 pub extern "C" fn launch(id: u32, x: f32, z: f32) -> u32 {
     SIM.with(|store| {

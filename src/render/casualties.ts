@@ -1,6 +1,7 @@
 import type { TransformNode } from "@babylonjs/core/Meshes/transformNode";
 import type { ClayRig } from "../art/clay-units";
 
+import { cruiseHeight } from "./altitude";
 import { Explosions } from "./explosions";
 import type { Scene } from "@babylonjs/core/scene";
 import { Aftermath } from "./aftermath";
@@ -19,12 +20,13 @@ export function droneHeight(
   building: boolean,
 ) {
   const pos = id * stride + offset;
-  if (id < 0 || pos + 1 >= locations.length) return 10;
+  const cruise = cruiseHeight(x, z, 10);
+  if (id < 0 || pos + 1 >= locations.length) return cruise;
   const d = Math.hypot(locations[pos] - x, locations[pos + 1] - z);
-  if (d >= 11) return 10;
+  if (d >= 11) return cruise;
   const p = d / 11;
   const h = impactHeight(ground, x, z, building);
-  return h + (10 - h) * p * p * (3 - 2 * p);
+  return h + (cruise - h) * p * p * (3 - 2 * p);
 }
 type Fall = {
   root: TransformNode;
