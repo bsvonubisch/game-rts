@@ -1,0 +1,28 @@
+#age-name{cursor:pointer;background:none;border:0;box-shadow:none;padding:0;min-height:0;line-height:1;text-align:left;}
+#age-name::after{content:" ▾";font:12px sans-serif;color:var(--gold)}
+#age-name:hover,#age-name.new-age::after{color:#ffda8a}
+#age-book{color:var(--text);background:#152728;border:1px solid #aa8555;padding:0;width:min(820px,94vw);max-height:91vh;box-shadow:0 12px 64px #0009;}
+#age-book::backdrop{background:#09121180}
+#age-book .book-frame{display:flex;flex-direction:column;max-height:90vh}
+#age-book header,#age-book footer{padding:12px 20px;display:flex;align-items:center;gap:12px;background:#1f3131}
+#age-book header{justify-content:space-between;color:var(--gold);letter-spacing:2px;text-transform:uppercase;font-size:13px;}
+#age-book header button{font-size:21px;padding:2px 9px}
+#book-tabs{display:flex;flex-wrap:wrap;gap:4px;padding:8px 16px;border-block:1px solid #a68b5c55;}
+#book-tabs button{font-size:12px;flex:auto;padding:6px;min-height:30px}
+#book-tabs button[aria-pressed=true]{background:#e2bb79;color:#142222}
+#book-page{min-height:0;overflow:auto;padding:14px 22px 18px;line-height:1.45;overscroll-behavior:contain}
+#book-page p{margin:5px 0;font-size:14px;}
+#book-page h2{color:#ffe8b7;font: bold 24px Georgia,serif;margin:0;}
+#book-page h3{color:var(--gold);text-transform:uppercase;font-size:12px;letter-spacing:1.3px;margin:16px 0 6px}
+.book-columns{display:grid;grid-template-columns:1.2fr 1fr;gap:26px}
+#book-page article{display:flex;gap:12px;padding:9px 0;border-top:1px solid #ffffff1a;align-items:center;font-size:14px}
+#book-page article>svg,#book-page article>span{width:26px;flex:none;color:var(--gold)}
+#book-page img{width:50px;height:53px;object-fit:contain;background:#35453d}
+#book-page summary{cursor:pointer;font-size:14px;padding:4px 0}
+#book-page small,#book-page em,#book-price{display:block;color:#bbcfc5;font-size:13px;font-style:normal}
+#book-page em,#book-price{color:#eac47f}
+#age-book footer{font-size:14px;line-height:1.5;border-top:1px solid #a68b5c55}
+#age-book footer div{flex:1}
+#age-book footer button{font-size:13px;padding:8px}
+#hall-help,#academy-help{font-size:13px;color:var(--gold);padding:6px 10px;width:100%;margin-block:5px;line-height:1.35}
+@media(max-width:620px){.book-columns{display:block}#age-book footer{display:block}#book-tabs button{padding:3px}#book-page{padding:12px}}

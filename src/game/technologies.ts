@@ -124,6 +124,48 @@ export const projects = [
     "store",
     6,
   ],
+  [
+    "Braced spears",
+    "Spears and pikes hit mounted troops 25% harder",
+    120,
+    "training",
+    1,
+  ],
+  [
+    "Siege carpentry",
+    "Rams and trebuchets deal 20% more building damage",
+    150,
+    "workshop",
+    2,
+  ],
+  [
+    "Bodkin points",
+    "Crossbows deal 50% more damage to mounted units",
+    165,
+    "training",
+    3,
+  ],
+  [
+    "Volley fire",
+    "Firearms deal 25% more damage to mounted units and scouts",
+    180,
+    "training",
+    4,
+  ],
+  [
+    "Hardened shells",
+    "Artillery, rocket trucks and tanks hit structures 15% harder",
+    270,
+    "workshop",
+    5,
+  ],
+  [
+    "Mobile air defense",
+    "Train flak infantry at city barracks to cover advancing troops",
+    240,
+    "training",
+    6,
+  ],
 ] as const;
 export const knows = (mask: number, id: number) =>
   Math.floor(mask / 2 ** id) % 2 === 1;

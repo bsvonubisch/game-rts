@@ -56,6 +56,7 @@ Your only Stone Age rider starts on the map. The first trainable mounted unit is
 | Herbal medicine | Recover 2 HP/s between fights | 120 s |
 | Coppicing | Foresters produce timber 25% faster | 90 s |
 | Trail craft | Workers move 10% faster | 105 s |
+| Braced spears | Spears and pikes hit mounted troops 25% harder | 120 s |
 
 ## III · Iron Age
 
@@ -87,6 +88,7 @@ Your only Stone Age rider starts on the map. The first trainable mounted unit is
 | Scaffolding | Workers repair buildings 50% faster | 135 s |
 | Iron axles | Freight vehicles move 20% faster | 120 s |
 | Field care | Healers restore 8 HP/s instead of 5 | 135 s |
+| Siege carpentry | Rams and trebuchets deal 20% more building damage | 150 s |
 
 ## IV · Medieval Age
 
@@ -117,6 +119,7 @@ Your only Stone Age rider starts on the map. The first trainable mounted unit is
 | Scholarship | Research technologies 25% faster | 150 s |
 | Water wheels | Each sawyer boosts timber by 30% | 135 s |
 | Relay stables | Mounted troops and scout cars move 15% faster | 150 s |
+| Bodkin points | Crossbows deal 50% more damage to mounted units | 165 s |
 
 ## V · Gunpowder Age
 
@@ -149,6 +152,7 @@ Your only Stone Age rider starts on the map. The first trainable mounted unit is
 | Mine hoists | Mine loads in 6s instead of 9s | 165 s |
 | Trade networks | Traders exchange lots every 9s | 180 s |
 | Efficient refining | Refiners finish batches in 8s | 180 s |
+| Volley fire | Firearms deal 25% more damage to mounted units and scouts | 180 s |
 
 ## VI · Industrial Age
 
@@ -201,6 +205,7 @@ Your only Stone Age rider starts on the map. The first trainable mounted unit is
 | Advanced fortifications | Defensive structures resist 25% of damage | 300 s |
 | Industrial logistics | Reduce vehicle costs by 10% | 240 s |
 | Heavy artillery & tanks | Unlock heavy artillery and its Modern upgrade, tanks at the Vehicle plant | 360 s |
+| Hardened shells | Artillery, rocket trucks and tanks hit structures 15% harder | 270 s |
 
 ## VII · Modern Age
 
@@ -229,8 +234,10 @@ Your only Stone Age rider starts on the map. The first trainable mounted unit is
 | RPG infantry | City barracks | 55 wood · 20 stone · 25 iron · 15 gunpowder | 18 s | — |
 | Strike plane | Airport | 180 wood · 120 refined metal · 40 coal | 38 s | — |
 | Transport helicopter | Airport | 110 wood · 70 refined metal · 25 coal | 28 s | — |
+| Flak infantry | City barracks | 65 wood · 20 stone · 35 iron · 15 gunpowder | 21 s | Mobile air defense |
 
 | New research | Effect | Base time |
 | --- | --- | --- |
 | Grid control | Boost powered vehicle production by 50% instead of 25% | 300 s |
 | Container shipping | Freight trucks carry two additional loads | 240 s |
+| Mobile air defense | Train flak infantry at city barracks to cover advancing troops | 240 s |

@@ -260,9 +260,25 @@ pub(super) fn project(t: &Town) -> Option<u64> {
     ]
     .into_iter()
     .chain(
-        [academy::MEDICINE, academy::WHEELS, academy::GUILDS]
-            .into_iter()
-            .filter(|_| t.dev_limit.is_none()),
+        [
+            academy::MEDICINE,
+            academy::WHEELS,
+            academy::GUILDS,
+            academy::FLAK,
+            academy::SHELLS,
+            academy::VOLLEY,
+            academy::BODKIN,
+            academy::BREACH,
+            academy::BRACING,
+        ]
+        .into_iter()
+        .filter(|&p| {
+            t.dev_limit.is_none()
+                && (p < academy::BRACING
+                    || t.research.is_none()
+                        && t.age >= 2
+                        && (t.age != 5 || t.academy.knows(academy::ARMOR)))
+        }),
     )
     .find(|&tech| !t.academy.knows(tech) && academy::available(t.age) & tech != 0)
 }
@@ -531,6 +547,16 @@ pub(super) fn train(s: &mut Simulation, grid: &Navigation, dt: f32, ready: usize
         let preferred = if age >= 6 {
             if ranged < 2 {
                 3
+            } else if s.battle.town.dev_limit.is_none()
+                && s.battle.town.air_wave > 0
+                && ready_count(UNIT_BASE + RPG) == 0
+            {
+                UNIT_BASE + RPG
+            } else if s.battle.town.air_wave > 0
+                && ready_count(UNIT_BASE + FLAK_TEAM) == 0
+                && s.battle.town.academy.knows(academy::FLAK)
+            {
+                UNIT_BASE + FLAK_TEAM
             } else if ready_count(2) == 0 {
                 2
             } else if ready_count(RAM) < 1 + ready / 6 {

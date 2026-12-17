@@ -608,7 +608,7 @@ export class ClayUnits {
     if (
       structure ||
       car ||
-      (model >= 6 && ![8, 10, 12, 17, 19].includes(model))
+      (model >= 6 && ![8, 10, 12, 17, 19, 22].includes(model))
     ) {
       let vehicle = this.vehicles.get(kind);
       if (!vehicle) {
@@ -1035,7 +1035,7 @@ export class ClayUnits {
           (role === 2 ? 0.55 : 0.48)
         : 0;
     r.arms.forEach((a, j) => {
-      if (role === 19 || (this.age >= 6 && role === 4)) {
+      if (role === 19 || role === 22 || (this.age >= 6 && role === 4)) {
         a.rotation.x =
           phase === 7 ? -0.12 : walking ? 0.25 + 0.07 * Math.sin(cycle) : 0.16;
         return;

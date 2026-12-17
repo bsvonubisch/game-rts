@@ -741,6 +741,20 @@ test("Idle defenders hold through a lull, stop the next attacker and then return
   run(s, 18);
   assert.ok(Math.abs(unit(s, 0)[0]) < 0.5);
 });
+test("A town takes a hit and calls idle soldiers across the district before a building falls", async () => {
+  const s = await setup();
+  s.add_starting_building(4, 0, 0, 0);
+  for (let i = 0; i < 8; i++) s.spawn_kind(3, -80, i * 1.6 - 6);
+  s.spawn_enemy(0, 6);
+  run(s, 5);
+  const hp = array(s, "building_health_ptr", 2)[0];
+  assert.ok(hp > 0 && hp < 600);
+  const x = Array.from({ length: 8 }, (_, id) => unit(s, id)[0]);
+  assert.equal(x.filter((v) => v > -75).length, 2);
+  run(s, 15);
+  assert.equal(enemies(s)[3], 0);
+  assert.ok(array(s, "building_health_ptr", 2)[0] > 0);
+});
 test("A breach draws only a nearby detachment and a player can pull a guard out", async () => {
   const s = await setup();
   s.dev_advance();

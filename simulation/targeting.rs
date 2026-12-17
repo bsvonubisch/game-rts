@@ -105,7 +105,7 @@ pub(super) fn pick(
 
         // A clear shot at a fighter beats a chase. Break off from passive
         // targets to answer incoming fire. Keep launchers focused on armor.
-        let priority = if shot && returning_fire {
+        let priority = if shot && (returning_fire || u.kind == FLAK_TEAM && e.airborne()) {
             0
         } else if shot && u.kind == RPG && !building && rpg_bonus(e, s.battle.realm(e.owner).age) {
             1

@@ -68,7 +68,7 @@ test("Academies, paid researchers and saved technologies observe their first age
   assert.equal(s.restore_technologies(15), 0);
 });
 test("Every project starts in the advertised age, takes its listed time, and completes once", () => {
-  assert.equal(projects.length, 39);
+  assert.equal(projects.length, 45);
   for (let age = 0; age <= 6; age++) {
     const mask = availableProjects(age);
     const s = game(age, mask);

@@ -15,7 +15,7 @@ import { Vector3 } from "@babylonjs/core/Maths/math.vector";
 import { ClayUnits, type ClayRig } from "../art/clay-units";
 import { Projectiles } from "./projectiles";
 import { HealthBars, inspectHealthBar, type HealthBar } from "./health-bars";
-const ranged = new Set([3, 9, 11, 15, 16, 19, 20]);
+const ranged = new Set([3, 9, 11, 15, 16, 19, 20, 22]);
 function shoots(role: number, age: number) {
   return ranged.has(role) || (role === 4 && age >= 6);
 }
@@ -115,7 +115,7 @@ export class CombatView {
         ? age >= 5
           ? "shell"
           : "ball"
-        : role === 19
+        : role === 19 || role === 22
           ? "rpg"
           : role === 9
             ? "lob"

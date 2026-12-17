@@ -4,7 +4,17 @@ use super::*;
 
 const QUIET: f32 = 6.;
 const WATCH: f32 = 30.;
-const RADIUS: f32 = 52.;
+// A Rail City district can be more than 100 units from the muster point.
+const RADIUS: f32 = 138.;
+pub(super) fn signal(battle: &mut Battle, x: f32, z: f32) {
+    if !battle
+        .distress
+        .iter()
+        .any(|&(px, pz)| (px - x).hypot(pz - z) < 16.)
+    {
+        battle.distress.push((x, z));
+    }
+}
 
 #[derive(Default)]
 pub(crate) struct Watch {
@@ -54,14 +64,14 @@ pub(super) fn nearby(u: &Unit, e: &Raider) -> bool {
         .as_ref()
         .and_then(|o| o.watch.as_ref())
         .and_then(|w| w.post)
-        .is_none_or(|(x, z)| (e.x - x).hypot(e.z - z) <= 18.)
+        .is_none_or(|(x, z)| (e.x - x).hypot(e.z - z) <= 30.)
 }
 
 pub(super) fn assign(s: &mut Simulation) {
-    for (x, z) in s.battle.breaches.drain(..) {
+    for (x, z) in s.battle.distress.drain(..) {
         let mut available = Vec::new();
         let mut guarding = 0;
-        for (i, u) in s.units.iter().enumerate() {
+        for (i, u) in s.units.iter_mut().enumerate() {
             if !u.on_ground()
                 || u.garrison.is_some()
                 || u.carrier.is_some()
@@ -71,17 +81,20 @@ pub(super) fn assign(s: &mut Simulation) {
                 || sniper(u.kind, s.age)
                 || !matches!(
                     u.kind,
-                    0 | 2 | 3 | SPEAR | KNIGHT | CARRIAGE | HEAVY | SCOUT | RPG
+                    0 | 2 | 3 | SPEAR | KNIGHT | CARRIAGE | HEAVY | SCOUT | RPG | FLAK_TEAM
                 )
                 || siege(u.kind, s.age)
             {
                 continue;
             }
-            if let Some(order) = &u.interrupted {
-                let Some(watch) = &order.watch else { continue };
+            if let Some(order) = &mut u.interrupted {
+                let Some(watch) = &mut order.watch else {
+                    continue;
+                };
                 if let Some((px, pz)) = watch.post {
                     if (px - x).hypot(pz - z) < 16. {
                         guarding += 1;
+                        watch.remaining = WATCH;
                     }
                     continue;
                 }
@@ -93,10 +106,10 @@ pub(super) fn assign(s: &mut Simulation) {
                 available.push((d, i));
             }
         }
-        // Adjacent sections can go down together. They share one detail.
+        // Repeated hits and adjacent targets share a single response group.
         let count = (available.len() + guarding)
             .div_ceil(4)
-            .min(4)
+            .min(8)
             .saturating_sub(guarding);
         available.sort_by(|a, b| a.0.total_cmp(&b.0));
         for (n, (d, i)) in available.into_iter().take(count).enumerate() {

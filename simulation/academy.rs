@@ -44,7 +44,13 @@ pub const LOGISTICS: u64 = 1 << 35;
 pub const HEAVY: u64 = 1 << 36;
 pub const GRID_CONTROL: u64 = 1 << 37;
 pub const CONTAINERS: u64 = 1 << 38;
-const PROJECTS: [(u32, f32); 39] = [
+pub const BRACING: u64 = 1 << 39;
+pub const BREACH: u64 = 1 << 40;
+pub const BODKIN: u64 = 1 << 41;
+pub const VOLLEY: u64 = 1 << 42;
+pub const SHELLS: u64 = 1 << 43;
+pub const FLAK: u64 = 1 << 44;
+const PROJECTS: [(u32, f32); 45] = [
     (4, 150.), // Trade charter
     (4, 180.), // Civil engineering
     (4, 210.), // Artillery
@@ -84,6 +90,12 @@ const PROJECTS: [(u32, f32); 39] = [
     (5, 360.), // HEAVY
     (6, 300.), // GRID_CONTROL
     (6, 240.), // CONTAINERS
+    (1, 120.), // BRACING
+    (2, 150.), // BREACH
+    (3, 165.), // BODKIN
+    (4, 180.), // VOLLEY
+    (5, 270.), // SHELLS
+    (6, 240.), // FLAK
 ];
 pub fn project_seconds(discovery: u64) -> f32 {
     PROJECTS[discovery.trailing_zeros() as usize].1
@@ -164,6 +176,7 @@ pub fn unit_unlocked(s: &Simulation, kind: u32) -> bool {
 }
 pub fn can_train(academy: &Academy, age: u32, kind: u32) -> bool {
     let need = match kind {
+        FLAK_TEAM => FLAK,
         ENGINEER => ENGINEERING,
         CANNON => ARTILLERY,
         TRACTOR => STEAM,

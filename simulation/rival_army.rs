@@ -166,18 +166,30 @@ fn defend(
         }
         // Troops assembling at the yard join the defence when the town
         // comes under attack, then return to the muster point.
-        if e.task == Task::Relief && town.intruders.is_empty() {
+        // A passing flight should draw the mobile flak teams and tower crews,
+        // without recalling the entire ground force or stranding the airlift.
+        let responds = town.intruders.iter().any(|&id| {
+            let role = if id < s.units.len() {
+                s.units[id].kind
+            } else {
+                contacts.units[id - s.units.len()].role
+            };
+            !airborne(role) || roster(e.kind, town.age) == FLAK_TEAM
+        });
+        if e.task == Task::Relief && !responds {
             e.assign(Task::Returning);
-        } else if e.waiting() && town.age >= 2 && !town.intruders.is_empty() {
+        } else if e.waiting() && town.age >= 2 && responds {
             e.assign(Task::Relief);
         }
         let Some(i) = e.post() else { continue };
-        if town.intruders.iter().any(|&id| {
-            id >= s.units.len()
-                || !s.units[id].elevated()
-                || e.kind == 3
-                || (sniper(roster(e.kind, town.age), town.age) && s.units[id].on_tower())
-        }) {
+        if responds
+            && town.intruders.iter().any(|&id| {
+                id >= s.units.len()
+                    || !s.units[id].elevated()
+                    || e.kind == 3
+                    || (sniper(roster(e.kind, town.age), town.age) && s.units[id].on_tower())
+            })
+        {
             if e.task != Task::Guard(i) {
                 e.assign(Task::Guard(i));
             }

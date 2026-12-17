@@ -51,6 +51,7 @@ import {
 } from "./game/roster";
 import { hasBuilding } from "./game/buildings";
 import { nearView, limitSceneWork } from "./render/visibility";
+import { ageGuide, useDiscovery } from "./ui/age-guide";
 import { updateUnlocks } from "./ui/unlocks";
 import { trackEdgePan } from "./ui/edge-pan";
 import { Minimap } from "./ui/minimap";
@@ -181,6 +182,13 @@ const countFormat = new Intl.NumberFormat("en-US", {
 const formatCount = (value: number) =>
   countFormat.format(Math.floor(value + 0.001));
 
+const updateGuide = ageGuide(() => {
+  const id = uniqueSiteId(4);
+  if (id >= 0) {
+    selectBuilding("built:" + id);
+    focusSelection();
+  }
+});
 const updateRequirements = ageRequirements(
   document.getElementById("age-requirements") as HTMLTableElement,
   formatCount,
@@ -1163,7 +1171,11 @@ function startSimulation() {
       if (research.length && m.research[0] > research[0] && m.tick > 0) {
         const id = completedProject(research[0], m.research[0]);
         if (id >= 0)
-          toast(projects[id][0] + " researched · " + projects[id][1]);
+          toast(
+            projects[id][0] +
+              " researched · " +
+              useDiscovery(id, settlementAge),
+          );
       }
       // Apply queue edits as soon as the worker acknowledges them. The regular
       // statistics refresh is too slow for several consecutive clicks.
@@ -2394,6 +2406,13 @@ function updateAgeUI() {
   const age = AGES[settlementAge],
     latest = settlementAge === AGES.length - 1;
   $("age-name").textContent = age.name;
+  updateGuide(
+    settlementAge,
+    research[0] || 0,
+    stock,
+    hasUniqueSite(),
+    ageHall >= 0,
+  );
   $("age-symbol").textContent = age.symbol;
   $("age-subtitle").textContent =
     ageHall >= 0

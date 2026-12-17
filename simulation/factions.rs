@@ -137,7 +137,8 @@ impl Contacts {
             return view;
         }
         for (id, e) in b.enemies.iter().enumerate() {
-            if e.hp <= 0. || e.owner == b.active || e.hidden || e.airborne() {
+            if e.hp <= 0. || e.owner == b.active || e.hidden || matches!(e.task, Task::Passenger(_))
+            {
                 continue;
             }
             let site = enemy_structure(e.kind);

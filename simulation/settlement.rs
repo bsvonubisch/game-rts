@@ -84,7 +84,7 @@ pub(super) struct Town {
     stock: [f32; STOCK_COUNT],
     processing: [[f32; 3]; 2],
     mine_level: usize,
-    academy: academy::Academy,
+    pub(super) academy: academy::Academy,
     pub(super) age: u32,
     research: Option<f32>,
     hiring: Option<f32>,

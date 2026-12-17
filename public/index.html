@@ -15,6 +15,7 @@
     <link rel="stylesheet" href="./toolbars.css" />
     <link rel="stylesheet" href="./battlefields.css" />
     <link rel="stylesheet" href="./foundry.css" />
+    <link rel="stylesheet" href="./age-guide.css" />
     <link rel="stylesheet" href="./duel.css" />
     <link rel="stylesheet" href="./menu.css" />
   </head>
@@ -49,7 +50,7 @@
         <span id="age-symbol" class="age-symbol">I</span>
         <div>
           <button id="attack-alert" hidden>Under attack · View</button
-          ><strong id="age-name">Stone Age</strong
+          ><button id="age-name" aria-haspopup="dialog" aria-controls="age-book">Stone Age</button
           ><span id="age-subtitle">THE FIRST FRONTIER</span>
         </div>
       </div>
@@ -182,6 +183,14 @@
       <div><strong>Living village</strong><button id="sound-mute" aria-pressed="false">Mute all</button></div>
     </section>
 
+    <dialog id="age-book" aria-label="Age guide">
+      <div class="book-frame">
+        <header>Field guide · Ages &amp; discoveries<button id="book-close" aria-label="Close age guide">×</button></header>
+        <nav id="book-tabs" aria-label="Browse ages"></nav>
+        <div id="book-page"></div>
+        <footer><div><strong id="book-price"></strong><span id="book-progress"></span></div><button id="book-hall"></button></footer>
+      </div>
+    </dialog>
     <aside id="guide" class="glass guide hidden">
       <div class="panel-title">
         <span>BUILD YOUR SETTLEMENT</span
@@ -444,6 +453,7 @@
             <button id="advance-age">Advance to Bronze Age</button>
             <div class="training-progress"><i id="age-progress-fill"></i></div>
             <p id="age-status"></p>
+            <button id="hall-help">Age guide · Buildings, units &amp; research</button>
             <div id="age-unlocks"></div>
           </div>
           <button id="building-focus" class="building-focus">
@@ -515,7 +525,7 @@
         </p>
       </section>
       <section id="training-panel" class="glass worker-panel hidden">
-        <div id="academy" class="hidden"><div class="dock-heading">Research</div><div id="research-ages" role="group" aria-label="Technologies by age"></div><p id="research-status"></p><section id="research-order" class="hidden" aria-label="Research queue"><div class="queue-caption"><strong>Research queue</strong><small id="research-count"></small></div><ol id="research-list"></ol></section></div>
+        <div id="academy" class="hidden"><div class="dock-heading">Research</div><div id="research-ages" role="group" aria-label="Technologies by age"></div><p id="research-status"></p><button id="academy-help">How to advance</button><section id="research-order" class="hidden" aria-label="Research queue"><div class="queue-caption"><strong>Research queue</strong><small id="research-count"></small></div><ol id="research-list"></ol></section></div>
         <div class="panel-title">
           <span id="training-title">TRAIN UNITS</span
           ><span id="training-building">TRAINING GROUNDS</span>
@@ -544,6 +554,7 @@
 <button id="train-carriage" class="hidden"></button>
 <button id="train-heavy" class="hidden"></button>
 <button id="train-scout" class="hidden"></button>
+<button id="train-flak" class="hidden"></button>
 <button id="train-rpg" class="hidden"></button>
 <button id="train-drone" class="hidden"></button>
 <button id="train-plane" class="hidden"></button>
@@ -795,7 +806,7 @@
 <option value="14">Construction vehicle</option>
 <option value="15">Armored carriage</option>
 <option value="16">Heavy artillery</option>
-<option value="17">Mounted scout</option><option value="18">Strike drone</option><option value="19">RPG infantry</option><option value="20">Strike plane</option><option value="21">Transport helicopter</option></select
+<option value="17">Mounted scout</option><option value="18">Strike drone</option><option value="19">RPG infantry</option><option value="20">Strike plane</option><option value="21">Transport helicopter</option><option value="22">Flak infantry</option></select
       ><button
         id="dev-spawn"
         title="Spawn near the center of the camera on open ground"
@@ -821,7 +832,7 @@
       </section>
       <button id="dev-raids" title="Turn raids off to recall attackers. The rival keeps gathering, building, training and researching.">Raids on</button
       >
-      <span class="prototype">PROTOTYPE 0.80.16</span>
+      <span class="prototype">PROTOTYPE 0.80.17</span>
     </div>
     <dialog id="layout-confirm" aria-labelledby="layout-heading">
       <form method="dialog">

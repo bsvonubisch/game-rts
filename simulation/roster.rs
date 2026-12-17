@@ -18,7 +18,8 @@ pub const DRONE: u32 = 18;
 pub const RPG: u32 = 19;
 pub const PLANE: u32 = 20;
 pub const HELICOPTER: u32 = 21;
-pub const LAST_UNIT: u32 = HELICOPTER;
+pub const FLAK_TEAM: u32 = 22;
+pub const LAST_UNIT: u32 = FLAK_TEAM;
 pub fn transport_vehicle(kind: u32) -> bool {
     matches!(kind, CARRIAGE | HELICOPTER)
 }
@@ -145,7 +146,7 @@ pub fn unit_age(kind: u32) -> u32 {
         KNIGHT | TREBUCHET => 3,
         ENGINEER | CANNON => 4,
         TRACTOR..=SCOUT => 5,
-        DRONE | RPG | PLANE | HELICOPTER => 6,
+        DRONE | RPG | PLANE | HELICOPTER | FLAK_TEAM => 6,
         _ => 0,
     }
 }
@@ -156,7 +157,7 @@ pub fn trains(building: u32, kind: u32, age: u32) -> bool {
     matches!(
         (building, kind),
         (1, 1)
-            | (2, 0 | 3 | SPEAR | RPG)
+            | (2, 0 | 3 | SPEAR | RPG | FLAK_TEAM)
             | (6, 2 | CART)
             | (CLINIC, HEALER)
             | (WORKSHOP, RAM | TREBUCHET | CANNON | HEAVY)
@@ -171,7 +172,7 @@ pub fn trains(building: u32, kind: u32, age: u32) -> bool {
 // Both armies get the same non-stacking escort bonus while marching.
 pub fn march_speed(kind: u32, age: u32, x: f32, z: f32, carriers: &[(f32, f32)]) -> f32 {
     if age >= 6
-        && matches!(kind, 3 | SPEAR | HEALER | ENGINEER | RPG)
+        && matches!(kind, 3 | SPEAR | HEALER | ENGINEER | RPG | FLAK_TEAM)
         && carriers
             .iter()
             .any(|&(cx, cz)| (cx - x).powi(2) + (cz - z).powi(2) <= 64.)
@@ -222,6 +223,7 @@ pub fn duration(kind: u32) -> f32 {
         PLANE => 38.,
         HELICOPTER => 28.,
         RPG => 18.,
+        FLAK_TEAM => 21.,
         SPEAR => 10.0,
         _ => 8.0,
     }

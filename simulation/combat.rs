@@ -1,14 +1,14 @@
 use super::*;
 #[path = "air.rs"]
 mod air;
+#[path = "defense.rs"]
+mod defense;
 #[path = "duel.rs"]
 mod duel;
 #[path = "factions.rs"]
 mod factions;
 #[path = "targeting.rs"]
 mod targeting;
-#[path = "defense.rs"]
-mod defense;
 pub(crate) use defense::Watch;
 impl Raider {
     pub(crate) fn airborne(&self) -> bool {
@@ -79,7 +79,7 @@ pub struct Battle {
     pub enemy_info: Vec<f32>,
     pub buildings_out: Vec<f32>,
     air: air::Air,
-    breaches: Vec<(f32, f32)>,
+    distress: Vec<(f32, f32)>,
     pub state_out: [f32; 21],
 }
 impl Battle {
@@ -107,7 +107,7 @@ impl Battle {
             enemy_info: Vec::new(),
             buildings_out: Vec::new(),
             air: Default::default(),
-            breaches: Vec::new(),
+            distress: Vec::new(),
             state_out: [0.0; 21],
         }
     }
@@ -134,6 +134,7 @@ pub fn max_health(kind: u32) -> f32 {
         SCOUT => 115.,
         HEAVY => 195.,
         RPG => 85.,
+        FLAK_TEAM => 80.,
         _ => 100.0,
     }
 }
@@ -141,10 +142,13 @@ pub(crate) fn sniper(kind: u32, age: u32) -> bool {
     kind == SPEAR && age >= 6
 }
 fn infantry(kind: u32) -> bool {
-    matches!(kind, 0 | 3 | SPEAR | RPG)
+    matches!(kind, 0 | 3 | SPEAR | RPG | FLAK_TEAM)
 }
 fn eligible_position(kind: u32, age: u32, enemy: &Raider) -> bool {
-    matches!(kind, 3 | CARRIAGE) || (!enemy.airborne() && (!enemy.on_tower() || sniper(kind, age)))
+    if enemy.airborne() {
+        return can_hit_air(kind, age);
+    }
+    !enemy.on_tower() || matches!(kind, 3 | CARRIAGE) || sniper(kind, age)
 }
 fn spotted(scouts: &[(f32, f32)], x: f32, z: f32) -> bool {
     scouts
@@ -168,6 +172,9 @@ fn sniper_target(s: &Simulation, u: &Unit, e: &Raider) -> bool {
 pub fn attack_range(kind: u32, age: u32) -> f32 {
     if sniper(kind, age) {
         return 26.;
+    }
+    if kind == FLAK_TEAM {
+        return 16.;
     }
     if kind == RPG {
         14.
@@ -226,6 +233,9 @@ fn attack_period(kind: u32, age: u32, previous_shots: u32) -> f32 {
     if sniper(kind, age) {
         return 3.2;
     }
+    if kind == FLAK_TEAM {
+        return 1.8;
+    }
     if kind == RPG {
         2.8
     } else if kind == HEAVY && age >= 6 {
@@ -252,26 +262,104 @@ fn attack_period(kind: u32, age: u32, previous_shots: u32) -> f32 {
     }
 }
 
-fn rpg_bonus(e: &Raider, age: u32) -> bool {
-    enemy_structure(e.kind)
-        || matches!(
-            settlement::roster(e.kind, age),
-            RAM | TREBUCHET | CANNON | CARRIAGE | HEAVY | SCOUT | TRACTOR | BUILDER | CART
-        )
+fn armored(role: u32) -> bool {
+    matches!(
+        role,
+        RAM | TREBUCHET | CANNON | CARRIAGE | HEAVY | SCOUT | TRACTOR | BUILDER | CART
+    )
 }
-fn attack_damage(kind: u32, age: u32, target: u32) -> f32 {
-    match kind {
-        1 => 4.0,
-        2 => 18.0,
+fn rpg_bonus(e: &Raider, age: u32) -> bool {
+    enemy_structure(e.kind) || armored(settlement::roster(e.kind, age))
+}
+fn can_hit_air(kind: u32, age: u32) -> bool {
+    kind == FLAK_TEAM || age >= 5 && matches!(kind, 3 | CARRIAGE)
+}
+
+// Both seats and every rival use the same per-hit table. Siege engines
+// have a separate targeting rule. A structure never aliases a unit ID.
+const SITE: u32 = u32::MAX;
+fn attack_damage(kind: u32, age: u32, target: u32, academy: &academy::Academy) -> f32 {
+    let site = target == SITE;
+    let mounted = matches!(target, 2 | KNIGHT);
+    let vehicle = armored(target);
+    let gun = if age >= 6 {
+        12.
+    } else if age >= 5 {
+        36.
+    } else if age >= 4 {
+        30.
+    } else if age > 0 {
+        22.
+    } else {
+        14.
+    };
+    let impact: f32 = match kind {
+        1 => 4.,
+        0 if target == 3 => 18.,
+        2 | KNIGHT if target == SPEAR && age < 6 => {
+            if kind == 2 {
+                10.
+            } else {
+                16.
+            }
+        }
+        2 | KNIGHT if target == 3 => {
+            if kind == 2 {
+                26.
+            } else {
+                36.
+            }
+        }
+        2 => 18.,
         KNIGHT => 27.,
+        RAM => 70.,
         TREBUCHET => 110.,
         CANNON => 145.,
-        HEAVY if age >= 6 => 78.,
+        HEAVY if age >= 6 => {
+            if site || vehicle {
+                78.
+            } else {
+                42.
+            }
+        }
         HEAVY => 205.,
-        SCOUT => 13.,
-        CARRIAGE => 37.,
-        3 if age >= 6 => 12.,
-        3 if age >= 5 => 36.,
+        SCOUT => {
+            if site || vehicle {
+                6.
+            } else {
+                13.
+            }
+        }
+        CARRIAGE => {
+            if site || vehicle {
+                14.
+            } else if airborne(target) {
+                12.
+            } else {
+                37.
+            }
+        }
+        FLAK_TEAM => {
+            if airborne(target) {
+                44.
+            } else if site || vehicle {
+                3.
+            } else {
+                8.
+            }
+        }
+        RPG => {
+            if site || vehicle {
+                105.
+            } else {
+                16.
+            }
+        }
+        3 if site => gun * 0.35,
+        3 if airborne(target) => gun * 0.5,
+        3 if vehicle || (age < 4 && mounted) => gun * 0.55,
+        3 if target == SPEAR && age < 5 => gun * 1.35,
+        3 => gun,
         SPEAR if age >= 6 => {
             if infantry(target) || target == 1 {
                 72.
@@ -280,27 +368,32 @@ fn attack_damage(kind: u32, age: u32, target: u32) -> f32 {
             }
         }
         SPEAR if age >= 5 => {
-            if matches!(target, 2 | SCOUT | KNIGHT) {
+            if mounted || target == SCOUT {
                 51.
             } else {
                 22.
             }
         }
-        3 if age >= 4 => 30.,
-        SPEAR if age >= 3 && target == 2 => 48.,
-        SPEAR if age >= 3 => 16.,
-        SPEAR if target == 2 => 34.,
-        SPEAR => 11.,
-        RAM => 70.,
-        3 => {
-            if age > 0 {
-                22.0
+        SPEAR if mounted => {
+            if age >= 3 {
+                48.
             } else {
-                14.0
+                34.
             }
         }
-        _ => 12.0,
-    }
+        SPEAR if age >= 3 => 16.,
+        SPEAR => 11.,
+        _ => 12.,
+    };
+    let multiplier = match kind {
+        SPEAR if age < 5 && mounted && academy.knows(academy::BRACING) => 1.25,
+        RAM | TREBUCHET if site && academy.knows(academy::BREACH) => 1.2,
+        3 if age == 3 && mounted && academy.knows(academy::BODKIN) => 1.5,
+        3 if age >= 4 && (mounted || target == SCOUT) && academy.knows(academy::VOLLEY) => 1.25,
+        CANNON | HEAVY if site && academy.knows(academy::SHELLS) => 1.15,
+        _ => 1.,
+    };
+    (impact * multiplier).round()
 }
 
 fn enemy_hp(kind: u32, task: Task, age: u32) -> f32 {
@@ -586,7 +679,8 @@ fn sees_unit(kind: u32, age: u32, from: (f32, f32), u: &Unit) -> bool {
     if marksman && !infantry(u.kind) && u.kind != 1 {
         return false;
     }
-    let ranged = matches!(kind, 3 | MOTOR) || (kind == RAM && age >= 6) || marksman;
+    let role = settlement::roster(kind, age);
+    let ranged = matches!(role, 3 | CARRIAGE | RPG | FLAK_TEAM | HEAVY) || marksman;
     u.hp > 0.
         && !u.hidden
         && !u.aboard()
@@ -611,19 +705,28 @@ fn raid_target(
     reserved: &[(f32, f32)],
 ) -> Option<RaidTarget> {
     let from = (e.x, e.z);
-    let reach = attack_range(settlement::roster(e.kind, age), age);
+    let role = settlement::roster(e.kind, age);
+    let reach = attack_range(role, age);
+    let permitted = |target: u32, flying: bool| {
+        (!flying || can_hit_air(role, age))
+            && (!sniper(role, age) || infantry(target) || target == 1)
+            && !siege(role, age)
+    };
     if e.on_tower() {
         let range = reach + 4.;
         return units
             .iter()
             .enumerate()
-            .filter(|(_, u)| !u.aboard() && !u.hidden && u.hp > 0.)
+            .filter(|(_, u)| {
+                !u.aboard() && !u.hidden && u.hp > 0. && permitted(u.kind, airborne(u.kind))
+            })
             .map(|(i, u)| (i, (u.x, u.z)))
             .chain(
                 others
                     .units
                     .iter()
                     .enumerate()
+                    .filter(|(_, u)| permitted(u.role, airborne(u.role)))
                     .map(|(i, u)| (i + units.len(), u.position)),
             )
             .filter_map(|(id, position)| {
@@ -643,12 +746,15 @@ fn raid_target(
     }
     let marksman = sniper(settlement::roster(e.kind, age), age) && e.task != Task::Practice;
     let nearby = units.iter().enumerate().filter_map(|(id, u)| {
-        if u.aboard() || u.hidden || marksman && !infantry(u.kind) && u.kind != 1 {
+        if u.aboard() || u.hidden || !permitted(u.kind, airborne(u.kind)) {
             return None;
         }
         let detected = if matches!(e.task, Task::Guard(_) | Task::Relief) {
             u.hp > 0.
-                && (!u.elevated() || e.kind == 3 || (marksman && u.on_tower()))
+                && (!u.elevated()
+                    || can_hit_air(role, age)
+                    || (marksman && u.on_tower())
+                    || e.kind == 3)
                 && intruders.binary_search(&id).is_ok()
         } else {
             sees_unit(e.kind, age, from, u)
@@ -670,7 +776,7 @@ fn raid_target(
         })
     });
     let nearby = nearby.chain(others.units.iter().enumerate().filter_map(|(i, u)| {
-        if marksman && !infantry(u.role) && u.role != 1
+        if !permitted(u.role, airborne(u.role))
             || u.tower && !marksman && !matches!(e.kind, 3 | MOTOR | RAM)
         {
             return None;
@@ -681,7 +787,7 @@ fn raid_target(
             unit: true,
             position: u.position,
             range: reach,
-            needs_clear_path: !u.tower,
+            needs_clear_path: !u.tower && !airborne(u.role),
         };
         let detected = if matches!(e.task, Task::Guard(_) | Task::Relief) {
             intruders.binary_search(&id).is_ok()
@@ -746,6 +852,22 @@ fn raid_target(
             };
             foot(b.id).cmp(&foot(a.id)).then_with(|| nearest(a, b))
         });
+    }
+    if role == FLAK_TEAM {
+        if let Some(plane) = nearby
+            .clone()
+            .filter(|t| {
+                t.distance_squared(from) <= reach * reach
+                    && airborne(if t.id < units.len() {
+                        units[t.id].kind
+                    } else {
+                        others.units[t.id - units.len()].role
+                    })
+            })
+            .min_by(nearest)
+        {
+            return Some(plane);
+        }
     }
     let preferred = nearby
         .clone()
@@ -883,14 +1005,20 @@ fn hurt_enemy(s: &mut Simulation, id: usize, amount: f32) -> bool {
 fn hurt_building(s: &mut Simulation, target: usize, amount: f32) -> bool {
     let b = &mut s.buildings[target];
     b.hp = (b.hp - amount).max(0.);
+    if b.progress >= 1.
+        && amount > 0.
+        && !matches!(
+            b.kind,
+            3 | FLAG | GARDEN | STATUE | FOUNTAIN | TORCHBEARER | TRACK
+        )
+    {
+        defense::signal(&mut s.battle, b.x, b.z);
+    }
     if b.hp > 0. {
         return false;
     }
     if b.kind == 1 && b.progress >= 1. {
         s.battle.lost_store = Some((b.x, b.z));
-    }
-    if fortification(b.kind) && b.progress >= 1. {
-        s.battle.breaches.push((b.x, b.z));
     }
     b.active = false;
     b.queue.clear();
@@ -904,6 +1032,13 @@ fn hurt_building(s: &mut Simulation, target: usize, amount: f32) -> bool {
 }
 fn damage_unit(s: &mut Simulation, id: usize, amount: f32) {
     let (x, z) = (s.units[id].x, s.units[id].z);
+    if s.units[id].kind == 1
+        && s.buildings
+            .iter()
+            .any(|b| b.active && b.progress >= 1. && (b.x - x).hypot(b.z - z) < 16.)
+    {
+        defense::signal(&mut s.battle, x, z);
+    }
     lose_health(s, id, amount);
     alert(s, x, z);
 }
@@ -1115,23 +1250,12 @@ pub fn advance_combat(s: &mut Simulation, dt: f32) {
                 u.cooldown = attack_period(u.kind, s.age, u.shot);
                 u.shot = u.shot.wrapping_add(1);
                 u.last_enemy = enemy as i32;
-                let damage = if u.kind == RPG {
-                    if rpg_bonus(e, s.battle.realm(e.owner).age) {
-                        105.
-                    } else {
-                        16.
-                    }
+                let target = if enemy_structure(e.kind) {
+                    SITE
                 } else {
-                    attack_damage(
-                        u.kind,
-                        s.age,
-                        if enemy_structure(e.kind) {
-                            u32::MAX
-                        } else {
-                            settlement::roster(e.kind, s.battle.realm(e.owner).age)
-                        },
-                    )
+                    settlement::roster(e.kind, s.battle.realm(e.owner).age)
                 };
+                let damage = attack_damage(u.kind, s.age, target, &s.academy);
                 if hurt_enemy(s, enemy, damage) {
                     rebuild_navigation(s);
                     reroute_units(s);
@@ -1316,7 +1440,8 @@ fn advance_rival(s: &mut Simulation, dt: f32) {
                     let amount = attack_damage(
                         role,
                         s.battle.town.age,
-                        if goal.unit { victim.role } else { u32::MAX },
+                        if goal.unit { victim.role } else { SITE },
+                        &s.battle.town.academy,
                     );
                     e.target_unit = -2 - victim.id as i32;
                     e.target_building = -1;
@@ -1331,7 +1456,12 @@ fn advance_rival(s: &mut Simulation, dt: f32) {
                     let damage = if e.task == Task::Practice && role == 0 {
                         9.
                     } else {
-                        attack_damage(role, s.battle.town.age, s.units[target].kind)
+                        attack_damage(
+                            role,
+                            s.battle.town.age,
+                            s.units[target].kind,
+                            &s.battle.town.academy,
+                        )
                     };
                     damage_unit(s, target, damage);
                 } else {
@@ -1343,7 +1473,8 @@ fn advance_rival(s: &mut Simulation, dt: f32) {
                     } else {
                         1.
                     };
-                    let damage = factor * attack_damage(role, s.battle.town.age, u32::MAX);
+                    let damage = factor
+                        * attack_damage(role, s.battle.town.age, SITE, &s.battle.town.academy);
                     alert(s, x, z);
                     destroyed |= hurt_building(s, target, damage);
                 }

@@ -252,6 +252,16 @@ export const recruits = [
     fuel: 25,
     seconds: 28,
   },
+  {
+    id: "flak",
+    producer: 2,
+    age: 6,
+    wood: 65,
+    stone: 20,
+    metal: 35,
+    seconds: 21,
+    project: 44,
+  },
 ];
 export const requiredProject = (k: number) =>
   recruits[k].project || (k === 10 ? 1 : k === 11 ? 2 : 0);
@@ -345,6 +355,7 @@ export const unitLabel = (kind: number, age: number, tech = 0) =>
     "RPG infantry",
     "Strike plane",
     "Transport helicopter",
+    "Flak infantry",
   ][kind];
 export function productionSummary(site: number, age: number, tech: number) {
   const offers = recruits.flatMap((r, k) =>
@@ -366,7 +377,7 @@ export function productionSummary(site: number, age: number, tech: number) {
     .join(" ");
 }
 export function unitGroup(kind: number, age: number, tech: number) {
-  if (kind === 19) return unitLabel(kind, age, tech);
+  if (kind === 19 || kind === 22) return unitLabel(kind, age, tech);
   const name = unitLabel(kind, age, tech).toLowerCase();
   if (
     name.endsWith("artillery") ||
@@ -411,6 +422,16 @@ export const specialistInfo = (
   active = -1,
 ) => {
   switch (kind) {
+    case 0:
+      return "Hold the line against archers · Protect your workers";
+    case 2:
+      return "Flank ranged units · Avoid spears and pikes";
+    case 3:
+      return age >= 4
+        ? "Strong against infantry · Weak against armor and walls"
+        : "Strong against spears · Vulnerable to mounted troops";
+    case 22:
+      return "Mobile air defense · Prioritizes aircraft · Weak against ground targets · Range 16";
     case 13:
       return target < 0
         ? "Right-click a mine or lodge to transport up to " +
