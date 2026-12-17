@@ -99,7 +99,7 @@ try {
   assert.equal((await state()).housing.capacity, 16);
   assert.equal((await state()).housing.needed, 0);
   const order = await page
-    .locator(".top-actions > button.stat-button:visible")
+    .locator(".top-actions button.stat-button:visible")
     .evaluateAll((nodes) => nodes.map((n) => n.id));
   assert.deepEqual(order, [
     "info-wood",

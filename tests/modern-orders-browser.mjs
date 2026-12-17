@@ -28,6 +28,13 @@ try {
       await p.waitForFunction(() => window.__rts?.units.length > 170, null, {
         timeout: 50000,
       });
+      await p.keyboard.press("F2");
+      await p.waitForFunction(() => window.__rts.selected.length > 1);
+      assert.deepEqual(
+        await p.evaluate(() => window.__rts.inspectUnitRanges()),
+        [],
+      );
+      await p.keyboard.press("Escape");
       await useTool(p, "#dev-enemy-kind", "8");
       await useTool(p, "#dev-enemy");
       await p.waitForFunction(() =>

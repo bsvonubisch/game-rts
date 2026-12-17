@@ -32,7 +32,7 @@ body :is(.toolbar-menu,.order-book,#group-picker,#sound-panel, #layout-confirm),
 }
 .era-plate .brand > div {position:absolute; left:73px; top:14px;}
 .topbar .era-plate .brand svg {display:block; width:44px; height:44px; color:var(--gold); stroke:currentColor;}
-.topbar .era-plate .brand h1, .topbar .top-actions .stat-button small,
+.topbar .era-plate .brand h1,
 .hud .unit-kicker, .hud .job-line, .minimap-panel #minimap-handle {
   display:block; font:700 11px/1.2 system-ui,sans-serif; text-transform:uppercase;
   letter-spacing:1.35px; white-space:nowrap; color:var(--gold); margin:0;
@@ -41,18 +41,83 @@ body :is(.toolbar-menu,.order-book,#group-picker,#sound-panel, #layout-confirm),
 .era-plate #age-name {display:block; padding-top:16px; font:bold clamp(17px,1.47vw,24px)/1 Georgia,serif; color:var(--text); white-space:nowrap;}
 .era-plate #age-symbol {display:block; order:3; color:var(--gold); font:normal 27px Georgia,serif; margin-left:8px; border:none; background:none; width:auto; height:auto;}
 .era-plate #attack-alert:not([hidden]) {position:absolute; inset:auto 8px -17px auto; z-index:2; margin:0;}
-.topbar .top-actions {flex:0 1 auto; justify-content:safe center; min-width:0; padding:0 10px; overflow-x:auto; scrollbar-width:thin;}
-.topbar .top-actions .stat-button:not(.hidden) {
-  display:grid; align-items:center; justify-items:start; justify-content:center; flex:1 0 auto;
-  grid-template: 16px 21px / auto auto; column-gap:clamp(7px,.8vw,16px);
-  min-width:clamp(100px,8.7vw,154px); padding:0 clamp(10px,1.35vw,25px); height:43px; border:0;
-  border-radius:0; font-size:18px; line-height:1; white-space:nowrap;
+/* Let the space between the age and command plates determine the layout. */
+.topbar .top-actions {
+  flex:1 1 0; min-width:0; max-width:650px; gap:0; padding:0 6px;
+  container-type:inline-size; overflow:visible;
 }
-.topbar .top-actions .stat-button:not(.hidden) ~ .stat-button:not(.hidden) {border-left:1px solid #f3e7ca35;}
-.topbar .top-actions .stat-button .hud-icon {grid-area:1/1/3/2; width:29px; height:30px;}
-.topbar .top-actions .stat-button > :is(strong,div) {grid-area:2/2; color:var(--text); font-size:inherit; font-weight:700; font-variant-numeric:tabular-nums;}
-.topbar .top-actions .stat-button strong {font-size:inherit; line-height:1;}
-.topbar .top-actions .stat-button small {grid-area:1/2; letter-spacing:1px; font-size:10px;}
+.topbar .top-actions:has(#info-metal:not(.hidden)) {max-width:1070px;}
+.stock-group {display:grid; grid-template-rows:20px auto; padding:0 5px; flex:1; min-width:0;}
+.stock-group:has(#info-metal.hidden) {display:none;}
+.stock-group:has(#info-wood) {flex:3;}
+.stock-heading,.topbar #housing-summary small {
+  color:var(--gold); font:700 10px/1.2 system-ui,sans-serif; text-transform:uppercase;
+  letter-spacing:1.2px; margin:0; white-space:nowrap; padding:0;
+}
+.topbar .stock-heading {
+  justify-self:center; min-width:0; height:20px; padding:0 6px; border:0;
+  display:flex; align-items:center; gap:8px; background:none;
+}
+.stock-heading::after {
+  content:""; width:5px; height:5px; border:solid currentColor;
+  border-width:0 1.5px 1.5px 0; transform:translateY(-1px) rotate(45deg);
+}
+.stock-heading[aria-expanded=true]::after {transform:translateY(2px) rotate(225deg);}
+.topbar .stock-heading:is(:hover,[aria-expanded=true]) {color:var(--text); background:#ffd16e14;}
+.stock-strip {display:flex; align-items:center; justify-content:space-evenly;}
+#refined-group {border-left:1px solid #f3e7ca44;}
+.topbar .stock-strip .stat-button:not(.hidden),.topbar #housing-summary {
+  display:flex; flex-direction:row; align-items:center; justify-content:center;
+  min-width:0; height:30px; gap:4px; padding:0 2px; border-radius:2px;
+  color:var(--text); font-size:clamp(13px,1.63cqw,17px); line-height:1;
+  white-space:nowrap; font-variant-numeric:tabular-nums;
+}
+.topbar .top-actions .stat-button strong {font-size:inherit; line-height:1; color:inherit;}
+.topbar .top-actions .stat-button .hud-icon {width:clamp(16px,2.4cqw,24px); height:23px; flex:none;}
+.topbar .stock-strip .stat-button small {display:none;}
+.topbar #housing-summary {
+  height:50px; border:none; border-left:1px solid #f3e7ca44; display:grid; grid-template:20px 30px / auto auto;
+  padding-inline:12px 6px; gap:0 5px;
+}
+.topbar #housing-summary small {grid-area:1/1/2/3; justify-self:center;}
+.topbar #housing-summary div {grid-area:2/2; font-size:inherit;}
+.topbar #housing-summary .hud-icon {grid-area:2/1;}
+.stock-list button:not([hidden]) {
+  display:flex; align-items:center; padding:7px; gap:10px; height:35px;
+  border:0; background:none; color:var(--text); font-size:14px;
+}
+.stock-list button:hover {background:#f3cb8117;}
+.stock-list button .hud-icon {width:22px; height:22px;}
+.stock-list button strong {margin-left:auto; color:var(--gold); font-variant-numeric:tabular-nums;}
+@container (435px < width <= 830px) {
+  .stock-group:has(#info-metal:not(.hidden)) .stock-strip,
+  .stock-group:has(#info-sulfur:not(.hidden)) .stock-strip {display:grid; grid-template-columns:1fr;}
+  .stock-group:has(#info-sulfur:not(.hidden)) .stock-strip {grid-template-columns:repeat(3,1fr);}
+  .topbar .stock-group:has(#info-sulfur:not(.hidden),#info-metal:not(.hidden)) .stat-button:not(.hidden) {height:20px;}
+  .topbar .stock-strip .stat-button .hud-icon {height:17px;}
+}
+@container (max-width: 435px) {
+  .stock-group:has(#info-wood),.stock-group {display:flex; align-items:center; justify-content:center; flex:1; height:44px;}
+  #raw-group .stock-strip,#refined-group .stock-strip {display:none;}
+  .topbar .stock-heading {height:40px; font-size:11px; gap:5px; letter-spacing:.6px;}
+  .topbar #housing-summary {padding-inline:6px; column-gap:3px;}
+}
+@container (max-width: 280px) {
+  .topbar #housing-summary .hud-icon {display:none;}
+  .topbar #housing-summary {grid-template-columns:auto; padding-inline:4px; gap:0;}
+  .topbar #housing-summary div {grid-column:1; font-size:12px;}
+  .topbar .stock-heading {font-size:10px; letter-spacing:0;}
+}
+@media (max-width:840px) {
+  body .topbar,body.industrial .topbar {gap:6px;}
+  .topbar .era-plate {display:none;}
+}
+@media (max-width:620px) {
+  body .topbar,body.industrial .topbar {flex-wrap:wrap; height:auto;}
+  body .topbar .top-actions {flex-basis:100%; height:66px;}
+  .topbar .game-tools {margin-left:auto;}
+  :root {--plate-top: calc(var(--inset) + 124px);}
+}
 .topbar .game-tools {gap:3px; padding:0 10px;}
 .game-tools #return-menu {
   border:1px solid #aa905f88; border-radius:3px; padding:0 9px; height:32px;
@@ -72,8 +137,6 @@ body :is(.toolbar-menu,.order-book,#group-picker,#sound-panel, #layout-confirm),
 .game-tools .icon-button:hover,.game-tools .icon-button[aria-expanded=true] {background:#ffcf7526; color:var(--gold);}
 .game-tools #workers-menu #info-population {display:flex; width:100%; min-width:0; padding:6px 9px; gap:8px; height:32px; border:none;}
 #workers-menu #info-population small {font-size:13px;}
-.topbar:has(#info-gunpowder:not(.hidden)) .stat-button:not(.hidden) {padding:0 11px; min-width:0; column-gap:7px;}
-.topbar:has(#info-gunpowder:not(.hidden)) .stat-button .hud-icon {width:22px; height:24px;}
 body .minimap-panel {display:flex; flex-direction:column-reverse; gap:7px; padding:11px; left:var(--inset); top:var(--plate-top); width:clamp(168px,14vw,224px);}
 .minimap-panel #minimap {width:100%;height:auto; margin:0; aspect-ratio:1; outline:2px solid #0d1d1b;}
 .minimap-panel #minimap-handle {display:flex; width:100%; padding:3px 3px 2px; border:none; color:var(--text); justify-content:space-between; background:none;}
@@ -202,25 +265,15 @@ body #group-dock:not([hidden]) ~ #loss-feed:not([hidden]) {bottom:calc(var(--foo
   .topbar .era-plate {padding:0 12px; gap:6px;}
   .era-plate .brand > div {left:62px;}
   .era-plate #age-symbol {font-size:21px;}
-  .topbar:has(#info-gunpowder:not(.hidden)) .stat-button:not(.hidden){font-size:14px;padding:0 5px;column-gap:4px;}
-  .topbar:has(#info-gunpowder:not(.hidden)) .stat-button .hud-icon{width:18px;}
   .topbar .game-tools {gap:0; padding:0 7px;}
   .topbar .game-tools .icon-button {width:26px;}
-}
-@media(max-width:1450px) {
-  .topbar:has(#info-gunpowder:not(.hidden)) .stat-button small {font-size:9px;letter-spacing:.5px;}
 }
 @media(max-width:1390px) {
   :root {--deck:min(810px,calc(100vw - 324px));}
   body:not(.show-tools) #dev-toggle span:last-child {font-size:0;}
   body:not(.show-tools) #dev-toggle span:last-child::after {content:"Tools"; font-size:12px;}
-  .topbar .top-actions .stat-button:not(.hidden) {min-width:0;padding:0 12px;}
-  .topbar:has(#info-gunpowder:not(.hidden)) .stat-button:not(.hidden) {display:flex; flex-direction:column; gap:2px; align-items:center; height:55px; padding:0 6px;}
-  .topbar:has(#info-gunpowder:not(.hidden)) .stat-button small {display:none;}
-  .topbar:has(#info-gunpowder:not(.hidden)) .stat-button .hud-icon {width:23px; height:24px;}
 }
 @media(max-width:1110px) {
-  .topbar:has(#info-gunpowder:not(.hidden)) .stat-button:not(.hidden) {font-size:13px; padding:0 4px;}
   :root {--deck:calc(100vw - 274px);}
   .era-plate #age-symbol,.topbar .era-plate .brand svg {display:none;}
   .era-plate .brand > div {left:13px;}
@@ -238,10 +291,6 @@ body #group-dock:not([hidden]) ~ #loss-feed:not([hidden]) {bottom:calc(var(--foo
   body #group-dock:not([hidden]) {bottom:calc(var(--foot) - 60px); max-width:60vw;}
   body #group-dock:not([hidden]) ~ #loss-feed:not([hidden]) {bottom:calc(var(--foot) + 170px);}
   body #loss-feed {max-width:200px;}
-  .topbar .top-actions {justify-content:start;}
-  .topbar .top-actions .stat-button:not(.hidden) {font-size:13px; padding:0 6px;}
-  .topbar .top-actions .stat-button small {font-size:8px;}
-  .topbar .top-actions .stat-button .hud-icon {width:18px;}
   .topbar .game-tools .icon-button {width:21px;}
   body .minimap-panel {width:144px;}
 }

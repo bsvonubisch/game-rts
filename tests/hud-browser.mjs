@@ -130,6 +130,33 @@ try {
       path: `test-results/screenshots/hud-resources-${viewport.width}.png`,
     });
     assert.ok(await page.isVisible("#dev-coal"));
+    await page.click("#dev-all");
+    await page.waitForFunction(() => window.__rts.stock[0] >= 10000);
+    await page.keyboard.press("Escape");
+    for (const width of [viewport.width, 1600, 1120, 900]) {
+      await page.setViewportSize({ ...viewport, width });
+      assert.ok(
+        await page
+          .locator(".top-actions")
+          .evaluate(
+            (el) =>
+              el.scrollWidth <= el.clientWidth &&
+              [...el.querySelectorAll("button:not(.hidden)")].every(
+                (b) => !b.clientWidth || b.scrollWidth <= b.clientWidth + 1,
+              ),
+          ),
+      );
+      assert.ok(await page.isVisible("#housing-summary"));
+    }
+    await page.locator("#raw-group .stock-heading").hover();
+    await page.waitForSelector("#raw-list:popover-open");
+    assert.equal(await page.locator("#raw-list button:visible").count(), 6);
+    await page.click("#refined-group .stock-heading");
+    await page.waitForSelector("#refined-list:popover-open");
+    assert.equal(await page.locator("#refined-list button:visible").count(), 2);
+    await page.locator("#refined-list button").first().click();
+    await page.waitForSelector("#economy-info-title");
+    assert.match(await page.innerText("#economy-info-title"), /metal/i);
     assert.deepEqual(errors, []);
     results.push({
       viewport,

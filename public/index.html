@@ -55,44 +55,42 @@
       </div>
       </div>
       <div class="top-actions">
-        <button
-          id="info-wood"
-          class="stat-button"
-          aria-expanded="false"
-          title="Wood details"
-        >
-          <strong id="wood-count">0</strong><small>Wood</small>
-        </button>
-        <button
-          id="info-stone"
-          class="stat-button"
-          aria-expanded="false"
-          title="Stone details"
-        >
-          <strong id="stone-count">0</strong><small>Stone</small>
-        </button>
-        <button
-          id="info-bronze"
-          class="stat-button"
-          aria-expanded="false"
-          title="Bronze details"
-        >
-          <strong id="bronze-count">0</strong><small>Bronze</small>
-        </button>
-        <button
-          id="info-iron"
-          class="stat-button"
-          aria-expanded="false"
-          title="Iron details"
-        >
-          <strong id="iron-count">0</strong><small>Iron</small>
-        </button>
-        <button id="info-metal" class="stat-button hidden" aria-expanded="false" title="Metal · Refined iron"><strong id="metal-count">0</strong><small>Metal</small></button>
-        <button id="info-coal" class="stat-button hidden" aria-expanded="false" title="Coal"><strong id="coal-count">0</strong><small>Coal</small></button>
-<button id="info-sulfur" class="stat-button hidden" aria-expanded="false" title="Raw sulfur · Powder mill input"><strong id="sulfur-count">0</strong><small>Sulfur</small></button>
-        <button id="info-gunpowder" class="stat-button hidden" aria-expanded="false" title="Gunpowder · Refining and trade">
-          <strong id="gunpowder-count">0</strong><small>Gunpowder</small>
-        </button>
+        <div class="stock-group" id="raw-group">
+          <button class="stock-heading" popovertarget="raw-list" aria-expanded="false">Raw</button>
+          <div class="stock-strip">
+            <button id="info-wood" class="stat-button" aria-expanded="false" aria-label="Wood details" title="Wood details">
+              <strong id="wood-count">0</strong><small>Wood</small>
+            </button>
+            <button id="info-stone" class="stat-button" aria-expanded="false" aria-label="Stone details" title="Stone details">
+              <strong id="stone-count">0</strong><small>Stone</small>
+            </button>
+            <button id="info-bronze" class="stat-button" aria-expanded="false" aria-label="Bronze details" title="Bronze details">
+              <strong id="bronze-count">0</strong><small>Bronze</small>
+            </button>
+            <button id="info-iron" class="stat-button" aria-expanded="false" aria-label="Iron details" title="Iron details">
+              <strong id="iron-count">0</strong><small>Iron</small>
+            </button>
+            <button id="info-coal" class="stat-button hidden" aria-expanded="false" aria-label="Coal details" title="Coal details">
+              <strong id="coal-count">0</strong><small>Coal</small>
+            </button>
+            <button id="info-sulfur" class="stat-button hidden" aria-expanded="false" aria-label="Sulfur details" title="Sulfur details">
+              <strong id="sulfur-count">0</strong><small>Sulfur</small>
+            </button>
+          </div>
+          <section id="raw-list" popover class="toolbar-menu stock-list"><h3>Raw resources</h3></section>
+        </div>
+        <div class="stock-group" id="refined-group">
+          <button class="stock-heading" popovertarget="refined-list" aria-expanded="false">Refined</button>
+          <div class="stock-strip">
+            <button id="info-metal" class="stat-button hidden" aria-expanded="false" aria-label="Metal details" title="Metal details">
+              <strong id="metal-count">0</strong><small>Metal</small>
+            </button>
+            <button id="info-gunpowder" class="stat-button hidden" aria-expanded="false" aria-label="Gunpowder details" title="Gunpowder details">
+              <strong id="gunpowder-count">0</strong><small>Gunpowder</small>
+            </button>
+          </div>
+          <section id="refined-list" popover class="toolbar-menu stock-list"><h3>Refined resources</h3></section>
+        </div>
         <button
           id="housing-summary"
           class="stat-button"
@@ -823,7 +821,7 @@
       </section>
       <button id="dev-raids" title="Turn raids off to recall attackers. The rival keeps gathering, building, training and researching.">Raids on</button
       >
-      <span class="prototype">PROTOTYPE 0.80.14</span>
+      <span class="prototype">PROTOTYPE 0.80.15</span>
     </div>
     <dialog id="layout-confirm" aria-labelledby="layout-heading">
       <form method="dialog">

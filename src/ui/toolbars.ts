@@ -20,14 +20,20 @@ export function setupToolbars(closeEconomyInfo: () => void) {
     const menu = document.getElementById(
       trigger.getAttribute("popovertarget")!,
     )!;
-    const top = menu.id === "workers-menu";
+    const stock = menu.classList.contains("stock-list");
+    const top = stock || menu.id === "workers-menu";
+    if (stock) setupStockList(trigger, menu);
     const position = () => {
       if (!menu.matches(":popover-open")) return;
       const anchor = trigger.getBoundingClientRect();
       const edge = trigger
         .closest(".topbar, .dev-bar, #group-dock")!
         .getBoundingClientRect();
-      const left = top ? anchor.right - menu.offsetWidth : anchor.left;
+      const left = stock
+        ? anchor.left + (anchor.width - menu.offsetWidth) / 2
+        : top
+          ? anchor.right - menu.offsetWidth
+          : anchor.left;
       menu.style.left =
         Math.max(8, Math.min(innerWidth - menu.offsetWidth - 8, left)) + "px";
       menu.style.top =
@@ -36,7 +42,7 @@ export function setupToolbars(closeEconomyInfo: () => void) {
     menu.addEventListener("beforetoggle", (e) => {
       const opening = (e as ToggleEvent).newState === "open";
       trigger.setAttribute("aria-expanded", String(opening));
-      if (opening && top) closeEconomyInfo();
+      if (opening && top && !stock) closeEconomyInfo();
     });
     menu.addEventListener("toggle", position);
     new ResizeObserver(position).observe(menu);
@@ -74,4 +80,72 @@ export function setupToolbars(closeEconomyInfo: () => void) {
     },
     true,
   );
+}
+
+// Mirror the visible counters only while open. Both views use the original
+// economy detail actions and preserve the current game selection on hover.
+function setupStockList(trigger: HTMLButtonElement, menu: HTMLElement) {
+  const group = trigger.parentElement!;
+  const rows = Array.from(
+    group.querySelectorAll<HTMLButtonElement>(".stat-button"),
+    (source) => {
+      const row = document.createElement("button");
+      const amount = document.createElement("strong");
+      row.append(
+        source.querySelector(".hud-icon")!.cloneNode(true),
+        source.querySelector("small")!.textContent!,
+        amount,
+      );
+      row.onclick = () => source.click();
+      menu.append(row);
+      return { row, source, amount, count: source.querySelector("strong")! };
+    },
+  );
+  const sync = () => {
+    for (const { row, source, amount, count } of rows) {
+      row.hidden = source.classList.contains("hidden");
+      if (amount.textContent !== count.textContent)
+        amount.textContent = count.textContent;
+    }
+  };
+  const observer = new MutationObserver(sync);
+  let hover = false;
+  let timer = 0;
+  menu.addEventListener("beforetoggle", (e) => {
+    if ((e as ToggleEvent).newState === "open") {
+      sync();
+      observer.observe(group.querySelector(".stock-strip")!, {
+        subtree: true,
+        childList: true,
+        attributeFilter: ["class"],
+      });
+    } else {
+      observer.disconnect();
+      hover = false;
+    }
+  });
+  trigger.addEventListener("pointerenter", (e) => {
+    if (e.pointerType !== "mouse") return;
+    clearTimeout(timer);
+    timer = window.setTimeout(() => {
+      if (!trigger.matches(":hover") || menu.matches(":popover-open")) return;
+      menu.showPopover();
+      hover = true;
+    }, 160);
+  });
+  trigger.addEventListener("click", (e) => {
+    clearTimeout(timer);
+    if (hover) {
+      e.preventDefault();
+      hover = false;
+    }
+  });
+  menu.addEventListener("pointerenter", () => clearTimeout(timer));
+  group.addEventListener("pointerleave", () => {
+    clearTimeout(timer);
+    if (hover)
+      timer = window.setTimeout(() => {
+        if (hover && !group.matches(":hover,:focus-within")) menu.hidePopover();
+      }, 220);
+  });
 }
