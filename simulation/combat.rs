@@ -5,6 +5,11 @@ mod air;
 mod duel;
 #[path = "factions.rs"]
 mod factions;
+#[path = "targeting.rs"]
+mod targeting;
+#[path = "defense.rs"]
+mod defense;
+pub(crate) use defense::Watch;
 impl Raider {
     pub(crate) fn airborne(&self) -> bool {
         self.kind == air::RIVAL_DRONE
@@ -74,6 +79,7 @@ pub struct Battle {
     pub enemy_info: Vec<f32>,
     pub buildings_out: Vec<f32>,
     air: air::Air,
+    breaches: Vec<(f32, f32)>,
     pub state_out: [f32; 21],
 }
 impl Battle {
@@ -101,6 +107,7 @@ impl Battle {
             enemy_info: Vec::new(),
             buildings_out: Vec::new(),
             air: Default::default(),
+            breaches: Vec::new(),
             state_out: [0.0; 21],
         }
     }
@@ -547,7 +554,7 @@ impl RaidTarget {
     }
 
     fn can_hit(self, grid: &Navigation, p: (f32, f32)) -> bool {
-        self.distance_squared(p) < self.range * self.range
+        self.distance_squared(p) <= self.range * self.range
             && (!self.needs_clear_path || clear_segment(grid, p, self.position))
     }
 
@@ -559,7 +566,7 @@ impl RaidTarget {
             self.position.0.clamp(x - 0.96, x + 0.96),
             self.position.1.clamp(z - 0.96, z + 0.96),
         );
-        if self.distance_squared(point) >= self.range * self.range {
+        if self.distance_squared(point) > self.range * self.range {
             return None;
         }
         [point, (x, z), (x, point.1), (point.0, z)]
@@ -882,6 +889,9 @@ fn hurt_building(s: &mut Simulation, target: usize, amount: f32) -> bool {
     if b.kind == 1 && b.progress >= 1. {
         s.battle.lost_store = Some((b.x, b.z));
     }
+    if fortification(b.kind) && b.progress >= 1. {
+        s.battle.breaches.push((b.x, b.z));
+    }
     b.active = false;
     b.queue.clear();
     b.training = 0.;
@@ -981,6 +991,7 @@ pub fn advance_combat(s: &mut Simulation, dt: f32) {
         }
     }
     air::advance(s, dt);
+    defense::assign(s);
     s.battle.alert = (s.battle.alert - dt).max(0.0);
 
     // Help actual nearby fights, rather than relaying pursuit across the whole map.
@@ -1024,113 +1035,17 @@ pub fn advance_combat(s: &mut Simulation, dt: f32) {
             }
             continue;
         }
-        // Passengers share the carrier's explicit target when eligible. Each
-        // still uses its own game range, cooldown and target restrictions.
-        let order = u.carrier.map_or(u.target, |car| s.units[car].target);
-        let reach = attack_range(u.kind, s.age) + if u.on_tower() { 4. } else { 0. };
-        let can_fire = |e: &Raider| {
-            (e.x - u.x).hypot(e.z - u.z) <= reach
-                && (u.on_tower() || clear_approach(&s.blocked, (u.x, u.z), e))
-        };
-        let forced = (order >= 0).then_some(order as usize).filter(|i| {
-            s.battle.enemies.get(*i).is_some_and(|e| {
-                e.hp > 0.0
-                    && !e.hidden
-                    && (!sniper(u.kind, s.age) || sniper_target(s, u, e))
-                    && s.vision.visible(e.x, e.z)
-                    && eligible_position(u.kind, s.age, e)
-                    && (!siege(u.kind, s.age) || enemy_structure(e.kind))
-                    && (!u.garrisoned || can_fire(e))
-            })
-        });
-        // A brief loss of a call for help shouldn't send the relief force
-        // home between volleys. Only renew the commitment on actual contact.
         let pursuit = u.pursuit.filter(|&(_, time)| u.fighting && time > dt);
-        let target = forced.or_else(|| {
-            // A player-directed retreat outranks proximity, calls for help and
-            // buildings under attack until the full route has been traversed.
-            if u.withdrawing() {
-                return None;
-            }
-            s.battle
-                .enemies
-                .iter()
-                .enumerate()
-                .filter(|(enemy, e)| {
-                    // A stationary sniper can also engage visible workers and tower guards.
-                    if !eligible_position(u.kind, s.age, e) {
-                        return false;
-                    }
-                    if e.hidden
-                        || !s.vision.visible(e.x, e.z)
-                        || (!e.deployed()
-                            && !(s.duel && !enemy_structure(e.kind))
-                            && e.task != Task::Marker
-                            && !(sniper(u.kind, s.age) && (e.kind == 1 || e.on_tower())))
-                    {
-                        return false;
-                    }
-                    if sniper(u.kind, s.age) {
-                        return sniper_target(s, u, e);
-                    }
-                    if u.garrisoned {
-                        return e.hp > 0.0 && can_fire(e);
-                    }
-                    e.hp > 0.0
-                        && (!siege(u.kind, s.age) || enemy_structure(e.kind))
-                        && (pursuit.is_some_and(|(i, _)| i == *enemy)
-                            || (e.x - u.x).hypot(e.z - u.z)
-                            < if u.kind == 1 {
-                                1.8
-                            } else if matches!(
-                                u.kind,
-                                3 | TREBUCHET | CANNON | HEAVY | CARRIAGE | RPG
-                            ) {
-                                attack_range(u.kind, s.age) + 2.0
-                            } else {
-                                10.0
-                            }
-                            || (u.kind != 1
-                                && (e.raiding_building
-                                    || engagements.iter().any(|(target, x, z)| {
-                                        target == enemy && (*x - u.x).hypot(*z - u.z) < 18.0
-                                    }))))
-                })
-                .min_by(|(ai, a), (bi, b)| {
-                    if sniper(u.kind, s.age) {
-                        let priority = (a.kind == 1).cmp(&(b.kind == 1));
-                        if !priority.is_eq() {
-                            return priority;
-                        }
-                    }
-                    if u.kind == RPG {
-                        let bonus = |e: &Raider| {
-                            rpg_bonus(e, s.battle.realm(e.owner).age)
-                                && (e.x - u.x).hypot(e.z - u.z)
-                                    <= attack_range(RPG, s.age) + if u.on_tower() { 4. } else { 0. }
-                        };
-                        let priority = bonus(b).cmp(&bonus(a));
-                        if !priority.is_eq() {
-                            return priority;
-                        }
-                    }
-                    // Don't reverse every time two opponents trade places
-                    // by a fraction of a tile. An in-range shot still wins.
-                    let score = |i, e: &Raider| {
-                        let distance = (e.x - u.x).hypot(e.z - u.z);
-                        if distance > reach && pursuit.is_some_and(|(old, _)| old == i) {
-                            (distance - 2.).max(reach)
-                        } else {
-                            distance
-                        }
-                    };
-                    score(*ai, a).total_cmp(&score(*bi, b))
-                })
-                .map(|(i, _)| i)
-        });
+        let target = targeting::pick(s, id, pursuit, &engagements);
         let Some(enemy) = target else {
             if s.units[id].fighting {
                 let u = &mut s.units[id];
+                if defense::hold(u, &s.blocked, dt) {
+                    if u.recover_in <= 0. {
+                        u.hp = (u.hp + dt * s.academy.recovery() as f32).min(max_health(u.kind));
+                    }
+                    continue;
+                }
                 u.fighting = false;
                 u.pursuit = None;
                 u.target = -1;
@@ -1170,6 +1085,7 @@ pub fn advance_combat(s: &mut Simulation, dt: f32) {
         let e = &s.battle.enemies[enemy];
         let (ex, ez) = (e.x, e.z);
         let u = &mut s.units[id];
+        defense::contact(u);
         if !u.garrisoned && u.kind != 1 && !sniper(u.kind, s.age) {
             let time = match pursuit {
                 Some((old, left)) if old == enemy => left - dt,
@@ -1186,14 +1102,7 @@ pub fn advance_combat(s: &mut Simulation, dt: f32) {
         let dx = ex - u.x;
         let dz = ez - u.z;
         let distance = dx.hypot(dz);
-        let range = attack_range(u.kind, s.age)
-            + if u.on_tower() {
-                4.0
-            } else if enemy_structure(e.kind) {
-                settlement::footprint(e.kind) - 0.2
-            } else {
-                0.0
-            };
+        let range = targeting::reach(u, s.age, e);
         u.phase = 7;
         if distance <= range && (u.on_tower() || clear_approach(&s.blocked, (u.x, u.z), e)) {
             if let Some((_, time)) = &mut u.pursuit {

@@ -265,9 +265,26 @@ test("Crossroads rivals fly from independent runways, hit opponents and land rea
   assert.equal(sorties.size, 9);
   assert.equal(hits.size, 6);
   assert.deepEqual(dropped, new Set([1, 2, 3]));
-  for (const a of airSnapshot(s).fleet) {
+  const end = airSnapshot(s);
+  for (const a of end.fleet) {
     const start = home.find((h) => h.id === a.id);
-    assert.deepEqual([a.phase, a.lift, a.x, a.z], [0, 0, start.x, start.z]);
+    if (start) {
+      assert.deepEqual([a.phase, a.lift, a.x, a.z], [0, 0, start.x, start.z]);
+    } else {
+      // Ground fire can down a jet after its strike. A paid replacement
+      // must occupy a vacated stand belonging to this same airport.
+      assert.ok(
+        home.some(
+          (h) =>
+            h.kind === a.kind &&
+            h.side === a.side &&
+            h.x === a.x &&
+            h.z === a.z &&
+            !end.fleet.some((jet) => jet.id === h.id),
+        ),
+      );
+      assert.deepEqual([a.phase, a.lift, a.hits], [0, 0, 0]);
+    }
   }
 });
 

@@ -139,8 +139,12 @@ try {
       path: `test-results/screenshots/dock-${viewport.width}.png`,
     });
     const bounds = await page.locator(".hud").boundingBox();
-    assert.ok(bounds.y < 115 && bounds.height > viewport.height - 180);
-    assert.ok(bounds.x > viewport.width - 370);
+    // Foundry places the command deck at the bottom of the battlefield.
+    assert.ok(
+      bounds.y > viewport.height / 2 &&
+        bounds.y + bounds.height <= viewport.height,
+    );
+    assert.ok(bounds.x >= 0 && bounds.x + bounds.width <= viewport.width);
     assert.ok(await page.locator("#worker-panel").isVisible());
     assert.ok(await page.locator("#orders-panel").isHidden());
     assert.ok(
@@ -226,7 +230,7 @@ try {
       "under attack alert",
       "Bronze upgrade",
       "reset",
-      "vertical dock at 1440 and 1280",
+      "bottom command deck at 1440 and 1280",
     ],
     fps: (await state()).fps,
   };

@@ -122,6 +122,32 @@ test("Duel resolves simultaneous damage on both actual armies without AI", () =>
   assert.equal(s.unit_count(), 2);
 });
 
+test("In a duel archers fire at maximum range, then target workers and the building face in reach", () => {
+  const s = game((s, side) => {
+    if (!side) {
+      s.add_starting_building(1, -60, 0, 0);
+      s.spawn_kind(3, 0, 0);
+    } else {
+      s.add_starting_building(1, 14, 0, 0);
+      s.spawn_worker(0, 6);
+      s.spawn_kind(3, 0, 12);
+    }
+  });
+  s.duel_step(1);
+  assert.equal(read(s, "unit_combat_ptr", 4)[2], 2, "fighter first");
+  s.duel_switch();
+  assert.equal(s.move_unit(1, 0, 40, 2), 1);
+  s.duel_switch();
+  for (let i = 2; i <= 240; i++) s.duel_step(i);
+  s.duel_switch();
+  assert.equal(read(s, "unit_combat_ptr", 1)[0], 0, "worker in range");
+  assert.ok(
+    read(s, "building_health_ptr", 1)[0] < 400,
+    "storehouse edge in range",
+  );
+  assert.ok(read(s, "state_ptr", 8)[5] > 35, "retreat kept going");
+});
+
 test("Duel ends only after both storehouse and workers are lost", () => {
   const s = game((s, i) => {
     if (i === 1) {

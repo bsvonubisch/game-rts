@@ -321,10 +321,15 @@ test("A rival replaces a breached gate on its original odd-grid plot with the sa
   const gate = () =>
     floats(s, "enemies_ptr", s.enemy_count() * 8).slice(16, 20);
   const initial = gate();
-  for (let i = 0; i < 6; i++)
-    assert.equal(s.attack_enemy(s.spawn_kind(3, 62, i - 3), 2), 1);
-  run(s, 10);
+  const archers = Array.from({ length: 6 }, (_, i) =>
+    s.spawn_kind(3, 62, i - 3),
+  );
+  for (const id of archers) assert.equal(s.attack_enemy(id, 2), 1);
+  for (let tick = 0; tick < 300 && gate()[3] > 0; tick++) s.step(1 / 30);
   assert.equal(gate()[3], 0);
+  // Withdraw after breaching so archers don't keep killing the rebuilders.
+  for (const [i, id] of archers.entries())
+    assert.equal(s.move_unit(id, 35, i - 3, 2), 1);
   run(s, 20);
   assert.deepEqual(gate(), initial);
   assert.equal(floats(s, "enemy_info_ptr", s.enemy_count() * 3)[6], 20);

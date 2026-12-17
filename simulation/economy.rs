@@ -12,6 +12,7 @@ pub struct InterruptedOrder {
     phase: u32,
     pub(super) goals: Vec<(f32, f32)>,
     sites: Vec<usize>,
+    pub(super) watch: Option<combat::Watch>,
 }
 pub(crate) fn remember_order(u: &mut Unit, site: usize) {
     if let Some(order) = &mut u.interrupted {
@@ -28,6 +29,7 @@ pub(crate) fn remember_order(u: &mut Unit, site: usize) {
                 .map(|p| (p.0, p.1))
                 .collect(),
             sites: vec![site],
+            watch: None,
         });
     }
 }
@@ -35,7 +37,11 @@ pub(crate) fn remember_combat_order(u: &mut Unit) {
     let return_home = u.interrupted.is_none() && matches!(u.job, Job::None) && u.path.is_empty();
     remember_order(u, usize::MAX);
     if return_home {
-        u.interrupted.as_mut().unwrap().goals.push((u.x, u.z));
+        let order = u.interrupted.as_mut().unwrap();
+        order.goals.push((u.x, u.z));
+        if u.kind != 1 {
+            order.watch = Some(combat::Watch::default());
+        }
     }
 }
 pub(crate) fn resume_order(s: &mut Simulation, id: usize) {

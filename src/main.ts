@@ -3317,9 +3317,9 @@ function moveTo(x: number, z: number, append = false, facing?: number) {
     return { id: best, ...p };
   });
   // Keep the entire formation together when only the front ranks are engaged.
-  const withdraw = ids.some(
-    (id) => fighter(details[id * 5]) && details[id * 5 + 1] === 7,
-  );
+  const withdraw =
+    moveMode ||
+    ids.some((id) => fighter(details[id * 5]) && details[id * 5 + 1] === 7);
   worker.postMessage({ type: "move", orders, append, facing, withdraw });
   targetMarker.position.set(x, unitSurface(x, z) + 0.14, z);
   targetMarker.setEnabled(true);
@@ -4040,7 +4040,7 @@ function setupControls() {
     }
     if (k === "m" && selected.size) {
       setMoveMode(!moveMode);
-      if (moveMode) toast("Click a destination on the battlefield");
+      if (moveMode) toast("Click a destination to move without engaging");
     }
     if (k === "x" && selected.size) stopSelection();
     if (k === " ") {
@@ -4238,7 +4238,7 @@ function setupControls() {
     button.onclick = () => cycleWorker(button.id.slice(6));
   $("move-mode").onclick = () => {
     setMoveMode(!moveMode);
-    if (moveMode) toast("Click a destination on the battlefield");
+    if (moveMode) toast("Click a destination to move without engaging");
   };
   $("pause").onclick = pause;
   $("reset").onclick = () => confirmReset(() => reset());

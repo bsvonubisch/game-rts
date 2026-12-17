@@ -685,7 +685,7 @@ test("new recruits defend on the way to their rally point", async () => {
   assert.equal(enemies(s)[3], 0);
   assert.ok(Math.hypot(unit(s, 0)[0], unit(s, 0)[1] - 35) < 0.2);
 });
-test("Defenders can stop a raid beside a settlement without automatically attacking its buildings or workers", async () => {
+test("Defenders engage visible garrison reserves after stopping a raid", async () => {
   const s = await setup();
   s.enable_raids(0);
   run(s, 1);
@@ -696,12 +696,72 @@ test("Defenders can stop a raid beside a settlement without automatically attack
   run(s, 15);
   const state = enemies(s);
   assert.equal(state[practice * 8 + 3], 0);
-  for (let i = 0; i < practice; i++)
-    assert.equal(state[i * 8 + 3], state[i * 8 + 4]);
-  assert.equal(s.attack_enemy(0, 0), 1);
-  run(s, 3);
-  assert.ok(enemies(s)[3] < state[3]);
+  assert.ok(
+    state
+      .slice(5 * 8, practice * 8)
+      .some((hp, i) => i % 8 === 3 && hp < state[5 * 8 + i + 1]),
+    "home troops also draw fire",
+  );
+  for (let i = 0; i < 5; i++)
+    assert.equal(
+      state[i * 8 + 3],
+      state[i * 8 + 4],
+      "troops take priority over town and workers",
+    );
 });
+test("Melee closes on a ranged attacker beyond normal pursuit and can still withdraw", async () => {
+  const s = await setup();
+  s.spawn(0, 0);
+  s.spawn_enemy_kind(3, 11, 0);
+  run(s, 2.5);
+  assert.ok(fight(s)[0] < 100);
+  assert.ok(fight(s)[3] > 0);
+  const shots = fight(s)[3];
+  assert.equal(s.move_unit(0, -12, 0, 0), 1);
+  run(s, 5);
+  assert.ok(unit(s, 0)[0] < -11.8);
+  assert.equal(fight(s)[3], shots);
+});
+test("Idle defenders hold through a lull, stop the next attacker and then return home", async () => {
+  const s = await setup();
+  s.spawn(0, 0);
+  s.spawn(0, 1.3);
+  s.spawn_enemy_kind(3, 11, 0);
+  for (let i = 0; i < 360 && (i === 0 || enemies(s)[3] > 0); i++)
+    s.step(1 / 30);
+  assert.equal(enemies(s)[3], 0);
+  const x = unit(s, 0)[0];
+  assert.ok(x > 7 && x < 12);
+  run(s, 4);
+  assert.ok(Math.abs(unit(s, 0)[0] - x) < 0.4);
+  s.spawn_enemy(x + 1.5, 0);
+  const shots = fight(s)[3];
+  run(s, 1.5);
+  assert.ok(fight(s)[3] > shots);
+  run(s, 18);
+  assert.ok(Math.abs(unit(s, 0)[0]) < 0.5);
+});
+test("A breach draws only a nearby detachment and a player can pull a guard out", async () => {
+  const s = await setup();
+  s.dev_advance();
+  s.dev_advance();
+  s.restore_building(10, 0, 0, 0, 1, 0.005, 0);
+  for (let i = 0; i < 8; i++) s.spawn_kind(3, -40, i * 1.5 - 6);
+  s.spawn_enemy(0, 2);
+  run(s, 14);
+  assert.equal(array(s, "building_health_ptr", 2)[0], 0);
+  const ids = Array.from({ length: 8 }, (_, i) => i);
+  const guards = ids.filter((i) => Math.abs(unit(s, i)[0]) < 5);
+  assert.equal(guards.length, 2);
+  assert.equal(ids.filter((i) => unit(s, i)[0] < -39).length, 6);
+  assert.equal(s.move_unit(guards[0], -21, 10, 0), 1);
+  run(s, 7);
+  assert.ok(Math.abs(unit(s, guards[0])[0] + 21) < 0.5);
+  assert.ok(Math.abs(unit(s, guards[1])[0]) < 5);
+  run(s, 32);
+  assert.ok(unit(s, guards[1])[0] < -39);
+});
+
 test("The rival cannot skip metal deliveries to advance", async () => {
   const s = await setup();
   for (let i = 0; i < 4; i++) s.dev_advance();
