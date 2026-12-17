@@ -68,7 +68,7 @@ test("Academies, paid researchers and saved technologies observe their first age
   assert.equal(s.restore_technologies(15), 0);
 });
 test("Every project starts in the advertised age, takes its listed time, and completes once", () => {
-  assert.equal(projects.length, 45);
+  assert.equal(projects.length, 47);
   for (let age = 0; age <= 6; age++) {
     const mask = availableProjects(age);
     const s = game(age, mask);
@@ -81,6 +81,7 @@ test("Every project starts in the advertised age, takes its listed time, and com
     assert.equal(s.restore_technologies(2 ** i), 0, name);
     s.dev_advance();
     const site = s.add_starting_building(15, 0, 0, 0);
+    if (age === 6) s.add_starting_building(32, 40, 0, 0);
     s.add_starting_building(0, 14, 0, 0);
     assert.equal(s.dev_spawn(12, 0, 7), 0, name);
     assert.equal(s.select_research(site, i), 1, name);

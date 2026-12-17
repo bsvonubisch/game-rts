@@ -1,3 +1,12 @@
+#energy{position:fixed;top:var(--plate-top);right:var(--inset);color:var(--text);background:var(--plate);border:1px solid #977641;font-size:13px;box-shadow:var(--rim);z-index:6;max-width:min(304px,75vw)}
+#energy[hidden]{display:none}
+#energy summary{padding:7px 12px;color:#ffe1a3;font-weight:bold;cursor:pointer;font-variant-numeric:tabular-nums}
+#energy.short summary{background:#713e27;color:#ffe8b6}
+#energy>div{border-top:1px solid #ae9967;padding:12px 15px;line-height:1.45}
+#energy p{margin:6px 0}
+#energy strong,#energy b{color:var(--gold)}
+#energy small{display:block;color:var(--muted);font-size:12px;margin-top:8px}
+body:has(#economy-info:not(.hidden),#sound-panel:not([hidden]),#activity-log:not(.hidden)) #energy{display:none}
 #age-name{cursor:pointer;background:none;border:0;box-shadow:none;padding:0;min-height:0;line-height:1;text-align:left;}
 #age-name::after{content:" ▾";font:12px sans-serif;color:var(--gold)}
 #age-name:hover,#age-name.new-age::after{color:#ffda8a}

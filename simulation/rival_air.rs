@@ -136,7 +136,8 @@ pub(super) fn produce(s: &mut Simulation, dt: f32) {
         return;
     };
     let role = roster(job.kind, 6);
-    job.progress += dt * training_rate(role, &t.academy) / duration(role);
+    job.progress += dt * training_rate(role, &t.academy) * t.energy.factor(AIRPORT, &t.academy)
+        / duration(role);
     if job.progress >= 1. {
         let kind = job.kind;
         t.flight_order = None;

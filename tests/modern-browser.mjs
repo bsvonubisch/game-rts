@@ -45,18 +45,30 @@ try {
       await p.click("#layout-accept");
       await p.waitForFunction(() => window.__rts.age === 5);
       await useTool(p, "#dev-all");
-      await pan(-10, 6);
+      // Legacy layouts are translated to the island's home bank on load.
+      const offset = await p.evaluate(() => {
+        const store = window.__rts.buildings.find((b) => b.kind === 1);
+        return { x: store.x + 10, z: store.z + 2 };
+      });
+      const center = (x, z) => pan(x + offset.x, z + offset.z);
+      const place = (name, x, z) => build(name, x + offset.x, z + offset.z);
+      const site = (kind) =>
+        p.evaluate(
+          (kind) => window.__rts.buildings.find((b) => b.kind === kind).id,
+          kind,
+        );
+      await center(-10, 6);
       assert.equal(
         await p.evaluate(() => window.__rts.inspectSight(96, -96)),
         0,
       );
-      const radar = await build("radar", -18, -12);
+      const radar = await place("radar", -18, -12);
       await p.waitForFunction(() => window.__rts.inspectSight(96, -96) === 2);
       await p.keyboard.press("Escape");
       await select(radar);
       assert.match(await p.innerText("#building-name"), /Radar station/);
       await shot("industrial-radar");
-      await select(5);
+      await select(await site(4));
       await p.click("#advance-age");
       await p.waitForFunction(() => window.__rts.age === 6, null, {
         timeout: 35000,
@@ -65,33 +77,31 @@ try {
       await select(radar);
       await shot("modern-radar");
       await workers();
-      await pan(-6, 21);
-      await build("power", 0, 12);
+      await center(-6, 21);
+      await place("power", 0, 12);
       await p.keyboard.press("Escape");
-      await select(11);
-      assert.match(
-        await p.innerText("#grid-status"),
-        /1 production site powered/,
-      );
+      await select(await site(32));
+      assert.match(await p.innerText("#grid-status"), /MW/);
       await shot("power");
-      await select(8);
+      await select(await site(22));
       assert.match(await p.innerText("#training-status"), /Power \+25%/);
       assert.match(await p.innerText("#train-tractor"), /Freight truck/);
       assert.match(await p.innerText("#building-name"), /Vehicle plant/);
       assert.match(await p.innerText("#train-carriage"), /Armored carrier/);
       assert.match(await p.innerText("#train-heavy"), /Tank/);
       await shot("vehicle-plant");
-      await select(9);
+      await select(await site(15));
       assert.match(await p.innerText("#building-name"), /Research campus/);
       assert.ok(await p.isVisible("#research-37"));
       assert.ok(await p.isVisible("#research-38"));
       await shot("academy");
       assert.ok(await p.isHidden("#train-drone"));
-      await pan(-16, 50);
-      const airport = await build("airport", -16, 50);
+      await center(10, 50);
+      const airport = await place("airport", 10, 50);
       await p.keyboard.press("Escape");
       await select(airport);
       assert.match(await p.innerText("#building-name"), /Airport/);
+      assert.match(await p.innerText("#energy summary"), /Low power/);
       assert.match(await p.innerText("#train-drone"), /Strike drone/);
       await p.click("#train-drone");
       await shot("airport");
@@ -113,14 +123,18 @@ try {
         null,
         { timeout: 3500 },
       );
-      const goal = await p.evaluate(() => window.__rts.project(-2, 39));
+      const goal = await p.evaluate(
+        (o) => window.__rts.project(o.x + 12, o.z + 39),
+        offset,
+      );
       await p.mouse.click(goal.x, goal.y, { button: "right" });
       await p.waitForFunction(
-        () =>
+        (o) =>
           window.__rts.units.some(
-            (u) => u.kind === 18 && Math.hypot(u.x + 2, u.z - 39) < 2,
+            (u) =>
+              u.kind === 18 && Math.hypot(u.x - 12 - o.x, u.z - 39 - o.z) < 2,
           ),
-        null,
+        offset,
         { timeout: 5000 },
       );
       await shot("drone");
@@ -145,6 +159,8 @@ try {
       const saved = await p.evaluate(() =>
         localStorage.getItem("first-dawn.layout.v1"),
       );
+      // Run the 400-unit demo in real time, without the 12x progression clock.
+      await p.unroute("**/sim.worker.js*");
       await p.goto("http://127.0.0.1:4173/?seed=0&raids=off&demo=modern");
       await p.waitForFunction(
         () => window.__rts?.ready && window.__rts.units.length === 400,
@@ -188,8 +204,8 @@ try {
       assert.deepEqual(summary, {
         saved,
         buildings: 256,
-        types: 37,
-        roles: 14,
+        types: catalog.BUILDINGS.length,
+        roles: 15,
         guards: 20,
         rival: 6,
       });
@@ -198,7 +214,7 @@ try {
         2,
       );
       await shot("city");
-      await p.focus("#battlefield");
+      await p.mouse.click(720, 470);
       await p.keyboard.press("F2");
       await p.waitForFunction(
         () =>
@@ -218,6 +234,7 @@ try {
         mode,
       );
     } catch (e) {
+      console.log(await p.evaluate(() => window.__rts?.inspectAudio()));
       await shot("failure");
       throw e;
     } finally {

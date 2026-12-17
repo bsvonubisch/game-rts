@@ -113,6 +113,7 @@ export class AcademyPanel {
     queue: number[],
     paused: boolean,
     age: number,
+    efficiency = 1,
   ) {
     if (site >= 0 && (this.age !== age || site !== this.site)) {
       this.age = age;
@@ -124,7 +125,7 @@ export class AcademyPanel {
     if (site < 0) return;
     const [mask, active, count] = info;
     this.updateQueue(queue, active, paused);
-    const rate = researchRate(mask);
+    const rate = researchRate(mask) * efficiency;
     let complete = true;
     for (const tab of this.tabs) {
       if (tab.age > age) continue;

@@ -112,7 +112,7 @@ function simulate(playerAge, seconds, coal = true, raids = true) {
         (phase === 18 || phase === 19 || (phase >= 23 && phase <= 26))
       ) {
         const project = town[8 + id * 4];
-        assert.ok(project >= 0 && project <= 44); // Trade charter is project zero.
+        assert.ok(project >= 0 && project <= 46); // Trade charter is project zero.
         if (phase === 18) assert.equal(project, 21);
         if (phase === 25) assert.equal(project, 14);
       }

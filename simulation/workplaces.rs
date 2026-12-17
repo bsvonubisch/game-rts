@@ -511,7 +511,7 @@ pub fn advance(s: &mut Simulation, id: usize, site: usize, slot: usize, dt: f32)
             &s.academy,
             b.kind,
             &mut b.production.progress[slot],
-            dt,
+            dt * s.energy.factor(b.kind, &s.academy),
         );
         return;
     }

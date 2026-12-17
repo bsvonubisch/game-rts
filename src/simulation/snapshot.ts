@@ -227,6 +227,10 @@ export function sendSnapshot(
       buildings,
       rotations,
       buildingFlags,
+      energy:
+        api.age() >= 5
+          ? Array.from({ length: 9 }, (_, i) => api.grid_info(i))
+          : [],
       stock: [
         api.stock(0),
         api.stock(1),

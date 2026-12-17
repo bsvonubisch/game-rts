@@ -5,7 +5,7 @@ import { availableProjects } from "./technologies";
 // optional demo. It never writes to the player's saved layout.
 export const cityPopulation = 400;
 export const cityMix = [
-  3, 4, 19, 17, 4, 3, 11, 15, 4, 3, 5, 16, 14, 10, 13, 18,
+  3, 4, 19, 17, 22, 3, 11, 15, 4, 3, 5, 16, 14, 10, 13, 18,
 ];
 
 export const isModernDemo = (
@@ -42,7 +42,7 @@ export function modernCity(bridge: Layout["buildings"][number]): Layout {
     });
   }
   const district = [
-    [0, 25, 0, 25, 0, 25, 0, 25, 0, 25],
+    [0, 25, 37, 25, 0, 25, 32, 25, 0, 25],
     [5, 35, 25, 34, 25, 9, 25, 19, 36, 5],
     [2, 25, 0, -1, -1, -1, 0, 12, 2, 6],
     [14, 7, 0, -1, -1, -1, 0, 15, 24, 13],

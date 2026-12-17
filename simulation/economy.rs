@@ -252,6 +252,7 @@ pub(crate) fn cost(kind: u32) -> [f32; 2] {
         GARDEN => return [5., 5.],
         FOUNTAIN => return [10., 40.],
         TORCHBEARER => return [0., 60.],
+        WELL => return [180., 120.],
         POWER => return [320., 260.],
         AIRPORT => return [360., 280.],
         RADAR => return [320., 260.],
@@ -293,7 +294,11 @@ fn ground_exit(kind: u32, x: f32, z: f32, angle: f32) -> Option<(f32, f32)> {
 }
 fn tree_in_driveway(r: &Resource, kind: u32, exit: Option<(f32, f32)>, angle: f32) -> bool {
     // Tanks and construction trucks need space to turn onto a cross street.
-    let w = if matches!(kind, FACTORY | YARD) { 6. } else { 3. };
+    let w = if matches!(kind, FACTORY | YARD) {
+        6.
+    } else {
+        3.
+    };
     r.kind == 0 && exit.is_some_and(|(x, z)| inside(r.x, r.z, x, z, angle, SiteSize { w, h: 3. }))
 }
 
@@ -1031,7 +1036,11 @@ fn masonry_joint(kind: u32, x: f32, z: f32, rotation: f32, b: &Building) -> bool
     let (sn, cs) = if kind == WALL { rotation } else { b.rotation }.sin_cos();
     let u = ((b.x - x) * cs - (b.z - z) * sn).abs();
     let v = ((b.x - x) * sn + (b.z - z) * cs).abs();
-    if anchor == WALL && u.min(v) >= 1.99 && u.max(v) <= 4.01 && (rotation - b.rotation).cos().abs() < 0.01 {
+    if anchor == WALL
+        && u.min(v) >= 1.99
+        && u.max(v) <= 4.01
+        && (rotation - b.rotation).cos().abs() < 0.01
+    {
         return true;
     }
     if anchor == KEEP && (5.99..=6.06).contains(&u.max(v)) {
@@ -1131,8 +1140,12 @@ fn plot_clear(
     }
     for i in site_cells(x, z, rotation, h) {
         let p = center(i);
-        if (s.terrain[i] || (s.blocked[i] && !s.blocked.tree_only[i]
-            && !seams.iter().any(|b| covers_cell(p, b.x, b.z, b.rotation, ground_size(b.kind)))))
+        if (s.terrain[i]
+            || (s.blocked[i]
+                && !s.blocked.tree_only[i]
+                && !seams
+                    .iter()
+                    .any(|b| covers_cell(p, b.x, b.z, b.rotation, ground_size(b.kind)))))
             && covers_cell(p, x, z, rotation, h)
         {
             return false;

@@ -148,6 +148,26 @@ test("In a duel archers fire at maximum range, then target workers and the build
   assert.ok(read(s, "state_ptr", 8)[5] > 35, "retreat kept going");
 });
 
+test("Either human town automatically sends a detachment when its hall is hit", () => {
+  for (const home of [0, 1]) {
+    const s = game((s, seat) => {
+      s.add_starting_building(1, seat === home ? -90 : 75, 0, 0);
+      if (seat === home) {
+        s.add_starting_building(4, 0, 0, 0);
+        for (let i = 0; i < 8; i++) s.spawn_kind(3, -80, i * 1.6 - 6);
+      } else s.spawn_kind(3, 8, 0);
+    });
+    if (home === 0) s.duel_switch();
+    assert.equal(s.attack_enemy(0, 3), 1);
+    if (home === 0) s.duel_switch();
+    for (let i = 1; i <= 150; i++) s.duel_step(i);
+    if (home === 1) s.duel_switch();
+    const before = read(s, "building_health_ptr", 4)[2];
+    assert.ok(before > 0 && before < 600);
+    const positions = read(s, "state_ptr", 32);
+    assert.equal(positions.filter((x, i) => i % 4 === 0 && x > -75).length, 2);
+  }
+});
 test("Duel ends only after both storehouse and workers are lost", () => {
   const s = game((s, i) => {
     if (i === 1) {

@@ -69,6 +69,18 @@ test("Air cover is automatic, ignores ground units and overlapping circles do no
   assert.equal(hp(ground), unit);
   assert.equal(hp(outside), 65);
 });
+test("A mobile flak team intercepts a drone before engaging closer infantry", () => {
+  const { s, tick, hp } = game();
+  s.restore_technologies(2 ** 44);
+  s.spawn_kind(22, 0, 0);
+  const infantry = s.spawn_enemy_kind(0, 6, 0);
+  const drone = s.spawn_enemy_kind(18, 12, 0);
+  tick(6);
+  assert.equal(hp(drone), 21);
+  assert.equal(hp(infantry), 110);
+  tick(56);
+  assert.equal(hp(drone), 0);
+});
 test("Modern RPG infantry prefer nearby game vehicles and have a separate building bonus", () => {
   for (const [type, start, loss] of [
     [0, 110, 16],

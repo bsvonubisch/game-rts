@@ -2,6 +2,8 @@
 
 ## Play
 
+Click the **age name** or open the **?** menu and choose **Age guide**. Each tab explains what you gain, which building trains each new unit and what to research. The bottom of the guide tracks the cost of your next age. Research unlocks tools and upgrades. To advance, select your government building and pay the age cost. The [age reference](age-reference.md) lists costs and training times.
+
 Use a desktop browser with hardware acceleration enabled. WebGPU is preferred; WebGL is the fallback.
 
 | Action                             | Control                                                                                                            |
@@ -143,7 +145,20 @@ Select the Airport and right-click land or water to set its rally point. Drones 
 
 **Rail city.** Open Layouts and load Rail city with staffing enabled. This preset contains two operating freight lines, 20 mixed perimeter towers, nine anti-air stations, startup supplies and room for expansion. It uses its own terrain seed. Loading it leaves your saved layout intact.
 
-**Power stations.** Spend 320 wood and 260 stone to speed up vehicle production in vehicle plants and construction yards within 22 units. The boost is 25% and never stacks. Grid control increases it to 50% after 300 seconds of base research. The right panel shows how many sites receive power. You still need production workers.
+**Oil and offshore drilling.** Research Petroleum drilling in Industrial and use a worker to build a well for 180 wood and 120 stone. A well produces 1.2 oil per second. The town holds up to 240 oil in a separate reserve. In Modern, research Offshore platforms and rotate a coastal well with its back towards open water. The placement hint confirms an offshore rig, which produces 2.4 oil per second. A well below half health stops producing and spills one oil per second. Repair it to at least half health to stop the leak.
+
+**Electricity.** Click the oil and power readout for fuel, generation and demand across town. Each Modern power station costs 320 wood and 260 stone. It supplies 24 MW on its own and up to 60 MW with oil. It burns only the fuel needed to meet demand, up to one oil per second per station. Add another station when demand exceeds capacity. If fuel runs out, build or repair a well.
+
+| Building | Demand |
+| --- | ---: |
+| Airport | 16 MW |
+| Vehicle plant | 12 MW |
+| ICBM silo | 10 MW |
+| Construction yard or radar station | 6 MW |
+| Research campus, smelter or powder mill | 4 MW |
+| Anti-air station | 3 MW |
+
+At full power, vehicle plants, construction yards and airports produce 25% faster, or 50% faster with Grid control. Shortages slow those queues, research and refining. Even without a station, they still run at 65% of base speed. Defenses, repairs and basic training remain available.
 
 **Freight trucks.** Right-click a mine or lodge to collect its output. A truck carries eight loads, ten with either Reinforced wagons or Container shipping, and twelve with both. Container shipping takes 240 seconds of base research. Industrial loading yards hold eight loads and Modern yards hold twelve.
 
@@ -295,6 +310,10 @@ A dedicated attack notice appears as enemies engage nearby defenders or approach
 Select a building and choose Move building to preview a new location, using the same Grid / Free and rotation controls as construction. Moving costs no resources and keeps the building ID, health, construction progress, training queue, research, garrison and chosen rally destination. Workers reroute to the new site; units in the way leave and resume their previous tasks. Escape cancels. Clear all living units from an occupied bridge before moving it. Building hover/selection shows only the footprint; the grid appears during placement and movement. Defense towers also show a circular firing radius (16 in Stone, 18 in later ages).
 
 Activity (≡) in the top bar opens the latest 100 settlement events with simulation timestamps. It records unit creation/loss and building completion/destruction/demolition without popups. Its small badge counts unread entries. Initial entities and age upgrades are not creation events. A new match resets the log.
+
+When a completed building or a worker near town takes damage, about a quarter of the available ground fighters within 138 units head to the attack, up to eight per response. Guards stay for 30 seconds after contact. Orders you give take priority. Snipers hold their position and troops in towers or vehicles stay aboard.
+
+Use archers against spears, spears against cavalry and cavalry against archers. Escort siege units with infantry. In Modern, train flak infantry at the city barracks after researching Mobile air defense. They prioritize aircraft. Send RPG infantry against vehicles and structures.
 
 Combat units engage nearby enemies during travel, including on the way to a rally point, then resume their queued destination when combat ends.
 

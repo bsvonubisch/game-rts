@@ -93,10 +93,15 @@ for (let gz = 0; gz < GRID_SIZE; gz++) {
   for (let gx = 0; gx < GRID_SIZE; gx++) {
     const x = gx * 2 - EDGE,
       z = gz * 2 - EDGE;
-    const water = field.clearance(x, z) < 0;
-    terrainBlocked[gz * GRID_SIZE + gx] = Number(water);
+    const barrier = field.clearance(x, z) < 0;
+    // 1 is water, 2 is mountain. Both block ground travel, only water supports rigs.
+    terrainBlocked[gz * GRID_SIZE + gx] = !barrier
+      ? 0
+      : field.distance(x, z) < 0
+        ? 1
+        : 2;
     blocked[gz * GRID_SIZE + gx] = Number(
-      (water && !(fordDistance(z) < 4 && field.channelDistance(x, z) < 0)) ||
+      (barrier && !(fordDistance(z) < 4 && field.channelDistance(x, z) < 0)) ||
         obstacles.some((o) => Math.hypot(x - o.x, z - o.z) < o.radius + 1) ||
         startingBuildings.some(
           (b) =>

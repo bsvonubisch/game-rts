@@ -28,6 +28,7 @@ const resources = [
 ];
 // Checked against each unlock word in tests/era-roster.test.mjs.
 export const buildingProjects = new Map([
+  [37, 45],
   [16, 0],
   [22, 21],
   [24, 28],

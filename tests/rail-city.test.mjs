@@ -33,13 +33,13 @@ test("Rail city has every building, no overlaps, full air coverage, spaced tower
       )
         errors.push([a.kind, a.x, a.z, b.kind, b.x, b.z]);
     }
-    if (a.kind === 22 || a.kind === 26)
-      assert.ok(ids(32).some((i) => dist(a, sites[i]) <= 22));
     if ([7, 8, 23].includes(a.kind) && !(a.mineLevel < 5))
       assert.ok(ids(28).some((i) => dist(a, sites[i]) <= 16));
     if (a.kind === 7) assert.ok(ids(14).some((i) => dist(a, sites[i]) <= 20));
   }
   assert.deepEqual(errors, []);
+  assert.equal(ids(32).length, 2);
+  assert.equal(ids(37).length, 2);
   assert.equal(ids(5).length, 20);
   assert.equal(ids(25).length, 13);
   for (const id of ids(5))
@@ -87,6 +87,9 @@ test("Rail City dispatches tanks from both Vehicle Plants on every island, inclu
     }
     for (let i = 0; i < 35 * 30; i++) s.step(1 / 30);
     assert.equal(s.unit_count(), 2, kind);
+    assert.equal(s.grid_info(1), 120);
+    assert.ok(s.grid_info(2) > 60 && s.grid_info(2) <= s.grid_info(1));
+    assert.ok(s.grid_info(0) > 0, "Surplus fuel on " + kind);
     const coords = read(s, "state_ptr", 8);
     for (const b of plants)
       assert.ok(

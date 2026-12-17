@@ -30,6 +30,7 @@ export function deployTown(api: API, layout: Layout, staffed: boolean) {
     api.dev_grant(kind, amount);
   if (age === 6) {
     if (!api.dev_rail_army()) return false;
+    for (const z of [-5, 5]) api.dev_spawn(22, home.x + 6, home.z + z);
   } else {
     // Preserve the single founding rider before the stable unlocks.
     if (age === 0) api.spawn_kind(2, home.x + 6, home.z + 9);

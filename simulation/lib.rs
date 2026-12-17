@@ -1,4 +1,5 @@
 use std::cell::RefCell;
+mod energy;
 mod fortifications;
 mod layout;
 mod navigation;
@@ -89,8 +90,10 @@ struct Simulation {
     rival_start: (f32, f32),
     fronts: Vec<Approach>,
     rail: rail::Railway,
+    energy: energy::Grid,
     vision: vision::Vision,
     terrain: [bool; CELLS],
+    water: Vec<bool>,
     blocked: Navigation,
     terrain_bridges: Vec<BridgePassage>,
     fords: Vec<(f32, f32)>,
@@ -136,8 +139,10 @@ pub extern "C" fn init() {
             rival_start: (116., 12.),
             fronts: Vec::new(),
             rail: Default::default(),
+            energy: Default::default(),
             vision: Default::default(),
             terrain: [false; CELLS],
+            water: vec![false; CELLS],
             blocked: Navigation::new([false; CELLS]),
             terrain_bridges: Vec::new(),
             fords: Vec::new(),
@@ -181,6 +186,7 @@ pub extern "C" fn set_blocked(x: u32, z: u32, value: u32) {
                 s.blocked.tree_only[z as usize * GRID + x as usize] = false;
                 s.blocked[z as usize * GRID + x as usize] = value != 0;
                 s.terrain[z as usize * GRID + x as usize] = value != 0;
+                s.water[z as usize * GRID + x as usize] = value == 1;
             }
         });
     }
@@ -468,6 +474,7 @@ pub extern "C" fn step(dt: f32) {
             traffic::separate_units(s);
             advance_research(s, dt);
             repairs::auto_repair(s, dt);
+            energy::advance(s, dt);
             advance_economy(s, dt);
             rail::advance(s, dt);
             advance_training(s, dt);

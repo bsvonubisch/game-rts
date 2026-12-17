@@ -195,7 +195,7 @@ try {
       await page.evaluate(
         () => new Set(window.__rts.units.map((u) => u.kind)).size,
       ),
-      14,
+      15,
     );
     await page.mouse.move(720, 480);
     await page.mouse.wheel(0, 1320);

@@ -171,6 +171,7 @@ Your only Stone Age rider starts on the map. The first trainable mounted unit is
 | Memorial fountain | 10 wood · 40 stone | — |
 | Torchbearer statue | 60 stone | — |
 | Radar station | 320 wood · 260 stone | — |
+| Oil well | 180 wood · 120 stone | Petroleum drilling |
 
 | Unit | Train at | Cost | Base time | Research |
 | --- | --- | --- | --- | --- |
@@ -206,6 +207,7 @@ Your only Stone Age rider starts on the map. The first trainable mounted unit is
 | Industrial logistics | Reduce vehicle costs by 10% | 240 s |
 | Heavy artillery & tanks | Unlock heavy artillery and its Modern upgrade, tanks at the Vehicle plant | 360 s |
 | Hardened shells | Artillery, rocket trucks and tanks hit structures 15% harder | 270 s |
+| Petroleum drilling | Unlock oil wells to stockpile fuel for Modern power stations | 210 s |
 
 ## VII · Modern Age
 
@@ -238,6 +240,7 @@ Your only Stone Age rider starts on the map. The first trainable mounted unit is
 
 | New research | Effect | Base time |
 | --- | --- | --- |
-| Grid control | Boost powered vehicle production by 50% instead of 25% | 300 s |
+| Grid control | At full power, increase vehicle and aircraft output by 50% instead of 25% | 300 s |
 | Container shipping | Freight trucks carry two additional loads | 240 s |
 | Mobile air defense | Train flak infantry at city barracks to cover advancing troops | 240 s |
+| Offshore platforms | Double output when the rear of a well faces open water | 240 s |

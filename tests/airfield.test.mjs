@@ -49,6 +49,8 @@ function city() {
   for (const kind of [20, 21]) assert.equal(s.dev_spawn(kind, -50, -15), -1);
   s.dev_advance();
   s.dev_grant_all();
+  s.add_starting_building(32, -40, 70, 0);
+  s.add_starting_building(32, 50, 70, 0);
   const a = s.add_starting_building(33, -40, 0, 0),
     b = s.add_starting_building(33, 50, 0, Math.PI / 2);
   const tick = (n) => {

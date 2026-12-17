@@ -112,7 +112,7 @@ export const projects = [
   ],
   [
     "Grid control",
-    "Boost powered vehicle production by 50% instead of 25%",
+    "At full power, increase vehicle and aircraft output by 50% instead of 25%",
     300,
     "power",
     6,
@@ -164,6 +164,20 @@ export const projects = [
     "Train flak infantry at city barracks to cover advancing troops",
     240,
     "training",
+    6,
+  ],
+  [
+    "Petroleum drilling",
+    "Unlock oil wells to stockpile fuel for Modern power stations",
+    210,
+    "well",
+    5,
+  ],
+  [
+    "Offshore platforms",
+    "Double output when the rear of a well faces open water",
+    240,
+    "well",
     6,
   ],
 ] as const;

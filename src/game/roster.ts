@@ -38,6 +38,7 @@ export const buildIds = [
   "radar",
   "icbm",
   "aa",
+  "well",
 ];
 export const recruits = [
   {

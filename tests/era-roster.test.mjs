@@ -207,7 +207,7 @@ test("Every construction order spends exactly its menu price in each eligible ag
 });
 const html = await readFile("public/index.html", "utf8");
 test("Every building has a unique menu entry, description, name and unlock bit", () => {
-  assert.equal(BUILDINGS.length, 37);
+  assert.equal(BUILDINGS.length, 38);
   assert.equal(INDUSTRIAL_BUILDINGS.length, 32);
   assert.equal(new Set(buildIds).size, BUILDINGS.length);
   for (const [k, id] of buildIds.entries()) {

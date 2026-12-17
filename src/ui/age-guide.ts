@@ -23,10 +23,11 @@ const priorities = [
   "Start a stone mine and upgrade it for bronze and iron. Carts free miners from carrying loads. Send rams to gates with an infantry escort.",
   "Group foresters around the sawmill. Give trebuchets a screen of pikemen. Research Timber framing for two more beds per house.",
   "Supply the powder mill with sulfur and the smelter with iron. You need refined metal for Industrial. Research Artillery to replace losses.",
-  "Mine coal. Research Steam power for vehicles, then Railway engineering for bulk freight. Keep metal and coal in reserve for Modern.",
-  "Keep the grid supplied. Scout cars reveal hidden snipers. Escort tanks with flak infantry and use RPGs against enemy vehicles.",
+  "Mine coal. Research Petroleum drilling to start an oil reserve. Research Steam power for vehicles, then Railway engineering for bulk freight. Keep metal and coal in reserve for Modern.",
+  "Supply power stations with oil. A shortage slows workshops and research. Defenses stay online. Scout cars reveal hidden snipers. Escort tanks with flak infantry and use RPGs against enemy vehicles.",
 ];
 const path: Record<number, number> = {
+  37: 45,
   16: 0,
   22: 21,
   24: 28,
@@ -117,6 +118,10 @@ export function ageGuide(openHall: () => void) {
     dialog.showModal();
   }
   control.onclick = open;
+  document.getElementById("guide-book-open")!.onclick = () => {
+    document.getElementById("close-guide")!.click();
+    open();
+  };
   document.getElementById("academy-help")!.onclick = open;
   document.getElementById("hall-help")!.onclick = open;
   document.getElementById("book-close")!.onclick = () => dialog.close();

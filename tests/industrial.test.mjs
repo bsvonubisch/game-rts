@@ -129,12 +129,12 @@ test("Modern charges the full city hall bill once and takes 150 seconds", () => 
   assert.equal(s.unlock_word(1), 31, "All five late buildings");
   assert.equal(s.advance_age(hall), -5);
 });
-test("Power has a 22-unit radius, never stacks, and Grid control raises the bonus", () => {
+test("Power reaches across town and rationing never freezes a queue", () => {
   function rate(distance, grid = false, twice = false) {
     const s = game(2 ** 37 - 1 + (grid ? 2 ** 37 : 0), 6);
     const f = building(s, 22);
     building(s, 25, -14);
-    building(s, 32, distance);
+    if (distance) building(s, 32, distance);
     if (twice) building(s, 32, 0, -12);
     fund(s);
     run(s, 10);
@@ -142,14 +142,41 @@ test("Power has a 22-unit radius, never stacks, and Grid control raises the bonu
     run(s, 1);
     return new Float32Array(s.memory.buffer, s.training_ptr(), 7)[1];
   }
-  const base = rate(23);
-  assert.ok(base > 1);
+  const base = rate(0);
+  assert.ok(base > 0);
   for (const [grid, twice, factor] of [
     [false, false, 1.25],
     [false, true, 1.25],
     [true, true, 1.5],
   ])
-    assert.ok(Math.abs(rate(22, grid, twice) / base - factor) < 0.001);
+    assert.ok(Math.abs(rate(90, grid, twice) / base - factor / 0.65) < 0.001);
+});
+test("A researched well supplies a city grid, spills below half health and doubles production offshore", () => {
+  for (const [offshore, hp] of [
+    [false, 1],
+    [true, 1],
+    [true, 0.4],
+    ["mountain", 1],
+  ]) {
+    const s = game(2 ** 45 + 2 ** 46, 6);
+    if (offshore)
+      for (let z = 77; z < 83; z++)
+        for (let x = 85; x < 92; x++)
+          s.set_blocked(x, z, offshore === "mountain" ? 2 : 1);
+    assert.ok(s.restore_building(37, 0, 0, 0, 1, hp, 0) >= 0);
+    building(s, 32, 90);
+    for (let i = 0; i < 5; i++) building(s, 33, -90, -100 + i * 30);
+    run(s, 2);
+    assert.equal(s.grid_info(2), 80);
+    assert.equal(s.grid_info(1), hp < 0.5 ? 24 : 60);
+    assert.equal(s.grid_info(5), hp < 0.5 ? 1 : 0);
+    assert.ok(
+      Math.abs(
+        s.grid_info(3) - (hp < 0.5 ? 0 : offshore === true ? 2.4 : 1.2),
+      ) < 0.001,
+    );
+    assert.ok(s.grid_info(7) > 0);
+  }
 });
 test("Bulk grants add 10,000 of each good per click without advancing the age", () => {
   const s = game(0, 0);

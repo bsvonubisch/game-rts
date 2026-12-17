@@ -11,7 +11,7 @@ export const taskAt = (id: number) => TOWN_HEADER + id * TASK_STRIDE;
 // Indexed by simulation enemy ID minus 10. The drone (28) is a unit.
 const siteRoles = [
   0, 2, 4, 6, 12, 15, 18, 22, 17, 10, 11, 5, 10, 7, 8, 32, 35, 36, -1, 9, 14,
-  23, 25, 27, 16, 33, 24, 34, 13, 19, 20, 21, 26, 28, 29, 30, 31,
+  23, 25, 27, 16, 33, 24, 34, 13, 19, 20, 21, 26, 28, 29, 30, 31, 37,
 ];
 export const rivalRole = (kind: number) =>
   kind === 8 ? 1 : (siteRoles[kind - 10] ?? -1);

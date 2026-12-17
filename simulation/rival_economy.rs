@@ -118,6 +118,7 @@ const TOWN_PLAN: &[(u32, f32, f32)] = &[
     (POWER_SITE, 6., -40.),
     (AIR_GUARD, 0., 44.),
     (SILO_SITE, 12., 68.),
+    (OIL_SITE, 16., -30.),
 ];
 
 pub(super) fn built_up(s: &Simulation) -> bool {
@@ -191,16 +192,10 @@ pub(super) fn develop(s: &mut Simulation, home: usize) {
         {
             continue;
         }
-        // The power station benefits the factory only inside its service radius.
         let plot = if kind == STORAGE {
             site(s, SHAFT).map(|id| {
                 let mine = &s.battle.enemies[id];
                 (mine.x, mine.z - 10.)
-            })
-        } else if kind == POWER_SITE {
-            site(s, PLANT).map(|id| {
-                let plant = &s.battle.enemies[id];
-                (plant.x, plant.z)
             })
         } else {
             None
@@ -257,6 +252,8 @@ pub(super) fn project(t: &Town) -> Option<u64> {
         academy::METALLURGY,
         academy::GRID_CONTROL,
         academy::HEAVY,
+        academy::DRILLING,
+        academy::OFFSHORE,
     ]
     .into_iter()
     .chain(
@@ -411,7 +408,13 @@ fn industry(s: &mut Simulation, dt: f32) {
         let n = staff(s, kind).min(jobs(&s.battle.town, kind));
         let t = &mut s.battle.town;
         for progress in &mut t.processing[slot][..n] {
-            workplaces::refine(&mut t.stock, &t.academy, building_kind(kind), progress, dt);
+            workplaces::refine(
+                &mut t.stock,
+                &t.academy,
+                building_kind(kind),
+                progress,
+                dt * t.energy.factor(building_kind(kind), &t.academy),
+            );
         }
     }
     if let Some(i) = site(s, COLLEGE).filter(|_| completed(s, COLLEGE)) {
@@ -426,7 +429,8 @@ fn industry(s: &mut Simulation, dt: f32) {
         if let Some(tech) = project(town) {
             academy::pursue(&mut town.academy, town.age, tech);
         }
-        academy::progress(&mut town.academy, staff as u32, dt);
+        let rate = town.energy.factor(ACADEMY, &town.academy);
+        academy::progress(&mut town.academy, staff as u32, dt * rate);
     }
 }
 pub(super) fn order(s: &mut Simulation, kind: u32) -> bool {
@@ -614,18 +618,7 @@ pub(super) fn train(s: &mut Simulation, grid: &Navigation, dt: f32, ready: usize
     let t = &s.battle.town;
     let role = roster(kind, t.age);
     let rate = training_rate(role, &t.academy);
-    let b = &s.battle.enemies[origin];
-    let power = if source == PLANT
-        && s.battle.enemies.iter().any(|e| {
-            e.kind == POWER_SITE
-                && e.hp > 0.
-                && matches!(e.task,Task::Site(p) if p>=1.)
-                && (e.x - b.x).hypot(e.z - b.z) <= POWER_RADIUS
-        }) {
-        grid_bonus(&t.academy)
-    } else {
-        1.
-    };
+    let power = t.energy.factor(building_kind(source), &t.academy);
     let progress = (progress + dt * rate * power / duration(role)).min(1.);
     s.battle.town.recruit = Some(ArmyOrder {
         kind,

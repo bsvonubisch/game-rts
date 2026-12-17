@@ -54,6 +54,7 @@ test("Only a Modern airport can launch strike drones, including across impassabl
   assert.equal(s.dev_spawn(18, 0, 0), -1);
   assert.equal(s.restore_building(33, -40, 0, 0, 1, 1), -1);
   s.dev_advance();
+  s.add_starting_building(32, -80, -80, 0);
   const airport = s.add_starting_building(33, -40, 0, 0);
   const campus = s.add_starting_building(15, -40, 20, 0);
   s.dev_grant_all();
@@ -105,6 +106,7 @@ test("Airport launch pads rotate, reserve airspace and separate incoming drones"
   for (let i = 0; i < 6; i++) s.dev_advance();
   s.dev_grant_all();
   s.add_starting_building(0, 0, -44, 0);
+  s.add_starting_building(32, -80, -80, 0);
   const airport = s.add_starting_building(33, 0, 0, Math.PI / 2);
   assert.equal(s.can_place(0, 10, 0), 0);
   assert.equal(s.can_place(0, 16, 0), 1);

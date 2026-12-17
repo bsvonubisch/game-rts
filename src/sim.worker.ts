@@ -74,8 +74,10 @@ function reset(
   for (const [x, z] of field.rivals.slice(1)) api.add_rival(x, z);
   for (const [z, exitX, exitZ] of field.fronts) api.add_front(z, exitX, exitZ);
   for (let z = 0; z < GRID_SIZE; z++)
-    for (let x = 0; x < GRID_SIZE; x++)
-      if (terrainBlocked[z * GRID_SIZE + x]) api.set_blocked(x, z, 1);
+    for (let x = 0; x < GRID_SIZE; x++) {
+      const terrain = terrainBlocked[z * GRID_SIZE + x];
+      if (terrain) api.set_blocked(x, z, terrain);
+    }
   for (const z of fordRows) api.add_ford(riverX(z) - riverHalfWidth(z), z);
   for (const r of resources)
     api.add_resource(

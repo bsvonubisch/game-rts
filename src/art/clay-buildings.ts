@@ -30,6 +30,8 @@ import { modernBuilding } from "./modern-buildings";
 import { createClayBridge } from "./clay-bridge";
 import { createLodge, createMine } from "./workplaces";
 
+import { oilWell } from "./oil";
+
 // Both towns use the same roof, footprint orientation and age silhouettes.
 export function buildingShell(
   scene: Scene,
@@ -39,6 +41,7 @@ export function buildingShell(
   team?: string,
   arms?: number[],
 ) {
+  if (kind === 37) return oilWell(scene, team);
   if (kind === 29) return trackModel(scene, connections, age);
   if (age >= 6) return modernBuilding(scene, kind, connections, team, arms);
   if (kind === 20) return ornament(scene, kind, team);

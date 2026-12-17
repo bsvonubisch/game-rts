@@ -40,8 +40,8 @@ If link pairing is unavailable, choose **Use direct codes**. Your friend pastes 
 | **III · Iron**      | [Ironhold](https://vu-rts.web.app/?map=river&seed=17&raids=off&demo=iron)             | Follow an ore cart through the gates.                                      |
 | **IV · Medieval**   | [Millhaven](https://vu-rts.web.app/?map=river&seed=17&raids=off&demo=medieval)        | Check which foresters work faster around the sawmill.                      |
 | **V · Gunpowder**   | [Foundry Town](https://vu-rts.web.app/?map=river&seed=17&raids=off&demo=gunpowder)    | Trade for iron and refine it into metal for the next age.                  |
-| **VI · Industrial** | [Steam Junction](https://vu-rts.web.app/?map=river&seed=17&raids=off&demo=industrial) | Trace two freight lines and find the mines served by tractors.             |
-| **VII · Modern**    | [Rail City](https://vu-rts.web.app/?map=river&seed=17&raids=off&demo=rail)            | Follow a train through the industrial district and check the power supply. |
+| **VI · Industrial** | [Steam Junction](https://vu-rts.web.app/?map=river&seed=17&raids=off&demo=industrial) | Trace two freight lines and start an oil reserve for the next age.             |
+| **VII · Modern**    | [Rail City](https://vu-rts.web.app/?map=river&seed=17&raids=off&demo=rail)            | Check the power budget and send flak infantry with your tanks. |
 
 You can also open **Single player → Match settings** to choose a starting town or switch off enemy raids or open **Developer tools → Layouts → Towns by age** in a match. Loading a town starts a new game and keeps your saved layout.
 
@@ -49,8 +49,8 @@ You can also open **Single player → Match settings** to choose a starting town
 
 1. **Split the work.** Select two workers and right-click a tree. Send the third to a stone deposit. They bring each load back to the storehouse. Click the yellow **Idle** counter to find anyone waiting for a job. In the bottom dock, **Mine** lets you choose a deposit and **Build** opens the construction menu.
 2. **Build a second hut.** Your first eight people fill the starting hut. Once the new one is finished, select the storehouse to train more workers.
-3. **Explore close to home.** Send your rider to lift the fog. Explored ground stays dimly visible. Enemy buildings stay where you last saw them until you scout there again. Moving troops disappear from view. Keep your two warriors and two archers close enough to protect the workers. Click **Under attack** or the red ring on the minimap to jump to a fight.
-4. **Build a government hall.** Save 300 wood and 200 stone to enter the Bronze Age. Your people and buildings change with the town, and the Academy opens up new research.
+3. **Explore close to home.** Send your rider to lift the fog. Explored ground stays dimly visible. Enemy buildings stay where you last saw them until you scout there again. Moving troops disappear from view. Keep your two warriors and two archers close enough to protect the workers. Idle troops send a detachment when the town takes a hit. Click **Under attack** or the red ring on the minimap to jump to the fight.
+4. **Build a government hall.** Save 300 wood and 200 stone to enter the Bronze Age. Click the age name to see what unlocks, where to train each unit and what you still need to advance.
 
 Prefer a quiet start? Turn off **Enemy raids** when you choose a map. Every rival still gathers, builds, researches and trains. You can turn raids back on during the match.
 

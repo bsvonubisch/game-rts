@@ -29,7 +29,7 @@ test("Empty towers preview all possible ranges until a guard arrives", () => {
 });
 
 test("Range previews use the shared colors and follow unit roles across ages", () => {
-  for (const kind of [5, 9, 13, 14, 26, 28, 32, 36]) {
+  for (const kind of [5, 9, 13, 14, 26, 28, 36]) {
     const areas = zones(kind, 6, 2 ** 30);
     assert.ok(areas.length);
     assert.equal(new Set(areas.map((z) => z.color)).size, areas.length);
@@ -39,6 +39,7 @@ test("Range previews use the shared colors and follow unit roles across ages", (
     assert.equal(unitHasZone(kind, 5), false);
     assert.equal(unitHasZone(kind, 6), true);
   }
+  assert.deepEqual(zones(32, 6, 0), [], "citywide grid has no range circle");
   assert.equal(unitHasZone(14, 5), true);
   assert.equal(unitHasZone(21, 6), false);
 });

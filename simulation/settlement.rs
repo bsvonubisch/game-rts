@@ -51,7 +51,8 @@ const SIGNAL: u32 = 36;
 pub(super) const OBSERVATORY: u32 = 37;
 // Roles present in saved towns but absent from the AI construction plan.
 // Keep the snapshot IDs in sync with src/game/rival.ts.
-const EXTRA_SITES: [u32; 9] = [
+pub(super) const OIL_SITE: u32 = 47;
+const EXTRA_SITES: [u32; 10] = [
     KEEP,
     FLAG,
     STATUE,
@@ -61,6 +62,7 @@ const EXTRA_SITES: [u32; 9] = [
     TRACK,
     FOUNTAIN,
     TORCHBEARER,
+    WELL,
 ];
 pub(super) const LAST_SITE: u32 = OBSERVATORY + EXTRA_SITES.len() as u32;
 const UNIT_BASE: u32 = 64;
@@ -85,6 +87,7 @@ pub(super) struct Town {
     processing: [[f32; 3]; 2],
     mine_level: usize,
     pub(super) academy: academy::Academy,
+    energy: energy::Grid,
     pub(super) age: u32,
     research: Option<f32>,
     hiring: Option<f32>,
@@ -864,6 +867,25 @@ pub(super) fn advance(
         }
     }
     layout::passengers(s, grid);
+    if s.battle.town.age >= 5 {
+        let t = &mut s.battle.town;
+        t.energy.update(
+            t.age,
+            &t.academy,
+            &s.water,
+            s.battle
+                .enemies
+                .iter()
+                .filter(|e| {
+                    e.owner == s.battle.active
+                        && e.hp > 0.
+                        && e.task == Task::Site(1.)
+                        && enemy_structure(e.kind)
+                })
+                .map(|e| (building_kind(e.kind), e.x, e.z, e.angle, e.hp)),
+            dt,
+        );
+    }
     grow(s, grid, dt);
     aviation::produce(s, dt);
     if completed(s, OUTPOST) {

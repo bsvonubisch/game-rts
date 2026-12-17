@@ -74,14 +74,10 @@ import { portrait } from "./ui/recruitment";
 import { ControlGroups, buildingTabs, groupPicture } from "./ui/control-groups";
 import { UnitRanges } from "./render/unit-ranges";
 import { BuildingRange } from "./render/building-range";
-import {
-  coverage,
-  powerFactor,
-  zones,
-  selectedYard,
-  unitHasZone,
-} from "./game/influence";
+import { zones, selectedYard, unitHasZone } from "./game/influence";
 import { WorldBadges } from "./ui/world-badges";
+import { oilPlatform } from "./world/oil";
+import { energyDisplay, powerFactor } from "./ui/energy";
 import { AGES, ageCostLabel } from "./game/ages";
 import { aircraftHeight } from "./render/altitude";
 import { droneHeight } from "./render/casualties";
@@ -182,6 +178,8 @@ const countFormat = new Intl.NumberFormat("en-US", {
 const formatCount = (value: number) =>
   countFormat.format(Math.floor(value + 0.001));
 
+const showEnergy = energyDisplay();
+let grid: number[] = [];
 const updateGuide = ageGuide(() => {
   const id = uniqueSiteId(4);
   if (id >= 0) {
@@ -1164,6 +1162,8 @@ function startSimulation() {
         stock.length !== m.stock.length ||
         stock.some((n, i) => n !== m.stock[i]);
       stock = m.stock;
+      grid = m.energy ?? [];
+      showEnergy(m.age, grid, m.research[0] || 0);
       debug.stock = [...stock];
       const ageChanged = settlementAge !== m.age;
       settlementAge = m.age;
@@ -1267,6 +1267,7 @@ function startSimulation() {
         buildingRotations,
         buildingHealth,
         workplaces,
+        research[0] || 0,
       );
       groups.sync(ageChanged || techChanged || changedKind);
       if (selectedSites.some((id) => siteKind(id) === undefined)) {
@@ -1799,43 +1800,41 @@ function updateBuildingStats() {
   $("building-health-meter").setAttribute("aria-valuemax", String(maxHp));
   $("building-status").textContent = status;
   $("building-purpose").textContent =
-    b.kind === 32 && knows(research[0], 37)
-      ? "Powers vehicle plants and construction yards within 22 units. Grid control increases production speed by 50%. Additional stations do not stack."
-      : b.kind === 22 && settlementAge >= 6
-        ? "Build freight trucks, armored carriers and tanks. A power station within 22 units speeds up production."
-        : [2, 5, 6, 12, 13].includes(b.kind)
-          ? productionSummary(b.kind, settlementAge, research[0])
-          : b.kind === 19 && settlementAge >= 5
-            ? settlementAge >= 6
-              ? "Light the streets with a solar streetlight."
-              : "Light the streets with a cast-iron lamp."
-            : b.kind === 21 && settlementAge >= 5
-              ? "A bench for a street or plaza."
-              : b.kind === 9 && knows(research[0], 30)
-                ? "Train field medics. Resting people within 12 units regain an extra 9 HP per second."
-                : b.kind === 8
-                  ? mineSummary(settlementAge)
-                  : b.kind >= 7
-                    ? BUILDINGS[b.kind].description
-                    : b.kind === 4
-                      ? settlementAge < AGES.length - 1
-                        ? "Advance your whole settlement to the " +
-                          AGES[settlementAge + 1].name +
-                          "."
-                        : "Modern Age reached. The city hall oversees your settlement."
-                      : b.kind === 3
-                        ? complete
-                          ? "A " +
-                            buildingName(3).toLowerCase() +
-                            " connecting the river banks."
-                          : "Workers assemble the bridge from the bank. Opens when complete."
-                        : b.kind === 0
-                          ? "Houses up to " +
-                            placesPerHome() +
-                            " people when complete."
-                          : complete
-                            ? "Workers deliver resources here. Train new workers for your settlement."
-                            : "Resource drop-off becomes available when construction is complete.";
+    b.kind === 22 && settlementAge >= 6
+      ? "Build freight trucks, armored carriers and tanks. The city power grid sets production speed."
+      : [2, 5, 6, 12, 13].includes(b.kind)
+        ? productionSummary(b.kind, settlementAge, research[0])
+        : b.kind === 19 && settlementAge >= 5
+          ? settlementAge >= 6
+            ? "Light the streets with a solar streetlight."
+            : "Light the streets with a cast-iron lamp."
+          : b.kind === 21 && settlementAge >= 5
+            ? "A bench for a street or plaza."
+            : b.kind === 9 && knows(research[0], 30)
+              ? "Train field medics. Resting people within 12 units regain an extra 9 HP per second."
+              : b.kind === 8
+                ? mineSummary(settlementAge)
+                : b.kind >= 7
+                  ? BUILDINGS[b.kind].description
+                  : b.kind === 4
+                    ? settlementAge < AGES.length - 1
+                      ? "Advance your whole settlement to the " +
+                        AGES[settlementAge + 1].name +
+                        "."
+                      : "Modern Age reached. The city hall oversees your settlement."
+                    : b.kind === 3
+                      ? complete
+                        ? "A " +
+                          buildingName(3).toLowerCase() +
+                          " connecting the river banks."
+                        : "Workers assemble the bridge from the bank. Opens when complete."
+                      : b.kind === 0
+                        ? "Houses up to " +
+                          placesPerHome() +
+                          " people when complete."
+                        : complete
+                          ? "Workers deliver resources here. Train new workers for your settlement."
+                          : "Resource drop-off becomes available when construction is complete.";
   $("building-origin").textContent = b.starting
     ? "Starting settlement"
     : "Built by your workers";
@@ -1857,7 +1856,7 @@ function updateBuildingStats() {
     railReport,
   );
   const gridStatus = $("grid-status");
-  gridStatus.hidden = ![32, 34, 36].includes(b.kind);
+  gridStatus.hidden = ![32, 34, 36, 37].includes(b.kind);
   if (b.kind === 36)
     gridStatus.textContent =
       b.progress < 1
@@ -1868,23 +1867,20 @@ function updateBuildingStats() {
       b.progress < 1
         ? "Finish construction to reveal the whole map."
         : "Radar active · Full map visible";
-  if (b.kind === 32) {
-    const zone = zones(b.kind, settlementAge, research[0])[0];
-    const n = coverage(zone, buildingState, b.x, b.z).ids.length;
+  if (b.kind === 32)
     gridStatus.textContent =
       b.progress < 1
         ? "Finish construction to supply electricity."
-        : n
-          ? n +
-            " production " +
-            (n === 1 ? "site" : "sites") +
-            " powered · +" +
-            (knows(research[0], 37) ? 50 : 25) +
-            "% vehicle production speed"
-          : "Build a vehicle plant or construction yard within " +
-            zone.radius +
-            " units to supply power.";
-  }
+        : `Citywide · ${Math.floor((grid[1] ?? 0) + 0.01)} / ${grid[2] ?? 0} MW · Vehicles at ${Math.round(100 * (grid[7] ?? 1))}%`;
+  if (b.kind === 37)
+    gridStatus.textContent =
+      b.progress < 1
+        ? "Finish drilling to start production."
+        : hp < maxHp * 0.5
+          ? "Oil spill · −1/s · Repair to 50%"
+          : oilPlatform(b.x, b.z, buildingRotations[b.id], research[0])
+            ? "Offshore rig · +2.4 oil/s"
+            : "Land well · +1.2 oil/s";
   const railService = railReport[b.id * 4] === 14;
   const freightGuide =
     settlementAge >= 5 && !railService && (b.kind === 6 || freightSite(b.kind));
@@ -2489,6 +2485,7 @@ function updateTraining() {
     researchQueue,
     paused,
     settlementAge,
+    grid[8] ?? 1,
   );
   document
     .querySelector(".rally-controls")!
@@ -2531,7 +2528,7 @@ function updateTraining() {
     fleet,
     producers,
     completed: producers.filter((id) => buildingState[id * 4 + 3] >= 1),
-    power: powerFactor(buildingState, b.id, research[0]),
+    power: powerFactor(b.kind, grid),
     stock,
     b,
     training,
@@ -3086,9 +3083,16 @@ function refreshPlacement() {
           ? "Mine the " + mineral.toLowerCase() + " deposit first"
           : !valid
             ? "Checking site / blocked"
-            : trees
-              ? "Clears " + trees + " tree" + (trees === 1 ? "" : "s")
-              : "Units move clear";
+            : placementKind === 37
+              ? oilPlatform(x, z, placementRotation, research[0])
+                ? "Offshore rig · +2.4 oil/s"
+                : "Land well · +1.2 oil/s" +
+                  (knows(research[0], 46)
+                    ? " · Rotate rear toward water for a rig"
+                    : "")
+              : trees
+                ? "Clears " + trees + " tree" + (trees === 1 ? "" : "s")
+                : "Units move clear";
     if (placementKind === 3) {
       const label =
         full || !fog.sight(x, z) || mineral

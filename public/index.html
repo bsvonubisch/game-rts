@@ -183,6 +183,7 @@
       <div><strong>Living village</strong><button id="sound-mute" aria-pressed="false">Mute all</button></div>
     </section>
 
+    <details id="energy" hidden><summary aria-label="Oil and electricity"></summary><div></div></details>
     <dialog id="age-book" aria-label="Age guide">
       <div class="book-frame">
         <header>Field guide · Ages &amp; discoveries<button id="book-close" aria-label="Close age guide">×</button></header>
@@ -196,6 +197,7 @@
         <span>BUILD YOUR SETTLEMENT</span
         ><button id="close-guide" aria-label="Dismiss controls">×</button>
       </div>
+      <button id="guide-book-open">Age guide · Buildings, units &amp; research</button>
       <div>
         <kbd>F1</kbd>
         <p>Select your three workers in amber</p>
@@ -673,6 +675,7 @@
 <button id="build-aa" class="hidden" disabled><strong>Anti-air tower</strong><small></small></button>
 <button id="build-radar" class="hidden" disabled><strong>Radar station</strong><small></small></button>
 <button id="build-airport" class="hidden" disabled><strong>Airport</strong><small></small></button>
+<button id="build-well" class="hidden" disabled><strong>Oil well</strong><small></small></button>
 <button id="build-power" class="hidden" disabled><strong>Power station</strong><small></small></button>
 <button id="build-yard" class="hidden" disabled><strong>Construction yard</strong><small></small></button>
 <button id="build-warehouse" class="hidden" disabled><strong>Warehouse</strong><small></small></button>
@@ -832,7 +835,7 @@
       </section>
       <button id="dev-raids" title="Turn raids off to recall attackers. The rival keeps gathering, building, training and researching.">Raids on</button
       >
-      <span class="prototype">PROTOTYPE 0.80.17</span>
+      <span class="prototype">PROTOTYPE 0.80.18</span>
     </div>
     <dialog id="layout-confirm" aria-labelledby="layout-heading">
       <form method="dialog">

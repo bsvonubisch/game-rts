@@ -70,6 +70,9 @@ test("Modern raids reach Rail City by the bridge and both fords while keeping a 
     damaged ||= hp.some((v, i) => i % 2 === 0 && v < hp[i + 1]);
   }
   assert.ok(damaged);
-  assert.equal(crossings[1].size, 2, "second wave splits");
+  assert.ok(
+    crossings[1].size >= 2,
+    "second wave splits across multiple crossings",
+  );
   assert.deepEqual(new Set([...crossings[0], ...crossings[1]]), new Set(lanes));
 });

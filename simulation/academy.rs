@@ -50,7 +50,9 @@ pub const BODKIN: u64 = 1 << 41;
 pub const VOLLEY: u64 = 1 << 42;
 pub const SHELLS: u64 = 1 << 43;
 pub const FLAK: u64 = 1 << 44;
-const PROJECTS: [(u32, f32); 45] = [
+pub const DRILLING: u64 = 1 << 45;
+pub const OFFSHORE: u64 = 1 << 46;
+const PROJECTS: [(u32, f32); 47] = [
     (4, 150.), // Trade charter
     (4, 180.), // Civil engineering
     (4, 210.), // Artillery
@@ -96,6 +98,8 @@ const PROJECTS: [(u32, f32); 45] = [
     (4, 180.), // VOLLEY
     (5, 270.), // SHELLS
     (6, 240.), // FLAK
+    (5, 210.), // DRILLING
+    (6, 240.), // OFFSHORE
 ];
 pub fn project_seconds(discovery: u64) -> f32 {
     PROJECTS[discovery.trailing_zeros() as usize].1
@@ -210,7 +214,8 @@ pub fn update(s: &mut Simulation, dt: f32) {
         return;
     }
     let staff = s.units.iter().filter(|u| station(s, u).is_some()).count();
-    progress(&mut s.academy, staff as u32, dt);
+    let rate = s.energy.factor(ACADEMY, &s.academy);
+    progress(&mut s.academy, staff as u32, dt * rate);
 }
 pub fn pursue(a: &mut Academy, age: u32, discovery: u64) {
     if a.queue.is_empty() && !a.knows(discovery) && available(age) & discovery != 0 {

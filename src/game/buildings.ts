@@ -284,7 +284,7 @@ export const BUILDINGS = [
     stone: 180,
     half: 4,
     description:
-      "Assemble vehicles. A nearby power station speeds up production.",
+      "Assemble vehicles here. Modern power stations supply the whole city.",
   },
   {
     name: "Coal mine",
@@ -361,7 +361,7 @@ export const BUILDINGS = [
     stone: 260,
     half: 4,
     description:
-      "Powers vehicle plants and construction yards within 22 units. Vehicle production is 25% faster. Additional stations do not stack.",
+      "Provides 24 MW citywide, rising to 60 MW with oil. Extra stations add capacity. Defense systems have emergency backup.",
   },
   {
     name: "Airport",
@@ -396,6 +396,14 @@ export const BUILDINGS = [
     description:
       "Guards against hostile aircraft. Protected areas have a 60% chance to block a strike. Overlap gives backup coverage.",
   },
+  {
+    name: "Oil well",
+    wood: 180,
+    stone: 120,
+    half: 4,
+    description:
+      "Drill for oil to fuel power stations. Research Offshore platforms and face the rear toward open water for double output. Below half health, the well leaks oil until repaired.",
+  },
 ];
 // The airport launches from the marked pad, other producers use a front gate.
 export function exitPoint(
@@ -419,6 +427,7 @@ export function halfWidth(kind: number) {
 // Mirrors building_age  in simulation/roster.rs. Layouts are checked before
 // replacing an active game, including IDs from older versions.
 export function buildingAge(kind: number) {
+  if (kind === 37) return 5;
   if (kind >= 32 && kind !== 34) return 6;
   if (kind >= 22) return 5;
   if ([5, 6, 9, 15, 19, 20, 21].includes(kind)) return 1;

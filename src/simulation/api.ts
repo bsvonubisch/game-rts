@@ -153,6 +153,7 @@ export type API = {
   ) => number;
   demolish: (building: number) => number;
   assign_build: (id: number, building: number) => number;
+  grid_info: (field: number) => number;
   stock: (kind: number) => number;
   details_ptr: () => number;
   repair_post: (id: number, axis: number) => number;

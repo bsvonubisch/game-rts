@@ -69,7 +69,8 @@ pub const AIRPORT: u32 = 33;
 pub const RADAR: u32 = 34;
 pub const ICBM: u32 = 35;
 pub const ANTI_AIR: u32 = 36;
-pub const LAST_BUILDING: u32 = ANTI_AIR;
+pub const WELL: u32 = 37;
+pub const LAST_BUILDING: u32 = WELL;
 pub fn airborne(kind: u32) -> bool {
     matches!(kind, DRONE | PLANE | HELICOPTER)
 }
@@ -95,13 +96,14 @@ pub fn building_age(kind: u32) -> u32 {
         KEEP | SAWMILL => 3,
         TRADING_POST | POWDER_MILL | SMELTER => 4,
         POWER | AIRPORT | ICBM | ANTI_AIR => 6,
-        FACTORY..=TORCHBEARER | RADAR => 5,
+        FACTORY..=TORCHBEARER | RADAR | WELL => 5,
         _ => 0,
     }
 }
 pub fn can_build(academy: &academy::Academy, age: u32, kind: u32) -> bool {
     kind <= LAST_BUILDING
         && academy.knows(match kind {
+            WELL => academy::DRILLING,
             DEPOT | TRACK => academy::RAIL,
             TELEGRAPH => academy::TELEGRAPH,
             APARTMENT => academy::URBAN,

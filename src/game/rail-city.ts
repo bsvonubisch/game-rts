@@ -44,7 +44,10 @@ export function railCity(bridge: Layout["buildings"][number]): Layout {
     add(7, x, 30, Math.PI);
   }
   add(14, -98, 40, Math.PI);
-  // A single power station covers both plants and both yards.
+  // Two independent feeds cover the full city load, including the airport.
+  add(37, -70, -50);
+  add(37, -42, -50);
+  add(32, -94, -46);
   add(32, -60, 10);
   for (const x of [-72, -48]) {
     add(22, x, 10, -Math.PI / 2);

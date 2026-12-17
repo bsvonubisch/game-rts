@@ -1,3 +1,5 @@
+import { rigDetails } from "../art/oil";
+import { oilPlatform } from "../world/oil";
 import type { VisibleAircraft } from "../art/workplaces";
 import { rivalStandard } from "../art/rival-buildings";
 import { decoration } from "../game/buildings";
@@ -51,6 +53,7 @@ export class EconomyView {
     scaffold: TransformNode;
     chimney?: Vector3;
     workplace?: WorkplaceModel;
+    oil?: ReturnType<typeof rigDetails>;
     progress: number;
     healthBar: HealthBar;
     connections: number;
@@ -423,6 +426,7 @@ export class EconomyView {
     rotations: Float32Array,
     health: Float32Array,
     workplaces: Float32Array,
+    tech = 0,
   ) {
     // Only recalculate wall and rail connections after a change to the line.
     const sites = lineSites(data, rotations);
@@ -520,6 +524,7 @@ export class EconomyView {
           scaffold,
           chimney,
           workplace,
+          oil: kind === 37 ? rigDetails(this.scene, shell) : undefined,
           kind,
           connections,
           arms,
@@ -572,6 +577,10 @@ export class EconomyView {
       b.scaffold.setEnabled(progress < 1);
       const hp = health[i * 2],
         max = health[i * 2 + 1];
+      if (b.oil) {
+        b.oil.deck.setEnabled(oilPlatform(x, z, angle, tech));
+        b.oil.leak.setEnabled(progress >= 1 && hp > 0 && hp < max * 0.5);
+      }
       b.healthBar.setEnabled(hp > 0 && hp < max);
       b.healthBar.position.set(x, b.root.position.y + b.healthOffset, z);
       b.healthBar.setFraction(hp / max);

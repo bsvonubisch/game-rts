@@ -40,13 +40,13 @@ export const towns = [
     id: "industrial",
     name: "Steam Junction",
     feature:
-      "Two freight lines move ore and timber. Tractors collect loads outside the rail network.",
+      "Two wells stockpile oil for Modern. Two freight lines and tractors move goods.",
   },
   {
     id: "rail",
     name: "Rail City",
     feature:
-      "Two freight lines, four loaded carriers, two parked planes and a helicopter.",
+      "Oil-fed power, two rail lines, loaded carriers, mobile flak and a full airport.",
   },
 ] as const;
 export type TownId = (typeof towns)[number]["id"];

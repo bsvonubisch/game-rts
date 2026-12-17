@@ -69,7 +69,10 @@ export function showQueue({
             : space === 0
               ? "Housing full · Complete another house"
               : "Ready to train";
-  if (power > 1)
+  if (power < 1)
+    $("training-status").textContent +=
+      " · Low power " + Math.round(power * 100) + "%";
+  else if (power > 1)
     $("training-status").textContent +=
       " · Power +" + Math.round((power - 1) * 100) + "%";
   $("training-fill").style.width = (count ? (time / duration) * 100 : 0) + "%";
