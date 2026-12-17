@@ -4,6 +4,7 @@
 import { writeFile } from "node:fs/promises";
 import assert from "node:assert/strict";
 import { generate, valley, module, read } from "./support/battlefield.mjs";
+import { catalog } from "../scripts/support/roster.mjs";
 import { reportPath } from "./support/output.mjs";
 
 function second(s) {
@@ -59,10 +60,10 @@ function status(s) {
     jobs = {};
   for (let i = 0; i < n; i++) {
     const kind = info[3 * i],
-      phase = town[7 + 4 * i];
+      phase = town[catalog.taskAt(i)];
     if (points[8 * i + 3] <= 0) continue;
     if (kind === 1) jobs[phase] = (jobs[phase] ?? 0) + 1;
-    if (kind === 8 || kind >= 10) {
+    if (catalog.enemySite(kind)) {
       const key = kind + (phase === 6 ? "*" : "");
       sites[key] = (sites[key] ?? 0) + 1;
     }

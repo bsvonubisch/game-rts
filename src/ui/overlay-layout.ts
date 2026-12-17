@@ -15,8 +15,15 @@ export class OverlayLayout {
     HTMLElement,
     { key: string; width: number; height: number }
   >();
-  refresh() {
-    this.blockers = [];
+  private measured = false;
+  // A camera looking away from town often has no labels in view. Defer
+  // measuring the HUD until a visible label actually needs clearance.
+  beginFrame() {
+    this.measured = false;
+  }
+  private measure() {
+    this.measured = true;
+    this.blockers.length = 0;
     this.right = innerWidth - 12;
     const dock = document.querySelector<HTMLElement>(".hud");
     if (dock && getComputedStyle(dock).pointerEvents !== "none") {
@@ -37,12 +44,33 @@ export class OverlayLayout {
       "#loss-feed:not([hidden])",
     ]) {
       const el = document.querySelector<HTMLElement>(selector);
-      if (el && !el.hidden && el.getClientRects().length)
-        this.blockers.push(el.getBoundingClientRect());
+      if (!el || el.hidden) continue;
+      const rect = el.getBoundingClientRect();
+      if (rect.width && rect.height) this.blockers.push(rect);
     }
   }
   world(el: HTMLElement, p: Point, eligible = true) {
-    const key = innerWidth + ":" + el.textContent;
+    if (
+      !eligible ||
+      p.z < 0 ||
+      p.z > 1 ||
+      p.x < 8 ||
+      p.x > innerWidth - 8 ||
+      p.y < 96 ||
+      p.y > innerHeight - 52
+    ) {
+      if (!el.hidden) el.hidden = true;
+      return;
+    }
+    if (!this.measured) this.measure();
+    const key =
+      innerWidth +
+      ":" +
+      innerHeight +
+      ":" +
+      el.className +
+      ":" +
+      el.textContent;
     let size = this.sizes.get(el);
     if (!size || size.key !== key) {
       el.hidden = false;
@@ -55,20 +83,18 @@ export class OverlayLayout {
       top: p.y - size.height,
       bottom: p.y,
     };
-    el.hidden =
-      !eligible ||
-      p.z < 0 ||
-      p.z > 1 ||
+    const hidden =
       rect.left < 8 ||
       rect.right > innerWidth - 8 ||
       rect.top < 96 ||
-      rect.bottom > innerHeight - 52 ||
       this.blockers.some((b) => intersects(rect, b));
+    if (el.hidden !== hidden) el.hidden = hidden;
+    if (hidden) return;
     el.style.left = el.style.top = "0px";
     el.style.transform = `translate(${p.x}px,${p.y}px) translate(-50%,-100%)`;
   }
   tooltip(el: HTMLElement, x: number, y: number) {
-    this.refresh();
+    this.measure();
     if (
       this.blockers.some(
         (b) => x >= b.left && x <= b.right && y >= b.top && y <= b.bottom,

@@ -38,6 +38,7 @@ export class CombatView {
   private enemyBars: HealthBar[] = [];
   private bars: HealthBars[];
   readonly projectiles: Projectiles;
+  private readonly pendingShots: number[] = [];
   private swings = new Map<ClayRig, number>();
   readonly casualties: Casualties;
   enemyLoss(
@@ -98,11 +99,21 @@ export class CombatView {
     }
     if (role === 9 || role === 11 || role === 16) this.swings.set(rig, 0);
     if (!to) return;
+    if (role === 20) {
+      this.projectiles.add(
+        "bomb",
+        rig.root.position.add(new Vector3(0, -0.45, 0)),
+        to,
+      );
+      return;
+    }
     const height = carrier ? 2.45 : role === 9 ? 4.85 : role === 19 ? 1.9 : 1.5;
     const from = (carrier ?? rig).root.position.add(new Vector3(0, height, 0));
     const style =
-      role === 20 || role === 11 || role === 16
-        ? "stone"
+      role === 11 || role === 16
+        ? age >= 5
+          ? "shell"
+          : "ball"
         : role === 19
           ? "rpg"
           : role === 9
@@ -113,6 +124,16 @@ export class CombatView {
                 ? "shot"
                 : "arrow";
     this.projectiles.add(style, from, to);
+  }
+  private enemyImpact(target: number, enemies: Float32Array) {
+    const hit = this.enemies[target];
+    // A finishing hit can arrive with a dead target in the same snapshot.
+    // Keep its last visible position. Hidden rivals have negative health.
+    if (!hit || (!hit.root.isEnabled() && enemies[target * 8 + 3] !== 0))
+      return null;
+    return hit.root.position.add(
+      new Vector3(0, enemySite(hit.kind) ? 2.4 : 1.3, 0),
+    );
   }
   private ghosts = new Map<Observation, ClayRig>();
   private models(key: number) {
@@ -189,6 +210,7 @@ export class CombatView {
       if (unit.rotors && combat[4 * i] > 0)
         this.friendlyAir.push({ root: unit.root, hp: combat[4 * i] });
     }
+    this.pendingShots.length = 0;
     // Do not create models or health bars for an entire unseen city.
     // Leave sparse slots so a rediscovered unit keeps its simulation ID.
     for (
@@ -306,41 +328,46 @@ export class CombatView {
         paused,
         wideView,
       );
+      const role = enemySite(kind) ? -1 : rivalUnit(kind, theirAge);
       const bar = this.enemyBars[i];
       bar.position.copyFrom(r.root.position);
-      bar.position.y += enemySite(kind)
-        ? (kind === 12 || kind === 15 ? (theirAge === 4 ? 11 : 8) : 6.6) *
-          r.root.scaling.y
-        : kind === 2
-          ? 3.5
-          : 2.6;
+      bar.position.y +=
+        role < 0
+          ? (kind === 12 || kind === 15 ? (theirAge === 4 ? 11 : 8) : 6.6) *
+            r.root.scaling.y
+          : healthBarHeight(role);
       bar.setFraction(enemies[at + 3] / enemies[at + 4]);
-      const role = enemySite(kind) ? -1 : rivalUnit(kind, theirAge);
       if (
         shoots(role, theirAge) &&
         enemies[at + 6] > 0 &&
         enemies[at + 6] !== this.enemyShots[i]
-      ) {
-        const unit = enemyInfo[i * 3 + 1],
-          building = enemyInfo[i * 3 + 2];
-        const to =
-          unit <= -2
-            ? this.enemies[-unit - 2]?.root.position.add(new Vector3(0, 1.3, 0))
-            : unit >= 0
-              ? units[unit]?.root.position.add(new Vector3(0, 1.3, 0))
-              : building >= 0
-                ? new Vector3(
-                    buildings[building * 4 + 1],
-                    ground(
-                      buildings[building * 4 + 1],
-                      buildings[building * 4 + 2],
-                    ) + 2,
-                    buildings[building * 4 + 2],
-                  )
-                : null;
-        this.fire(r, role, theirAge, to);
-      }
+      )
+        this.pendingShots.push(i);
       this.enemyShots[i] = enemies[at + 6];
+    }
+    // A rival can shoot another rival whose ID comes later. Resolve shots
+    // after all target positions and fog visibility are current.
+    for (const i of this.pendingShots) {
+      const r = this.enemies[i],
+        theirAge = sides[i] >> 2;
+      const unit = enemyInfo[i * 3 + 1],
+        building = enemyInfo[i * 3 + 2];
+      const to =
+        unit <= -2
+          ? this.enemyImpact(-unit - 2, enemies)
+          : unit >= 0
+            ? units[unit]?.root.position.add(new Vector3(0, 1.3, 0))
+            : building >= 0
+              ? new Vector3(
+                  buildings[building * 4 + 1],
+                  ground(
+                    buildings[building * 4 + 1],
+                    buildings[building * 4 + 2],
+                  ) + 2,
+                  buildings[building * 4 + 2],
+                )
+              : null;
+      this.fire(r, rivalUnit(r.kind, theirAge), theirAge, to);
     }
     while (this.friendlyBars.length < units.length) {
       const b = this.bars[0].create();
@@ -368,16 +395,7 @@ export class CombatView {
         combat[at + 3] > 0 &&
         combat[at + 3] !== this.shots[i]
       ) {
-        const target = combat[at + 2],
-          hit = this.enemies[target];
-        // A finishing hit can arrive with a dead target in the same snapshot.
-        // Keep its last visible position. Hidden rivals have negative health.
-        const to =
-          hit && (hit.root.isEnabled() || enemies[target * 8 + 3] === 0)
-            ? hit.root.position.add(
-                new Vector3(0, enemySite(hit.kind) ? 2.4 : 1.3, 0),
-              )
-            : null;
+        const to = this.enemyImpact(combat[at + 2], enemies);
         const carrier =
           transport[i * 2 + 1] === 1 ? units[transport[i * 2]] : undefined;
         this.fire(units[i], units[i].kind, age, to, carrier);

@@ -4633,7 +4633,7 @@ function render() {
   debug.rallyVisible = rallyView.visible();
   debug.exitVisible = !!shownExit;
   scene.render();
-  overlayLayout.refresh();
+  overlayLayout.beginFrame();
   const b = selectedBuilding ? getBuildingInfo(selectedBuilding) : null;
   const labelBottom = buildingStatus.position(
     (id) => economy.healthAnchor(id),

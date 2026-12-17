@@ -29,7 +29,25 @@ try {
               data.enemies[target * 8] = x + 14;
               data.enemies[target * 8 + 1] = z + 6;
               if (f.attacker !== undefined) {
+                data.sides[target] = (f.age << 2) | 1;
+                if (f.attacker === 84) {
+                  data.rival[7 + target * 4 + 2] = 1;
+                  data.enemies[target * 8] = x + 3;
+                  data.enemies[target * 8 + 1] = z + 1;
+                }
                 data.enemyInfo.set([f.attacker, ids[0], -1], target * 3);
+                if (f.crossfire) {
+                  // The second rival disappears into fog on the same tick
+                  // as the first shot, and returns into sight on the next.
+                  const other = target + 1;
+                  data.enemyInfo[target * 3 + 1] = -2 - other;
+                  data.sides[other] = (6 << 2) | 2;
+                  data.enemyInfo.set([1, -1, -1], other * 3);
+                  data.enemies.set(
+                    [x + 2, z, 0, serial === 1 ? -1 : 100, 100, 0, 0, 0],
+                    other * 8,
+                  );
+                }
                 data.enemies[target * 8 + 6] = serial;
                 return;
               }
@@ -129,21 +147,28 @@ try {
         // Human opponents use 64 + role for units that have no compact AI
         // code, while the same tank may arrive under the AI's siege code.
         if (location === "foot") {
-          for (const [attacker, effect, count] of [
+          for (const [attacker, effect, count, age = 6] of [
             [83, "rpg", 1],
             [75, "rockets", 3],
             [7, "tankShots", 1],
             [80, "tankShots", 1],
             [3, "tracers", 1],
+            [84, "bombs", 1],
+            [7, "shells", 1, 5],
+            [7, "roundShot", 1, 4],
+            [3, "smallArms", 1, 4],
           ]) {
             await page.evaluate((f) => (window.fixture = f), {
               ...f,
               attacker,
+              age,
               serial: 0,
             });
             await page.waitForFunction(
               ([kind, id]) =>
-                window.__rts.inspectCombat().enemyInfo[id * 3] === kind,
+                window.__rts.inspectCombat().enemyInfo[id * 3] === kind &&
+                window.__rts.inspectCombat().sides[id] >> 2 ===
+                  window.fixture.age,
               [attacker, f.target],
             );
             await page.evaluate(() => (window.fixture.serial = 2));
@@ -152,12 +177,59 @@ try {
               [effect, count],
               { timeout: 3200 },
             );
+            if (effect === "bombs" && !gl) {
+              await page.waitForTimeout(176);
+              await page.keyboard.press("p");
+              await page.screenshot({
+                path: "test-results/screenshots/strike-flight.png",
+                clip: { x: 235, y: 152, width: 960, height: 590 },
+                style:
+                  "body > :not(#battlefield) {visibility:hidden!important;}",
+              });
+              await page.keyboard.press("p");
+            }
             await page.waitForFunction(
               (name) => !window.__rts.inspectCombat().visuals[name],
               effect,
             );
             console.log("rival", attacker, effect, count);
           }
+          await page.evaluate(
+            (f) =>
+              (window.fixture = {
+                ...f,
+                attacker: 83,
+                age: 6,
+                crossfire: true,
+                serial: 0,
+              }),
+            f,
+          );
+          await page.waitForFunction(
+            () =>
+              window.__rts.inspectCombat().sides[window.fixture.target + 1] ===
+              26,
+          );
+          await page.evaluate(() => (window.fixture.serial = 1));
+          await page.waitForFunction(
+            () =>
+              window.__rts.inspectCombat().enemies[
+                (window.fixture.target + 1) * 8 + 3
+              ] === -1,
+          );
+          assert.equal(
+            await page.evaluate(() => window.__rts.inspectCombat().visuals.rpg),
+            0,
+            "Do not draw a line to the last location of a hidden rival",
+          );
+          await page.evaluate(() => (window.fixture.serial = 2));
+          await page.waitForFunction(
+            () => window.__rts.inspectCombat().visuals.rpg === 1,
+          );
+          await page.waitForFunction(
+            () => !window.__rts.inspectCombat().visuals.rpg,
+          );
+          console.log("rival crossfire respects visibility");
         }
         if (location === "carrier") {
           await page.evaluate(() => {

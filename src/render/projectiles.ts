@@ -9,8 +9,10 @@ import { clayPuff } from "./puffs";
 const duration = {
   arrow: 0.35,
   lob: 0.84,
-  stone: 0.35,
-  shot: 0.35,
+  ball: 0.35,
+  shell: 0.32,
+  bomb: 0.42,
+  shot: 0.23,
   tracer: 0.21,
   rocket: 0.69,
   rpg: 0.53,
@@ -32,7 +34,16 @@ function models(scene: Scene) {
   s.rock("#eee0ba", 0, 0, 0.45, 0.12, 0.08, 0.25);
   const arrow = s.finish("Flying arrow or bolt");
   s.rock("#716960", 0, 0, 0, 0.68, 0.71, 0.65, 4);
-  const stone = s.finish("Stone in flight");
+  const lob = s.finish("Trebuchet stone");
+  s.ball("#3a3631", 0, 0, 0, 0.5, 0.5, 0.5, 6);
+  s.ball("#d18a48", 0, 0, -0.26, 0.22, 0.22, 0.42, 4);
+  const ball = s.finish("Iron round shot");
+  s.ball("#4f5849", 0, 0, 0.06, 0.57, 0.57, 1.34, 6);
+  s.log("#e6bc53", [0, 0, 0.29], [0, 0, 0.32], 0.281);
+  s.ball("#3f4843", 0, 0, 0.47, 0.43, 0.43, 0.58, 6);
+  s.box("#303b3d", 0, 0, -0.51, 0.83, 0.09, 0.47);
+  s.box("#303b3d", 0, 0, -0.51, 0.09, 0.83, 0.47);
+  const bomb = s.finish("Air strike");
   s.log("#f4e3ba", [0, 0, -0.51], [0, 0, 0.45], 0.14);
   s.ball("#ef6439", 0, 0, 0.46, 0.3, 0.3, 0.45);
   s.ball("#ffbc3d", 0, 0, -0.9, 0.29, 0.29, 1.17);
@@ -44,6 +55,15 @@ function models(scene: Scene) {
   const glow = new StandardMaterial("Flight glow", scene);
   glow.disableLighting = true;
   glow.emissiveColor.setAll(1);
+  s.ball("#d9985c", 0, 0, -0.31, 0.12, 0.12, 0.95, 4);
+  s.ball("#ffedbd", 0, 0, 0.17, 0.19, 0.19, 0.52, 5);
+  const shot = s.finish("Musket and rifle shot");
+  shot.material = glow;
+  s.ball("#d86a29", 0, 0, -0.58, 0.18, 0.18, 1.58, 5);
+  s.ball("#ffd77c", 0, 0, -0.25, 0.24, 0.24, 0.86, 5);
+  s.ball("#51483f", 0, 0, 0.29, 0.36, 0.36, 0.86, 6);
+  const shell = s.finish("Field artillery shell");
+  shell.material = glow;
   s.log("#ff801b", [0, 0, -1.23], [0, 0, 0.35], 0.071);
   s.log("#ffda4b", [0, 0, -0.48], [0, 0, 0.73], 0.096);
   s.ball("#fff9cb", 0, 0, 0.79, 0.23, 0.23, 0.53, 5);
@@ -82,9 +102,11 @@ function models(scene: Scene) {
     smoke = clayPuff(scene, "#dabf94");
   const templates = {
     arrow,
-    stone,
-    lob: stone,
-    shot: stone,
+    ball,
+    shell,
+    bomb,
+    lob,
+    shot,
     tracer,
     tank,
     flare,
@@ -136,15 +158,19 @@ export class Projectiles {
   add(style: Style, from: Vector3, to: Vector3, delay = 0) {
     if (this.active.length >= 64) return;
     const mesh = piece(this.templates[style]);
-    if (style === "shot" || style === "stone")
-      mesh.scaling.setAll(style === "shot" ? 0.3 : 0.79);
     const f: Flight = { style, mesh, from, to, time: -delay };
-    if (style === "rpg" || style === "tank") {
-      f.smoke = Array.from({ length: style === "tank" ? 5 : 7 }, () =>
+    if (
+      style === "rpg" ||
+      style === "tank" ||
+      style === "bomb" ||
+      style === "shell" ||
+      style === "ball"
+    ) {
+      f.smoke = Array.from({ length: style === "rpg" ? 7 : 5 }, () =>
         piece(this.templates.smoke),
       );
       f.flash = piece(
-        style === "tank" ? this.templates.flare : this.templates.flash,
+        style === "rpg" ? this.templates.flash : this.templates.flare,
       );
     }
     this.active.push(f);
@@ -163,15 +189,19 @@ export class Projectiles {
         continue;
       }
       const arc =
-        style === "rocket"
-          ? 23
-          : style === "lob"
-            ? 16
-            : style === "tracer" || style === "tank"
-              ? 0
-              : style === "rpg"
-                ? 3.6
-                : 2;
+        style === "bomb"
+          ? Math.max(0, f.from.y - f.to.y)
+          : style === "shell"
+            ? 9
+            : style === "rocket"
+              ? 23
+              : style === "lob"
+                ? 16
+                : style === "tracer" || style === "tank"
+                  ? 0
+                  : style === "rpg"
+                    ? 3.6
+                    : 2;
       const scale = wide ? 1.32 : 1;
       mesh.setEnabled(t < 1);
       pose(mesh.position, f, t, arc);
@@ -179,7 +209,7 @@ export class Projectiles {
       this.tangent.y += arc * (1 - 2 * t);
       this.tangent.addInPlace(mesh.position);
       mesh.lookAt(this.tangent);
-      if (style === "tracer") {
+      if (style === "tracer" || style === "shot") {
         // Taper at both ends of a shot instead of drawing through the target.
         mesh.scaling.set(
           scale,
@@ -189,22 +219,25 @@ export class Projectiles {
       }
       if (f.smoke && f.flash) {
         mesh.scaling.setAll(scale);
-        if (style === "tank") {
-          // A quick flash at departure and a low, spreading dust cloud on arrival.
+        if (style !== "rpg") {
+          // Artillery flashes at the muzzle. Air strikes only burst on impact.
+          const drop = style === "bomb";
           const impact = f.time - life,
             phase = impact < 0 ? f.time / 0.098 : impact / 0.16;
-          f.flash.setEnabled(phase < 1);
-          if (phase < 1) {
+          const flash = phase < 1 && (!drop || impact >= 0);
+          f.flash.setEnabled(flash);
+          if (flash) {
             f.flash.position.copyFrom(impact < 0 ? f.from : f.to);
             f.flash.scaling.setAll(
               (impact < 0 ? 1.38 : 2.35) * scale * (1 - phase * phase),
             );
           }
           for (const [j, m] of f.smoke.entries()) {
-            const age = j === 0 ? f.time / 0.26 : impact / 0.31;
+            const muzzle = j === 0 && !drop;
+            const age = muzzle ? f.time / 0.26 : impact / 0.31;
             m.setEnabled(age >= 0 && age < 1);
             if (age < 0 || age >= 1) continue;
-            m.position.copyFrom(j === 0 ? f.from : f.to);
+            m.position.copyFrom(muzzle ? f.from : f.to);
             m.position.y += age * 0.62;
             if (j > 0) {
               const d = (0.25 + age) * scale;
@@ -249,6 +282,10 @@ export class Projectiles {
       this.active.filter((f) => f.style === style).length;
     return {
       projectiles: this.active.length,
+      bombs: count("bomb"),
+      shells: count("shell"),
+      roundShot: count("ball"),
+      smallArms: count("shot"),
       rockets: count("rocket"),
       tankShots: count("tank"),
       rpg: count("rpg"),
