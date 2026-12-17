@@ -225,6 +225,7 @@ export function createClayRiver(scene: Scene) {
       continue;
     const kind = band < 0.5 ? 0 : band < 0.8 ? 1 : 2;
     const m = templates[kind].createInstance("riverbank detail");
+    m.metadata = { detailDistance: 82 + (i % 16) };
     m.position.set(pos.x, height(pos.x, pos.z), pos.z);
     m.rotation.y = rand() * 6.28;
     m.scaling.setAll(0.7 + rand() * 0.6);

@@ -1,3 +1,4 @@
+import { curved, mergeClay } from "./detail";
 import { Scene } from "@babylonjs/core/scene";
 import "@babylonjs/core/Engines/WebGPU/Extensions/engine.dynamicTexture";
 import { Mesh } from "@babylonjs/core/Meshes/mesh";
@@ -101,6 +102,7 @@ export class Sculpt {
       y,
       z,
     );
+    curved(m, segments + 2, 2 * (segments + 2));
     m.scaling.set(w, h, d);
     return m;
   }
@@ -144,6 +146,7 @@ export class Sculpt {
       c,
       ...(av.add(bv).scale(0.5).asArray() as [number, number, number]),
     );
+    curved(m, 5, 8);
     m.rotationQuaternion = Quaternion.FromUnitVectorsToRef(
       Vector3.Up(),
       v.normalize(),
@@ -198,7 +201,7 @@ export class Sculpt {
     );
   }
   finish(name: string) {
-    const m = Mesh.MergeMeshes(this.parts, true, true)!;
+    const m = mergeClay(this.parts);
     m.name = name;
     m.material = clayMaterial(this.scene);
     m.isPickable = false;

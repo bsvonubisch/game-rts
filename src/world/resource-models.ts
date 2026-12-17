@@ -6,6 +6,7 @@ import { Scene } from "@babylonjs/core/scene";
 import { MeshBuilder } from "@babylonjs/core/Meshes/meshBuilder";
 import { Mesh } from "@babylonjs/core/Meshes/mesh";
 import { ShadowGenerator } from "@babylonjs/core/Lights/Shadows/shadowGenerator";
+import { addDistantModel, mergeClay } from "../art/detail";
 import { Sculpt, C } from "../art/clay";
 import { resources, height } from "./world";
 
@@ -175,8 +176,9 @@ function tree(scene: Scene, species: number) {
     const parts = result
       .slice(0, count)
       .map((m) => m.clone("tree stage part", null, true)!);
-    const mesh = Mesh.MergeMeshes(parts, true, true)!;
+    const mesh = mergeClay(parts, result.slice(0, count));
     mesh.name = speciesNames[species] + " harvest stage " + stage;
+    addDistantModel(mesh);
     mesh.setEnabled(false);
     return mesh;
   });

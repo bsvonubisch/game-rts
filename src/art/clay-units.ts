@@ -5,6 +5,7 @@ import {
 } from "./cannon-operator";
 import type { WorkplaceModel } from "./workplaces";
 import { buildingShell, createWorkplace } from "./clay-buildings";
+import { addDistantModel } from "./detail";
 import type { WallShape } from "../game/walls";
 import { BUILDINGS, halfWidth, decoration } from "../game/buildings";
 import { rivalStandard, factionColors } from "./rival-buildings";
@@ -518,6 +519,7 @@ export class ClayUnits {
         ? this.friendlyCloak(root)
         : undefined;
     const part = (t: Mesh, parent: TransformNode) => {
+      addDistantModel(t);
       const m = t.createInstance(t.name + " " + id);
       m.parent = parent;
       m.cullingStrategy = Mesh.CULLINGSTRATEGY_BOUNDINGSPHERE_ONLY;

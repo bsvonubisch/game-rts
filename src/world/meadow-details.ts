@@ -80,6 +80,7 @@ export function createMeadowDetails(scene: Scene) {
     m.position.set(x, height(x, z), z);
     m.rotation.y = rand() * Math.PI * 2;
     m.scaling.setAll(0.65 + rand() * 0.65);
+    m.metadata = { detailDistance: 78 + (i % 13) };
     m.isPickable = false;
     m.freezeWorldMatrix();
     result.push(m);

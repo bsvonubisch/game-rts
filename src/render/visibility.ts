@@ -1,5 +1,5 @@
 import type { Scene } from "@babylonjs/core/scene";
-import type { Vector3 } from "@babylonjs/core/Maths/math.vector";
+import { Vector3 } from "@babylonjs/core/Maths/math.vector";
 import type { ShadowGenerator } from "@babylonjs/core/Lights/Shadows/shadowGenerator";
 
 // Keep a generous margin for shadows and one frame of camera movement.
@@ -21,8 +21,18 @@ export function limitSceneWork(scene: Scene, shadows: ShadowGenerator) {
   const casters: Scene["meshes"] = [];
   scene.getActiveMeshCandidates = () => {
     let count = 0;
+    const eye = scene.activeCamera?.globalPosition;
     for (const mesh of scene.meshes) {
       if (!mesh.isEnabled()) continue;
+      // The ground atlas carries grass and gravel at strategic zoom. Only
+      // omit decorative clusters, never harvestable resources or units.
+      const distance = mesh.metadata?.detailDistance;
+      if (
+        distance &&
+        eye &&
+        Vector3.DistanceSquared(eye, mesh.position) > distance * distance
+      )
+        continue;
       if (
         mesh.isWorldMatrixFrozen &&
         !mesh.parent &&
