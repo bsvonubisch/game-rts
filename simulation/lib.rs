@@ -57,6 +57,8 @@ struct Unit {
     repath: f32,
     fighting: bool,
     target: i32,
+    // The target being approached can differ from the last shot's victim.
+    pursuit: Option<(usize, f32)>,
     last_enemy: i32,
     flight: airfield::Flight,
     shot: u32,
@@ -205,6 +207,7 @@ fn make_unit(kind: u32, x: f32, z: f32, angle: f32) -> Unit {
         repath: 0.0,
         fighting: false,
         target: -1,
+        pursuit: None,
         last_enemy: -1,
         flight: airfield::Flight {
             lift: 1.,

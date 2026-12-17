@@ -622,6 +622,20 @@ test("withdrawals finish a long queued route, keep facing and resume defense aft
   run(s, 1.5);
   assert.ok(fight(s)[3] > 1, "automatic defense resumes");
 });
+test("reinforcements keep advancing when the ally calling for help backs out of range", async () => {
+  const s = await setup();
+  s.spawn(-14, 0);
+  s.spawn_kind(3, 0, 0);
+  s.spawn_enemy(11, 0);
+  run(s, 8 / 30);
+  assert.ok(unit(s, 0)[0] > -14);
+  s.move_unit(1, -21, 4, 0);
+  run(s, 2);
+  assert.ok(unit(s, 0)[0] > -6, "still closing on the visible enemy");
+  run(s, 4);
+  assert.ok(fight(s)[3] > 0, "engaged the original attacker");
+});
+
 test("a retreat cancels pursuit and ignores nearby allies calling for help", async () => {
   const s = await setup();
   s.dev_advance();

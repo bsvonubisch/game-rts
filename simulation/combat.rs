@@ -462,6 +462,9 @@ fn insert_enemy(s: &mut Simulation, kind: u32, p: (f32, f32), task: Task) -> usi
                 }
                 u.target = -1;
             }
+            if u.pursuit.is_some_and(|(enemy, _)| enemy == i) {
+                u.pursuit = None;
+            }
             if u.last_enemy == i as i32 {
                 u.last_enemy = -1;
             }
@@ -1040,6 +1043,9 @@ pub fn advance_combat(s: &mut Simulation, dt: f32) {
                     && (!u.garrisoned || can_fire(e))
             })
         });
+        // A brief loss of a call for help shouldn't send the relief force
+        // home between volleys. Only renew the commitment on actual contact.
+        let pursuit = u.pursuit.filter(|&(_, time)| u.fighting && time > dt);
         let target = forced.or_else(|| {
             // A player-directed retreat outranks proximity, calls for help and
             // buildings under attack until the full route has been traversed.
@@ -1072,7 +1078,8 @@ pub fn advance_combat(s: &mut Simulation, dt: f32) {
                     }
                     e.hp > 0.0
                         && (!siege(u.kind, s.age) || enemy_structure(e.kind))
-                        && ((e.x - u.x).hypot(e.z - u.z)
+                        && (pursuit.is_some_and(|(i, _)| i == *enemy)
+                            || (e.x - u.x).hypot(e.z - u.z)
                             < if u.kind == 1 {
                                 1.8
                             } else if matches!(
@@ -1089,7 +1096,7 @@ pub fn advance_combat(s: &mut Simulation, dt: f32) {
                                         target == enemy && (*x - u.x).hypot(*z - u.z) < 18.0
                                     }))))
                 })
-                .min_by(|(_, a), (_, b)| {
+                .min_by(|(ai, a), (bi, b)| {
                     if sniper(u.kind, s.age) {
                         let priority = (a.kind == 1).cmp(&(b.kind == 1));
                         if !priority.is_eq() {
@@ -1107,9 +1114,17 @@ pub fn advance_combat(s: &mut Simulation, dt: f32) {
                             return priority;
                         }
                     }
-                    (a.x - u.x)
-                        .hypot(a.z - u.z)
-                        .total_cmp(&(b.x - u.x).hypot(b.z - u.z))
+                    // Don't reverse every time two opponents trade places
+                    // by a fraction of a tile. An in-range shot still wins.
+                    let score = |i, e: &Raider| {
+                        let distance = (e.x - u.x).hypot(e.z - u.z);
+                        if distance > reach && pursuit.is_some_and(|(old, _)| old == i) {
+                            (distance - 2.).max(reach)
+                        } else {
+                            distance
+                        }
+                    };
+                    score(*ai, a).total_cmp(&score(*bi, b))
                 })
                 .map(|(i, _)| i)
         });
@@ -1117,6 +1132,7 @@ pub fn advance_combat(s: &mut Simulation, dt: f32) {
             if s.units[id].fighting {
                 let u = &mut s.units[id];
                 u.fighting = false;
+                u.pursuit = None;
                 u.target = -1;
                 u.path.clear();
                 u.cursor = 0;
@@ -1154,6 +1170,19 @@ pub fn advance_combat(s: &mut Simulation, dt: f32) {
         let e = &s.battle.enemies[enemy];
         let (ex, ez) = (e.x, e.z);
         let u = &mut s.units[id];
+        if !u.garrisoned && u.kind != 1 && !sniper(u.kind, s.age) {
+            let time = match pursuit {
+                Some((old, left)) if old == enemy => left - dt,
+                _ => {
+                    // A stale path to a different target must never be followed.
+                    u.path.clear();
+                    u.cursor = 0;
+                    u.repath = 0.;
+                    3.5
+                }
+            };
+            u.pursuit = Some((enemy, time));
+        }
         let dx = ex - u.x;
         let dz = ez - u.z;
         let distance = dx.hypot(dz);
@@ -1167,6 +1196,9 @@ pub fn advance_combat(s: &mut Simulation, dt: f32) {
             };
         u.phase = 7;
         if distance <= range && (u.on_tower() || clear_approach(&s.blocked, (u.x, u.z), e)) {
+            if let Some((_, time)) = &mut u.pursuit {
+                *time = 3.5;
+            }
             u.angle = dx.atan2(dz);
             u.path.clear();
             u.cursor = 0;
