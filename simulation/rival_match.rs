@@ -131,6 +131,19 @@ fn copy(s: &mut Simulation, transform: CopyTown) -> i32 {
             s.battle.town.home = Some(index)
         }
     }
+    if let Some(contract) = s.freight.contract {
+        if let Some(id) = sites[contract.site] {
+            let town = &mut s.battle.town;
+            town.freight.install(
+                freight::Contract {
+                    site: id,
+                    ..contract
+                },
+                &mut town.stock,
+                true,
+            );
+        }
+    }
     if s.battle.town.home.is_none() {
         return -1;
     }

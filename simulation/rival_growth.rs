@@ -91,6 +91,18 @@ pub(super) fn expand(s: &mut Simulation) -> bool {
             return true;
         }
     }
+    // A coastal link is a discretionary investment. Save the advancement
+    // bill and reserve the runway before picking a terminal site.
+    let town = &s.battle.town;
+    if can_build(&town.academy, town.age, DEPOT)
+        && site(s, TERMINAL).is_none()
+        && town.stock[0] >= reserve[0] + cost(DEPOT)[0] + 420.
+        && town.stock[1] >= reserve[1] + cost(DEPOT)[1] + 180.
+        && (place(s, TERMINAL, (x + 10., z - 52.))
+            || place(s, TERMINAL, (x, z + 78.)))
+    {
+        return true;
+    }
     invest(s)
 }
 

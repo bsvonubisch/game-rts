@@ -23,7 +23,7 @@ export type Zone = {
 // Coverage is a placement aid. Actual operation still requires staff and supplies.
 const depot: Zone[] = [
   { label: "Track", radius: 10, color: RANGE.blue, accepts: (k) => k === 29 },
-  { label: "Pickup", radius: 16, color: RANGE.amber, accepts: freightSite },
+  { label: "Pickup", radius: 28, color: RANGE.amber, accepts: freightSite },
   {
     label: "Storage",
     radius: 18,

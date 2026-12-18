@@ -195,7 +195,7 @@ Your only Stone Age rider starts on the map. The first trainable mounted unit is
 | Improved metallurgy | Smelters produce 30% more metal | 300 s |
 | Standardized parts | Produce machinery 30% faster | 300 s |
 | Mass production | Reduce machinery costs by 20% | 360 s |
-| Railway engineering | Unlock depots, track and trains | 300 s |
+| Railway engineering | Unlock depots, local freight trains and a coastal trade link | 300 s |
 | Urban planning | Build apartments for 24 people | 240 s |
 | Telegraphy | Build an office for early raid warnings | 240 s |
 | Public health | Increase passive healing by 1 HP per second | 240 s |

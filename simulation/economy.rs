@@ -1768,6 +1768,7 @@ pub extern "C" fn demolish(building: u32) -> u32 {
         }
         b.training = 0.0;
         b.active = false;
+        s.freight.remove(index, &mut s.stock);
         workplaces::release(s, index);
         for u in &mut s.units {
             if u.interrupted.as_ref().is_some_and(

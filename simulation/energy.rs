@@ -39,6 +39,15 @@ pub fn offshore(water: &[bool], x: f32, z: f32, a: f32) -> bool {
 }
 
 impl Grid {
+    pub fn coverage(&self) -> f32 {
+        if self.load > 0. {
+            (self.supply / self.load).min(1.)
+        } else if self.supply > 0. {
+            1.
+        } else {
+            0.
+        }
+    }
     pub fn update(
         &mut self,
         age: u32,
@@ -86,7 +95,7 @@ impl Grid {
         if self.load <= 0. {
             return 1.;
         }
-        let supply = (self.supply / self.load).min(1.);
+        let supply = self.coverage();
         match kind {
             FACTORY | YARD | AIRPORT => 0.65 + supply * (grid_bonus(tech) - 0.65),
             SMELTER | POWDER_MILL | ACADEMY => 0.65 + 0.35 * supply,

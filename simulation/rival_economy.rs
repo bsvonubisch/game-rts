@@ -228,6 +228,57 @@ pub(super) fn develop(s: &mut Simulation, home: usize) {
     }
 }
 
+// Use the same price, reserve, departure timer and emergency traction as a human.
+pub(super) fn overseas(s: &mut Simulation, dt: f32) {
+    let owner = s.battle.active;
+    let t = &mut s.battle.town;
+    if t.age < 5 || !t.academy.knows(academy::RAIL) {
+        return;
+    }
+    let sites = &s.battle.enemies;
+    if t.freight.contract.is_none() && t.stock[0] >= 420. && t.stock[1] >= 180. {
+        if let Some(id) = sites.iter().position(|b| {
+            b.owner == owner && b.kind == TERMINAL && b.hp > 0. && b.task == Task::Site(1.)
+        }) {
+            let from = if t.stock[1] > t.stock[0] { 1 } else { 0 };
+            let to = if t.stock[3] < 100. { 3 } else { 6 };
+            t.freight.install(
+                freight::Contract {
+                    site: id,
+                    from,
+                    to,
+                    reserve: 300,
+                    running: true,
+                    feeder: false,
+                },
+                &mut t.stock,
+                false,
+            );
+        }
+    }
+    let mut obstruction = 0;
+    if let Some(c) = t.freight.contract {
+        let b = &sites[c.site];
+        if b.owner != owner || b.kind != TERMINAL || b.hp <= 0. {
+            t.freight.remove(c.site, &mut t.stock);
+        } else if b.hp < building_health(DEPOT) * 0.5 || b.task != Task::Site(1.) {
+            obstruction = 5;
+        } else if c.feeder
+            && !sites.iter().any(|r| {
+                r.kind == RAIL_TILE
+                    && r.owner == owner
+                    && r.hp >= building_health(TRACK) * 0.5
+                    && r.task == Task::Site(1.)
+                    && (r.x - b.x).hypot(r.z - b.z) <= 10.
+            })
+        {
+            obstruction = 6;
+        }
+    }
+    t.freight
+        .advance(&mut t.stock, t.age, t.energy.coverage(), obstruction, dt);
+}
+
 pub(super) fn project(t: &Town) -> Option<u64> {
     if let Some(i) = t.academy.active() {
         return Some(1u64 << i);
@@ -258,6 +309,7 @@ pub(super) fn project(t: &Town) -> Option<u64> {
     .into_iter()
     .chain(
         [
+            academy::RAIL,
             academy::MEDICINE,
             academy::WHEELS,
             academy::GUILDS,

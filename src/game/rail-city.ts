@@ -32,6 +32,8 @@ export function railCity(bridge: Layout["buildings"][number]): Layout {
   for (const side of [-1, 1]) {
     const z = side * 20;
     add(28, -98, z);
+    if (side === -1)
+      buildings[buildings.length - 1].coastal = [0, 6, 400, true];
     add(28, -26, z, Math.PI);
     for (let x = -90; x <= -34; x += 4) add(29, x, z);
     add(27, -14, z);

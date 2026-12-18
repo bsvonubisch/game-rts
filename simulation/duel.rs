@@ -302,6 +302,7 @@ pub extern "C" fn duel_hash() -> u32 {
         for s in [a, b] {
             for slice in [
                 &s.stock[..],
+                &s.freight.report()[..],
                 std::slice::from_ref(&s.energy.oil),
                 &s.output,
                 &s.details,

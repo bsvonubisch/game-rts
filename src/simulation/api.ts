@@ -8,6 +8,14 @@ export type API = {
   duel_hash(): number;
   set_fog: (value: number) => void;
   vision_ptr: () => number;
+  freight_info: (field: number) => number;
+  freight_order: (
+    site: number,
+    from: number,
+    to: number,
+    reserve: number,
+    mode: number,
+  ) => number;
   rail_report_len: () => number;
   rail_report_ptr: () => number;
   rail_ptr: () => number;

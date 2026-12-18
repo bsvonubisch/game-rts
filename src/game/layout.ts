@@ -54,6 +54,7 @@ type Site = {
   mineLevel?: number;
   trade?: TradeRoute; // Layouts before 0.31
   routes?: (TradeRoute | null)[];
+  coastal?: [number, number, number, boolean];
   rally?: [number, number];
 };
 export type Layout = {
@@ -98,6 +99,7 @@ export function captureLayout(
   rallies: Float32Array,
   workplaces?: Float32Array,
   technologies?: number,
+  shipping?: number[],
 ): Layout {
   const buildings: Site[] = [];
   for (let id = 0; id < data.length / 4; id++) {
@@ -108,6 +110,10 @@ export function captureLayout(
       span: kind === 3 ? setting || crossing(z, rotations[id]).span : undefined,
       mineLevel: kind === 8 && setting ? setting : undefined,
       routes: kind === 16 && setting ? tradeRoutes(setting) : undefined,
+      coastal:
+        kind === 28 && shipping?.[0] === id
+          ? [shipping[1], shipping[2], shipping[3], !!shipping[4]]
+          : undefined,
       kind,
       x,
       z,
@@ -362,6 +368,7 @@ export function validLayout(value: unknown): value is Layout {
     return false;
   const sites = layout.buildings;
   return (
+    sites.filter((b) => b?.coastal !== undefined).length <= 1 &&
     sites.every(
       (b) =>
         b &&
@@ -381,6 +388,15 @@ export function validLayout(value: unknown): value is Layout {
             Number.isInteger(b.mineLevel) &&
             b.mineLevel >= 1 &&
             b.mineLevel <= (layout.age >= 5 ? 5 : layout.age >= 4 ? 4 : 3))) &&
+        (b.coastal === undefined ||
+          (b.kind === 28 &&
+            Array.isArray(b.coastal) &&
+            b.coastal.length === 4 &&
+            validRoute(b.coastal.slice(0, 2)) &&
+            Number.isInteger(b.coastal[2]) &&
+            b.coastal[2] >= 0 &&
+            b.coastal[2] <= 999999 &&
+            typeof b.coastal[3] === "boolean")) &&
         (b.trade === undefined ||
           (b.kind === 16 &&
             b.routes === undefined &&

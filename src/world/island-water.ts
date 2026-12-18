@@ -16,7 +16,14 @@ export function islandWater(scene: Scene) {
     colors: number[] = [];
   const pitch = 1.25,
     steps = Math.ceil(MAP_SIZE / pitch);
-  const point = (x: number, z: number) => ({ x, z, d: field.distance(x, z) });
+  const point = (x: number, z: number) => ({
+    x,
+    z,
+    d:
+      Math.max(Math.abs(x), Math.abs(z)) > HALF_MAP
+        ? -32
+        : field.distance(x, z),
+  });
   type Point = ReturnType<typeof point> & { index?: number };
   function vertex(p: Point) {
     if (p.index !== undefined) return p.index;
@@ -69,14 +76,23 @@ export function islandWater(scene: Scene) {
     for (let k = 2; k < poly.length; k++)
       indices.push(poly[0], poly[k - 1], poly[k]);
   }
+  // Continue the sea past the playable boundary when the camera follows a
+  // train to the pier. Only two extra strips per side, no extra coastline.
+  const axis = [
+    -HALF_MAP - 180,
+    -HALF_MAP - 12,
+    ...Array.from(
+      { length: steps + 1 },
+      (_, i) => (i * MAP_SIZE) / steps - HALF_MAP,
+    ),
+    HALF_MAP + 12,
+    HALF_MAP + 180,
+  ];
   let prev: Point[] = [];
-  for (let j = 0; j <= steps; j++) {
+  for (let j = 0; j < axis.length; j++) {
     const row: Point[] = [];
-    for (let i = 0; i <= steps; i++) {
-      const p = point(
-        (i * MAP_SIZE) / steps - HALF_MAP,
-        (j * MAP_SIZE) / steps - HALF_MAP,
-      );
+    for (let i = 0; i < axis.length; i++) {
+      const p = point(axis[i], axis[j]);
       row.push(p);
       if (!i || !j) continue;
       triangle(prev[i - 1], prev[i], p);

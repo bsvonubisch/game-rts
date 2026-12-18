@@ -6,7 +6,7 @@ const MAX_LEAD = 8;
 const HASH_INTERVAL = 90;
 const LIMIT = 56_000;
 const verbs = new Set(
-  "board unload dropoff garrison ungarrison attack nearestTask repair launch setRally clearRally train cancelTraining advanceAge demolish relocate move support selectResearch mineUpgrade trade assignWorkplace returnAircraft stop gather build assignBuild".split(
+  "board unload dropoff garrison ungarrison attack nearestTask repair launch setRally clearRally train cancelTraining advanceAge demolish relocate move support selectResearch mineUpgrade trade shipping assignWorkplace returnAircraft stop gather build assignBuild".split(
     " ",
   ),
 );
@@ -41,6 +41,7 @@ function valid(m: Order) {
       "selectResearch",
       "mineUpgrade",
       "trade",
+      "shipping",
       "assignWorkplace",
       "assignBuild",
     ].includes(m.type) &&
@@ -54,6 +55,16 @@ function valid(m: Order) {
   )
     return false;
   if (["board", "unload", "dropoff"].includes(m.type) && !id(m.car))
+    return false;
+  if (
+    m.type === "shipping" &&
+    (![0, 1, 2].includes(m.mode) ||
+      ![m.from, m.to].every((v) => id(v) && v < 8) ||
+      m.from === m.to ||
+      !Number.isInteger(m.reserve) ||
+      m.reserve < 0 ||
+      m.reserve > 999999)
+  )
     return false;
   if (m.type === "train" && !id(m.kind)) return false;
   if (m.type === "nearestTask" && !id(m.task)) return false;

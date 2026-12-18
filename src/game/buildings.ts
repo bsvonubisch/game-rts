@@ -331,7 +331,7 @@ export const BUILDINGS = [
     stone: 180,
     half: 4,
     description:
-      "Includes a freight train. Connect two staffed depots with tracks within 10 units. Place one by a mine or lodge and one by a storehouse.",
+      "Connect one depot to the freight pier for bulk imports. Staff two connected depots for local pickup within 28 of a source.",
   },
   {
     name: "Railway track",

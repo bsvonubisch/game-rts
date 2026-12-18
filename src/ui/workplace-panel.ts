@@ -23,16 +23,16 @@ import {
 
 // See rail.rs for the four fields per site. Keep setup help visible at
 // the depot that needs attention, including before the first departure.
-function trainStatus(report: Float32Array, site: number) {
+export function trainStatus(report: Float32Array, site: number) {
   const at = site * 4,
     loads = report[at + 1],
     total = report[at + 3];
   const progress = () => {
     switch (report[at]) {
       case 3:
-        return "Assign a crew member at this depot.";
+        return "Local trains need a crew member. Pier service includes its own crew.";
       case 4:
-        return "Build track within 10 of this depot.";
+        return "Local pickup needs track within 10. Pier service can run alone.";
       case 5:
         return "Build and staff a second depot.";
       case 6:
@@ -42,7 +42,7 @@ function trainStatus(report: Float32Array, site: number) {
       case 8:
         return "Out of coal. Each trip needs 1 coal.";
       case 9:
-        return "Waiting for cargo · Staff a mine or lodge within 16. Delivery needs storage within 18 of the far depot.";
+        return "Waiting for cargo · Staff a mine or lodge within 28. Delivery needs storage within 18 of the far depot.";
       case 10:
         return "Loading " + loads + " / 8 · Departs in " + report[at + 2] + "s";
       case 11:
@@ -64,7 +64,7 @@ function trainStatus(report: Float32Array, site: number) {
           "s travel"
         );
       case 16:
-        return "Place a mine or forester’s lodge within 16 of this depot.";
+        return "Place a mine or forester’s lodge within 28 of this depot.";
       default:
         return "Checking the freight line…";
     }

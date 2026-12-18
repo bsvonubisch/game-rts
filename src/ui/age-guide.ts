@@ -23,7 +23,7 @@ const priorities = [
   "Start a stone mine and upgrade it for bronze and iron. Carts free miners from carrying loads. Send rams to gates with an infantry escort.",
   "Group foresters around the sawmill. Give trebuchets a screen of pikemen. Research Timber framing for two more beds per house.",
   "Supply the powder mill with sulfur and the smelter with iron. You need refined metal for Industrial. Research Artillery to replace losses.",
-  "Mine coal. Research Petroleum drilling to start an oil reserve. Research Steam power for vehicles, then Railway engineering for bulk freight. Keep metal and coal in reserve for Modern.",
+  "Mine coal. Research Petroleum drilling to start an oil reserve. Research Steam power for vehicles, then Railway engineering. Open a depot to exchange surplus goods at the freight pier. Keep metal and coal in reserve for Modern.",
   "Supply power stations with oil. A shortage slows workshops and research. Defenses stay online. Scout cars reveal hidden snipers. Escort tanks with flak infantry and use RPGs against enemy vehicles.",
 ];
 const path: Record<number, number> = {
@@ -53,7 +53,7 @@ export function useDiscovery(id: number, age: number) {
     return (
       "Select a worker to build " +
       buildingLabel(site, age) +
-      (site === 28 ? " and track." : ".")
+      (site === 28 ? " and open its freight desk." : ".")
     );
   const unit = recruits.findIndex(
     (_, k) => requiredProject(k) === id && id !== 0,

@@ -160,6 +160,13 @@ export class RailView {
     }
     this.trim(rows.length / 7);
   }
+  portal(hideEngine: boolean, hideWagon: boolean) {
+    const train = this.trains[0];
+    if (train) {
+      train.engine.setEnabled(!hideEngine);
+      train.wagon.setEnabled(!hideWagon);
+    }
+  }
   private trim(length: number) {
     while (this.trains.length > length) {
       const { engine, wagon } = this.trains.pop()!;

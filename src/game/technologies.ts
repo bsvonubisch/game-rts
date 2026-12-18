@@ -57,7 +57,13 @@ export const projects = [
   ["Improved metallurgy", "Smelters produce 30% more metal", 300, "metal", 5],
   ["Standardized parts", "Produce machinery 30% faster", 300, "factory", 5],
   ["Mass production", "Reduce machinery costs by 20%", 360, "factory", 5],
-  ["Railway engineering", "Unlock depots, track and trains", 300, "store", 5],
+  [
+    "Railway engineering",
+    "Unlock depots, local freight trains and a coastal trade link",
+    300,
+    "store",
+    5,
+  ],
   ["Urban planning", "Build apartments for 24 people", 240, "house", 5],
   [
     "Telegraphy",

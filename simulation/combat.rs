@@ -1021,6 +1021,7 @@ fn hurt_building(s: &mut Simulation, target: usize, amount: f32) -> bool {
         s.battle.lost_store = Some((b.x, b.z));
     }
     b.active = false;
+    s.freight.remove(target, &mut s.stock);
     b.queue.clear();
     b.training = 0.;
     workplaces::release(s, target);

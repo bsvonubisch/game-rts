@@ -25,6 +25,43 @@ function game(init) {
   s.duel_start();
   return s;
 }
+test("Both seats pay for independent, synchronized coastal shipments", () => {
+  function pair() {
+    return game((s, side) => {
+      for (let i = 0; i < 5; i++) s.dev_advance();
+      s.restore_technologies(2 ** 26);
+      s.add_starting_building(28, side ? 80 : -80, 0, 0, 0);
+      s.add_starting_building(1, side ? 60 : -60, 0, 0, 0);
+      for (const [kind, amount] of [
+        [0, 620],
+        [1, 60],
+        [7, 2],
+      ])
+        s.dev_grant(kind, amount);
+    });
+  }
+  const a = pair(),
+    b = pair();
+  for (const s of [a, b]) {
+    for (const side of [0, 1]) {
+      assert.equal(s.freight_order(0, 0, 3, 300, 3), 0);
+      assert.equal(s.freight_order(0, 0, side ? 6 : 3, 300, 0), 1);
+      s.duel_switch();
+    }
+    for (let i = 1; i <= 900; i++) s.duel_step(i);
+    for (const side of [0, 1]) {
+      assert.equal(s.stock(0), 300);
+      assert.equal(s.stock(7), 0);
+      assert.equal(s.stock(3), side ? 0 : 60);
+      assert.equal(s.stock(6), side ? 40 : 0);
+      s.duel_switch();
+    }
+  }
+  assert.equal(a.duel_hash(), b.duel_hash());
+  a.freight_order(0, 0, 3, 300, 1);
+  assert.notEqual(a.duel_hash(), b.duel_hash());
+});
+
 test("Splitwater shares bridge changes even when town site IDs differ", () => {
   const s = game((s, side) => {
     s.add_starting_building(1, side ? 84 : -84, -2, 0);

@@ -16,6 +16,7 @@
     <link rel="stylesheet" href="./battlefields.css" />
     <link rel="stylesheet" href="./foundry.css" />
     <link rel="stylesheet" href="./age-guide.css" />
+    <link rel="stylesheet" href="./freight.css" />
     <link rel="stylesheet" href="./duel.css" />
     <link rel="stylesheet" href="./menu.css" />
   </head>
@@ -184,6 +185,8 @@
     </section>
 
     <details id="energy" hidden><summary aria-label="Oil and electricity"></summary><div></div></details>
+    <button id="dispatch-badge" hidden></button>
+    <dialog id="dispatch" aria-labelledby="dispatch-heading"></dialog>
     <dialog id="age-book" aria-label="Age guide">
       <div class="book-frame">
         <header>Field guide · Ages &amp; discoveries<button id="book-close" aria-label="Close age guide">×</button></header>
@@ -351,6 +354,7 @@
             <i id="building-health-fill"></i>
           </div>
           <p id="grid-status" hidden></p>
+          <button type="button" class="production-action" id="dispatch-open" hidden>Open freight desk</button>
           <div id="strike-controls" hidden>
             <p id="strike-status" role="status"></p>
             <label id="follow-option"><input id="follow-flight" type="checkbox" checked /> Follow flight</label>
@@ -835,7 +839,7 @@
       </section>
       <button id="dev-raids" title="Turn raids off to recall attackers. The rival keeps gathering, building, training and researching.">Raids on</button
       >
-      <span class="prototype">PROTOTYPE 0.80.18</span>
+      <span class="prototype">PROTOTYPE 0.81.0</span>
     </div>
     <dialog id="layout-confirm" aria-labelledby="layout-heading">
       <form method="dialog">

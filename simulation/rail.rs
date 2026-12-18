@@ -161,7 +161,7 @@ pub(super) fn refresh(s: &mut Simulation) {
             if ready(yard)
                 && matches!(yard.kind, workplaces::LODGE | workplaces::MINE | COAL_MINE)
                 && yard.production.station.is_none()
-                && distance(&s.buildings[i], yard) <= 16.
+                && distance(&s.buildings[i], yard) <= 28.
             {
                 if specialists::cart_at(s, j) {
                     tractors = true;

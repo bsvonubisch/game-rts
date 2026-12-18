@@ -4,6 +4,7 @@ mod fortifications;
 mod layout;
 mod navigation;
 mod rail;
+mod freight;
 use navigation::*;
 mod ages;
 use ages::*;
@@ -90,6 +91,7 @@ struct Simulation {
     rival_start: (f32, f32),
     fronts: Vec<Approach>,
     rail: rail::Railway,
+    freight: freight::Service,
     energy: energy::Grid,
     vision: vision::Vision,
     terrain: [bool; CELLS],
@@ -139,6 +141,7 @@ pub extern "C" fn init() {
             rival_start: (116., 12.),
             fronts: Vec::new(),
             rail: Default::default(),
+            freight: Default::default(),
             energy: Default::default(),
             vision: Default::default(),
             terrain: [false; CELLS],
@@ -477,6 +480,7 @@ pub extern "C" fn step(dt: f32) {
             energy::advance(s, dt);
             advance_economy(s, dt);
             rail::advance(s, dt);
+            freight::advance(s, dt);
             advance_training(s, dt);
             academy::update(s, dt);
             towers::advance_garrisons(s);

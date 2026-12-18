@@ -114,8 +114,14 @@ function reset(
         });
       }
     }
-    for (const [id, b] of layout.buildings.entries())
+    // All tracks must exist before binding a terminal to its feeder.
+    for (const [id, b] of layout.buildings.entries()) {
       if (b.rally) api.set_rally(id, ...b.rally);
+      if (b.coastal) {
+        const [from, to, reserve, running] = b.coastal;
+        api.freight_order(id, from, to, reserve, running ? 3 : 4);
+      }
+    }
   } else {
     for (const b of startingBuildings) {
       // The central bridge is shared in world space. Only town sites mirror.
@@ -511,6 +517,33 @@ function command(m: any) {
       else api.edit_research(m.building, m.project, m.action);
     }
     snapshot();
+    return;
+  }
+  if (m.type === "shipping") {
+    if (paused || ![0, 1, 2].includes(m.mode)) return;
+    const result = api.freight_order(
+      m.building,
+      m.from,
+      m.to,
+      m.reserve,
+      m.mode,
+    );
+    snapshot();
+    reply({
+      type: "devResult",
+      message:
+        result === -1
+          ? "Need 120 wood and 60 stone for a pier link."
+          : result === -2
+            ? "Wait for the current shipment to arrive."
+            : result <= 0
+              ? "Research Railway engineering and finish the depot."
+              : m.mode === 1
+                ? "Departures paused"
+                : m.mode === 2
+                  ? "Departures resumed"
+                  : "Coastal contract active",
+    });
     return;
   }
   if (m.type === "mineUpgrade" || m.type === "trade") {

@@ -51,6 +51,8 @@ const SIGNAL: u32 = 36;
 pub(super) const OBSERVATORY: u32 = 37;
 // Roles present in saved towns but absent from the AI construction plan.
 // Keep the snapshot IDs in sync with src/game/rival.ts.
+const TERMINAL: u32 = 43;
+const RAIL_TILE: u32 = 44;
 pub(super) const OIL_SITE: u32 = 47;
 const EXTRA_SITES: [u32; 10] = [
     KEEP,
@@ -88,6 +90,7 @@ pub(super) struct Town {
     mine_level: usize,
     pub(super) academy: academy::Academy,
     energy: energy::Grid,
+    freight: freight::Service,
     pub(super) age: u32,
     research: Option<f32>,
     hiring: Option<f32>,
@@ -273,6 +276,8 @@ pub(super) fn lost(s: &mut Simulation, id: usize) {
     }
     let kind = e.kind;
     let plot = (e.x, e.z, e.angle);
+    let town = &mut s.battle.town;
+    town.freight.remove(id, &mut town.stock);
     if kind == AIRFIELD {
         s.battle.town.flight_order = None;
     }
@@ -886,6 +891,7 @@ pub(super) fn advance(
             dt,
         );
     }
+    production::overseas(s, dt);
     grow(s, grid, dt);
     aviation::produce(s, dt);
     if completed(s, OUTPOST) {

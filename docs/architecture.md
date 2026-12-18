@@ -72,6 +72,7 @@ Only Frontier Valley starts with a bridge. It is an entry in `world.ts`'s `start
 | `workplaces.rs`               | Staffing, station access, sawmill bonuses, harvest progress and pickup yards               |
 | `relocation.rs`               | Validated building transforms, preserved activities, worker rerouting and garrisons        |
 | `roster.rs`                   | Building unlock mask, hall milestone, unit and producer requirements, speeds and durations |
+| `freight.rs`                  | One coastal service per town, reservations, billing, refunds and delivery timing |
 | `rail.rs`                     | Connected tracks, crew, yard reservations, fuel, train motion and depot reports            |
 | `specialists.rs`              | Healer follow orders and recovery, freight pickup, buffering and delivery                  |
 | `training.rs`                 | Prices, stable recruit IDs, queues, refunds, housing and safe exits                        |
@@ -106,6 +107,7 @@ Frequently used snapshot strides (all floats except where specified):
 | `enemies`, `enemyInfo`       |                  8, 3 | Enemy transform/combat and type metadata                                                          |
 | `rival`                      |       8 + 4 per enemy | Seven town totals, task rows, then the rival age                                                  |
 | `health`                     |                     2 | Building current/max HP                                                                           |
+| `shipping`                   |           17 per town | Terminal, export, import, reserve, running, status, lots, progress, wait, duration, delivered lots, feeder, recent export/import IDs, amounts and remaining display time |
 | `rail`                       |           7 per train | Engine X, Z, yaw, number of loads, then wagon X, Z, yaw                                           |
 | `railReport`                 | 4 per Industrial site | Service state, loads, dispatch countdown, cumulative delivered loads                              |
 | `workplaces`                 |                    10 | Output, four (worker ID, progress) pairs, then mine level or packed trade routes. Empty ID is −1. |

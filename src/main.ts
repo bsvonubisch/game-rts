@@ -29,6 +29,8 @@ import {
   cellIndex,
 } from "./world/map-size";
 import { RailView } from "./art/railway";
+import { CoastalLine } from "./art/coastal-line";
+import { FreightDesk } from "./ui/freight-desk";
 import { lineSites, planLine, wallTool, masonryJoint } from "./game/walls";
 import { describeLine } from "./ui/defense-plan";
 import {
@@ -246,6 +248,13 @@ const edgePan = trackEdgePan(() => canvas);
 let ground: Mesh;
 let shadows: ShadowGenerator;
 let railView: RailView;
+let coastalLine: CoastalLine;
+let shipping: number[] = [];
+const desk = new FreightDesk(
+  (command) => worker.postMessage(command),
+  (x, z) => camera.target.set(x, 0, z),
+  peer?.seat === 1,
+);
 let economy: EconomyView;
 let resourceView: ResourceView;
 const scouting = new Scouting();
@@ -677,6 +686,7 @@ const debug = {
   },
   training: [] as number[],
   inspectRail: () => Array.from(railReport),
+  inspectShipping: () => shipping.slice(),
   inspectWorkplaces: () => Array.from(workplaces),
   trainingIds: [] as number[],
   rallies: [] as number[],
@@ -880,6 +890,7 @@ function createScene() {
   sun.diffuse = new Color3(1, 0.93, 0.8);
   shadows = new ShadowGenerator(2048, sun);
   railView = new RailView(scene, shadows);
+  coastalLine = new CoastalLine(scene, shadows, peer?.seat === 1);
   shadows.usePercentageCloserFiltering = true;
   shadows.filteringQuality = ShadowGenerator.QUALITY_MEDIUM;
   shadows.bias = 0.001;
@@ -1149,6 +1160,7 @@ function startSimulation() {
       training = m.training;
       workplaces = m.workplaces;
       railReport = m.railReport;
+      shipping = m.shipping;
       sawyers = m.sawyers;
       trainingIds = m.trainingIds;
       rallies = m.rallies;
@@ -1224,6 +1236,17 @@ function startSimulation() {
       buildingRotations = m.rotations;
       indexCrossings();
       railView.update(m.rail, unitSurface, settlementAge);
+      desk.update(
+        shipping,
+        settlementAge,
+        buildingState,
+        railReport,
+        m.stock,
+        m.energy,
+        paused,
+        m.research[0] ?? 0,
+      );
+      coastalLine.update(shipping, settlementAge, buildingState);
       buildingFlags = m.buildingFlags;
       activityLog.update(
         m.tick,
@@ -1855,6 +1878,7 @@ function updateBuildingStats() {
     research[0],
     railReport,
   );
+  desk.select(b.kind === 28 && complete ? b.id : -1);
   const gridStatus = $("grid-status");
   gridStatus.hidden = ![32, 34, 36, 37].includes(b.kind);
   if (b.kind === 36)
@@ -4291,6 +4315,7 @@ function setupControls() {
         rallies,
         workplaces,
         research[0],
+        shipping,
       ),
     (layout, matchRival, staffed) =>
       reset(STARTING_WARRIORS, layout, matchRival, staffed),

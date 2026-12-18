@@ -40,13 +40,13 @@ export const towns = [
     id: "industrial",
     name: "Steam Junction",
     feature:
-      "Two wells stockpile oil for Modern. Two freight lines and tractors move goods.",
+      "Trade spare timber for iron by sea. Two rail lines carry local freight while wells stockpile oil.",
   },
   {
     id: "rail",
     name: "Rail City",
     feature:
-      "Oil-fed power, two rail lines, loaded carriers, mobile flak and a full airport.",
+      "Surplus timber buys metal at the pier. Two rail lines, oil power and a full airport support the city.",
   },
 ] as const;
 export type TownId = (typeof towns)[number]["id"];
@@ -87,7 +87,11 @@ export function townLayout(age: number): Layout {
     technologies: availableProjects(age),
     preset: town.id,
   };
-  if (age === 5) return layout;
+  if (age === 5) {
+    const terminal = buildings.find((b) => b.coastal);
+    if (terminal) terminal.coastal = [0, 3, 300, true];
+    return layout;
+  }
   function add(kind: number, x: number, z: number, rotation = 0) {
     const site: Site = { kind, x, z, rotation, progress: 1, health: 1 };
     if (kind === 8) site.mineLevel = age === 4 ? 4 : 3;
