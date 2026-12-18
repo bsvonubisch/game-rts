@@ -104,6 +104,9 @@ pub extern "C" fn assign_support(unit: u32, target: u32) -> u32 {
             }
             _ => return 0,
         };
+        if hauler(u.kind) {
+            s.buildings[target].production.station = None;
+        }
         let u = &mut s.units[id];
         u.carrier = None;
         u.assignment = Some(target);
@@ -142,6 +145,8 @@ fn freight(s: &mut Simulation, id: usize, dt: f32) {
             s.units[id].cursor = 0;
             deposit_cargo(s, id);
         } else if !u.path.is_empty() {
+            return;
+        } else if rail::handoff(s, id) {
             return;
         } else {
             return_load(s, id);
@@ -207,7 +212,9 @@ fn freight(s: &mut Simulation, id: usize, dt: f32) {
     u.cargo = cargo;
     u.carry = count as f32 * 10.;
     u.wait_load = 0.;
-    return_load(s, id);
+    if !rail::handoff(s, id) {
+        return_load(s, id);
+    }
 }
 
 fn follow(s: &mut Simulation, id: usize) {

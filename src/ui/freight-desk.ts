@@ -130,6 +130,15 @@ export class FreightDesk {
       this.dialog.close();
       this.focus(p.x, p.z);
     };
+    el("local").onclick = (event) => {
+      const row = (event.target as Element).closest<HTMLButtonElement>(
+        "button[data-station]",
+      );
+      if (!row) return;
+      const at = Number(row.dataset.station) * 4;
+      this.dialog.close();
+      this.focus(this.data[at + 1], this.data[at + 2]);
+    };
     el("start").onclick = () => this.order(0);
     el("pause").onclick = () => this.order(this.report[4] ? 1 : 2);
     const engine = el("engine"),
@@ -236,6 +245,41 @@ export class FreightDesk {
     }
     if (this.dialog.open) this.draw();
   }
+  private localLines() {
+    const routes: string[] = [];
+    let works = 0,
+      sidings = 0;
+    for (let i = 0; i < this.rail.length; i += 4) {
+      const state = this.rail[i];
+      if (state === 18) sidings++;
+      if (state === 14) works++;
+      if (
+        this.data[i] !== 28 ||
+        this.data[i + 3] < 1 ||
+        !((state >= 9 && state <= 12) || state === 17)
+      )
+        continue;
+      const loads = this.rail[i + 1];
+      const label =
+        state === 9
+          ? "Awaiting goods"
+          : state === 10
+            ? "Loading · " + loads
+            : state === 11
+              ? "Hauling · " + loads
+              : state === 12
+                ? "Returning"
+                : "Interrupted";
+      routes.push(
+        `<button data-station="${i / 4}" title="Focus pickup depot"><span>Line ${routes.length + 1} ↗</span><span>${label}</span><b>${quantity(this.rail[i + 3])} delivered</b></button>`,
+      );
+    }
+    const selected = this.rail[this.site * 4];
+    if (!routes.length || selected < 9 || selected === 16) {
+      return `<b>${trainStatus(this.rail, this.site, this.age, this.tech)}</b><p>For local deliveries, staff two depots. Keep track within 10 and storage within 18 of the far depot.</p>`;
+    }
+    return `<div class="dispatch-lines">${routes.join("")}</div><small>${works} pickup ${works === 1 ? "site" : "sites"} · ${sidings} ${sidings === 1 ? "siding" : "sidings"} · ${this.age < 6 ? "1 coal per trip" : "2 MW per depot"}</small>`;
+  }
   private draw() {
     const r = this.report,
       active = r[0] === this.site,
@@ -327,14 +371,10 @@ export class FreightDesk {
     html(
       "ledger",
       exists
-        ? `<b>${status(r)}${active ? "" : " · Other depot"}</b><p>${loaded ? good(r[1], r[6] * TRADE_LOTS[r[1]]) + " → " + good(r[2], r[6] * IMPORT_LOTS[r[2]]) : "No cargo in transit"}${r[6] && !r[4] ? " · Final trip" : ""}</p><small>${quantity(r[10])} lots delivered · Last 60 seconds</small><p>${r[15] ? "+" + good(r[13], r[15]) + " &nbsp; −" + good(r[12], r[14]) : r[10] ? "No recent arrivals" : "No arrivals yet"}</p>`
+        ? `<b>${loaded ? "Shipment in transit" : !r[4] ? "Contract paused" : "Standing order"}${active ? "" : " · Other depot"}</b><p>${loaded ? good(r[1], r[6] * TRADE_LOTS[r[1]]) + " → " + good(r[2], r[6] * IMPORT_LOTS[r[2]]) : good(r[1], TRADE_LOTS[r[1]]) + " → " + good(r[2], IMPORT_LOTS[r[2]]) + " per lot"}${r[6] && !r[4] ? " · Final trip" : ""}</p><small>${quantity(r[10])} lots total · Last delivery in the past minute</small><p>${r[15] ? "+" + good(r[13], r[15]) + " &nbsp; −" + good(r[12], r[14]) : r[10] ? "No recent arrivals" : "Awaiting first train"}</p>`
         : `<p>One terminal opens the island to trade. No second station or staff assignment needed.</p><small>Up to 10 lots every minute</small><p>${good(from, 10 * TRADE_LOTS[from])} → ${good(to, 10 * IMPORT_LOTS[to])}</p>`,
     );
-    const local = trainStatus(this.rail, this.site);
-    html(
-      "local",
-      `<b>${local}</b><p>Local trains bring goods from your works to storage. The coastal contract runs separately.</p>`,
-    );
+    html("local", this.localLines());
     text(
       "foot",
       (modern

@@ -73,7 +73,7 @@ Only Frontier Valley starts with a bridge. It is an entry in `world.ts`'s `start
 | `relocation.rs`               | Validated building transforms, preserved activities, worker rerouting and garrisons        |
 | `roster.rs`                   | Building unlock mask, hall milestone, unit and producer requirements, speeds and durations |
 | `freight.rs`                  | One coastal service per town, reservations, billing, refunds and delivery timing |
-| `rail.rs`                     | Connected tracks, crew, yard reservations, fuel, train motion and depot reports            |
+| `rail.rs`                     | Track graph, sidings, truck transfers, yard rotation, fuel and train motion            |
 | `specialists.rs`              | Healer follow orders and recovery, freight pickup, buffering and delivery                  |
 | `training.rs`                 | Prices, stable recruit IDs, queues, refunds, housing and safe exits                        |
 | `ages.rs`                     | Government research, unlocks and settlement advancement                                    |

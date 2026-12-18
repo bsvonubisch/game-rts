@@ -125,7 +125,7 @@ export const projects = [
   ],
   [
     "Container shipping",
-    "Freight trucks carry two additional loads",
+    "Freight trucks carry two extra loads and local trains carry eight more",
     240,
     "store",
     6,

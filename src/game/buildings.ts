@@ -339,7 +339,7 @@ export const BUILDINGS = [
     stone: 4,
     half: 2,
     description:
-      "Drag a line between depots. Tracks join automatically and allow foot traffic.",
+      "Drag between depots. Extend a branch to collect within 14 of its end. Trucks can drop off there.",
   },
   {
     name: "Memorial fountain",

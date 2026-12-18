@@ -488,6 +488,61 @@ const report = (s, id) =>
   Array.from(
     new Float32Array(s.memory.buffer, s.rail_report_ptr() + 16 * id, 4),
   );
+test("Only a branch on a working main line extends the collection area", () => {
+  const { s, source } = freightLine();
+  s.dev_grant(7, 20);
+  const remote = building(s, 8, -2, 34);
+  staff(s, remote, 1, -2, 39);
+  const tip = building(s, 29, -2, 24);
+  run(s, 2);
+  assert.equal(report(s, remote)[0], 0);
+  assert.equal(report(s, tip)[0], 0);
+  for (let z = 4; z <= 20; z += 4) building(s, 29, -2, z);
+  run(s, 2);
+  assert.equal(report(s, tip)[0], 18);
+  assert.equal(report(s, remote)[0], 14);
+  run(s, 24);
+  assert.ok(report(s, source)[3] > 0);
+  assert.equal(s.demolish(tip), 1);
+  assert.equal(s.demolish(tip + 5), 1);
+  run(s, 1);
+  assert.equal(report(s, remote)[0], 0);
+});
+test("A tractor can hand cargo to rail, with a single delayed delivery after a line break", () => {
+  const { s, source } = freightLine();
+  s.dev_grant(7, 5);
+  const remote = building(s, 8, -48, -8);
+  const miner = s.spawn_worker(-48, -3);
+  assert.ok(s.assign_workplace(miner, remote) >= 0);
+  const truck = s.spawn_kind(13, -46, -2);
+  assert.equal(s.assign_support(truck, remote), 1);
+  for (let i = 0; i < 30 * 15 && !s.buffered_loads(remote); i++) s.step(1 / 30);
+  assert.equal(s.buffered_loads(remote), 1);
+  s.stop_unit(miner);
+  for (let i = 0; i < 30 * 60 && report(s, source)[0] !== 10; i++)
+    s.step(1 / 30);
+  const [state, count] = report(s, source);
+  assert.equal(state, 10);
+  assert.equal(count, 1);
+  assert.equal(s.stock(1), 0);
+  assert.equal(s.demolish(6), 1);
+  run(s, 1);
+  assert.equal(report(s, source)[0], 17);
+  assert.equal(s.stock(1), 0);
+  run(s, 40);
+  assert.equal(s.stock(1), count * 10);
+  assert.equal(report(s, source)[3], count);
+  assert.equal(s.stock(7), 5);
+});
+test("Modern depots use the power grid and keep delivering without a coal reserve", () => {
+  const { s, mine, source } = freightLine();
+  s.dev_advance();
+  building(s, 32, 40, 0);
+  staff(s, mine, 3, -25, -3);
+  run(s, 36);
+  assert.equal(s.grid_info(2), 4);
+  assert.ok(report(s, source)[3] > 0);
+});
 test("broken tracks never teleport or duplicate loaded freight", () => {
   const { s, source, mine } = freightLine();
   s.dev_grant(7, 1);

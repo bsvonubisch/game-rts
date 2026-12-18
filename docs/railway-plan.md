@@ -1,25 +1,39 @@
 # Freight from beyond the island
 
-Design proposal for Industrial and Modern towns. The figures below are playtest targets.
+## What to try
 
-**Why build a railway?** A truck can empty a mine. Only a train can bring a large, scheduled shipment from outside the map. A city with spare timber and an iron shortage gains a reason to protect a rail line even if its warehouses are perfectly placed.
+Load [Steam Junction](https://vu-rts.web.app/?map=river&seed=17&raids=off&demo=industrial) or [Rail City](https://vu-rts.web.app/?map=river&seed=17&raids=off&demo=rail). Click the train timer under the resource bar. The freight desk tracks a coastal shipment and two local routes. Click a line to visit its pickup depot, or select **Freight pier** to watch the train meet the cargo ship.
 
-## First connection
+| Town | Surplus sold | Protected wood | Maximum shipment | Round trip |
+| --- | ---: | ---: | ---: | ---: |
+| Steam Junction | 200 wood | 300 | 60 iron | 24 s |
+| Rail City | 200 wood | 400 | 40 refined metal | 18–30 s |
 
-1. Give each starting position a coastal freight pier with a rail ferry, or a tunnel on maps with a mountain edge. Match the distance, usable approaches and exposure for all players. The connection belongs to the map and cannot be demolished or monopolized.
-2. Research Railways, build one terminal and drag a route to the marked connection. Show total cost, turns, conflicts and the first train's expected arrival before confirming. The terminal includes the engine and crew. A whole route should take one construction order and should not exhaust the building limit.
-3. Pick one recurring exchange. The terminal suggests a surplus and a shortage, shows the exact amounts and protects a stock reserve. Example at today's exchange rates: keep 300 wood, exchange up to 200 excess wood for 60 iron every minute. With 360 wood, dispatch only three lots of 20 for 18 iron. Skip the trip below one full lot.
-4. Show the arriving train, its load, the next shipment and the last minute's net gain. No payment until departure. Credit arrivals exactly once. A cut line holds paid freight until repair. A terminal lost in transit returns the original payment once.
+## One coastal contract
 
-## Local freight is optional
+Research Railway engineering at the academy and build a depot. Choose the goods, set a reserve and drag the engine across the diagram to the pier. **Connect pier** works too. The game routes track automatically, including tunnels under existing structures. The permanent connection costs 120 wood and 60 stone and includes the train and its crew. It uses no extra building slots. A second depot can take over the contract for the same fee. It cannot add another departure.
 
-- Extend pickup reach from 16 to 28 units. Snap inexpensive, unstaffed sidings onto a connected line to reach outer works. Highlight covered producers when placing a station.
-- Trucks serve remote sites, feed sidings and take over uncollected loads during a disruption. Reserve each cargo once. Release reservations when a route fails.
-- Keep the trading post for frequent, smaller trades on multiple routes. Cap external rail volume per town and retain the same exchange rates to avoid profitable trading loops.
-- Industrial engines spend coal per departure. Modern electricity improves turnaround with backup traction during shortages. Extra stations extend coverage without multiplying outside trade.
+The train takes up to ten whole lots per minute at trading post rates. With 360 wood and a reserve of 300, the next shipment trades 60 wood for 18 iron. The setup fee and local consumption can still use the reserve. Stock leaves on departure and imports arrive on return. The trading post can run several smaller orders alongside this one.
 
-## Rollout and test
+Steam costs two coal per coastal departure. Modern depots draw two megawatts each and use backup traction during outages. If the depot drops below half health, repair it. A depot connected to track when the contract opens needs a working piece within ten units. A broken connection holds the cargo. A destroyed terminal returns its undelivered export once. Pause finishes the current trip. Layouts save the order and paused state, then start a fresh timetable.
 
-Start with the external link and contract panel, then add optional sidings and truck handoff. Preserve old local routes and saved layouts. Give the AI the same costs, capacity and vulnerability. Demonstrate both in Steam Junction and Rail City.
+## Local freight
 
-Compare trucks alone, rail alone and mixed freight on all five maps. Measure deliveries, idle workers, missed orders, cost recovery and frame times over ten minutes. Verify simultaneous deals, destruction, repairs, resource reserves and mirrored starts in online play. A compact town should have a viable truck economy and a large, resource-starved town should benefit measurably from protecting rail.
+Staff two depots, connect the tracks within ten units of each and put a warehouse or storehouse within 18 of the receiving end. A pickup depot serves works within 28. Drag a branch from this line to collect within 14 of the dead end. Select the end to see its pickup circle. A siding needs no extra crew.
+
+Steam trains carry 32 loads and use one coal per trip. Electric trains carry 40 loads, rising to 48 with Container shipping. A partly loaded train departs after six seconds. Busy lines rotate which producer loads first. Assigned tractors and trucks keep their own pickups. They can deliver to a nearby rail stop if it saves a drive. If a link breaks, the crew walks accepted freight to storage and the other loads stay with the producer or truck.
+
+## Balance check
+
+Run `node tests/rail-economy.mjs` after a build to compare ten minutes of each freight setup on all five maps. The benchmark uses a fixed seed, all available technology, staffed works, identical stocks, no raids and one paid coastal connection for towns with rail. The truck comparison removes all tracks and depots. Remote works use workers when no truck is available. The comparison measures operating results on existing layouts. It excludes the cost of constructing the town and training its staff.
+
+| Ten minutes on Splitwater | Vehicles | Local rail loads | Net wood | Net iron | Net refined metal |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Steam Junction, tractors | 14 | 0 | +8,690 | +5,257 | +1,443 |
+| Steam Junction, rail | 0 | 3,792 | +7,060 | +3,100 | +1,443 |
+| Steam Junction, mixed | 4 | 3,792 | +7,060 | +6,251 | +1,443 |
+| Rail City, trucks | 14 | 0 | +8,940 | +6,073 | +1,443 |
+| Rail City, rail | 0 | 4,596 | +6,910 | +3,057 | +1,843 |
+| Rail City, mixed | 4 | 4,596 | +6,910 | +6,210 | +1,843 |
+
+The local trains can replace ten vehicles on the long runs. The remaining four serve producers near storage. Keeping these short routes earns more iron than leaving workers to deliver on foot. Each coastal connection delivered 100 lots in the test. The wood difference includes the export payments and the connection fee.

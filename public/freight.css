@@ -287,6 +287,34 @@ body:has(
   padding: 11px 20px;
   text-align: center;
 }
+#dispatch .dispatch-lines {
+  display: grid;
+  gap: 5px;
+  max-height: 114px;
+  overflow-y: auto;
+  margin-bottom: 8px;
+}
+#dispatch .dispatch-lines button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 6px 8px;
+  font-size: 12px;
+  border: 1px solid #536963;
+  background: #203839;
+}
+#dispatch .dispatch-lines button:hover {
+  border-color: #deb36a;
+}
+#dispatch .dispatch-lines span:first-child { color: #fed389; }
+#dispatch .dispatch-lines b { color: #acddc2; }
+@media (max-height: 695px) {
+  #dispatch header { padding-block: 8px 5px; }
+  #dispatch section { padding-block: 10px; }
+  #dispatch footer { padding-block: 7px; }
+}
 @media (max-width: 670px) {
   .dispatch-grid {
     grid-template-columns: 1fr;

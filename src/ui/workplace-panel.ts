@@ -23,7 +23,13 @@ import {
 
 // See rail.rs for the four fields per site. Keep setup help visible at
 // the depot that needs attention, including before the first departure.
-export function trainStatus(report: Float32Array, site: number) {
+export function trainStatus(
+  report: Float32Array,
+  site: number,
+  age: number,
+  tech: number,
+) {
+  const capacity = age < 6 ? 32 : knows(tech, 38) ? 48 : 40;
   const at = site * 4,
     loads = report[at + 1],
     total = report[at + 3];
@@ -42,19 +48,25 @@ export function trainStatus(report: Float32Array, site: number) {
       case 8:
         return "Out of coal. Each trip needs 1 coal.";
       case 9:
-        return "Waiting for cargo · Staff a mine or lodge within 28. Delivery needs storage within 18 of the far depot.";
+        return "Waiting for freight · Staff a mine or lodge within 28, or within 14 of a siding.";
       case 10:
-        return "Loading " + loads + " / 8 · Departs in " + report[at + 2] + "s";
+        return (
+          "Loading " +
+          loads +
+          " / " +
+          capacity +
+          " · Departs in " +
+          report[at + 2] +
+          "s"
+        );
       case 11:
-        return "In transit · " + loads + " / 8 loads aboard";
+        return "In transit · " + loads + " / " + capacity + " loads aboard";
       case 12:
         return "Returning empty for the next pickup";
       case 13:
         return loads
           ? "Receiving · " + loads + " loads inbound"
           : "Receiving depot · Waiting for train";
-      case 15:
-        return "Vehicles are collecting nearby freight. Release a vehicle for rail pickup.";
       case 17:
         return (
           "Route interrupted · Crew carrying " +
@@ -164,7 +176,10 @@ export class WorkplacePanel {
     this.root.classList.toggle("hidden", site < 0 || !workplace(kind));
     if (site < 0 || !workplace(kind)) return;
     const service: Record<number, [string, string]> = {
-      28: ["Train crew", kind === 28 ? trainStatus(railReport, site) : ""],
+      28: [
+        "Local train crew",
+        kind === 28 ? trainStatus(railReport, site, age, tech) : "",
+      ],
     };
     const at = site * WORKPLACE_SIZE,
       colliery = kind === 23,

@@ -17,6 +17,9 @@ struct Train {
     wait: f32,
     returning: bool,
     loads: Vec<(usize, u8)>,
+    sidings: Vec<usize>,
+    staged: Vec<usize>,
+    next_yard: usize,
 }
 fn ready(b: &Building) -> bool {
     b.active && b.progress >= 1. && b.hp > 0.
@@ -52,44 +55,139 @@ fn network(s: &Simulation, source: usize) -> Option<Train> {
         })
         .filter_map(|(i, b)| Some((i, track_at(s, b)?)))
         .collect();
+    let mut destination = None;
+    let mut leaves = Vec::new();
     while let Some(at) = queue.pop_front() {
-        if at != first {
+        if at != first && destination.is_none() {
             if let Some(&(sink, _)) = sinks.iter().find(|(_, last)| *last == at) {
-                let mut path = Vec::new();
-                let mut node = at;
-                loop {
-                    let b = &s.buildings[node];
-                    path.push((b.x, b.z));
-                    if node == first {
-                        break;
-                    }
-                    node = parent[node];
-                }
-                path.reverse();
-                return Some(Train {
-                    source,
-                    sink,
-                    path,
-                    returning: false,
-                    distance: 0.,
-                    wait: 0.,
-                    loads: Vec::new(),
-                });
+                destination = Some((sink, at));
             }
         }
+        let mut neighbors = 0;
         for (i, b) in s.buildings.iter().enumerate() {
-            if parent[i] == usize::MAX
-                && b.kind == TRACK
-                && ready(b)
-                && (distance(&s.buildings[at], b) - 4.).abs() < 0.04
-            {
-                parent[i] = at;
-                queue.push_back(i);
+            if b.kind == TRACK && ready(b) && (distance(&s.buildings[at], b) - 4.).abs() < 0.04 {
+                neighbors += 1;
+                if parent[i] == usize::MAX {
+                    parent[i] = at;
+                    queue.push_back(i);
+                }
+            }
+        }
+        if neighbors == 1 && at != first {
+            leaves.push(at);
+        }
+    }
+    let (sink, last) = destination?;
+    // Only dead ends outside the depot-to-depot run are sidings. A
+    // disconnected length of rail never qualifies for remote collection.
+    leaves.retain(|&i| i != last && !sinks.iter().any(|&(_, end)| i == end));
+    let mut path = Vec::new();
+    let mut node = last;
+    loop {
+        let b = &s.buildings[node];
+        path.push((b.x, b.z));
+        if node == first {
+            break;
+        }
+        node = parent[node];
+    }
+    path.reverse();
+    Some(Train {
+        source,
+        sink,
+        path,
+        sidings: leaves,
+        staged: Default::default(),
+        next_yard: 0,
+        returning: false,
+        distance: 0.,
+        wait: 0.,
+        loads: Vec::new(),
+    })
+}
+
+// A cart keeps ownership until it reaches the handoff point. If the branch
+// closes or the platform fills up while driving, continue to normal storage.
+pub(super) fn handoff(s: &mut Simulation, id: usize) -> bool {
+    let u = &s.units[id];
+    if s.rail.trains.is_empty() || u.assignment.is_none() || (s.age == 5 && s.stock[COAL] < 1.) {
+        return false;
+    }
+    let count = (u.carry / 10.).round() as usize;
+    if count == 0 {
+        return false;
+    }
+    let distance_to = |(x, z): (f32, f32)| (x - u.x).hypot(z - u.z);
+    let direct = s
+        .buildings
+        .iter()
+        .filter(|b| ready(b) && matches!(b.kind, 1 | WAREHOUSE))
+        .map(|b| distance_to(building_exit(b.x, b.z, b.rotation)))
+        .fold(f32::INFINITY, f32::min);
+    let mut best = None;
+    let mut limit = (direct * 0.75).min(42.);
+    for (index, t) in s.rail.trains.iter().enumerate() {
+        if t.staged.len() + count > PLATFORM
+            || !ready(&s.buildings[t.source])
+            || !ready(&s.buildings[t.sink])
+        {
+            continue;
+        }
+        for stop in std::iter::once(t.source).chain(t.sidings.iter().copied()) {
+            let b = &s.buildings[stop];
+            if !ready(b) {
+                continue;
+            }
+            let point = if stop == t.source {
+                building_exit(b.x, b.z, b.rotation)
+            } else {
+                (b.x, b.z)
+            };
+            let d = distance_to(point);
+            if d < limit {
+                best = Some((index, point));
+                limit = d;
             }
         }
     }
-    None
+    let Some((index, point)) = best else {
+        return false;
+    };
+    if limit <= 2.6 {
+        let t = &mut s.rail.trains[index];
+        for _ in 0..count {
+            t.staged.push(u.cargo);
+        }
+        s.units[id].carry = 0.;
+        s.units[id].phase = 11;
+        return true;
+    }
+    let Some(path) = route(&s.blocked, (u.x, u.z), point) else {
+        return false;
+    };
+    if path
+        .last()
+        .is_none_or(|p| (p.0 - point.0).hypot(p.1 - point.1) > 2.6)
+    {
+        return false;
+    }
+    // A close point across a wall or river can still be a long drive.
+    let mut at = (u.x, u.z);
+    let mut length = 0.;
+    for &(x, z, _) in &path {
+        length += (x - at.0).hypot(z - at.1);
+        at = (x, z);
+    }
+    if length >= direct {
+        return false;
+    }
+    let u = &mut s.units[id];
+    u.phase = 4;
+    u.path = path;
+    u.cursor = 0;
+    true
 }
+
 fn deliver(stock: &mut [f32; STOCK_COUNT], buildings: &mut [Building], train: &mut Train) {
     for (cargo, lots) in train.loads.drain(..) {
         for i in [train.source, train.sink] {
@@ -110,6 +208,7 @@ fn deliver(stock: &mut [f32; STOCK_COUNT], buildings: &mut [Building], train: &m
     }
 }
 pub(super) fn refresh(s: &mut Simulation) {
+    let fueled = s.age >= 6 || s.stock[COAL] >= 1.;
     let mut previous = std::mem::take(&mut s.rail.trains);
     for b in &mut s.buildings {
         b.production.station = None;
@@ -152,7 +251,12 @@ pub(super) fn refresh(s: &mut Simulation) {
             .iter()
             .position(|t| t.source == i && t.sink == line.sink && t.path == line.path)
         {
+            let sidings = line.sidings;
             line = previous.swap_remove(at);
+            line.sidings = sidings;
+        }
+        for &id in &line.sidings {
+            s.buildings[id].production.signal = 18;
         }
         let mut jobs = false;
         let mut tractors = false;
@@ -161,37 +265,41 @@ pub(super) fn refresh(s: &mut Simulation) {
             if ready(yard)
                 && matches!(yard.kind, workplaces::LODGE | workplaces::MINE | COAL_MINE)
                 && yard.production.station.is_none()
-                && distance(&s.buildings[i], yard) <= 28.
             {
+                let d = distance(&s.buildings[i], yard);
+                let spur = line
+                    .sidings
+                    .iter()
+                    .map(|&id| distance(&s.buildings[id], yard))
+                    .fold(f32::INFINITY, f32::min);
                 if specialists::cart_at(s, j) {
-                    tractors = true;
+                    tractors |= d.min(spur) <= 48.;
                     continue;
                 }
-                if s.stock[COAL] < 1. {
+                if (d > 28. && spur > 14.) || !fueled {
                     continue;
                 }
                 s.buildings[j].production.station = Some(i);
                 jobs = true;
             }
         }
-        if jobs || !line.loads.is_empty() || line.returning {
+        if jobs
+            || (fueled && (tractors || !line.staged.is_empty()))
+            || !line.loads.is_empty()
+            || line.returning
+        {
             if s.buildings[line.sink].production.signal != 2 {
                 s.buildings[line.sink].production.signal = 1;
             }
             s.buildings[i].production.signal = 2;
             s.rail.trains.push(line);
         } else if s.buildings[i].production.signal != 1 {
-            s.buildings[i].production.signal = if s.stock[COAL] < 1. {
-                8
-            } else if tractors {
-                15
-            } else {
-                16
-            };
+            s.buildings[i].production.signal = if !fueled { 8 } else { 16 };
         }
     }
     // The crew completes a paid trip on foot if track or staffing is lost.
-    for t in previous {
+    for mut t in previous {
+        t.loads.extend(t.staged.drain(..).map(|cargo| (cargo, 1)));
         if t.loads.is_empty() {
             continue;
         }
@@ -199,8 +307,20 @@ pub(super) fn refresh(s: &mut Simulation) {
         s.rail.transfers.push((t, 2. + remaining / 3.));
     }
 }
-const CAPACITY: u8 = 8;
+// Size a full train for several busy yards. Small shippers still depart
+// on the six-second timer. Long electric routes benefit from grid power.
+fn train_capacity(s: &Simulation) -> u8 {
+    if s.age < 6 {
+        32
+    } else if s.academy.knows(academy::CONTAINERS) {
+        48
+    } else {
+        40
+    }
+}
 const WAIT: f32 = 6.;
+// At most half a steam train. Direct producers always have space too.
+const PLATFORM: usize = 16;
 
 // Both vehicles sample the same line, including through bends.
 fn pose(path: &[(f32, f32)], distance: f32) -> [f32; 3] {
@@ -211,8 +331,15 @@ fn pose(path: &[(f32, f32)], distance: f32) -> [f32; 3] {
     [x + (nx - x) * f, z + (nz - z) * f, (nx - x).atan2(nz - z)]
 }
 
-fn dispatch(t: &mut Train, buildings: &mut [Building], coal: &mut f32, dt: f32) -> u8 {
-    if *coal < 1. {
+fn dispatch(
+    t: &mut Train,
+    buildings: &mut [Building],
+    coal: &mut f32,
+    fuel: f32,
+    capacity: u8,
+    dt: f32,
+) -> u8 {
+    if *coal < fuel {
         t.wait = 0.;
         return 0;
     }
@@ -220,18 +347,25 @@ fn dispatch(t: &mut Train, buildings: &mut [Building], coal: &mut f32, dt: f32) 
         .iter()
         .filter(|b| ready(b) && b.production.station == Some(t.source))
         .map(|b| b.production.stored)
-        .fold(0u8, u8::saturating_add);
+        .fold(t.staged.len() as u8, u8::saturating_add);
     if waiting == 0 {
         t.wait = 0.;
         return 0;
     }
     t.wait += dt;
-    if waiting < CAPACITY && t.wait < WAIT {
+    if waiting < capacity && t.wait < WAIT {
         return waiting;
     }
-    let mut room = CAPACITY;
-    for b in buildings {
-        if !ready(b) || b.production.station != Some(t.source) {
+    let mut room = capacity;
+    // Leave space for the yards when trucks are busy. Empty each producer
+    // in rotating order, so a full train never favors the oldest mine.
+    room -= t.staged.len() as u8;
+    t.loads.extend(t.staged.drain(..).map(|cargo| (cargo, 1)));
+    let start = t.next_yard;
+    for offset in 0..buildings.len() {
+        let id = (start + offset) % buildings.len();
+        let b = &mut buildings[id];
+        if !ready(b) || b.production.station != Some(t.source) || b.production.stored == 0 {
             continue;
         }
         while room > 0 && b.production.stored > 0 {
@@ -239,12 +373,13 @@ fn dispatch(t: &mut Train, buildings: &mut [Building], coal: &mut f32, dt: f32) 
             room -= cargo.1;
             t.loads.push(cargo);
         }
+        t.next_yard = (id + 1) % buildings.len();
         if room == 0 {
             break;
         }
     }
     t.wait = 0.;
-    *coal -= 1.;
+    *coal -= fuel;
     0
 }
 
@@ -296,6 +431,12 @@ pub fn advance(s: &mut Simulation, dt: f32) {
             s.rail.report[at..at + 3].copy_from_slice(&[17., count as f32, remaining.ceil()]);
         }
     }
+    let capacity = train_capacity(s);
+    let speed_per_crew = if s.age >= 6 {
+        7. + 2. * s.energy.coverage()
+    } else {
+        7.
+    };
     for t in &mut s.rail.trains {
         let staff = s.buildings[t.source]
             .production
@@ -303,11 +444,18 @@ pub fn advance(s: &mut Simulation, dt: f32) {
             .min(s.buildings[t.sink].production.staff);
         let end = (t.path.len() - 1) as f32 * 4.;
         let waiting = if !t.returning && t.loads.is_empty() && staff > 0 {
-            dispatch(t, &mut s.buildings, &mut s.stock[COAL], dt)
+            dispatch(
+                t,
+                &mut s.buildings,
+                &mut s.stock[COAL],
+                if s.age < 6 { 1. } else { 0. },
+                capacity,
+                dt,
+            )
         } else {
             0
         };
-        let speed = staff as f32 * 5.;
+        let speed = staff as f32 * speed_per_crew;
         if t.returning {
             t.distance = (t.distance - dt * speed).max(0.);
             if t.distance == 0. {

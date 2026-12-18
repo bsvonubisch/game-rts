@@ -16,6 +16,7 @@ pub struct Grid {
 
 fn demand(kind: u32) -> f32 {
     match kind {
+        DEPOT => 2.,
         FACTORY => 12.,
         YARD => 6.,
         AIRPORT => 16.,

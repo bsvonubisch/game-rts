@@ -73,6 +73,9 @@ try {
     await p.click("#dispatch-pause");
     await p.waitForFunction(() => window.__rts.inspectShipping()[4] === 1);
     await p.setViewportSize({ width: 980, height: 645 });
+    await p.waitForFunction(
+      () => document.querySelectorAll(".dispatch-lines button").length === 2,
+    );
     await shot("compact");
     assert.ok(
       await p
@@ -89,6 +92,34 @@ try {
     );
     assert.deepEqual(errors, []);
     console.log("Arrived, changed and saved", demo, await read());
+    // Load a pre-contract save and make the first connection by dragging.
+    await p.setViewportSize({ width: 1440, height: 910 });
+    await p.evaluate(() => {
+      const k = "first-dawn.layout.v1";
+      const save = JSON.parse(localStorage.getItem(k));
+      for (const b of save.buildings) delete b.coastal;
+      localStorage.setItem(k, JSON.stringify(save));
+    });
+    await useTool(p, "#dev-load-layout");
+    await p.uncheck("#layout-match-rival");
+    await p.click("#layout-accept");
+    await p.waitForFunction(() => window.__rts.inspectShipping()[0] === -1);
+    await useTool(p, "#dev-all");
+    await p.click("#dispatch-badge");
+    await p.waitForFunction(
+      () => !document.getElementById("dispatch-start").disabled,
+    );
+    await shot("new");
+    const line = await p.locator("#dispatch-line").boundingBox();
+    await p.locator("#dispatch-engine").hover();
+    await p.mouse.down();
+    await p.mouse.move(line.x + line.width, line.y + line.height / 2, {
+      steps: 10,
+    });
+    await p.mouse.up();
+    await p.waitForFunction(() => window.__rts.inspectShipping()[0] >= 0);
+    assert.deepEqual(errors, []);
+    console.log("Connected by drag", demo);
     await p.close();
   }
 } finally {

@@ -31,6 +31,9 @@ const depot: Zone[] = [
     accepts: (k) => k === 1 || k === 27,
   },
 ];
+const siding: Zone[] = [
+  { label: "Siding", radius: 14, color: RANGE.amber, accepts: freightSite },
+];
 const sawmill: Zone[] = [
   { label: "Lodges", radius: 20, color: RANGE.green, accepts: (k) => k === 7 },
 ];
@@ -92,7 +95,9 @@ export function zones(
   age: number,
   tech: number,
   guards?: number[],
+  isSiding = false,
 ): Zone[] {
+  if (kind === 29 && isSiding) return siding;
   if (kind === 36)
     return [{ label: "Air cover", radius: AIR_COVER, color: RANGE.blue }];
   if (kind === 26) return yardZones;

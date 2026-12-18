@@ -1880,7 +1880,18 @@ function updateBuildingStats() {
   );
   desk.select(b.kind === 28 && complete ? b.id : -1);
   const gridStatus = $("grid-status");
-  gridStatus.hidden = ![32, 34, 36, 37].includes(b.kind);
+  gridStatus.hidden = ![28, 29, 32, 34, 36, 37].includes(b.kind);
+  if (b.kind === 28)
+    gridStatus.textContent =
+      settlementAge < 6
+        ? "Local trains · 1 coal per trip"
+        : "Electric depot · 2 MW · " +
+          (grid[1] >= grid[2] ? "Full power" : "Reduced speed");
+  if (b.kind === 29)
+    gridStatus.textContent =
+      railReport[b.id * 4] === 18
+        ? "Siding · Collects within 14. Trucks can drop off here."
+        : "Branch from a staffed line to extend pickup range.";
   if (b.kind === 36)
     gridStatus.textContent =
       b.progress < 1
@@ -4680,6 +4691,7 @@ function render() {
               : -1,
           )
         : undefined,
+      rangeId != null && railReport[rangeId * 4] === 18,
     ),
     buildingState,
     buildingRotations,

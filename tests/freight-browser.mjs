@@ -11,13 +11,12 @@ try {
   for (const mode of ["gpu", "gl"]) {
     const p = await browser.newPage({ viewport: { width: 1440, height: 910 } });
     p.setDefaultTimeout(11000);
-    const { errors, shot, pan, select } = await ageTown(
-      p,
-      mode,
-      5,
-      "freight",
-      4,
-    );
+    const {
+      errors,
+      shot,
+      pan: panWorld,
+      select,
+    } = await ageTown(p, mode, 5, "freight", 4);
     try {
       await p.goto("http://127.0.0.1:4173/?seed=0&raids=off");
       await p.waitForFunction(() => window.__rts?.ready);
@@ -73,6 +72,11 @@ try {
       await p.waitForFunction(
         () => document.querySelector("#coal-count").textContent === "10,000",
       );
+      // Legacy layouts translate relative to the storehouse on each island.
+      const home = await p.evaluate(() =>
+        window.__rts.selectableBuildings.find((b) => b.key === "built:1"),
+      );
+      const pan = (x, z) => panWorld(home.x + x + 10, home.z + z + 2);
       await pan(-6, 13);
       await useTool(p, "#dev-staff");
       await p.waitForFunction(() => window.__rts.inspectRail()[5 * 4] === 14);
@@ -80,7 +84,7 @@ try {
       await select(4);
       await p.waitForFunction(() => window.__rts.inspectRail()[4 * 4] === 11);
       const pickup = await p.evaluate(() => window.__rts.inspectRange());
-      assert.deepEqual(pickup.radii, [10, 16, 18]);
+      assert.deepEqual(pickup.radii, [10, 28, 18]);
       assert.deepEqual(pickup.affected, [11, 12, 5]);
       assert.match(
         await p.innerText("#freight-status"),

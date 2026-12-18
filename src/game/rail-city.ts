@@ -27,7 +27,7 @@ export function railCity(bridge: Layout["buildings"][number]): Layout {
   add(0, -19, -1);
   add(1, -10, -2);
   buildings.push(bridge);
-  // Both source terminals serve only local workplaces. Each receiving
+  // The first pickup depot also hosts the coastal train. Each receiving
   // terminal has its own warehouse, outside the pickup district.
   for (const side of [-1, 1]) {
     const z = side * 20;
@@ -39,7 +39,7 @@ export function railCity(bridge: Layout["buildings"][number]): Layout {
     add(27, -14, z);
   }
   // Staff fuel and ore sources before the optional workshops. Every pickup
-  // is within 16 of its terminal. The lumber district shares three sawyers.
+  // is within 28 of its terminal. The lumber district shares three sawyers.
   for (const x of [-108, -98, -88]) {
     add(x === -98 ? 23 : 8, x, -30);
     add(x === -108 ? 23 : 8, x, -10, Math.PI);
