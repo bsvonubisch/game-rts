@@ -570,6 +570,11 @@ export class EconomyView {
         this.smoke ??= new ChimneySmoke(this.scene);
         this.smoke.attach(i, b.root, b.chimney);
       }
+      if (kind === 32 && b.progress < 1 && progress >= 1) {
+        this.smoke ??= new ChimneySmoke(this.scene);
+        for (const x of [-1.76, 1.76])
+          this.smoke.attach(i, b.root, new Vector3(x, 5.4, -1.62), true);
+      }
       b.progress = progress;
       const scale = 0.12 + progress * 0.88;
       if (b.shell.scaling.y !== scale) b.shell.scaling.y = scale;
@@ -593,8 +598,13 @@ export class EconomyView {
         : [],
     );
   }
-  animate(time: number, opening: number, aircraft: readonly VisibleAircraft[]) {
-    this.smoke?.animate(time);
+  animate(
+    time: number,
+    opening: number,
+    aircraft: readonly VisibleAircraft[],
+    stationLoad: number,
+  ) {
+    this.smoke?.animate(time, stationLoad);
     for (const b of this.buildings) {
       if (!b) continue;
       const visible =

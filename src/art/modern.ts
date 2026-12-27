@@ -39,6 +39,32 @@ export function powerStation(scene: Scene) {
       s.box("#5e919c", d * (1.22 + i * 0.68), 1.68, 2.87, 0.58, 1.21, 0.1);
     s.box(yellow, d * 2.08, 0.61, 2.95, 1.94, 0.18, 0.2);
   }
+  // Copper return mains wrap around the hall to the cooling towers.
+  // Leave the central roof and the loading apron clear.
+  for (const d of [-1, 1]) {
+    const x = d * 3.48;
+    s.log("#cb8144", [x, 0.63, -1.62], [x, 0.63, 1.56], 0.145);
+    s.log("#cb8144", [x, 0.63, 1.56], [x, 2.38, 1.56], 0.145);
+    s.log("#cb8144", [x, 2.38, 1.56], [3.1 * d, 2.38, 1.56], 0.145);
+    s.log("#cb8144", [x, 0.63, -1.62], [1.76 * d, 0.63, -1.62], 0.145);
+    for (const z of [-1.12, -0.32, 0.48, 1.28])
+      s.box(graphite, x, 0.61, z, 0.35, 0.37, 0.09);
+    // Roof-mounted transformer bank, ceramic insulators and hazard paint.
+    const tx = d * 2.15;
+    s.box(graphite, tx, 3.18, 1.5, 1.28, 0.44, 1.17);
+    for (let i = -2; i <= 2; i++)
+      s.box("#758b8e", tx + i * 0.23, 3.25, 1.5, 0.105, 0.48, 1.28);
+    s.box(yellow, tx, 3.53, 1.5, 1.23, 0.09, 0.86);
+    for (let j = -1; j <= 1; j++) {
+      const px = tx + j * 0.4;
+      s.box(graphite, px, 3.73, 1.5, 0.095, 0.46, 0.095);
+      for (const y of [3.65, 3.8])
+        s.ball(cream, px, y, 1.5, 0.245, 0.1, 0.245, 6);
+    }
+    s.box(graphite, d * 1.98, 0.47, 3.14, 2.44, 0.2, 0.3);
+    for (let i = -2; i <= 2; i++)
+      s.box(yellow, d * 1.98 + i * 0.49, 0.48, 3.14, 0.24, 0.21, 0.32);
+  }
   s.ball(graphite, 0, 2.65, 3, 1.45, 1.45, 0.29, 12);
   s.log(yellow, [0.17, 3.14, 3.19], [-0.21, 2.64, 3.19], 0.105);
   s.box(yellow, 0, 2.64, 3.19, 0.47, 0.16, 0.12);

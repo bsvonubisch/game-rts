@@ -185,6 +185,9 @@ export class CoastalLine {
   ) {
     this.train = new RailView(scene, shadows);
   }
+  focus() {
+    return this.train.focus(0);
+  }
   update(r: number[], age: number, data: Float32Array) {
     if (age < 5 && !this.port) return;
     if (age >= 5 && !this.port) this.port = pier(this.scene, this.east);

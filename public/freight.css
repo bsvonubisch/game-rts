@@ -1,5 +1,5 @@
 /* Rail operations use the same brass trim and dark enamel as the age plate. */
-#dispatch-badge {
+#dispatch-badge, #dispatch-watch {
   position: fixed;
   top: calc(var(--plate-top) + 40px);
   right: var(--inset);
@@ -19,7 +19,8 @@
 #dispatch-badge.held {
   background: #683723;
 }
-#dispatch-badge[hidden],
+#dispatch-badge[hidden], #dispatch-watch[hidden],
+#dispatch-badge:has(+ #dispatch-watch:not([hidden])),
 #dispatch-open[hidden],
 #dispatch-pause[hidden],
 body:has(
@@ -29,7 +30,7 @@ body:has(
     #activity-log:not(.hidden),
     #age-book[open]
   )
-  #dispatch-badge {
+  :is(#dispatch-badge,#dispatch-watch) {
   display: none;
 }
 #dispatch-badge .hud-icon,
@@ -294,6 +295,17 @@ body:has(
   overflow-y: auto;
   margin-bottom: 8px;
 }
+#dispatch .dispatch-service { display:grid; grid-template-columns: minmax(0,1fr) auto; gap:4px; }
+#dispatch .dispatch-service [data-follow], #dispatch #dispatch-coastal-follow {
+  color: #fed389;
+  border:1px solid #977641;
+  background:#243836;
+  padding:4px 7px;
+  min-height:26px;
+  font-size:12px;
+}
+#dispatch #dispatch-coastal-follow[hidden]{display:none}
+#dispatch .dispatch-service [data-follow]:hover, #dispatch #dispatch-coastal-follow:hover { background:#435644; }
 #dispatch .dispatch-lines button {
   display: flex;
   align-items: center;

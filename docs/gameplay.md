@@ -167,7 +167,11 @@ A departure takes up to ten whole lots from surplus stock every minute. Steam Ju
 
 At full power, vehicle plants, construction yards and airports produce 25% faster, or 50% faster with Grid control. Shortages slow those queues, research and refining. Even without a station, they still run at 65% of base speed. Defenses, repairs and basic training remain available.
 
+The placement preview shows the new building’s electrical demand and the spare capacity or shortfall it would leave on today’s grid. Select an existing site to check its draw and production speed or backup status. The cooling towers release more steam as the load rises.
+
 **Power priority.** Open the oil counter. In Steam Junction, choose **Oil first** for speed or **Coal first** to save oil. The other fuel takes over when needed. In Rail City, **Even** shares a shortage evenly. **Vehicles** prioritizes vehicle plants, construction yards and the airport. **Research** covers research and refining. **Rail** protects local trains and the pier service. Changing priority preserves cargo, queues and research already in progress.
+
+In the **Freight desk**, choose **Follow** on a local line or a moving coastal train. Use the wheel to zoom while following. Press **Esc**, pan, or select **Stop following** to take back the camera. The line number focuses the pickup depot instead.
 
 With **Grid control**, a fully powered city with at least 48 oil gives the chosen sector a 20% boost. The boost burns 0.8 extra oil per second. It stops near 12 oil or during a shortage. **Even** saves fuel. Express trains make a 15-second pier trip and take up to 12 lots per minute. A departing train commits its cargo, so changing priority in transit only affects its speed.
 

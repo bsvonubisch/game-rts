@@ -1,3 +1,18 @@
+#placement-banner.energy-plan {
+  text-align: center;
+  white-space: pre-line;
+  width: min(590px, max(318px, 100vw - 600px));
+  max-width: 95vw;
+  line-height: 1.55;
+  padding: 8px 14px;
+  color: #bed1c9;
+  font-size: 12px;
+}
+#placement-banner.energy-plan::first-line {
+  color: #fee3ae;
+  font-size: 14px;
+  font-weight: bold;
+}
 #energy {
   position: fixed;
   top: var(--plate-top);
@@ -135,16 +150,17 @@
 }
 /* The right dock lives at the foot of the screen for units, but occupies
    this same corner for buildings. Keep both rail controls beside it. */
-#dispatch-badge {
+#dispatch-badge,
+#dispatch-watch {
   z-index: 15;
 }
 body:has(.hud:not(.unit-deck) #selection-panel:not(.hidden))
-  :is(#energy, #dispatch-badge) {
+  :is(#energy, #dispatch-badge, #dispatch-watch) {
   right: calc(var(--inset) + 352px);
 }
 @media (max-width: 930px) {
   body:has(.hud:not(.unit-deck) #selection-panel:not(.hidden))
-    :is(#energy, #dispatch-badge) {
+    :is(#energy, #dispatch-badge, #dispatch-watch) {
     right: var(--inset);
   }
   body:has(#energy:not([hidden]))

@@ -28,6 +28,7 @@ import {
   BUILD_LIMIT,
   cellIndex,
 } from "./world/map-size";
+import { TrainCamera } from "./render/train-camera";
 import { RailView } from "./art/railway";
 import { CoastalLine } from "./art/coastal-line";
 import { FreightDesk } from "./ui/freight-desk";
@@ -83,6 +84,8 @@ import {
   energyDisplay,
   powerFactor,
   drillPreview,
+  serviceStatus,
+  powerPreview,
   drillStatus,
 } from "./ui/energy";
 import { AGES, ageCostLabel } from "./game/ages";
@@ -193,6 +196,7 @@ const showEnergy = energyDisplay(
   (mode) => worker.postMessage({ type: "gridPolicy", mode }),
 );
 let grid: number[] = [];
+let powerTable: number[] = [];
 const updateGuide = ageGuide(() => {
   const id = uniqueSiteId(4);
   if (id >= 0) {
@@ -262,10 +266,25 @@ let railView: RailView;
 let coastalLine: CoastalLine;
 let shipping: number[] = [];
 let tankerReport = new Float32Array(0);
+const trainCamera = new TrainCamera(
+  document.querySelector<HTMLButtonElement>("#dispatch-watch")!,
+);
+function stopTracking() {
+  trainCamera.stop();
+  airEffects.stopFollowing();
+}
 const desk = new FreightDesk(
   (command) => worker.postMessage(command),
-  (x, z) => camera.target.set(x, 0, z),
+  (x, z) => {
+    stopTracking();
+    camera.target.set(x, 0, z);
+  },
   peer?.seat === 1,
+  (site, label) => {
+    airEffects.stopFollowing();
+    trainCamera.start(site, label, camera);
+    canvas.focus({ preventScroll: true });
+  },
 );
 let economy: EconomyView;
 let resourceView: ResourceView;
@@ -375,7 +394,7 @@ const groups = new ControlGroups($("control-groups"), {
       return false;
     }
     airOrders.cancel();
-    airEffects.stopFollowing();
+    stopTracking();
     cancelRally();
     cancelPlacement();
     setMoveMode(false);
@@ -1040,7 +1059,10 @@ function startSimulation() {
         $("dev-fog").setAttribute("aria-pressed", String(m.fog));
       }
       fog.update(m.fog, m.vision);
-      if (m.tick === 0) scouting.clear();
+      if (m.tick === 0) {
+        scouting.clear();
+        trainCamera.stop();
+      }
       scouting.observe(m);
       previous =
         m.tick !== 0 && current.length === m.state.length ? current : m.state;
@@ -1189,6 +1211,7 @@ function startSimulation() {
         stock.some((n, i) => n !== m.stock[i]);
       stock = m.stock;
       grid = m.energy ?? [];
+      if (m.powerTable) powerTable = m.powerTable;
       tankerReport = m.tankers;
       showEnergy(
         m.age,
@@ -1903,12 +1926,17 @@ function updateBuildingStats() {
   );
   desk.select(b.kind === 28 && complete ? b.id : -1);
   const gridStatus = $("grid-status");
-  gridStatus.hidden = ![28, 29, 32, 34, 36, 37].includes(b.kind);
+  const demand = settlementAge >= 6 ? powerTable[b.kind] : 0;
+  gridStatus.hidden = !demand && ![28, 29, 32, 34, 36, 37].includes(b.kind);
+  if (demand)
+    gridStatus.textContent = serviceStatus(b.kind, demand, grid, complete);
   if (b.kind === 28)
     gridStatus.textContent =
       settlementAge < 6
         ? "Local trains · 6 oil or 1 coal per trip"
-        : "Electric depot · 2 MW · " +
+        : "Electric depot · " +
+          demand +
+          " MW · " +
           (grid[14] === 3 && grid[20]
             ? "Express"
             : grid[19] >= 1
@@ -1923,17 +1951,18 @@ function updateBuildingStats() {
     gridStatus.textContent =
       b.progress < 1
         ? "Finish construction to cover the area."
-        : "Air cover · 38 range · 60% chance to block an ICBM within the circle. Overlapping coverage does not stack.";
+        : gridStatus.textContent +
+          " · Air cover within 38 · 60% interception chance. Overlaps do not stack.";
   if (b.kind === 34)
     gridStatus.textContent =
       b.progress < 1
         ? "Finish construction to reveal the whole map."
-        : "Radar active · Full map visible";
+        : gridStatus.textContent + " · Full map visible";
   if (b.kind === 32)
     gridStatus.textContent =
       b.progress < 1
         ? "Finish construction to supply electricity."
-        : `Citywide · ${Math.floor((grid[1] ?? 0) + 0.01)} / ${grid[2] ?? 0} MW · Vehicles at ${Math.round(100 * (grid[7] ?? 1))}%`;
+        : `Station capacity · ${Math.round(grid[1] / Math.max(1, grid[6]))} / 60 MW · 24 MW without oil. City uses ${grid[2]} MW.`;
   if (b.kind === 37)
     gridStatus.textContent =
       b.progress < 1
@@ -3118,6 +3147,11 @@ function refreshPlacement() {
   const banner = $("placement-banner");
   banner.classList.toggle("defense-plan", !!wall);
   banner.classList.toggle("bridge-plan", placementKind === 3);
+  const energySite =
+    placementKind === 37 ||
+    placementKind === 32 ||
+    (settlementAge >= 6 && !!powerTable[placementKind]);
+  banner.classList.toggle("energy-plan", energySite);
   banner.classList.toggle(
     "blocked-plan",
     !!wall && !valid && !!wall.pieces.length,
@@ -3139,6 +3173,10 @@ function refreshPlacement() {
     const degrees = Math.round((placementRotation * 180) / Math.PI) % 360;
     const { trees, mineral } = info!;
     const full = movingBuilding === null && structureCount() >= MAX_BUILDINGS;
+    const power =
+      settlementAge >= 6 && movingBuilding === null
+        ? powerPreview(placementKind, powerTable[placementKind], grid)
+        : "";
     const note = full
       ? `All ${MAX_BUILDINGS} slots used · Demolish a structure first`
       : !fog.sight(x, z)
@@ -3158,7 +3196,7 @@ function refreshPlacement() {
                 )
               : trees
                 ? "Clears " + trees + " tree" + (trees === 1 ? "" : "s")
-                : "Units move clear";
+                : power || "Units move clear";
     if (placementKind === 3) {
       const label =
         full || !fog.sight(x, z) || mineral
@@ -3185,6 +3223,10 @@ function refreshPlacement() {
           <small class="${valid ? "ok" : "issue"}">${label}</small>
           · G ${gridPlacement ? "free placement" : "snap to river"} · Q/E rotate · [ ] resize`;
       }
+    } else if (energySite) {
+      const action = movingBuilding === null ? "Build" : "Move";
+      const text = `${action} ${buildingName(placementKind)} · ${note}${valid && trees && power ? " · " + power : ""}\n${gridPlacement ? "Grid" : "Free"} (G) · ${degrees}° · Q/E or wheel to rotate · Esc to cancel`;
+      if (banner.textContent !== text) banner.textContent = text;
     } else
       banner.textContent = `${movingBuilding === null ? "Place" : "Move"} ${b.name} · ${gridPlacement ? "Grid" : "Free"} (G) · ${degrees}° · Q/E or wheel: rotate · Shift: fine · Click to ${movingBuilding === null ? "build" : "move"} · ${note} · Esc to cancel`;
   }
@@ -3426,6 +3468,7 @@ function moveTo(x: number, z: number, append = false, facing?: number) {
   );
 }
 function focusSelection() {
+  trainCamera.stop();
   if (selectedBuilding) {
     const b = getBuildingInfo(selectedBuilding);
     if (b) {
@@ -3584,7 +3627,7 @@ function setupCanvas() {
   canvas.addEventListener("pointerdown", (e) => {
     if (!ready) return;
     canvas.focus({ preventScroll: true });
-    airEffects.stopFollowing();
+    stopTracking();
     canvas.setPointerCapture(e.pointerId);
     down = {
       x: e.clientX,
@@ -4067,7 +4110,7 @@ function setupControls() {
       return;
     if (groups.handle(e, placementKind === 3)) return;
     const k = e.key.toLowerCase();
-    if (k === "escape" || k === " ") airEffects.stopFollowing();
+    if (k === "escape" || k === " ") stopTracking();
     if (k === "escape" && airOrders.aiming) {
       airOrders.cancel();
       return;
@@ -4294,7 +4337,10 @@ function setupControls() {
       type: "spawnEnemy",
       kind: Number($<HTMLSelectElement>("dev-enemy-kind").value),
     });
-  $("attack-alert").onclick = () => camera.target.set(battle[1], 0, battle[2]);
+  $("attack-alert").onclick = () => {
+    stopTracking();
+    camera.target.set(battle[1], 0, battle[2]);
+  };
   $("attack-notice").onclick = $("attack-alert").onclick;
   $("cancel-training").onclick = () => {
     const b = selectedBuilding ? getBuildingInfo(selectedBuilding) : null;
@@ -4389,7 +4435,7 @@ function setupControls() {
     if (e.button !== 0 || !e.isPrimary) return;
     const p = minimap.target(e.clientX, e.clientY);
     if (p) {
-      airEffects.stopFollowing();
+      stopTracking();
       if (airOrders.aiming) airOrders.aim(p, true);
       camera.target.set(p.x, 0, p.z);
       sounds.command("click", 0.65, 0.84);
@@ -4499,6 +4545,9 @@ function render() {
   if (keyboard) airEffects.stopFollowing();
   const across = keyboard ? horizontal : edgePan.right;
   const ahead = keyboard ? vertical : edgePan.forward;
+  if (across || ahead || placementKind !== null || airEffects.following)
+    trainCamera.stop();
+  else trainCamera.update(camera, railView, coastalLine, tankerReport, dt);
   const dx = right.x * across + forward.x * ahead;
   const dz = right.z * across + forward.z * ahead;
   const length = Math.max(1, Math.hypot(dx, dz));
@@ -4644,7 +4693,12 @@ function render() {
     wideView,
     airEffects,
   );
-  economy.animate(artTime, airEffects.opening(battle), combatView.enemyAir);
+  economy.animate(
+    artTime,
+    airEffects.opening(battle),
+    combatView.enemyAir,
+    grid[6] ? Math.min(grid[1], grid[2]) / (60 * grid[6]) : 0,
+  );
   if (targetMarker?.isEnabled()) {
     const age = elapsed - markerTime;
     if (age > 1.3) targetMarker.setEnabled(false);

@@ -10,6 +10,33 @@ export function powerFactor(kind: number, g: number[]) {
       : 1;
 }
 
+export function powerPreview(kind: number, demand: number, g: number[]) {
+  if (kind === 32) return "Adds 24 MW · Up to 60 MW with oil";
+  if (!demand) return "";
+  const spare = g[1] - g[2] - demand;
+  return (
+    demand +
+    " MW · " +
+    (spare < -0.01
+      ? Math.ceil(-spare) + " MW short on current grid"
+      : Math.floor(spare + 0.01) + " MW left")
+  );
+}
+export function serviceStatus(
+  kind: number,
+  demand: number,
+  g: number[],
+  complete: boolean,
+) {
+  if (!complete) return demand + " MW when complete";
+  const service = [34, 35, 36].includes(kind)
+    ? g[21] < 1
+      ? "Emergency backup"
+      : "Online"
+    : Math.round(powerFactor(kind, g) * 100) + "% production";
+  return demand + " MW · " + service;
+}
+
 export function drillPreview(
   buildings: Float32Array,
   report: Float32Array,
@@ -197,7 +224,10 @@ export function energyDisplay(
     }
     const short = modern && supply + 0.01 < load;
     hud.classList.toggle("short", short || leaks > 0);
-    text("mw", (short ? "Low · " : "") + whole(supply) + " / " + load + " MW");
+    text(
+      "mw",
+      (short ? "Low power · " : "") + whole(supply) + " / " + load + " MW",
+    );
     text("stock", (leaks ? "Spill · " : "Oil ") + whole(oil));
     el("mode").hidden = !policy || !modern;
     text(

@@ -38,7 +38,8 @@ pub struct Grid {
     pub(super) boosting: bool,
 }
 
-fn demand(kind: u32) -> f32 {
+#[no_mangle]
+pub extern "C" fn grid_demand(kind: u32) -> f32 {
     match kind {
         DEPOT => 2.,
         FACTORY => 12.,
@@ -155,8 +156,8 @@ impl Grid {
                 }
             }
             if age >= 6 {
-                self.load += demand(k);
-                self.loads[sector(k)] += demand(k);
+                self.load += grid_demand(k);
+                self.loads[sector(k)] += grid_demand(k);
                 if k == POWER {
                     self.stations += 1;
                 }

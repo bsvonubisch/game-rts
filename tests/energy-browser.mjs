@@ -84,7 +84,37 @@ try {
     await p.click("#grid-desk");
     await p.waitForSelector("#dispatch[open]");
     await shot("freight");
-    await p.click("#dispatch-close");
+    await p.locator("[data-follow]").first().click();
+    await p.waitForSelector("#dispatch-watch:visible");
+    await p.mouse.move(712, 435);
+    await p.waitForTimeout(900);
+    const start = await p.evaluate(() => window.__rts.camera);
+    await p.waitForFunction(
+      (a) =>
+        Math.hypot(window.__rts.camera.x - a.x, window.__rts.camera.z - a.z) >
+        6,
+      start,
+      { timeout: 21000 },
+    );
+    await shot("follow");
+    await p.mouse.wheel(0, -340);
+    assert.ok(await p.isVisible("#dispatch-watch"));
+    await p.keyboard.press("Escape");
+    assert.ok(await p.isVisible("#dispatch-badge"));
+    if (demo === "rail") {
+      await p.click("#energy summary");
+      await p.click("#grid-plant");
+      await p.waitForFunction(
+        () =>
+          window.__rts
+            .inspectSmoke()
+            .filter((f) => f.origin[1] > 5.2 && f.puffs.length >= 4).length >=
+          4,
+      );
+      assert.match(await p.innerText("#grid-status"), /60 MW/);
+      await p.waitForTimeout(960);
+      await shot("station");
+    }
     await p.setViewportSize({ width: 980, height: 645 });
     await p.click("#energy summary");
     assert.ok(

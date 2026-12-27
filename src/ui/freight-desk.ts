@@ -86,13 +86,14 @@ export class FreightDesk {
     private send: (command: object) => void,
     private focus: (x: number, z: number) => void,
     private east: boolean,
+    private follow: (site: number | "pier", label: string) => void,
   ) {
     this.dialog.innerHTML = `
     <div class="dispatch-frame">
     <header><div><div class="dispatch-kicker">Railway authority</div><h2 id="dispatch-heading">Freight desk</h2></div>
     <button id="dispatch-close" aria-label="Close freight desk">×</button></header>
     <div class="dispatch-journey">
-      <div class="dispatch-endpoints"><button id="dispatch-home" title="Focus terminal">Your terminal ↗</button><span id="dispatch-state"></span><button id="dispatch-coast" title="Focus pier">Freight pier ↗</button></div>
+      <div class="dispatch-endpoints"><button id="dispatch-home" title="Focus terminal">Your terminal ↗</button><span><span id="dispatch-state"></span> <button id="dispatch-coastal-follow" hidden>Follow</button></span><button id="dispatch-coast" title="Focus pier">Freight pier ↗</button></div>
       <div id="dispatch-line"><i></i>
       <button id="dispatch-engine" aria-label="Drag to freight pier or confirm below"><svg viewBox="0 0 74 34" fill="currentColor"><path d="M1 22h23V9H1zM28 22V5h-2V2h19v3h-2v5h15V5h-2V2h9v3h-2v5l5 4v8h-2l6 5H30v-4z"/><path d="M31 6h9v7h-9zM3 12h19v7H3z" fill="#264145"/><g stroke="#edc678" fill="#263335" stroke-width="2"><circle cx="7" cy="26" r="4"/><circle cx="19" cy="26" r="4"/><circle cx="36" cy="26" r="6"/><circle cx="52" cy="26" r="6"/><circle cx="65" cy="27" r="4"/></g></svg></button>
       </div>
@@ -143,7 +144,22 @@ export class FreightDesk {
       this.dialog.close();
       this.focus(p.x, p.z);
     };
+    el("coastal-follow").onclick = () => {
+      this.dialog.close();
+      this.follow("pier", "Coastal train");
+    };
     el("local").onclick = (event) => {
+      const follow = (event.target as Element).closest<HTMLButtonElement>(
+        "[data-follow]",
+      );
+      if (follow) {
+        this.dialog.close();
+        this.follow(
+          Number(follow.dataset.follow),
+          "Line " + follow.dataset.line,
+        );
+        return;
+      }
       const row = (event.target as Element).closest<HTMLButtonElement>(
         "button[data-station]",
       );
@@ -269,7 +285,7 @@ export class FreightDesk {
     for (let i = 0; i < this.rail.length; i += 4) {
       const state = this.rail[i];
       if (state === 18) sidings++;
-      if (state === 14) works++;
+      if (state === 14 || state === 19) works++;
       if (
         this.data[i] !== 28 ||
         this.data[i + 3] < 1 ||
@@ -297,7 +313,7 @@ export class FreightDesk {
                 ? "Returning"
                 : "Interrupted";
       routes.push(
-        `<button data-station="${i / 4}" title="Focus pickup depot"><span>Line ${routes.length + 1} ↗</span><span>${label}</span><b>${quantity(this.rail[i + 3])} delivered</b></button>`,
+        `<div class="dispatch-service"><button data-station="${i / 4}" title="Focus pickup depot"><span>Line ${routes.length + 1} ↗</span><span>${label}</span><b>${quantity(this.rail[i + 3])} delivered</b></button>${state === 17 ? "" : `<button data-follow="${i / 4}" data-line="${routes.length + 1}" aria-label="Follow line ${routes.length + 1}">Follow</button>`}</div>`,
       );
     }
     const selected = this.rail[this.site * 4];
@@ -362,6 +378,7 @@ export class FreightDesk {
         e.innerHTML = value;
       }
     };
+    el("coastal-follow").hidden = !active || !loaded;
     text("state", active ? status(r) : "Drag the train to the pier");
     const engine = el("engine");
     if (!engine.classList.contains("dragging")) {

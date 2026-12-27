@@ -36,6 +36,7 @@ type Plume = {
   opening: Vector3;
   origin: Vector3;
   sprites: Sprite[];
+  cooling: boolean;
   started?: number;
 };
 
@@ -48,7 +49,7 @@ export class ChimneySmoke {
     this.manager = new SpriteManager(
       "hearth smoke",
       "",
-      MAX_BUILDINGS * puffs,
+      MAX_BUILDINGS * 2 * puffs,
       64,
       scene,
     );
@@ -56,12 +57,19 @@ export class ChimneySmoke {
     this.manager.disableDepthWrite = true;
   }
 
-  attach(id: number, root: TransformNode, opening: Vector3) {
+  attach(id: number, root: TransformNode, opening: Vector3, cooling = false) {
     const sprites = Array.from(
       { length: puffs },
       () => new Sprite("wisp", this.manager),
     );
-    const plume = { id, root, opening, origin: Vector3.Zero(), sprites };
+    const plume = {
+      id,
+      cooling,
+      root,
+      opening,
+      origin: Vector3.Zero(),
+      sprites,
+    };
     this.plumes.add(plume);
     root.onDisposeObservable.addOnce(() => {
       for (const sprite of sprites) sprite.dispose();
@@ -69,7 +77,7 @@ export class ChimneySmoke {
     });
   }
 
-  animate(time: number) {
+  animate(time: number, load = 0) {
     for (const plume of this.plumes) {
       const { id, root, origin, opening, sprites } = plume;
       Vector3.TransformCoordinatesToRef(
@@ -79,7 +87,10 @@ export class ChimneySmoke {
       );
       plume.started ??= time;
       const age = (time - plume.started) / lifetime;
-      const phase = id * 2.4;
+      const phase = id * 2.4 + opening.x;
+      // Vary the width and density with actual station utilization.
+      const scale = plume.cooling ? 1.6 + load : 1;
+      const opacity = plume.cooling ? 0.08 + 0.42 * load : 0.56;
       for (let i = 0; i < puffs; i++) {
         const wisp = sprites[i];
         const t = (age + (i + ((id * 0.618) % 1)) / puffs) % 1;
@@ -94,9 +105,10 @@ export class ChimneySmoke {
             drift * 0.38 +
             t * 0.19 * Math.cos(time * 1.4 - t * 8 + phase),
         );
-        wisp.size = (0.54 + 1.48 * t) * (1 + 0.12 * Math.sin(i * 3.7 + phase));
+        wisp.size =
+          scale * (0.54 + 1.48 * t) * (1 + 0.12 * Math.sin(i * 3.7 + phase));
         wisp.angle = phase + i * 2.4 + t * 1.6;
-        wisp.color.a = 0.56 * Math.min(1, t * 14) * (1 - t) ** 1.35;
+        wisp.color.a = opacity * Math.min(1, t * 14) * (1 - t) ** 1.35;
       }
     }
   }

@@ -77,6 +77,9 @@ export class AirEffects {
         (side && f.localTarget ? enemy : friendly).push(f.intercept);
     }
   }
+  get following() {
+    return !!this.savedRadius;
+  }
   stopFollowing() {
     if (!this.savedRadius) return;
     this.camera.target.y = 0;

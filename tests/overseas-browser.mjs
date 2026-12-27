@@ -41,7 +41,8 @@ try {
     await p.locator("#dispatch-badge").click();
     await p.waitForSelector("#dispatch[open]");
     await shot("desk");
-    await p.click("#dispatch-coast");
+    await p.click("#dispatch-coastal-follow");
+    await p.waitForSelector("#dispatch-watch:visible");
     await p.waitForTimeout(700);
     await p.mouse.move(716, 460);
     await p.mouse.wheel(0, -920);
@@ -55,6 +56,7 @@ try {
       { timeout: 42000 },
     );
     await shot("pier");
+    await p.click("#dispatch-watch");
     await p.click("#dispatch-badge");
     await p.click("#dispatch-pause");
     await p.waitForFunction(() => window.__rts.inspectShipping()[4] === 0);
@@ -78,7 +80,9 @@ try {
     await p.waitForFunction(() => window.__rts.inspectShipping()[4] === 1);
     await p.setViewportSize({ width: 980, height: 645 });
     await p.waitForFunction(
-      () => document.querySelectorAll(".dispatch-lines button").length === 2,
+      () =>
+        document.querySelectorAll(".dispatch-lines [data-station]").length ===
+        2,
     );
     await shot("compact");
     assert.ok(

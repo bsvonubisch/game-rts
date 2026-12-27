@@ -36,6 +36,8 @@ for (const age of [5, 6])
           );
       }
       s.enable_raids(0);
+      s.dev_prepare_town();
+      assert.equal(s.grid_info(0), 24);
       if (age === 6) s.dev_rail_army();
       const initial = [1000, 800, 300, 400, 180, 200, 350, 200];
       initial.forEach((v, k) => s.dev_grant(k, v));
@@ -58,9 +60,15 @@ for (const age of [5, 6])
           new Float32Array(s.memory.buffer, s.details_ptr() + 20 * i, 1)[0],
       ).filter((k) => k === 13).length;
       const time = performance.now();
-      let idle = 0;
+      let idle = 0,
+        short = 0,
+        minimum = Infinity;
       for (let i = 0; i < seconds; i++) {
         for (let j = 0; j < 30; j++) s.step(1 / 30);
+        if (age === 6) {
+          minimum = Math.min(minimum, s.grid_info(1));
+          if (s.grid_info(1) < s.grid_info(2)) short++;
+        }
         const d = new Float32Array(
           s.memory.buffer,
           s.details_ptr(),
@@ -91,6 +99,11 @@ for (const age of [5, 6])
         trucks,
         lots,
         loads,
+        linked: s.grid_info(13),
+        oilDelivered: Math.round(s.grid_info(10)),
+        steamOil: s.grid_info(11),
+        minMW: age === 6 ? +minimum.toFixed(1) : null,
+        outageSeconds: short,
         net,
         idle: +(idle / seconds).toFixed(1),
         stepMs,
@@ -99,6 +112,13 @@ for (const age of [5, 6])
       assert.equal(vacancies, 0);
       if (depots.length) {
         assert.ok(loads > 0);
+        assert.equal(row.linked, 2);
+        assert.ok(row.oilDelivered > 0);
+        if (age === 5) assert.ok(row.steamOil > 0);
+        else assert.equal(short, 0);
+      } else {
+        assert.equal(row.oilDelivered, 0);
+        if (age === 6) assert.ok(short > 0);
         assert.equal(lots, 100);
       }
     }

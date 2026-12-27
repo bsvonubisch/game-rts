@@ -56,6 +56,10 @@ function locomotive(scene: Scene) {
     }
     s.box("#d4cbb4", side, 0.54, 0, 0.08, 0.105, 2.35);
   }
+  s.box(iron, 0, 1.55, 1.66, 1.12, 0.96, 0.16);
+  s.ball("#ffeaa1", 0, 1.86, 1.83, 0.4, 0.4, 0.27, 8);
+  for (let i = -2; i <= 2; i++)
+    s.box("#bc5341", i * 0.32, 0.75, 1.68, 0.17, 0.48, 0.21).rotation.x = -0.36;
   const mesh = s.finish("freight train");
   mesh.isPickable = false;
   return mesh;
@@ -77,6 +81,16 @@ function modernFreight(scene: Scene) {
       s.box(iron, d * 0.92, 1.06, -0.31 - j * 0.31, 0.07, 0.29, 0.17);
   }
   s.box(iron, 0, 1.75, -0.87, 1.54, 0.21, 1.26);
+  // Twin pickup arms on an insulated base, headlamp and split windscreen.
+  s.box("#263944", 0, 1.96, 1.606, 0.085, 0.65, 0.065);
+  s.box("#ffecbb", 0, 2.41, 1.6, 0.47, 0.21, 0.19);
+  for (const d of [-1, 1]) {
+    const x = d * 0.42;
+    s.log(copper, [x, 1.92, -0.42], [x * 0.86, 2.33, -1.19], 0.06);
+    s.log(copper, [x * 0.86, 2.33, -1.19], [x * 0.72, 2.69, -0.61], 0.055);
+    s.box(iron, x, 1.94, -0.42, 0.19, 0.24, 0.21);
+  }
+  s.box(iron, 0, 2.71, -0.61, 1.38, 0.1, 0.17);
   const engine = s.finish("Modern freight locomotive");
   const base = new Sculpt(scene),
     load = new Sculpt(scene);
@@ -192,6 +206,14 @@ export class RailView {
       } else car.tank?.setEnabled(false);
     }
     this.trim(rows.length / 7);
+  }
+  focus(index: number) {
+    const train = this.trains[index];
+    // Center on a full consist's middle wagon so switching ends at the depot
+    // doesn't move the camera by the length of the train.
+    return train?.tank?.isEnabled()
+      ? train.wagon.position
+      : train?.engine.position;
   }
   handleCargo(motion?: { x: number; z: number; lift: number; angle: number }) {
     const { cargo } = this.trains[0];

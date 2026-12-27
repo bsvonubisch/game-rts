@@ -31,13 +31,15 @@ Steam trains carry 32 loads. They burn 6 oil for a faster round trip or use 1 co
 
 Run `node tests/rail-economy.mjs` after a build to compare ten minutes of each freight setup on all five maps. The benchmark uses a fixed seed, all available technology, staffed works, identical stocks, no raids and one paid coastal connection for towns with rail. The truck comparison removes all tracks and depots. Remote works use workers when no truck is available. The comparison measures operating results on existing layouts. It excludes the cost of constructing the town and training its staff.
 
-| Ten minutes on Splitwater | Vehicles | Local rail loads | Net wood | Net iron | Net refined metal |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| Steam Junction, tractors | 14 | 0 | +8,690 | +5,257 | +1,443 |
-| Steam Junction, rail | 0 | 3,792 | +7,060 | +3,100 | +1,443 |
-| Steam Junction, mixed | 4 | 3,792 | +7,060 | +6,251 | +1,443 |
-| Rail City, trucks | 14 | 0 | +8,940 | +6,073 | +1,443 |
-| Rail City, rail | 0 | 4,596 | +6,910 | +3,057 | +1,843 |
-| Rail City, mixed | 4 | 4,596 | +6,910 | +6,210 | +1,843 |
+| Ten minutes on Splitwater | Vehicles | Local rail loads | Oil unloaded | Net wood | Net iron | Net refined metal |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Steam Junction, tractors | 14 | 0 | 0 | +8,870 | +5,321 | +1,443 |
+| Steam Junction, rail | 0 | 4,599 | 506 | +7,000 | +3,838 | +1,443 |
+| Steam Junction, mixed | 4 | 4,631 | 503 | +7,000 | +6,329 | +1,443 |
+| Rail City, trucks | 14 | 0 | 0 | +9,120 | +6,164 | +1,385 |
+| Rail City, rail | 0 | 4,620 | 609 | +6,910 | +3,240 | +1,843 |
+| Rail City, mixed | 4 | 5,340 | 607 | +6,910 | +6,209 | +1,843 |
 
-The local trains can replace ten vehicles on the long runs. The remaining four serve producers near storage. Keeping these short routes earns more iron than leaving workers to deliver on foot. Each coastal connection delivered 100 lots in the test. The wood difference includes the export payments and the connection fee.
+The local trains replace ten vehicles on the long runs. Four trucks continue to serve remote producers. Each coastal connection delivered 100 lots. The wood difference includes export payments and the connection fee.
+
+On all five maps, both rail setups sustained 120 MW throughout the ten minutes in Rail City. With only direct pumping and no rail, supply fell to 91.2 MW. These figures use **Even** priority. Express service spends extra oil and raises the limit to 12 lots per minute while active.

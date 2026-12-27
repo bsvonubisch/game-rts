@@ -24,6 +24,27 @@ function put(s, k, x, z = 0) {
   assert.ok(id >= 0);
   return id;
 }
+test("Placement previews and the city use the same power demand", () => {
+  const s = grid();
+  const sites = [
+    [15, 4],
+    [17, 4],
+    [18, 4],
+    [22, 12],
+    [26, 6],
+    [28, 2],
+    [32, 0],
+    [33, 16],
+    [34, 6],
+    [35, 10],
+    [36, 3],
+    [37, 0],
+  ];
+  for (const [kind, mw] of sites) assert.equal(s.grid_demand(kind), mw);
+  assert.equal(s.grid_demand(0), 0);
+  assert.equal(s.grid_demand(29), 0);
+});
+
 test("Each sector shares exactly the supplied power and keeps its fallback service", () => {
   const s = grid();
   put(s, 32, 70);

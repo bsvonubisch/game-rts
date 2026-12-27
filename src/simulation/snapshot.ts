@@ -1,10 +1,11 @@
 import { projects } from "../game/technologies";
-import { WORKPLACE_SIZE } from "../game/buildings";
+import { BUILDINGS, WORKPLACE_SIZE } from "../game/buildings";
 import { TOWN_HEADER, TASK_STRIDE } from "../game/rival";
 import { field } from "../world/river";
 import { resources } from "../world/world";
 import { GRID_SIZE, cellIndex } from "../world/map-size";
 import type { API } from "./api";
+let sentPowerTable = false;
 // Keep only the last observation of a resource. Distant harvesting must
 // not update the minimap or the totals in the player's economy panel.
 const lastAmount = new Float32Array(resources.length);
@@ -194,8 +195,15 @@ export function sendSnapshot(
       enemies[i + 3] = -1;
     }
   }
+  // One shared table from the game rules covers both placement and inspection.
+  const powerTable =
+    sentPowerTable && tick !== 0
+      ? undefined
+      : BUILDINGS.map((_, kind) => api.grid_demand(kind));
+  sentPowerTable = true;
   postMessage(
     {
+      powerTable,
       fog,
       vision,
       type: "state",
