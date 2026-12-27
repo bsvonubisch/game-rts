@@ -59,6 +59,7 @@ type Site = {
 };
 export type Layout = {
   preset?: TownId;
+  gridPolicy?: number;
   technologies?: number;
   version: 1 | 2 | 3;
   seed?: number;
@@ -100,6 +101,7 @@ export function captureLayout(
   workplaces?: Float32Array,
   technologies?: number,
   shipping?: number[],
+  gridPolicy?: number,
 ): Layout {
   const buildings: Site[] = [];
   for (let id = 0; id < data.length / 4; id++) {
@@ -132,6 +134,7 @@ export function captureLayout(
     age,
     buildings,
     technologies: age >= 1 ? technologies : undefined,
+    gridPolicy: age >= 5 && gridPolicy ? gridPolicy : undefined,
   };
 }
 
@@ -354,6 +357,10 @@ export function validLayout(value: unknown): value is Layout {
       (!isMapKind(layout.map) || layout.seed === undefined)) ||
     !Number.isInteger(layout.age) ||
     !AGES[layout.age] ||
+    (layout.gridPolicy !== undefined &&
+      !(
+        layout.age === 5 ? [0, 4] : layout.age === 6 ? [0, 1, 2, 3] : []
+      ).includes(layout.gridPolicy)) ||
     (layout.preset !== undefined && layout.preset !== towns[layout.age].id) ||
     (layout.technologies !== undefined &&
       (!Number.isSafeInteger(layout.technologies) ||

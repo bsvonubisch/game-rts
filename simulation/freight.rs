@@ -80,7 +80,15 @@ impl Service {
             && if self.lots > 0 {
                 self.oil_fired
             } else {
-                grid.oil >= 8.
+                grid.oil_first(
+                    8.,
+                    stock[COAL]
+                        >= if c.from == COAL {
+                            2. + c.reserve as f32 + LOTS[COAL]
+                        } else {
+                            2.
+                        },
+                )
             };
         self.travel = if age < 6 {
             if oil_fired {
@@ -89,7 +97,11 @@ impl Service {
                 24.
             }
         } else {
-            30. - grid.coverage() * 12.
+            if grid.express() {
+                15.
+            } else {
+                30. - grid.traction() * 12.
+            }
         };
         if obstruction != 0 {
             self.status = obstruction;
@@ -123,7 +135,11 @@ impl Service {
         }
         let overhead = if c.from == COAL { coal } else { 0. };
         let surplus = stock[c.from] - c.reserve as f32 - overhead;
-        let lots = ((surplus / LOTS[c.from]) as u32).min(MAX_LOTS);
+        let lots = ((surplus / LOTS[c.from]) as u32).min(if grid.express() {
+            MAX_LOTS + 2
+        } else {
+            MAX_LOTS
+        });
         if lots == 0 {
             self.status = 3;
             return;

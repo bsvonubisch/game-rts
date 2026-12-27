@@ -9,10 +9,11 @@ const bundle = await build({
   platform: "node",
   write: false,
 });
-const { coverage, zones, guardColor, unitHasZone, RANGE } = await import(
-  "data:text/javascript;base64," +
-    Buffer.from(bundle.outputFiles[0].text).toString("base64")
-);
+const { coverage, drillCoverage, zones, guardColor, unitHasZone, RANGE } =
+  await import(
+    "data:text/javascript;base64," +
+      Buffer.from(bundle.outputFiles[0].text).toString("base64")
+  );
 
 test("Empty towers preview all possible ranges until a guard arrives", () => {
   for (const kind of [5, 13]) {
@@ -69,6 +70,52 @@ test("Depot rings include boundary sites, omit unrelated buildings and report th
     ids: [],
     nearest: 22,
   });
+});
+
+test("Drill placement measures distance to available pickups and dead-end sidings, ignoring the receiving station", () => {
+  const buildings = Float32Array.of(
+    28,
+    0,
+    0,
+    1,
+    29,
+    60,
+    0,
+    1,
+    28,
+    40,
+    0,
+    1,
+    37,
+    49,
+    0,
+    1,
+  );
+  const report = Float32Array.of(16, 0, 0, 0, 18, 0, 0, 0, 13, 0, 0, 0);
+  assert.deepEqual(drillCoverage(buildings, report, 28, 0), {
+    gap: 0,
+    stop: "depot",
+  });
+  assert.deepEqual(drillCoverage(buildings, report, 46, 0), {
+    gap: 0,
+    stop: "siding",
+  });
+  assert.deepEqual(drillCoverage(buildings, report, 40, 0), {
+    gap: 6,
+    stop: "siding",
+  });
+  assert.deepEqual(
+    coverage(zones(29, 6, 0, [], true)[0], buildings, 60, 0).ids,
+    [3],
+  );
+  report[0] = 11;
+  report[4] = 0;
+  assert.deepEqual(drillCoverage(buildings, report, 40.5, 0), {
+    gap: 13,
+    stop: "depot",
+  });
+  buildings[3] = 0.5;
+  assert.equal(drillCoverage(buildings, report, 0, 0).gap, Infinity);
 });
 
 test("The clinic healing ring requires Modern medicine and defense ranges follow age upgrades", () => {

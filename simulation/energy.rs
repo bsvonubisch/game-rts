@@ -5,6 +5,19 @@ use super::*;
 pub const STORAGE_LIMIT: f32 = 240.;
 pub const ENGINE_FUEL: f32 = 6.;
 const BUFFER: f32 = 36.;
+const BOOST_COST: f32 = 0.8;
+const INDUSTRY: usize = 1;
+const PROCESS: usize = 2;
+const RAIL: usize = 3;
+const COAL_FIRST: usize = 4;
+fn sector(kind: u32) -> usize {
+    match kind {
+        FACTORY | YARD | AIRPORT => INDUSTRY,
+        SMELTER | POWDER_MILL | ACADEMY => PROCESS,
+        DEPOT => RAIL,
+        _ => 0, // defensive services can fall back to emergency generators
+    }
+}
 pub const LEAK_THRESHOLD: f32 = 0.5;
 #[derive(Default)]
 pub struct Grid {
@@ -20,6 +33,9 @@ pub struct Grid {
     pub(super) delivered: f32,
     steam_used: f32,
     pub(super) connected: u32,
+    pub(super) policy: usize,
+    loads: [f32; 4],
+    pub(super) boosting: bool,
 }
 
 fn demand(kind: u32) -> f32 {
@@ -66,6 +82,37 @@ impl Grid {
         self.oil -= amount;
         self.steam_used += amount;
     }
+    pub fn oil_first(&self, price: f32, coal_available: bool) -> bool {
+        self.oil >= price && (self.policy != COAL_FIRST || !coal_available)
+    }
+    // Reserve capacity for exactly one circuit. Other circuits share the
+    // remainder proportionally. Emergency backup never creates extra MW.
+    fn share(&self, group: usize) -> f32 {
+        if self.policy == 0 || self.policy > RAIL || self.loads[self.policy] == 0. {
+            return self.coverage();
+        }
+        let priority = self.loads[self.policy];
+        if group == self.policy {
+            (self.supply / priority).min(1.)
+        } else if self.load > priority {
+            ((self.supply - priority) / (self.load - priority)).clamp(0., 1.)
+        } else {
+            self.coverage()
+        }
+    }
+    fn boost(&self, group: usize) -> f32 {
+        if self.boosting && self.policy == group {
+            1.2
+        } else {
+            1.
+        }
+    }
+    pub fn traction(&self) -> f32 {
+        self.share(RAIL)
+    }
+    pub fn express(&self) -> bool {
+        self.boosting && self.policy == RAIL
+    }
     pub fn coverage(&self) -> f32 {
         if self.load > 0. {
             (self.supply / self.load).min(1.)
@@ -78,12 +125,17 @@ impl Grid {
     pub fn update(
         &mut self,
         age: u32,
+        grid_control: bool,
         sites: impl Iterator<Item = (u32, f32, f32, Option<f32>)>,
         dt: f32,
     ) {
         if age < 5 {
             return;
         }
+        if age >= 6 && self.policy == COAL_FIRST {
+            self.policy = 0;
+        }
+        self.loads = [0.; 4];
         self.stations = 0;
         self.load = 0.;
         self.extraction = 0.;
@@ -104,6 +156,7 @@ impl Grid {
             }
             if age >= 6 {
                 self.load += demand(k);
+                self.loads[sector(k)] += demand(k);
                 if k == POWER {
                     self.stations += 1;
                 }
@@ -115,7 +168,15 @@ impl Grid {
         let base = 24. * stations;
         let required = ((self.load - base) / 36.).clamp(0., stations);
         let available = (self.oil / dt.max(0.001) + self.extraction - self.leaks).max(0.);
-        self.burn = required.min(available);
+        // A wide on/off gap avoids flicker as individual tankers arrive.
+        // Never burn the last fuel on overtime while the town needs power.
+        self.boosting = age >= 6
+            && grid_control
+            && self.policy != 0
+            && self.loads[self.policy] > 0.
+            && self.load <= 60. * stations
+            && self.oil >= if self.boosting { 12. } else { 48. };
+        self.burn = required.min(available) + if self.boosting { BOOST_COST } else { 0. };
         self.oil =
             (self.oil + dt * (self.extraction - self.burn - self.leaks)).clamp(0., STORAGE_LIMIT);
         self.supply = base + 36. * stations.min(available);
@@ -124,12 +185,14 @@ impl Grid {
         if self.load <= 0. {
             return 1.;
         }
-        let supply = self.coverage();
-        match kind {
-            FACTORY | YARD | AIRPORT => 0.65 + supply * (grid_bonus(tech) - 0.65),
-            SMELTER | POWDER_MILL | ACADEMY => 0.65 + 0.35 * supply,
-            _ => 1.,
-        }
+        let group = sector(kind);
+        let supply = self.share(group);
+        self.boost(group)
+            * match kind {
+                FACTORY | YARD | AIRPORT => 0.65 + supply * (grid_bonus(tech) - 0.65),
+                SMELTER | POWDER_MILL | ACADEMY => 0.65 + 0.35 * supply,
+                _ => 1.,
+            }
     }
 }
 
@@ -139,6 +202,7 @@ pub fn advance(s: &mut Simulation, dt: f32) {
     }
     s.energy.update(
         s.age,
+        s.academy.knows(academy::GRID_CONTROL),
         s.buildings
             .iter_mut()
             .filter(|b| b.active && b.hp > 0. && b.progress >= 1.)
@@ -156,6 +220,23 @@ pub fn advance(s: &mut Simulation, dt: f32) {
             }),
         dt,
     );
+}
+#[no_mangle]
+pub extern "C" fn grid_policy(mode: u32) -> i32 {
+    SIM.with(|store| {
+        let mut b = store.borrow_mut();
+        let Some(s) = b.as_mut() else {
+            return 0;
+        };
+        if !matches!((s.age, mode), (5, 0 | 4) | (6, 0..=3)) {
+            return 0;
+        }
+        if s.energy.policy != mode as usize {
+            s.energy.boosting = false;
+        }
+        s.energy.policy = mode as usize;
+        1
+    })
 }
 #[no_mangle]
 pub extern "C" fn grid_info(field: u32) -> f32 {
@@ -178,6 +259,13 @@ pub extern "C" fn grid_info(field: u32) -> f32 {
             11 => g.steam_used,
             12 => g.in_transit,
             13 => g.connected as f32,
+            14 => g.policy as f32,
+            15..=18 => g.loads[(field - 15) as usize],
+            19 => g.traction(),
+            20 => g.boosting as u8 as f32,
+            21 => g.share(0),
+            22 => g.share(INDUSTRY),
+            23 => g.share(PROCESS),
             _ => 0.,
         }
     })

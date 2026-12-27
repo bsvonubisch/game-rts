@@ -21,9 +21,47 @@ export type Zone = {
 
 // Use the same center distances as rail.rs, workplaces.rs and specialists.rs.
 // Coverage is a placement aid. Actual operation still requires staff and supplies.
+const railPickup = (k: number) => k === 37 || freightSite(k);
+const pickupRadius = 28,
+  sidingRadius = 14;
+
+// Only routes with a valid receiving depot can collect a second pump's oil.
+// An idle pickup (16) can start service as soon as the drill is finished.
+export function drillCoverage(
+  buildings: Float32Array,
+  report: Float32Array,
+  x: number,
+  z: number,
+) {
+  let nearest = Infinity,
+    stop = "depot";
+  for (let i = 0; i < buildings.length; i += 4) {
+    if (buildings[i + 3] < 1) continue;
+    const state = report[i];
+    const siding = buildings[i] === 29 && state === 18;
+    if (
+      !siding &&
+      !(buildings[i] === 28 && ((state >= 9 && state <= 12) || state === 16))
+    )
+      continue;
+    const gap =
+      Math.hypot(x - buildings[i + 1], z - buildings[i + 2]) -
+      (siding ? sidingRadius : pickupRadius);
+    if (gap < nearest) {
+      nearest = gap;
+      stop = siding ? "siding" : "depot";
+    }
+  }
+  return { gap: Math.ceil(Math.max(0, nearest)), stop };
+}
 const depot: Zone[] = [
   { label: "Track", radius: 10, color: RANGE.blue, accepts: (k) => k === 29 },
-  { label: "Pickup", radius: 28, color: RANGE.amber, accepts: freightSite },
+  {
+    label: "Pickup",
+    radius: pickupRadius,
+    color: RANGE.amber,
+    accepts: railPickup,
+  },
   {
     label: "Storage",
     radius: 18,
@@ -32,7 +70,12 @@ const depot: Zone[] = [
   },
 ];
 const siding: Zone[] = [
-  { label: "Siding", radius: 14, color: RANGE.amber, accepts: freightSite },
+  {
+    label: "Siding",
+    radius: sidingRadius,
+    color: RANGE.amber,
+    accepts: railPickup,
+  },
 ];
 const sawmill: Zone[] = [
   { label: "Lodges", radius: 20, color: RANGE.green, accepts: (k) => k === 7 },

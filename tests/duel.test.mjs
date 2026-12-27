@@ -62,6 +62,39 @@ test("Both seats pay for independent, synchronized coastal shipments", () => {
   assert.notEqual(a.duel_hash(), b.duel_hash());
 });
 
+test("Grid priorities remain independent and synchronized for both towns", () => {
+  function start() {
+    return game((s, side) => {
+      for (let i = 0; i < 6; i++) s.dev_advance();
+      s.restore_technologies(2 ** 37 + 2 ** 45);
+      for (const [kind, z] of [
+        [1, -30],
+        [22, 0],
+        [32, 20],
+        [37, 40],
+        [28, 60],
+      ])
+        s.add_starting_building(kind, side ? 64 : -64, z, 0, 0);
+    });
+  }
+  const a = start(),
+    b = start();
+  for (const s of [a, b]) {
+    s.grid_policy(1);
+    s.duel_switch();
+    s.grid_policy(3);
+    s.duel_switch();
+    for (let i = 1; i <= 2700; i++) s.duel_step(i);
+    assert.equal(s.grid_info(14), 1);
+    assert.equal(s.grid_info(20), 1);
+    s.duel_switch();
+    assert.equal(s.grid_info(14), 3);
+    s.duel_switch();
+  }
+  assert.equal(a.duel_hash(), b.duel_hash());
+  a.grid_policy(2);
+  assert.notEqual(a.duel_hash(), b.duel_hash());
+});
 test("Splitwater shares bridge changes even when town site IDs differ", () => {
   const s = game((s, side) => {
     s.add_starting_building(1, side ? 84 : -84, -2, 0);
@@ -280,6 +313,8 @@ test("A missing or invalid turn or divergent checkpoint stops play. Developer co
     [1, [{ type: "devGrantAll" }]],
     [1, [{ type: "move", orders: [null] }]],
     [1, [{ type: "reset" }]],
+    [1, [{ type: "gridPolicy", mode: 5 }]],
+    [1, [{ type: "gridPolicy" }]],
   ]) {
     let stopped = false;
     const packets = [];

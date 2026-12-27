@@ -240,7 +240,7 @@ Your only Stone Age rider starts on the map. The first trainable mounted unit is
 
 | New research | Effect | Base time |
 | --- | --- | --- |
-| Grid control | At full power, increase vehicle and aircraft output by 50% instead of 25% | 300 s |
+| Grid control | At full power, +50% vehicle and aircraft output. Spend surplus oil to boost the priority sector by 20% | 300 s |
 | Container shipping | Freight trucks carry two extra loads and local trains carry eight more | 240 s |
 | Mobile air defense | Train flak infantry at city barracks to cover advancing troops | 240 s |
 | Offshore platforms | Double output when the rear of a drill faces open water | 240 s |

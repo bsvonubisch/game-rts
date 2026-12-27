@@ -114,6 +114,7 @@ function reset(
         });
       }
     }
+    if (layout.gridPolicy !== undefined) api.grid_policy(layout.gridPolicy);
     // All tracks must exist before binding a terminal to its feeder.
     for (const [id, b] of layout.buildings.entries()) {
       if (b.rally) api.set_rally(id, ...b.rally);
@@ -517,6 +518,11 @@ function command(m: any) {
       else api.edit_research(m.building, m.project, m.action);
     }
     snapshot();
+    return;
+  }
+  if (m.type === "gridPolicy") {
+    if (!paused && Number.isInteger(m.mode) && m.mode >= 0 && m.mode <= 4)
+      api.grid_policy(m.mode);
     return;
   }
   if (m.type === "shipping") {

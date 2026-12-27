@@ -303,7 +303,13 @@ pub extern "C" fn duel_hash() -> u32 {
             for slice in [
                 &s.stock[..],
                 &s.freight.report()[..],
-                &[s.energy.oil, s.energy.in_transit, s.energy.delivered],
+                &[
+                    s.energy.oil,
+                    s.energy.in_transit,
+                    s.energy.delivered,
+                    s.energy.policy as f32,
+                    s.energy.boosting as u8 as f32,
+                ],
                 &s.rail.output,
                 &s.output,
                 &s.details,

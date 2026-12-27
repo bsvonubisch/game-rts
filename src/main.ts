@@ -79,7 +79,12 @@ import { BuildingRange } from "./render/building-range";
 import { zones, selectedYard, unitHasZone } from "./game/influence";
 import { WorldBadges } from "./ui/world-badges";
 import { oilPlatform } from "./world/oil";
-import { energyDisplay, powerFactor, drillStatus } from "./ui/energy";
+import {
+  energyDisplay,
+  powerFactor,
+  drillPreview,
+  drillStatus,
+} from "./ui/energy";
 import { AGES, ageCostLabel } from "./game/ages";
 import { aircraftHeight } from "./render/altitude";
 import { droneHeight } from "./render/casualties";
@@ -180,10 +185,13 @@ const countFormat = new Intl.NumberFormat("en-US", {
 const formatCount = (value: number) =>
   countFormat.format(Math.floor(value + 0.001));
 
-const showEnergy = energyDisplay((id) => {
-  selectBuilding("built:" + id);
-  focusSelection();
-});
+const showEnergy = energyDisplay(
+  (id) => {
+    selectBuilding("built:" + id);
+    focusSelection();
+  },
+  (mode) => worker.postMessage({ type: "gridPolicy", mode }),
+);
 let grid: number[] = [];
 const updateGuide = ageGuide(() => {
   const id = uniqueSiteId(4);
@@ -1182,7 +1190,14 @@ function startSimulation() {
       stock = m.stock;
       grid = m.energy ?? [];
       tankerReport = m.tankers;
-      showEnergy(m.age, grid, m.research[0] || 0, m.buildings, m.health);
+      showEnergy(
+        m.age,
+        grid,
+        m.research[0] || 0,
+        m.buildings,
+        m.health,
+        paused,
+      );
       debug.stock = [...stock];
       const ageChanged = settlementAge !== m.age;
       settlementAge = m.age;
@@ -1894,7 +1909,11 @@ function updateBuildingStats() {
       settlementAge < 6
         ? "Local trains · 6 oil or 1 coal per trip"
         : "Electric depot · 2 MW · " +
-          (grid[1] >= grid[2] ? "Full power" : "Reduced speed");
+          (grid[14] === 3 && grid[20]
+            ? "Express"
+            : grid[19] >= 1
+              ? "Full power"
+              : "Reduced speed");
   if (b.kind === 29)
     gridStatus.textContent =
       railReport[b.id * 4] === 18
@@ -3129,12 +3148,14 @@ function refreshPlacement() {
           : !valid
             ? "Checking site / blocked"
             : placementKind === 37
-              ? oilPlatform(x, z, placementRotation, research[0])
-                ? "Offshore rig · +1.2 oil/s · +2.4 with rail"
-                : "Land drill · +0.6 oil/s · +1.2 with rail" +
-                  (knows(research[0], 46)
-                    ? " · Rotate rear toward water for a rig"
-                    : "")
+              ? drillPreview(
+                  buildingState,
+                  railReport,
+                  x,
+                  z,
+                  oilPlatform(x, z, placementRotation, research[0]),
+                  knows(research[0], 46),
+                )
               : trees
                 ? "Clears " + trees + " tree" + (trees === 1 ? "" : "s")
                 : "Units move clear";
@@ -4337,6 +4358,7 @@ function setupControls() {
         workplaces,
         research[0],
         shipping,
+        grid[14],
       ),
     (layout, matchRival, staffed) =>
       reset(STARTING_WARRIORS, layout, matchRival, staffed),

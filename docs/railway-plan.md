@@ -15,6 +15,8 @@ Research Railway engineering at the academy and build a depot. Choose the goods,
 
 The train takes up to ten whole lots per minute at trading post rates. With 360 wood and a reserve of 300, the next shipment trades 60 wood for 18 iron. The setup fee and local consumption can still use the reserve. Stock leaves on departure and imports arrive on return. The trading post can run several smaller orders alongside this one.
 
+Use the oil counter to choose **Oil first** or **Coal first**. In Modern, give **Rail** priority to run trains at full speed during a shortage if there is enough power for the depots. With **Grid control**, a full grid and 48 oil enable express service. The train takes up to 12 lots every minute, with 15-second trips while boosted. Switch to **Even** to conserve oil. The reserve protects the last 12 oil from the boost.
+
 Steam engines use 8 oil to reach the pier and return in 20 seconds. They switch to 2 coal and 24 seconds when oil runs low. Modern depots draw two megawatts each and use backup traction during outages. If the depot drops below half health, repair it. A depot connected to track when the contract opens needs a working piece within ten units. A broken connection holds the cargo. A destroyed terminal returns its undelivered export once. Pause finishes the current trip. Layouts save the order and paused state, then start a fresh timetable.
 
 ## Local freight

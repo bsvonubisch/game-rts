@@ -876,6 +876,7 @@ pub(super) fn advance(
         let t = &mut s.battle.town;
         t.energy.update(
             t.age,
+            t.academy.knows(academy::GRID_CONTROL),
             s.battle
                 .enemies
                 .iter()

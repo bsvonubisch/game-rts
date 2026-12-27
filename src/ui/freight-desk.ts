@@ -72,6 +72,8 @@ export class FreightDesk {
   private tech = 0;
   private power = 0;
   private oil = 0;
+  private coalFirst = false;
+  private express = false;
   private tankers: Float32Array = new Float32Array();
   private paused = false;
   private data: Float32Array = new Float32Array();
@@ -237,8 +239,9 @@ export class FreightDesk {
     this.age = age;
     this.paused = paused;
     this.tech = tech;
-    this.power =
-      power[2] > 0 ? Math.min(1, power[1] / power[2]) : Number(power[1] > 0);
+    this.coalFirst = power[14] === 4;
+    this.power = power[19] ?? 0;
+    this.express = power[14] === 3 && !!power[20];
     const badge = el("badge");
     const show = age >= 5 && (r[0] >= 0 || this.first() >= 0);
     badge.hidden = !show;
@@ -315,17 +318,28 @@ export class FreightDesk {
     const valid =
       Number.isInteger(reserve) && reserve >= 0 && reserve <= 999999;
     const fee = active ? 0 : 120;
-    const oilFired = !modern && this.oil >= 8;
+    const coalForTrip = 2 + (from === 7 ? reserve + TRADE_LOTS[7] : 0);
+    const oilFired =
+      !modern &&
+      this.oil >= 8 &&
+      (!this.coalFirst || this.stock[7] < coalForTrip);
+    const maxLots = this.express ? 12 : 10;
     const coal = modern || oilFired ? 0 : 2;
     const overhead =
       from === 7 ? coal : from === 0 ? fee : from === 1 ? fee / 2 : 0;
     const surplus = (this.stock[from] ?? 0) - reserve - overhead;
     const lots = valid
-      ? Math.max(0, Math.min(10, Math.floor(surplus / TRADE_LOTS[from])))
+      ? Math.max(0, Math.min(maxLots, Math.floor(surplus / TRADE_LOTS[from])))
       : 0;
     const unchanged =
       active && from === r[1] && to === r[2] && reserve === r[3];
-    const travel = modern ? 30 - this.power * 12 : oilFired ? 20 : 24;
+    const travel = this.express
+      ? 15
+      : modern
+        ? 30 - this.power * 12
+        : oilFired
+          ? 20
+          : 24;
     const disabled = this.paused
       ? "Resume the match to issue orders."
       : !knows(this.tech, 26)
@@ -396,13 +410,13 @@ export class FreightDesk {
       "ledger",
       exists
         ? `<b>${loaded ? "Shipment in transit" : !r[4] ? "Contract paused" : "Standing order"}${active ? "" : " · Other depot"}</b><p>${loaded ? good(r[1], r[6] * TRADE_LOTS[r[1]]) + " → " + good(r[2], r[6] * IMPORT_LOTS[r[2]]) : good(r[1], TRADE_LOTS[r[1]]) + " → " + good(r[2], IMPORT_LOTS[r[2]]) + " per lot"}${r[6] && !r[4] ? " · Final trip" : ""}</p><small>${quantity(r[10])} lots total · Last delivery in the past minute</small><p>${r[15] ? "+" + good(r[13], r[15]) + " &nbsp; −" + good(r[12], r[14]) : r[10] ? "No recent arrivals" : "Awaiting first train"}</p>`
-        : `<p>One terminal opens the island to trade. No second station or staff assignment needed.</p><small>Up to 10 lots every minute</small><p>${good(from, 10 * TRADE_LOTS[from])} → ${good(to, 10 * IMPORT_LOTS[to])}</p>`,
+        : `<p>One terminal opens the island to trade. No second station or staff assignment needed.</p><small>Up to ${maxLots} lots every minute</small><p>${good(from, maxLots * TRADE_LOTS[from])} → ${good(to, maxLots * IMPORT_LOTS[to])}</p>`,
     );
     html("local", this.localLines());
     text(
       "foot",
       (modern
-        ? "Electric traction · " +
+        ? (this.express ? "Express · " : "Electric · ") +
           Math.round(this.power * 100) +
           "% grid · Backup included"
         : oilFired
@@ -410,7 +424,9 @@ export class FreightDesk {
           : "Next trip · 2 coal") +
         " · " +
         wait(travel) +
-        " round trip · One coastal contract per town · 10 lots per minute",
+        " round trip · One coastal contract · " +
+        maxLots +
+        " lots per minute",
     );
   }
 }

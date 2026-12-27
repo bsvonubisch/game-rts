@@ -377,7 +377,7 @@ fn dispatch(
     capacity: u8,
     dt: f32,
 ) -> u8 {
-    let oil_fired = steam && grid.oil >= energy::ENGINE_FUEL;
+    let oil_fired = steam && grid.oil_first(energy::ENGINE_FUEL, *coal >= 1.);
     let fuel = if steam && !oil_fired { 1. } else { 0. };
     if *coal < fuel {
         t.wait = 0.;
@@ -514,7 +514,7 @@ pub fn advance(s: &mut Simulation, dt: f32) {
         .fold(0., |total, oil| total + oil);
     let capacity = train_capacity(s);
     let speed_per_crew = if s.age >= 6 {
-        7. + 2. * s.energy.coverage()
+        (5. + 4. * s.energy.traction()) * if s.energy.express() { 1.2 } else { 1. }
     } else {
         7.
     };

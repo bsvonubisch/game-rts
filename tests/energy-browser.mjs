@@ -42,6 +42,12 @@ try {
     await p.waitForFunction(() =>
       document.querySelector("#grid-pickups").innerText.includes("2 / 2"),
     );
+    const modeId = demo === "rail" ? 3 : 4;
+    await p.click("#energy [data-policy='" + modeId + "']");
+    await p.waitForFunction(
+      (mode) => window.__rts.inspectGrid()[14] === mode,
+      modeId,
+    );
     await shot("panel");
     assert.equal(await p.locator("#grid-spill").isVisible(), false);
     await p.click("#grid-drill");
@@ -92,7 +98,38 @@ try {
     );
     await shot("compact");
     await p.waitForFunction(() => window.__rts.inspectShipping()[10] === 10);
-    if (demo === "industrial") assert.ok((await energy())[11] >= 6);
+    if (demo === "industrial") {
+      assert.equal((await energy())[11], 0);
+      await p.click("#energy [data-policy='0']:visible");
+      await p.waitForFunction(() => window.__rts.inspectGrid()[11] >= 6);
+    } else {
+      await p.waitForFunction(
+        () => window.__rts.inspectGrid()[20] === 1,
+        null,
+        { timeout: 85000 },
+      );
+      await shot("express");
+      await p.click("#grid-desk");
+      await p.waitForFunction(() =>
+        document
+          .querySelector("#dispatch-foot")
+          ?.textContent.includes("12 lots"),
+      );
+      await p.waitForFunction(
+        () => window.__rts.inspectShipping()[6] === 12,
+        null,
+        { timeout: 80000 },
+      );
+      await shot("express-freight");
+      await p.click("#dispatch-close");
+      await p.click("#energy summary");
+      await p.click("#energy [data-policy='0']:visible");
+      await p.waitForFunction(
+        () =>
+          window.__rts.inspectGrid()[14] === 0 &&
+          window.__rts.inspectGrid()[20] === 0,
+      );
+    }
     assert.deepEqual(errors, []);
     assert.deepEqual(await p.evaluate(() => window.__rts.errors), []);
     await p.close();

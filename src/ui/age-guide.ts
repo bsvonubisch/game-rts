@@ -24,7 +24,7 @@ const priorities = [
   "Group foresters around the sawmill. Give trebuchets a screen of pikemen. Research Timber framing for two more beds per house.",
   "Supply the powder mill with sulfur and the smelter with iron. You need refined metal for Industrial. Research Artillery to replace losses.",
   "Mine coal. Research Petroleum drilling to fuel faster trains. Connect a drill to a pickup depot or siding to collect twice as much oil. Research Steam power for vehicles, then Railway engineering. Open a depot to exchange surplus goods at the freight pier. Keep metal and coal in reserve for Modern.",
-  "Supply power stations with oil. A shortage slows workshops and research. Defenses stay online. Scout cars reveal hidden snipers. Escort tanks with flak infantry and use RPGs against enemy vehicles.",
+  "Supply power stations with oil. Click the power readout to prioritize rail, industry or research. Research Grid control for a surplus oil boost. Defenses stay online. Scout cars reveal hidden snipers. Escort tanks with flak infantry and use RPGs against enemy vehicles.",
 ];
 const path: Record<number, number> = {
   37: 45,

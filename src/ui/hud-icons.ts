@@ -159,7 +159,8 @@ export function decorateHUD() {
   const buildings = document.querySelector(".building-buttons")!;
   for (const [group, kinds] of [
     ["Settlement", [0, 1, 3, 4, 9, 15, 24, 25]],
-    ["Economy", [7, 8, 14, 17, 18, 16, 22, 23, 26, 27, 37, 32, 33]],
+    ["Economy", [7, 8, 14, 17, 18, 16, 22, 26, 27, 33]],
+    ["Energy", [23, 37, 32]],
     ["Railway", [28, 29]],
     ["Army", [2, 6, 12, 13, 34, 35]],
     ["Fortifications", [10, 11, 5, 36]],

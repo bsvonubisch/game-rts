@@ -1,3 +1,4 @@
+import { drillCoverage } from "../game/influence";
 import { knows } from "../game/technologies";
 import { hudIcon } from "./hud-icons";
 
@@ -9,6 +10,38 @@ export function powerFactor(kind: number, g: number[]) {
       : 1;
 }
 
+export function drillPreview(
+  buildings: Float32Array,
+  report: Float32Array,
+  x: number,
+  z: number,
+  offshore: boolean,
+  coastal: boolean,
+) {
+  const { gap, stop } = drillCoverage(buildings, report, x, z);
+  const title = offshore ? "Offshore rig" : "Land drill";
+  if (gap === 0)
+    return (
+      title +
+      " · " +
+      (offshore ? "2.4" : "1.2") +
+      " oil/s with " +
+      stop +
+      " pickup"
+    );
+  const note =
+    gap < Infinity
+      ? "Move " + gap + " closer to " + stop + " for double output"
+      : "Add rail pickup for double output";
+  return (
+    title +
+    " · " +
+    (offshore ? "1.2" : "0.6") +
+    " oil/s · " +
+    note +
+    (!offshore && coastal ? " · Face rear to sea for a rig" : "")
+  );
+}
 export function drillStatus(offshore: boolean, rail: Float32Array, id: number) {
   const at = id * 4,
     rate = offshore ? "1.2" : "0.6";
@@ -30,23 +63,46 @@ export function drillStatus(offshore: boolean, rail: Float32Array, id: number) {
 
 const percent = (n: number) => Math.round(n * 100) + "%";
 const whole = (n: number) => Math.floor(n + 0.001);
-export function energyDisplay(focus: (site: number) => void) {
+export function energyDisplay(
+  focus: (site: number) => void,
+  setPolicy: (mode: number) => void,
+) {
   const hud = document.querySelector<HTMLDetailsElement>("#energy")!,
     summary = hud.querySelector("summary")!,
     info = hud.querySelector("div")!;
-  summary.innerHTML = `<span data-grid="power">${hudIcon("power")}<b id="grid-mw"></b></span><span>${hudIcon("well")}<b id="grid-stock"></b></span>`;
+  summary.innerHTML = `<span data-grid="power">${hudIcon("power")}<b id="grid-mw"></b><i id="grid-mode" hidden></i></span><span>${hudIcon("well")}<b id="grid-stock"></b></span>`;
   info.innerHTML = `<section data-grid="power">
     <div class="grid-row"><h3>City grid</h3><b id="grid-balance"></b></div>
     <div class="grid-bar"><i id="grid-supply"></i></div>
-    <div class="grid-row"><span>Vehicles & aircraft</span><strong id="grid-vehicles"></strong></div>
-    <div class="grid-row"><span>Research & refining</span><strong id="grid-works"></strong></div>
-    <small>Defenses and repairs have emergency backup.</small>
+    <div class="grid-sectors">
+      <span>Vehicles & aircraft</span><span id="grid-mw1"></span><strong id="grid-vehicles"></strong>
+      <span>Research & refining</span><span id="grid-mw2"></span><strong id="grid-works"></strong>
+      <span>Rail traction</span><span id="grid-mw3"></span><strong id="grid-rail"></strong>
+      <span>Defense & radar</span><span id="grid-mw0"></span><strong id="grid-backup"></strong>
+    </div>
+    <h3 class="grid-legend">Power priority</h3>
+    <div class="grid-switch" role="group" aria-label="Power priority">
+      <button data-policy="0">Even</button>
+      <button data-policy="1">Vehicles</button>
+      <button data-policy="2">Research</button>
+      <button data-policy="3">Rail</button>
+    </div>
+    <small id="grid-policy"></small>
+    </section>
+    <section data-grid="steam">
+      <div class="grid-row"><h3>Locomotive fuel</h3></div>
+      <div class="grid-switch" role="group" aria-label="Locomotive fuel">
+        <button data-policy="0">Oil first</button>
+        <button data-policy="4">Coal first</button>
+      </div>
+      <small id="grid-steam"></small>
     </section>
     <section>
       <div class="grid-row"><h3>Oil reserve</h3><b id="grid-reserve"></b></div>
       <div class="grid-bar"><i id="grid-oil"></i></div>
       <div class="grid-row"><span>Direct supply</span><strong id="grid-output"></strong></div>
       <div class="grid-row"><span id="grid-use-label"></span><strong id="grid-burn"></strong></div>
+      <div class="grid-row" hidden id="grid-time"><span>Reserve lasts</span><strong id="grid-life"></strong></div>
       <div class="grid-row" id="grid-spill"><span>Spill</span><strong id="grid-leak"></strong></div>
     </section>
     <section>
@@ -62,6 +118,24 @@ export function energyDisplay(focus: (site: number) => void) {
     const target = el(key);
     if (target.textContent !== value) target.textContent = value;
   };
+  const switches = Array.from(
+    info.querySelectorAll<HTMLButtonElement>("[data-policy]"),
+  );
+  for (const button of switches)
+    button.onclick = () => setPolicy(Number(button.dataset.policy));
+  document.addEventListener("pointerdown", (e) => {
+    if (hud.open && !hud.contains(e.target as Node)) hud.open = false;
+  });
+  document.addEventListener(
+    "keydown",
+    (e) => {
+      if (hud.open && e.key === "Escape") {
+        hud.open = false;
+        e.stopImmediatePropagation();
+      }
+    },
+    true,
+  );
   let wells: number[] = [],
     plants: number[] = [],
     last = -1;
@@ -84,6 +158,7 @@ export function energyDisplay(focus: (site: number) => void) {
     tech: number,
     sites: Float32Array,
     hp: Float32Array,
+    paused: boolean,
   ) => {
     hud.hidden = age < 5;
     if (age < 5) {
@@ -105,9 +180,18 @@ export function energyDisplay(focus: (site: number) => void) {
       spent,
       cargo,
       connected,
+      policy,
+      defense,
+      vehicles,
+      labs,
+      rail,
+      traction,
+      boosting,
+      security,
     ] = grid;
     if (rate === undefined) return;
-    if (modern !== age >= 6) {
+    const electric = age >= 6;
+    if (modern !== electric) {
       modern = age >= 6;
       hud.classList.toggle("industrial", !modern);
     }
@@ -115,7 +199,22 @@ export function energyDisplay(focus: (site: number) => void) {
     hud.classList.toggle("short", short || leaks > 0);
     text("mw", (short ? "Low · " : "") + whole(supply) + " / " + load + " MW");
     text("stock", (leaks ? "Spill · " : "Oil ") + whole(oil));
+    el("mode").hidden = !policy || !modern;
+    text(
+      "mode",
+      (["", "Vehicles", "Research", "Rail", ""][policy] ?? "") +
+        (boosting ? " +" : ""),
+    );
     if (!hud.open) return;
+    for (const button of switches) {
+      const mode = Number(button.dataset.policy);
+      const enabled = mode === policy;
+      const state = String(enabled);
+      if (button.getAttribute("aria-pressed") !== state)
+        button.setAttribute("aria-pressed", state);
+      const disabled = paused;
+      if (button.disabled !== disabled) button.disabled = disabled;
+    }
     wells = [];
     plants = [];
     let depot = false;
@@ -134,8 +233,57 @@ export function energyDisplay(focus: (site: number) => void) {
       gap < -0.01 ? Math.ceil(-gap) + " MW short" : whole(gap) + " MW spare",
     );
     el("supply").style.width = percent(Math.min(1, supply / Math.max(1, load)));
-    text("vehicles", percent(rate));
-    text("works", percent(normal));
+    const sectors = [defense, vehicles, labs, rail];
+    sectors.forEach((v, i) => {
+      text("mw" + i, v + " MW");
+      el("mw" + i).classList.toggle("favored", i > 0 && i === policy);
+    });
+    text("backup", defense ? (security < 1 ? "Backup" : "Online") : "—");
+    text(
+      "rail",
+      rail
+        ? percent(policy === 3 && boosting ? 1.2 : (5 + traction * 4) / 9)
+        : "—",
+    );
+    const goal = [
+      "",
+      "Vehicle plants, yards and airports",
+      "Laboratories and refineries",
+      "Freight trains",
+    ][policy];
+    const hintPolicy = paused
+      ? "Resume play to change priority."
+      : !policy
+        ? "Share shortages evenly. Choose a priority to supply that sector first."
+        : !sectors[policy]
+          ? "No matching buildings yet. Power is shared evenly."
+          : short
+            ? goal + " draw power first. Defenses have backup."
+            : !knows(tech, 37)
+              ? goal + " get first call. Research Grid control for a boost."
+              : boosting
+                ? (policy === 3
+                    ? "Express freight · 12 lots every minute."
+                    : "Priority sector runs 20% faster.") +
+                  " Uses 0.8 oil/s extra down to 12 oil."
+                : "At 48 oil, surplus fuel adds 20% speed until reserves reach 12. Choose Even to save fuel.";
+    text("policy", hintPolicy);
+    text(
+      "steam",
+      paused
+        ? "Resume play to switch fuel."
+        : policy === 4
+          ? "Use 1 coal locally and 2 at the pier. Switch to oil if coal is scarce."
+          : "Use 6 oil locally and 8 at the pier. Switch to coal if oil is scarce.",
+    );
+    text("vehicles", vehicles ? percent(rate) : "—");
+    text("works", labs ? percent(normal) : "—");
+    const drain = used + leaks - output;
+    el("time").hidden = !modern || oil < 1 || drain <= 0.01;
+    text(
+      "life",
+      drain > 0.01 ? Math.floor(oil / drain) + "s without rail" : "—",
+    );
     text("reserve", whole(oil) + " / 240");
     el("oil").style.width = percent(oil / 240);
     text("output", "+" + output.toFixed(1) + "/s");
@@ -166,7 +314,7 @@ export function energyDisplay(focus: (site: number) => void) {
                 : short
                   ? "Waiting for a tanker. An extra drill gives continuous supply."
                   : !modern
-                    ? "Faster oil-fired trains use 6 oil locally or 8 to the pier. Coal takes over automatically."
+                    ? "Oil cuts the pier trip from 24 to 20 seconds. Choose coal first to save oil for Modern power stations."
                     : oil >= 239
                       ? "Reserve full. Tankers collect again when there’s room."
                       : "Tankers refuel the grid on arrival. Direct supply continues if a line breaks.";

@@ -118,7 +118,7 @@ export const projects = [
   ],
   [
     "Grid control",
-    "At full power, increase vehicle and aircraft output by 50% instead of 25%",
+    "At full power, +50% vehicle and aircraft output. Spend surplus oil to boost the priority sector by 20%",
     300,
     "power",
     6,

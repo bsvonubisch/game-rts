@@ -240,7 +240,7 @@ export function sendSnapshot(
           : [],
       energy:
         api.age() >= 5
-          ? Array.from({ length: 14 }, (_, i) => api.grid_info(i))
+          ? Array.from({ length: 24 }, (_, i) => api.grid_info(i))
           : [],
       stock: [
         api.stock(0),
