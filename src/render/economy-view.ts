@@ -573,7 +573,7 @@ export class EconomyView {
       if (kind === 32 && b.progress < 1 && progress >= 1) {
         this.smoke ??= new ChimneySmoke(this.scene);
         for (const x of [-1.76, 1.76])
-          this.smoke.attach(i, b.root, new Vector3(x, 5.4, -1.62), true);
+          this.smoke.attach(i, b.root, new Vector3(x, 5.4, -1.62), "station");
       }
       b.progress = progress;
       const scale = 0.12 + progress * 0.88;
@@ -619,6 +619,15 @@ export class EconomyView {
       }
     }
   }
+  attachEngine = (root: Mesh) => {
+    this.smoke ??= new ChimneySmoke(this.scene);
+    this.smoke.attach(
+      root.uniqueId,
+      root,
+      new Vector3(0, 2.78, 1.08),
+      "engine",
+    );
+  };
   inspectSmoke() {
     return this.smoke?.inspect() ?? [];
   }

@@ -1,3 +1,4 @@
+import { OilHistory } from "./oil-history";
 import { drillCoverage } from "../game/influence";
 import { knows } from "../game/technologies";
 import { hudIcon } from "./hud-icons";
@@ -127,6 +128,14 @@ export function energyDisplay(
     <section>
       <div class="grid-row"><h3>Oil reserve</h3><b id="grid-reserve"></b></div>
       <div class="grid-bar"><i id="grid-oil"></i></div>
+      <div id="grid-history" hidden title="Net change in stored oil over the last minute. Gold dots mark tanker deliveries.">
+        <svg viewBox="0 0 160 28" aria-hidden="true">
+          <path d="M5 0v28M42.5 0v28M80 0v28M117.5 0v28M155 0v28" stroke="#f8e6c11f"/>
+          <path id="grid-curve" stroke="#94d3cf" stroke-width="1.7" fill="none"/>
+          <path id="grid-arrivals" stroke="#ffcd69" stroke-linecap="round" stroke-width="4" fill="none"/>
+        </svg>
+        <span id="grid-net"></span>
+      </div>
       <div class="grid-row"><span>Direct supply</span><strong id="grid-output"></strong></div>
       <div class="grid-row"><span id="grid-use-label"></span><strong id="grid-burn"></strong></div>
       <div class="grid-row" hidden id="grid-time"><span>Reserve lasts</span><strong id="grid-life"></strong></div>
@@ -134,9 +143,11 @@ export function energyDisplay(
     </section>
     <section>
       <div class="grid-row"><h3>Tank wagons</h3><b id="grid-pickups"></b></div>
-      <div class="grid-row"><span>Loading at drills</span><strong id="grid-loading"></strong></div>
-      <div class="grid-row"><span>In transit</span><strong id="grid-cargo"></strong></div>
-      <div class="grid-row"><span>Delivered</span><strong id="grid-delivered"></strong></div>
+      <div class="grid-cargo">
+        <div><span>At drills</span><strong id="grid-loading"></strong></div>
+        <div><span>In transit</span><strong id="grid-cargo"></strong></div>
+        <div><span>Delivered</span><strong id="grid-delivered"></strong></div>
+      </div>
     </section>
     <p id="grid-hint"></p>
     <nav><button id="grid-drill"></button><button id="grid-plant" data-grid="power">Station ↗</button><button id="grid-desk">Freight ↗</button></nav>`;
@@ -178,6 +189,7 @@ export function energyDisplay(
     hud.open = false;
     document.getElementById("dispatch-badge")!.click();
   };
+  const history = new OilHistory();
   let modern: boolean | undefined;
   return (
     age: number,
@@ -186,7 +198,9 @@ export function energyDisplay(
     sites: Float32Array,
     hp: Float32Array,
     paused: boolean,
+    tick: number,
   ) => {
+    if (!tick) history.clear();
     hud.hidden = age < 5;
     if (age < 5) {
       hud.open = false;
@@ -235,7 +249,22 @@ export function energyDisplay(
       (["", "Vehicles", "Research", "Rail", ""][policy] ?? "") +
         (boosting ? " +" : ""),
     );
+    history.record(tick, oil, delivered);
     if (!hud.open) return;
+    const chart = history.chart();
+    if (chart !== undefined) {
+      el("history").hidden = !chart;
+      if (chart) {
+        const { delta, path, arrivals, seconds } = chart;
+        el("curve").setAttribute("d", path);
+        el("arrivals").setAttribute("d", arrivals);
+        el("net").classList.toggle("falling", delta < 0);
+        text(
+          "net",
+          (delta > 0 ? "+" : "") + delta.toFixed(1) + " oil · " + seconds + "s",
+        );
+      }
+    }
     for (const button of switches) {
       const mode = Number(button.dataset.policy);
       const enabled = mode === policy;
@@ -308,12 +337,17 @@ export function energyDisplay(
     );
     text("vehicles", vehicles ? percent(rate) : "—");
     text("works", labs ? percent(normal) : "—");
-    const drain = used + leaks - output;
+    // Turning off the boost automatically at 12 oil preserves that reserve.
+    // Show time until supply falls below demand, excluding future arrivals.
+    const extra = boosting ? 0.8 : 0;
+    const drain = used - extra + leaks - output;
+    const baseStock = boosting ? Math.min(12, oil) : oil;
+    const seconds =
+      drain > 0.01
+        ? baseStock / drain + (oil - baseStock) / (drain + extra)
+        : 0;
     el("time").hidden = !modern || oil < 1 || drain <= 0.01;
-    text(
-      "life",
-      drain > 0.01 ? Math.floor(oil / drain) + "s without rail" : "—",
-    );
+    text("life", drain > 0.01 ? Math.floor(seconds) + "s without rail" : "—");
     text("reserve", whole(oil) + " / 240");
     el("oil").style.width = percent(oil / 240);
     text("output", "+" + output.toFixed(1) + "/s");

@@ -160,6 +160,7 @@ export class RailView {
   constructor(
     private scene: Scene,
     private shadows: ShadowGenerator,
+    private attachEngine: (engine: Mesh) => void,
     private paint = factionColors[0],
   ) {}
   update(
@@ -181,6 +182,7 @@ export class RailView {
           ? modernFreight(this.scene, this.paint)
           : rollingStock(this.scene, this.paint);
         this.trains.push(stock);
+        if (!modern) this.attachEngine(stock.engine);
         this.shadows.addShadowCaster(stock.engine);
         this.shadows.addShadowCaster(stock.wagon);
       }

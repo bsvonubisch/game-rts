@@ -111,6 +111,7 @@ for (const age of [5, 6])
       console.log(JSON.stringify(row));
       assert.equal(vacancies, 0);
       if (depots.length) {
+        assert.equal(lots, 100);
         assert.ok(loads > 0);
         assert.equal(row.linked, 2);
         assert.ok(row.oilDelivered > 0);
@@ -119,7 +120,7 @@ for (const age of [5, 6])
       } else {
         assert.equal(row.oilDelivered, 0);
         if (age === 6) assert.ok(short > 0);
-        assert.equal(lots, 100);
+        assert.equal(lots, 0);
       }
     }
   }

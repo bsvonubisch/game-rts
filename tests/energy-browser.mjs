@@ -96,6 +96,20 @@ try {
       start,
       { timeout: 21000 },
     );
+    await p.waitForFunction((steam) => {
+      const engines = window.__rts.inspectSmoke().filter((f) => f.locomotive);
+      return steam
+        ? engines.some(
+            (f) =>
+              f.puffs.length > 4 &&
+              f.puffs.some(
+                ([x, , z]) =>
+                  Math.hypot(x - f.origin[0], z - f.origin[2]) > 1.6,
+              ),
+          )
+        : !engines.length;
+    }, demo === "industrial");
+    await p.waitForTimeout(500);
     await shot("follow");
     await p.mouse.wheel(0, -340);
     assert.ok(await p.isVisible("#dispatch-watch"));
@@ -125,6 +139,20 @@ try {
             e.getBoundingClientRect().bottom <= innerHeight + 1 &&
             e.scrollWidth <= e.clientWidth + 1,
         ),
+    );
+    await p.waitForFunction(() =>
+      document.getElementById("grid-arrivals").getAttribute("d")?.includes("M"),
+    );
+    assert.match(await p.innerText("#grid-net"), /oil · \d+s/);
+    assert.ok(
+      await p
+        .locator("#grid-desk")
+        .evaluate(
+          (btn) =>
+            btn.getBoundingClientRect().bottom <=
+            document.querySelector("#energy").getBoundingClientRect().bottom,
+        ),
+      "Freight button stays in view on a short screen",
     );
     await shot("compact");
     await p.waitForFunction(() => window.__rts.inspectShipping()[10] === 10);

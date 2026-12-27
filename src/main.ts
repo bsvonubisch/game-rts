@@ -925,11 +925,6 @@ function createScene() {
   sun.intensity = 0.85;
   sun.diffuse = new Color3(1, 0.93, 0.8);
   shadows = new ShadowGenerator(2048, sun);
-  railView = new RailView(scene, shadows);
-  rivalLines = field.rivals.map(
-    (_, i) => new RailView(scene, shadows, factionColors[i + 1]),
-  );
-  coastalLine = new CoastalLine(scene, shadows, peer?.seat === 1);
   shadows.usePercentageCloserFiltering = true;
   shadows.filteringQuality = ShadowGenerator.QUALITY_MEDIUM;
   shadows.bias = 0.001;
@@ -945,6 +940,17 @@ function createScene() {
     shadows,
     clayWorld.groundAt,
     sounds.watchFire,
+  );
+  railView = new RailView(scene, shadows, economy.attachEngine);
+  rivalLines = field.rivals.map(
+    (_, i) =>
+      new RailView(scene, shadows, economy.attachEngine, factionColors[i + 1]),
+  );
+  coastalLine = new CoastalLine(
+    scene,
+    shadows,
+    peer?.seat === 1,
+    economy.attachEngine,
   );
   const markerMat = material("destination", "#efd291");
   markerMat.emissiveColor = new Color3(0.38, 0.25, 0.07);
@@ -1226,6 +1232,7 @@ function startSimulation() {
         m.buildings,
         m.health,
         paused,
+        m.tick,
       );
       debug.stock = [...stock];
       const ageChanged = settlementAge !== m.age;

@@ -33,6 +33,19 @@ Use `npm run review:buildings`, `npm run review:units` and `npm run review:worke
 
 Run `npm run audit:balance` after `npm run check`. It replays three seeds on all four maps with normal resources, then repeats the scenarios with double surface stone in memory. Allow several minutes. Compare `test-results/balance-audit.json` and `test-results/balance-audit-double-stone.json`. These diagnostics do not change game data or saves. The [0.53 audit](audit-0.53.md) explains the scenarios, results and limits.
 
+## Electricity and freight checks
+
+After a build, run `node tests/rail-economy.mjs` to compare ten minutes of trucks, rail and mixed delivery in both late towns on each island. See the [freight guide](railway-plan.md) for the setup and expected tradeoffs.
+
+With the preview running, use these browser tests. Each opens a fresh match. Set `BASE_URL` to a deployed site ending in a slash to check that version.
+
+| Command | What it checks |
+| --- | --- |
+| `node tests/energy-browser.mjs` | Steam and electric trains, camera tracking, oil deliveries, graph, compact layout and express service |
+| `node tests/power-shortage-browser.mjs` | Remove one station, switch priorities and confirm a tanker still arrives after removing the last station |
+| `node tests/overseas-browser.mjs` | Connect the pier, follow the trip, settle a contract and change its cargo |
+| `node tests/rival-rail-browser.mjs` | Verify each of the three matched rivals has two visible local lines with team colors on Four Corners |
+
 ## Browser checks
 
 Run `npm run test:transport` to check boarding, the passenger badge and a destination unload in both renderers.

@@ -182,8 +182,9 @@ export class CoastalLine {
     private scene: Scene,
     shadows: ShadowGenerator,
     private east: boolean,
+    attachEngine: (engine: Mesh) => void,
   ) {
-    this.train = new RailView(scene, shadows);
+    this.train = new RailView(scene, shadows, attachEngine);
   }
   focus() {
     return this.train.focus(0);

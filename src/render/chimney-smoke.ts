@@ -37,6 +37,7 @@ type Plume = {
   origin: Vector3;
   sprites: Sprite[];
   cooling: boolean;
+  trail?: { start: Vector3; previous: number }[];
   started?: number;
 };
 
@@ -57,14 +58,23 @@ export class ChimneySmoke {
     this.manager.disableDepthWrite = true;
   }
 
-  attach(id: number, root: TransformNode, opening: Vector3, cooling = false) {
+  attach(
+    id: number,
+    root: TransformNode,
+    opening: Vector3,
+    source: "house" | "station" | "engine" = "house",
+  ) {
     const sprites = Array.from(
       { length: puffs },
       () => new Sprite("wisp", this.manager),
     );
     const plume = {
       id,
-      cooling,
+      cooling: source === "station",
+      trail:
+        source === "engine"
+          ? sprites.map(() => ({ start: Vector3.Zero(), previous: 1 }))
+          : undefined,
       root,
       opening,
       origin: Vector3.Zero(),
@@ -79,14 +89,25 @@ export class ChimneySmoke {
 
   animate(time: number, load = 0) {
     for (const plume of this.plumes) {
-      const { id, root, origin, opening, sprites } = plume;
+      const { id, root, origin, opening, sprites, trail } = plume;
+      if (trail && !root.isEnabled()) {
+        for (const wisp of sprites) wisp.isVisible = false;
+        plume.started = undefined;
+        continue;
+      }
+      // A locomotive can leave via the pier tunnel or swap ends at a depot.
+      // Reset a recycled emitter rather than drawing a trail between trains.
+      const lastX = origin.x,
+        lastZ = origin.z;
       Vector3.TransformCoordinatesToRef(
         opening,
         root.computeWorldMatrix(),
         origin,
       );
+      if (trail && Math.hypot(lastX - origin.x, lastZ - origin.z) > 3)
+        plume.started = undefined;
       plume.started ??= time;
-      const age = (time - plume.started) / lifetime;
+      const age = (time - plume.started) / (trail ? 1.06 : lifetime);
       const phase = id * 2.4 + opening.x;
       // Vary the width and density with actual station utilization.
       const scale = plume.cooling ? 1.6 + load : 1;
@@ -94,6 +115,24 @@ export class ChimneySmoke {
       for (let i = 0; i < puffs; i++) {
         const wisp = sprites[i];
         const t = (age + (i + ((id * 0.618) % 1)) / puffs) % 1;
+        if (trail) {
+          // The stack moves on. Leave each puff where it was emitted.
+          const puff = trail[i];
+          if (t <= age && (age === 0 || !wisp.isVisible || t < puff.previous))
+            puff.start.copyFrom(origin);
+          puff.previous = t;
+          wisp.isVisible = t <= age;
+          if (!wisp.isVisible) continue;
+          wisp.position.set(
+            puff.start.x + t * t * 0.68,
+            puff.start.y + t * 1.93,
+            puff.start.z - t * t * 0.31,
+          );
+          wisp.size = 0.83 + t * 1.8;
+          wisp.angle = i * 2.4 + t;
+          wisp.color.a = 0.89 * (1 - t) ** 1.18;
+          continue;
+        }
         wisp.isVisible = t <= age;
         if (!wisp.isVisible) continue;
         const curl = Math.sin(time * 1.9 - t * 9 + phase);
@@ -114,7 +153,8 @@ export class ChimneySmoke {
   }
 
   inspect() {
-    return Array.from(this.plumes, ({ id, origin, sprites }) => ({
+    return Array.from(this.plumes, ({ id, origin, sprites, trail }) => ({
+      locomotive: !!trail,
       id,
       origin: origin.asArray(),
       puffs: sprites
