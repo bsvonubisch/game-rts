@@ -158,6 +158,12 @@ export function sendSnapshot(
     api.training_ids_ptr(),
     api.building_count() * 5,
   ).slice();
+  // One parallel row per train. Keep the existing pose stride intact.
+  const tankers = new Float32Array(
+    api.memory.buffer,
+    api.rail_tankers_ptr(),
+    api.rail_len(),
+  ).slice();
   const railReport = new Float32Array(
     api.memory.buffer,
     api.rail_report_ptr(),
@@ -193,6 +199,7 @@ export function sendSnapshot(
       fog,
       vision,
       type: "state",
+      tankers,
       railReport,
       rail: new Float32Array(
         api.memory.buffer,
@@ -233,7 +240,7 @@ export function sendSnapshot(
           : [],
       energy:
         api.age() >= 5
-          ? Array.from({ length: 9 }, (_, i) => api.grid_info(i))
+          ? Array.from({ length: 14 }, (_, i) => api.grid_info(i))
           : [],
       stock: [
         api.stock(0),
@@ -277,6 +284,7 @@ export function sendSnapshot(
     },
     [
       vision.buffer,
+      tankers.buffer,
       railReport.buffer,
       state.buffer,
       rallies.buffer,

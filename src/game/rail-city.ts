@@ -46,9 +46,12 @@ export function railCity(bridge: Layout["buildings"][number]): Layout {
     add(7, x, 30, Math.PI);
   }
   add(14, -98, 40, Math.PI);
+  // Spur tips flank the runway. Each pumpjack is within 14 of a tip.
+  for (const x of [-74, -38])
+    for (let z = -24; z >= -40; z -= 4) add(29, x, z, Math.PI / 2);
   // Two independent feeds cover the full city load, including the airport.
-  add(37, -70, -50);
-  add(37, -42, -50);
+  add(37, -70, -50, Math.PI);
+  add(37, -42, -50, Math.PI);
   add(32, -94, -46);
   add(32, -60, 10);
   for (const x of [-72, -48]) {
@@ -68,7 +71,7 @@ export function railCity(bridge: Layout["buildings"][number]): Layout {
   // Iron-rich shafts near storage supplement the mixed loads on the trains.
   for (const [x, z] of [
     [-14, -54],
-    [-26, -44],
+    [-26, -50],
     [-14, 32],
     [-26, 32],
     [-108, 10],

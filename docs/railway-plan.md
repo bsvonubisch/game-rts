@@ -6,7 +6,7 @@ Load [Steam Junction](https://vu-rts.web.app/?map=river&seed=17&raids=off&demo=i
 
 | Town | Surplus sold | Protected wood | Maximum shipment | Round trip |
 | --- | ---: | ---: | ---: | ---: |
-| Steam Junction | 200 wood | 300 | 60 iron | 24 s |
+| Steam Junction | 200 wood | 300 | 60 iron | 20–24 s |
 | Rail City | 200 wood | 400 | 40 refined metal | 18–30 s |
 
 ## One coastal contract
@@ -15,13 +15,15 @@ Research Railway engineering at the academy and build a depot. Choose the goods,
 
 The train takes up to ten whole lots per minute at trading post rates. With 360 wood and a reserve of 300, the next shipment trades 60 wood for 18 iron. The setup fee and local consumption can still use the reserve. Stock leaves on departure and imports arrive on return. The trading post can run several smaller orders alongside this one.
 
-Steam costs two coal per coastal departure. Modern depots draw two megawatts each and use backup traction during outages. If the depot drops below half health, repair it. A depot connected to track when the contract opens needs a working piece within ten units. A broken connection holds the cargo. A destroyed terminal returns its undelivered export once. Pause finishes the current trip. Layouts save the order and paused state, then start a fresh timetable.
+Steam engines use 8 oil to reach the pier and return in 20 seconds. They switch to 2 coal and 24 seconds when oil runs low. Modern depots draw two megawatts each and use backup traction during outages. If the depot drops below half health, repair it. A depot connected to track when the contract opens needs a working piece within ten units. A broken connection holds the cargo. A destroyed terminal returns its undelivered export once. Pause finishes the current trip. Layouts save the order and paused state, then start a fresh timetable.
 
 ## Local freight
 
 Staff two depots, connect the tracks within ten units of each and put a warehouse or storehouse within 18 of the receiving end. A pickup depot serves works within 28. Drag a branch from this line to collect within 14 of the dead end. Select the end to see its pickup circle. A siding needs no extra crew.
 
-Steam trains carry 32 loads and use one coal per trip. Electric trains carry 40 loads, rising to 48 with Container shipping. A partly loaded train departs after six seconds. Busy lines rotate which producer loads first. Assigned tractors and trucks keep their own pickups. They can deliver to a nearby rail stop if it saves a drive. If a link breaks, the crew walks accepted freight to storage and the other loads stay with the producer or truck.
+Connect an **Oil drill** to a pickup depot or siding. It sends 0.6 oil per second straight to town and pumps an extra 0.6 into a holding tank. A tanker carries up to 48 oil without using the regular cargo space. Offshore platforms double both rates. If you lose the line, the direct supply keeps running.
+
+Steam trains carry 32 loads. They burn 6 oil for a faster round trip or use 1 coal when oil is short. Electric trains carry 40 loads, rising to 48 with Container shipping. A partly loaded train departs after six seconds. Busy lines rotate which producer loads first. Assigned tractors and trucks keep their own pickups. They can deliver to a nearby rail stop if it saves a drive. If a link breaks, the crew walks accepted freight to storage and the other loads stay with the producer or truck.
 
 ## Balance check
 

@@ -95,6 +95,7 @@ fn copy(s: &mut Simulation, transform: CopyTown) -> i32 {
     let town = &mut s.battle.town;
     town.age = s.age;
     town.stock = s.stock;
+    town.energy.oil = s.energy.oil;
     town.academy.completed = s.academy.completed;
     town.origin = s.rival_start;
     town.planning = 12.;

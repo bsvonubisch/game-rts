@@ -40,13 +40,13 @@ export const towns = [
     id: "industrial",
     name: "Steam Junction",
     feature:
-      "Trade spare timber for iron by sea. Two rail lines carry local freight while wells stockpile oil.",
+      "Watch pumpjacks supply the tanker line. Oil fires the steam engines and spare timber buys iron at the pier.",
   },
   {
     id: "rail",
     name: "Rail City",
     feature:
-      "Surplus timber buys metal at the pier. Two rail lines, oil power and a full airport support the city.",
+      "Tanker trains fuel two power stations. Run an electric railway, exchange timber for metal and launch aircraft.",
   },
 ] as const;
 export type TownId = (typeof towns)[number]["id"];

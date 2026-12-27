@@ -87,9 +87,11 @@ test("Rail City dispatches tanks from both Vehicle Plants on every island, inclu
     }
     for (let i = 0; i < 35 * 30; i++) s.step(1 / 30);
     assert.equal(s.unit_count(), 2, kind);
-    assert.equal(s.grid_info(1), 120);
-    assert.ok(s.grid_info(2) > 60 && s.grid_info(2) <= s.grid_info(1));
-    assert.ok(s.grid_info(0) > 0, "Surplus fuel on " + kind);
+    // Without a crew, both drills rely on their direct feeds. A shortage
+    // slows production but still lets both tanks leave on every map.
+    assert.equal(s.grid_info(13), 0);
+    assert.ok(Math.abs(s.grid_info(1) - 91.2) < 0.01, kind);
+    assert.ok(s.grid_info(2) > s.grid_info(1));
     const coords = read(s, "state_ptr", 8);
     for (const b of plants)
       assert.ok(
@@ -228,6 +230,11 @@ test("Staffed Rail city sustains two independent trains and full garrisons", asy
     stocks,
   );
   assert.equal(routes.size, 2);
+  assert.equal(s.grid_info(13), 2);
+  assert.equal(s.grid_info(1), 120);
+  assert.ok(s.grid_info(2) > 60 && s.grid_info(2) <= s.grid_info(1));
+  assert.ok(s.grid_info(0) > 0);
+  assert.ok(s.grid_info(10) > 120, "Tanker line restocks the grid");
   // Walk from the avenue to the hospital entrance after the city is populated.
   const hospital = sites[ids(9)[0]];
   const x = hospital.x + 7 * Math.sin(hospital.rotation),

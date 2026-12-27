@@ -303,7 +303,8 @@ pub extern "C" fn duel_hash() -> u32 {
             for slice in [
                 &s.stock[..],
                 &s.freight.report()[..],
-                std::slice::from_ref(&s.energy.oil),
+                &[s.energy.oil, s.energy.in_transit, s.energy.delivered],
+                &s.rail.output,
                 &s.output,
                 &s.details,
                 &s.building_output,
@@ -315,6 +316,9 @@ pub extern "C" fn duel_hash() -> u32 {
                 for f in slice {
                     hash = (hash ^ f.to_bits()).wrapping_mul(16777619);
                 }
+            }
+            for b in s.buildings.iter().filter(|b| b.active && b.kind == WELL) {
+                hash = (hash ^ b.production.oil_tank.to_bits()).wrapping_mul(16777619);
             }
             hash = (hash ^ s.age ^ s.battle.seed).wrapping_mul(16777619);
         }

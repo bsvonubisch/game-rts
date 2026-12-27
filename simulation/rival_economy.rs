@@ -276,7 +276,7 @@ pub(super) fn overseas(s: &mut Simulation, dt: f32) {
         }
     }
     t.freight
-        .advance(&mut t.stock, t.age, t.energy.coverage(), obstruction, dt);
+        .advance(&mut t.stock, t.age, &mut t.energy, obstruction, dt);
 }
 
 pub(super) fn project(t: &Town) -> Option<u64> {

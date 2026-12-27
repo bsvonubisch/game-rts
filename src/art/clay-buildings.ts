@@ -30,7 +30,7 @@ import { modernBuilding } from "./modern-buildings";
 import { createClayBridge } from "./clay-bridge";
 import { createLodge, createMine } from "./workplaces";
 
-import { oilWell } from "./oil";
+import { createDrill, oilWell } from "./oil";
 
 // Both towns use the same roof, footprint orientation and age silhouettes.
 export function buildingShell(
@@ -66,6 +66,7 @@ export function buildingShell(
 
 // Both towns use the same moving parts and age-specific silhouettes.
 export function createWorkplace(scene: Scene, kind: number, age: number) {
+  if (kind === 37) return createDrill(scene, age);
   return kind === 36
     ? airWatch(scene)
     : kind === 35

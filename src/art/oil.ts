@@ -1,5 +1,6 @@
 import type { Scene } from "@babylonjs/core/scene";
 import type { TransformNode } from "@babylonjs/core/Meshes/transformNode";
+import type { WorkplaceModel } from "./workplaces";
 import { Sculpt } from "./clay";
 
 const iron = "#394953",
@@ -55,13 +56,82 @@ export function oilWell(scene: Scene, team?: string) {
   s.box(iron, 1.89, 1, 3.08, 0.98, 1.94, 0.08);
   s.box(s.team, 3, 1.05, 3.1, 0.74, 0.57, 0.1);
   s.box("#536d53", 1.97, 1.97, 1.84, 3.74, 0.35, 2.75).rotation.x = 0.075;
-  for (const x of [-3, -2.16, -1.32]) {
-    s.log(rust, [x, 0.42, 2.1], [x, 0.98, 2.1], 0.39);
-    s.log(hazard, [x, 0.65, 2.1], [x, 0.68, 2.1], 0.4);
+  // A timber-and-iron walking beam works the front of the drill pad.
+  s.box(iron, -1.77, 0.16, 2.1, 3.98, 0.28, 1.98);
+  for (const z of [1.52, 2.68]) {
+    for (const x of [-2.46, -1.1])
+      s.log(iron, [x, 0.28, z], [-1.79, 2.48, z], 0.11);
+    s.log(enamel, [-2.2, 1.13, z], [-1.38, 1.13, z], 0.065);
   }
+  s.log(rust, [-1.79, 2.48, 1.36], [-1.79, 2.48, 2.84], 0.22);
+  s.log(pipe, [-3.4, 0.32, 2.1], [-3.4, 1.06, 2.1], 0.2);
+  s.log(rust, [-3.4, 0.45, 2.1], [-3.4, 0.55, 2.1], 0.34);
+  s.box(iron, -0.55, 0.65, 2.1, 0.98, 0.79, 1.1);
+  s.log(pipe, [-0.55, 1.05, 1.38], [-0.55, 1.05, 2.82], 0.18);
+  for (const x of [-3.55, -2.62, -1.69, -0.76])
+    s.box(hazard, x, 0.19, 3.1, 0.42, 0.18, 0.04).rotation.z = 0.21;
   s.log(iron, [-1.45, 0.5, -1], [2, 0.5, -1], 0.17);
   return s.finish("Petroleum well");
 }
+export function createDrill(scene: Scene, age: number): WorkplaceModel {
+  const s = new Sculpt(scene);
+  const beamColor = age === 5 ? rust : hazard;
+  s.box(beamColor, -0.05, 0, 0, 3.06, 0.32, 0.57);
+  s.box(iron, -0.05, 0.17, 0, 3.13, 0.09, 0.63);
+  s.box(beamColor, -1.54, -0.06, 0, 0.4, 1.09, 0.65);
+  s.box(iron, -1.75, -0.08, 0, 0.09, 0.87, 0.67);
+  for (const side of [-1, 1]) {
+    s.box(enamel, -1.54, 0.12, side * 0.334, 0.4, 0.14, 0.038);
+    s.ball(enamel, 0, 0, side * 0.77, 0.24, 0.24, 0.12);
+  }
+  const beam = s.finish("Drill walking beam");
+  beam.position.set(-1.79, 2.48, 2.1);
+  for (const side of [-1, 1]) {
+    s.log(iron, [0, 0, 0.61 * side], [0, 0, 0.7 * side], 0.44);
+    s.box(beamColor, -0.19, 0, 0.73 * side, 0.55, 0.73, 0.11);
+    s.ball(enamel, 0.38, 0, 0.76 * side, 0.2, 0.2, 0.18);
+  }
+  const crank = s.finish("Drill flywheels");
+  crank.position.set(-0.55, 1.05, 2.1);
+  for (const side of [-1, 1]) s.box(pipe, 0, 0, 0.81 * side, 0.094, 1, 0.11);
+  const link = s.finish("Connecting arms");
+  s.box(enamel, 0, 0, 0, 0.11, 1, 0.11);
+  const piston = s.finish("Pump rod");
+  const parts = [beam, crank, link, piston];
+  // Fixed pivot and circular crank. Fit the arms to the endpoints on
+  // every stroke so they never separate, even at the travel limits.
+  function animate(time: number) {
+    const phase = time * (age === 5 ? 2.45 : 3.1);
+    const x = -0.55 + 0.38 * Math.cos(phase),
+      y = 1.05 + 0.38 * Math.sin(phase);
+    const dx = x + 1.79,
+      dy = y - 2.48,
+      r = Math.hypot(dx, dy);
+    const length = 1.24,
+      rod = 1.48;
+    const angle =
+      Math.atan2(dy, dx) +
+      Math.acos(
+        Math.max(
+          -1,
+          Math.min(1, (r * r + length * length - rod * rod) / (2 * r * length)),
+        ),
+      );
+    beam.rotation.z = angle;
+    crank.rotation.z = phase;
+    const topX = -1.79 + length * Math.cos(angle),
+      topY = 2.48 + length * Math.sin(angle);
+    link.position.set((x + topX) / 2, (y + topY) / 2, 2.1);
+    link.rotation.z = Math.atan2(x - topX, topY - y);
+    link.scaling.y = rod;
+    const base = 2.48 - 1.6 * Math.sin(angle) - 0.4;
+    piston.scaling.y = base - 0.72;
+    piston.position.set(-3.4, (base + 0.72) / 2, 2.1);
+  }
+  animate(0);
+  return { model: oilWell(scene), parts, update() {}, animate };
+}
+
 export function rigDetails(scene: Scene, shell: TransformNode) {
   const rig = new Sculpt(scene);
   rig.box(iron, 0, 0.81, -16, 6.6, 0.47, 6.6);

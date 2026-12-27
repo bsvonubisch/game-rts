@@ -397,12 +397,12 @@ export const BUILDINGS = [
       "Guards against hostile aircraft. Protected areas have a 60% chance to block a strike. Overlap gives backup coverage.",
   },
   {
-    name: "Oil well",
+    name: "Oil drill",
     wood: 180,
     stone: 120,
     half: 4,
     description:
-      "Drill for oil to fuel power stations. Research Offshore platforms and face the rear toward open water for double output. Below half health, the well leaks oil until repaired.",
+      "Pumps oil for trains and power stations. Double collection within 28 of a pickup depot or 14 of a siding. Research Offshore platforms and face its rear toward open water for a larger rig. Repair leaks at half health.",
   },
 ];
 // The airport launches from the marked pad, other producers use a front gate.

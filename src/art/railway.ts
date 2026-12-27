@@ -119,9 +119,29 @@ function rollingStock(scene: Scene) {
   cargo.parent = wagon;
   return { engine: locomotive(scene), wagon, cargo };
 }
+function oilTanker(scene: Scene, modern: boolean) {
+  const s = new Sculpt(scene);
+  s.box(iron, 0, 0.66, 0, 1.72, 0.23, 3.24);
+  for (const z of [-1.04, 1.04]) {
+    s.log(iron, [-0.8, 0.46, z], [0.8, 0.46, z], 0.31);
+    s.box(copper, 0, 0.84, z, 1.52, 0.23, 0.27);
+  }
+  s.log(modern ? "#e2dac4" : "#905039", [0, 1.42, -0.8], [0, 1.42, 0.8], 0.74);
+  for (const z of [-0.68, 0.68])
+    s.log(iron, [0, 1.42, z - 0.044], [0, 1.42, z + 0.044], 0.765);
+  for (const sign of [-1, 1]) {
+    s.box("#dc962f", sign * 0.755, 1.42, 0, 0.06, 0.36, 0.78);
+    s.box(iron, sign * 0.796, 1.42, 0, 0.054, 0.27, 0.25).rotation.x = 0.78;
+    for (const z of [-1, 1])
+      s.ball(iron, sign * 0.82, 0.46, z, 0.13, 0.55, 0.55);
+  }
+  s.log(iron, [0, 2.09, 0], [0, 2.26, 0], 0.25);
+  s.box(copper, 0, 2.48, 0, 0.71, 0.12, 0.57);
+  return s.finish("Petroleum tank wagon");
+}
 export class RailView {
   private modern = false;
-  private trains: ReturnType<typeof rollingStock>[] = [];
+  private trains: (ReturnType<typeof rollingStock> & { tank?: Mesh })[] = [];
   constructor(
     private scene: Scene,
     private shadows: ShadowGenerator,
@@ -130,6 +150,7 @@ export class RailView {
     rows: Float32Array,
     surface: (x: number, z: number) => number,
     age: number,
+    tankers?: Float32Array,
   ) {
     const modern = age >= 6;
     if (this.modern !== modern) {
@@ -157,6 +178,18 @@ export class RailView {
       position(engine, i);
       position(wagon, i + 4);
       cargo.setEnabled(rows[i + 3] > 0);
+      const car = this.trains[id];
+      if (tankers?.[i + 3]) {
+        if (!car.tank) {
+          car.tank = oilTanker(this.scene, modern);
+          this.shadows.addShadowCaster(car.tank);
+        }
+        car.tank.setEnabled(true);
+        const x = tankers[i + 4],
+          z = tankers[i + 5];
+        car.tank.position.set(x, surface(x, z) + 0.13, z);
+        car.tank.rotation.y = tankers[i + 6];
+      } else car.tank?.setEnabled(false);
     }
     this.trim(rows.length / 7);
   }
@@ -184,7 +217,11 @@ export class RailView {
   }
   private trim(length: number) {
     while (this.trains.length > length) {
-      const { engine, wagon } = this.trains.pop()!;
+      const { engine, wagon, tank } = this.trains.pop()!;
+      if (tank) {
+        this.shadows.removeShadowCaster(tank);
+        tank.dispose();
+      }
       for (const m of [engine, wagon]) {
         this.shadows.removeShadowCaster(m);
         m.dispose();

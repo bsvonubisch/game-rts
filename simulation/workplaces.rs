@@ -73,6 +73,8 @@ pub struct Production {
     pub station: Option<usize>,
     pub signal: usize,
     pub delivered: u32,
+    // Independent tank storage never consumes slots in a mine or a yard.
+    pub oil_tank: f32,
     pub(crate) progress: [f32; SLOTS],
     pub stored: u8,
     // Preserve the actual cargo type of each load even if the mine upgrades.

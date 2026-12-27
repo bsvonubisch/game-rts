@@ -13,6 +13,14 @@ pub extern "C" fn dev_prepare_town() {
         if !s.units.is_empty() {
             return;
         }
+        // Cover the first transfer while the terminal crews start work.
+        if s.age >= 5
+            && s.buildings
+                .iter()
+                .any(|b| b.active && b.kind == WELL && b.progress >= 1.)
+        {
+            s.energy.oil = 24.;
+        }
         let mut changed = false;
         for b in s.buildings.iter().filter(|b| workplaces::available(b)) {
             for &slot in workplaces::crew_slots(b) {

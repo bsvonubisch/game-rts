@@ -46,21 +46,23 @@ export function trainStatus(
       case 7:
         return "Join the tracks. Finish every segment and run track within 10 of each depot.";
       case 8:
-        return "Out of coal. Each trip needs 1 coal.";
+        return "Fuel needed · 6 oil or 1 coal per trip.";
       case 9:
-        return "Waiting for freight · Staff a mine or lodge within 28, or within 14 of a siding.";
+        return "Waiting for freight · Add a drill or staff a mine or lodge within 28, or within 14 of a siding.";
       case 10:
-        return (
-          "Loading " +
-          loads +
-          " / " +
-          capacity +
-          " · Departs in " +
-          report[at + 2] +
-          "s"
-        );
+        return !loads
+          ? "Filling oil tanker"
+          : "Loading " +
+              loads +
+              " / " +
+              capacity +
+              " · Departs in " +
+              report[at + 2] +
+              "s";
       case 11:
-        return "In transit · " + loads + " / " + capacity + " loads aboard";
+        return !loads
+          ? "Oil tanker in transit"
+          : "In transit · " + loads + " / " + capacity + " loads aboard";
       case 12:
         return "Returning empty for the next pickup";
       case 13:
@@ -76,7 +78,7 @@ export function trainStatus(
           "s travel"
         );
       case 16:
-        return "Place a mine or forester’s lodge within 28 of this depot.";
+        return "Place a drill, mine or lodge within 28 of this depot.";
       default:
         return "Checking the freight line…";
     }

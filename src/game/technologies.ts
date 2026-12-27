@@ -174,14 +174,14 @@ export const projects = [
   ],
   [
     "Petroleum drilling",
-    "Unlock oil wells to stockpile fuel for Modern power stations",
+    "Unlock oil drills to fire steam trains and fuel Modern power stations",
     210,
     "well",
     5,
   ],
   [
     "Offshore platforms",
-    "Double output when the rear of a well faces open water",
+    "Double output when the rear of a drill faces open water",
     240,
     "well",
     6,

@@ -16,6 +16,7 @@ export type API = {
     reserve: number,
     mode: number,
   ) => number;
+  rail_tankers_ptr: () => number;
   rail_report_len: () => number;
   rail_report_ptr: () => number;
   rail_ptr: () => number;

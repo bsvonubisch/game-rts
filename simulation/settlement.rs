@@ -876,8 +876,6 @@ pub(super) fn advance(
         let t = &mut s.battle.town;
         t.energy.update(
             t.age,
-            &t.academy,
-            &s.water,
             s.battle
                 .enemies
                 .iter()
@@ -887,7 +885,15 @@ pub(super) fn advance(
                         && e.task == Task::Site(1.)
                         && enemy_structure(e.kind)
                 })
-                .map(|e| (building_kind(e.kind), e.x, e.z, e.angle, e.hp)),
+                .map(|e| {
+                    let kind = building_kind(e.kind);
+                    let rate = if kind == WELL {
+                        energy::output(&s.water, &t.academy, e.x, e.z, e.angle)
+                    } else {
+                        0.
+                    };
+                    (kind, e.hp, rate, None)
+                }),
             dt,
         );
     }

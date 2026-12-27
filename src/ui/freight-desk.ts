@@ -26,7 +26,7 @@ function status(r: number[]) {
     case 3:
       return "Waiting for surplus " + GOODS[r[1]].toLowerCase();
     case 4:
-      return "Waiting for 2 coal";
+      return "Waiting for 2 coal or 8 oil";
     case 5:
       return "Repair terminal to 50%";
     case 6:
@@ -71,6 +71,8 @@ export class FreightDesk {
   private age = 0;
   private tech = 0;
   private power = 0;
+  private oil = 0;
+  private tankers: Float32Array = new Float32Array();
   private paused = false;
   private data: Float32Array = new Float32Array();
   private rail: Float32Array = new Float32Array();
@@ -222,6 +224,7 @@ export class FreightDesk {
     rail: Float32Array,
     stock: number[],
     power: number[],
+    tankers: Float32Array,
     paused: boolean,
     tech: number,
   ) {
@@ -229,6 +232,8 @@ export class FreightDesk {
     this.rail = rail;
     this.report = r;
     this.stock = stock;
+    this.oil = power[0] ?? 0;
+    this.tankers = tankers;
     this.age = age;
     this.paused = paused;
     this.tech = tech;
@@ -269,13 +274,22 @@ export class FreightDesk {
       )
         continue;
       const loads = this.rail[i + 1];
+      let tank = 0;
+      for (let j = 0; j < this.tankers.length; j += 7)
+        if (this.tankers[j] === i / 4) tank = this.tankers[j + 1];
+      const freight = [
+        loads ? loads + " loads" : "",
+        tank ? Math.round(tank) + " oil" : "",
+      ]
+        .filter(Boolean)
+        .join(" + ");
       const label =
         state === 9
           ? "Awaiting goods"
           : state === 10
-            ? "Loading · " + loads
+            ? "Loading" + (freight ? " · " + freight : " tanker")
             : state === 11
-              ? "Hauling · " + loads
+              ? "Hauling · " + freight
               : state === 12
                 ? "Returning"
                 : "Interrupted";
@@ -287,7 +301,7 @@ export class FreightDesk {
     if (!routes.length || selected < 9 || selected === 16) {
       return `<b>${trainStatus(this.rail, this.site, this.age, this.tech)}</b><p>For local deliveries, staff two depots. Keep track within 10 and storage within 18 of the far depot.</p>`;
     }
-    return `<div class="dispatch-lines">${routes.join("")}</div><small>${works} pickup ${works === 1 ? "site" : "sites"} · ${sidings} ${sidings === 1 ? "siding" : "sidings"} · ${this.age < 6 ? "1 coal per trip" : "2 MW per depot"}</small>`;
+    return `<div class="dispatch-lines">${routes.join("")}</div><small>${works} pickup ${works === 1 ? "site" : "sites"} · ${sidings} ${sidings === 1 ? "siding" : "sidings"} · ${this.age < 6 ? "6 oil or 1 coal per trip" : "2 MW per depot"}</small>`;
   }
   private draw() {
     const r = this.report,
@@ -301,7 +315,8 @@ export class FreightDesk {
     const valid =
       Number.isInteger(reserve) && reserve >= 0 && reserve <= 999999;
     const fee = active ? 0 : 120;
-    const coal = modern ? 0 : 2;
+    const oilFired = !modern && this.oil >= 8;
+    const coal = modern || oilFired ? 0 : 2;
     const overhead =
       from === 7 ? coal : from === 0 ? fee : from === 1 ? fee / 2 : 0;
     const surplus = (this.stock[from] ?? 0) - reserve - overhead;
@@ -310,7 +325,7 @@ export class FreightDesk {
       : 0;
     const unchanged =
       active && from === r[1] && to === r[2] && reserve === r[3];
-    const travel = modern ? 30 - this.power * 12 : 24;
+    const travel = modern ? 30 - this.power * 12 : oilFired ? 20 : 24;
     const disabled = this.paused
       ? "Resume the match to issue orders."
       : !knows(this.tech, 26)
@@ -368,7 +383,7 @@ export class FreightDesk {
             GOODS[from].toLowerCase() +
             " above reserve."
           : this.stock[7] < coal
-            ? "Add 2 coal to dispatch."
+            ? "Add 2 coal or 8 oil to dispatch."
             : !active
               ? "120 wood + 60 stone · First arrival in " +
                 wait(Math.max(4, r[8] || 0) + travel) +
@@ -390,7 +405,9 @@ export class FreightDesk {
         ? "Electric traction · " +
           Math.round(this.power * 100) +
           "% grid · Backup included"
-        : "Steam traction · 2 coal per departure") +
+        : oilFired
+          ? "Next trip · 8 oil"
+          : "Next trip · 2 coal") +
         " · " +
         wait(travel) +
         " round trip · One coastal contract per town · 10 lots per minute",

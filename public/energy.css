@@ -1,0 +1,159 @@
+#energy {
+  position: fixed;
+  top: var(--plate-top);
+  right: var(--inset);
+  z-index: 16;
+  color: var(--text);
+  background: var(--plate);
+  box-shadow: var(--rim);
+  border: 1px solid #977641;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+#energy .grid-row[hidden],
+#energy [hidden],
+#energy[hidden],
+#energy.industrial [data-grid="power"] {
+  display: none;
+}
+#energy summary {
+  display: flex;
+  align-items: center;
+  justify-content: end;
+  gap: 12px;
+  padding: 5px 10px;
+  min-height: 31px;
+  color: #ffe1a3;
+  cursor: pointer;
+}
+#energy summary::after {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border: solid var(--gold);
+  border-width: 0 2px 2px 0;
+  transform: translateY(-2px) rotate(45deg);
+  margin-right: 3px;
+}
+#energy[open] summary::after {
+  transform: translateY(2px) rotate(225deg);
+}
+#energy summary span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+#energy summary svg {
+  width: 19px;
+  height: 19px;
+}
+#energy.short summary {
+  background: #713e27;
+  color: #ffe8b6;
+}
+#energy > div {
+  width: min(330px, 80vw);
+  max-height: calc(100dvh - var(--plate-top) - 78px);
+  overflow-y: auto;
+  scrollbar-width: thin;
+  padding: 0 15px 13px;
+}
+#energy section {
+  padding: 10px 0;
+  border-top: 1px solid #ae996759;
+}
+#energy .grid-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  line-height: 1.55;
+  gap: 10px;
+}
+#energy h3 {
+  margin: 0;
+  color: var(--gold);
+  font: 700 11px/1.5 system-ui;
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+}
+#energy .grid-row span,
+#energy small {
+  color: #c4cfc5;
+}
+#energy .grid-bar {
+  height: 6px;
+  background: #0b1417;
+  overflow: hidden;
+  margin: 5px 0 7px;
+}
+#energy .grid-bar i {
+  display: block;
+  height: 100%;
+  background: #a1d6ae;
+  transition: width 0.25s;
+}
+#energy #grid-oil {
+  background: #8ac6cb;
+}
+#energy.short #grid-supply {
+  background: #ed995c;
+}
+#energy small {
+  display: block;
+  font-size: 11px;
+  margin-top: 5px;
+}
+#energy #grid-spill > * {
+  color: #ffb598;
+}
+#grid-hint {
+  margin: 0 0 10px;
+  padding: 8px 10px;
+  background: #dca85c12;
+  border-left: 2px solid #c29453;
+  color: #f6d69d;
+  font-size: 12px;
+  line-height: 1.4;
+}
+#energy nav {
+  display: flex;
+  gap: 5px;
+}
+#energy nav button {
+  flex: 1;
+  background: #ffffff09;
+  border: 1px solid #af9a6977;
+  font-size: 12px;
+  min-height: 30px;
+  color: #f8e6c1;
+  padding: 2px;
+  white-space: nowrap;
+}
+#energy nav button:hover {
+  background: #cf9d4933;
+  border-color: var(--gold);
+}
+/* The right dock lives at the foot of the screen for units, but occupies
+   this same corner for buildings. Keep both rail controls beside it. */
+#dispatch-badge {
+  z-index: 15;
+}
+body:has(.hud:not(.unit-deck) #selection-panel:not(.hidden))
+  :is(#energy, #dispatch-badge) {
+  right: calc(var(--inset) + 352px);
+}
+@media (max-width: 930px) {
+  body:has(.hud:not(.unit-deck) #selection-panel:not(.hidden))
+    :is(#energy, #dispatch-badge) {
+    right: var(--inset);
+  }
+  body:has(#energy:not([hidden]))
+    .hud:not(.unit-deck):has(#selection-panel:not(.hidden)) {
+    top: calc(var(--plate-top) + 80px);
+    max-height: calc(100dvh - var(--plate-top) - 146px);
+  }
+  body:has(#energy[open])
+    .hud:not(.unit-deck):has(#selection-panel:not(.hidden)) {
+    visibility: hidden;
+  }
+}

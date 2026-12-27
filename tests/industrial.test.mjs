@@ -168,11 +168,14 @@ test("A researched well supplies a city grid, spills below half health and doubl
     for (let i = 0; i < 5; i++) building(s, 33, -90, -100 + i * 30);
     run(s, 2);
     assert.equal(s.grid_info(2), 80);
-    assert.equal(s.grid_info(1), hp < 0.5 ? 24 : 60);
+    // A land drill delivers 0.6 oil/s without rail. A coastal rig supplies
+    // both pumps' worth by pipeline even when the railway isn't staffed.
+    const mw = hp < 0.5 ? 24 : offshore === true ? 60 : 24 + 36 * 0.6;
+    assert.ok(Math.abs(s.grid_info(1) - mw) < 0.001);
     assert.equal(s.grid_info(5), hp < 0.5 ? 1 : 0);
     assert.ok(
       Math.abs(
-        s.grid_info(3) - (hp < 0.5 ? 0 : offshore === true ? 2.4 : 1.2),
+        s.grid_info(3) - (hp < 0.5 ? 0 : offshore === true ? 1.2 : 0.6),
       ) < 0.001,
     );
     assert.ok(s.grid_info(7) > 0);
@@ -507,6 +510,51 @@ test("Only a branch on a working main line extends the collection area", () => {
   assert.equal(s.demolish(tip + 5), 1);
   run(s, 1);
   assert.equal(report(s, remote)[0], 0);
+});
+test("An isolated oil tanker hauls actual barrels and delivers once after a cut", () => {
+  const { s, source } = freightLine();
+  const well = building(s, 37, -25, 6);
+  s.dev_grant(7, 3);
+  run(s, 2);
+  assert.equal(report(s, well)[0], 19);
+  assert.equal(report(s, well)[2], source);
+  assert.equal(s.grid_info(10), 0);
+  assert.equal(s.grid_info(13), 1);
+  assert.ok(Math.abs(s.grid_info(3) - 0.6) < 0.001);
+  assert.ok(Math.abs(s.grid_info(9) - 0.6) < 0.001);
+  for (let i = 0; i < 600 && !s.grid_info(12); i++) s.step(1 / 30);
+  const shipment = s.grid_info(12);
+  assert.ok(shipment >= 3);
+  assert.ok(s.grid_info(11) === 6 || s.stock(7) === 2);
+  const tank = Array.from(
+    new Float32Array(s.memory.buffer, s.rail_tankers_ptr(), 7),
+  );
+  assert.equal(tank[0], source);
+  assert.equal(tank[1], shipment);
+  assert.equal(tank[3], 1);
+  assert.equal(s.demolish(7), 1);
+  run(s, 1);
+  assert.equal(s.grid_info(13), 0);
+  assert.equal(s.grid_info(10), 0);
+  assert.equal(s.grid_info(12), shipment);
+  run(s, 25);
+  assert.equal(s.grid_info(10), shipment);
+  assert.equal(s.grid_info(12), 0);
+  run(s, 30);
+  assert.equal(s.grid_info(10), shipment);
+});
+test("A pumpjack can start a steam line from zero coal and maintains a finite reserve", () => {
+  const { s } = freightLine();
+  building(s, 37, -26, 5);
+  assert.equal(s.stock(7), 0);
+  run(s, 9);
+  assert.equal(s.grid_info(11), 0);
+  run(s, 55);
+  assert.ok(s.grid_info(11) >= 12);
+  assert.ok(s.grid_info(10) > 0);
+  assert.equal(s.stock(7), 0);
+  run(s, 600);
+  assert.ok(s.grid_info(0) <= 240 && s.grid_info(0) > 225);
 });
 test("A tractor can hand cargo to rail, with a single delayed delivery after a line break", () => {
   const { s, source } = freightLine();

@@ -27,6 +27,7 @@ pub struct Service {
     delivered: u32,
     status: u32,
     travel: f32,
+    oil_fired: bool,
 }
 
 impl Service {
@@ -63,7 +64,7 @@ impl Service {
         &mut self,
         stock: &mut [f32; STOCK_COUNT],
         age: u32,
-        power: f32,
+        grid: &mut energy::Grid,
         obstruction: u32,
         dt: f32,
     ) {
@@ -75,7 +76,21 @@ impl Service {
             }
         }
         let Some(c) = self.contract else { return };
-        self.travel = if age < 6 { 24. } else { 30. - power * 12. };
+        let oil_fired = age == 5
+            && if self.lots > 0 {
+                self.oil_fired
+            } else {
+                grid.oil >= 8.
+            };
+        self.travel = if age < 6 {
+            if oil_fired {
+                20.
+            } else {
+                24.
+            }
+        } else {
+            30. - grid.coverage() * 12.
+        };
         if obstruction != 0 {
             self.status = obstruction;
             return;
@@ -101,7 +116,7 @@ impl Service {
             self.status = 1;
             return;
         }
-        let coal = if age == 5 { 2. } else { 0. };
+        let coal = if age == 5 && !oil_fired { 2. } else { 0. };
         if stock[COAL] < coal {
             self.status = 4;
             return;
@@ -115,6 +130,10 @@ impl Service {
         }
         stock[c.from] -= lots as f32 * LOTS[c.from];
         stock[COAL] -= coal;
+        self.oil_fired = oil_fired;
+        if oil_fired {
+            grid.fuel(8.);
+        }
         self.lots = lots;
         self.status = 7;
         self.wait = PERIOD;
@@ -173,7 +192,7 @@ pub fn advance(s: &mut Simulation, dt: f32) {
         }
     }
     s.freight
-        .advance(&mut s.stock, s.age, s.energy.coverage(), obstruction, dt);
+        .advance(&mut s.stock, s.age, &mut s.energy, obstruction, dt);
 }
 
 #[no_mangle]
@@ -223,7 +242,10 @@ pub extern "C" fn freight_order(site: u32, from: u32, to: u32, reserve: u32, mod
             to: to as usize,
             reserve,
             running: match mode {
-                0 => s.freight.contract.is_none_or(|old| old.site != site || old.running),
+                0 => s
+                    .freight
+                    .contract
+                    .is_none_or(|old| old.site != site || old.running),
                 _ => mode != 4,
             },
             feeder,

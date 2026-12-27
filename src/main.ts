@@ -79,7 +79,7 @@ import { BuildingRange } from "./render/building-range";
 import { zones, selectedYard, unitHasZone } from "./game/influence";
 import { WorldBadges } from "./ui/world-badges";
 import { oilPlatform } from "./world/oil";
-import { energyDisplay, powerFactor } from "./ui/energy";
+import { energyDisplay, powerFactor, drillStatus } from "./ui/energy";
 import { AGES, ageCostLabel } from "./game/ages";
 import { aircraftHeight } from "./render/altitude";
 import { droneHeight } from "./render/casualties";
@@ -180,7 +180,10 @@ const countFormat = new Intl.NumberFormat("en-US", {
 const formatCount = (value: number) =>
   countFormat.format(Math.floor(value + 0.001));
 
-const showEnergy = energyDisplay();
+const showEnergy = energyDisplay((id) => {
+  selectBuilding("built:" + id);
+  focusSelection();
+});
 let grid: number[] = [];
 const updateGuide = ageGuide(() => {
   const id = uniqueSiteId(4);
@@ -250,6 +253,7 @@ let shadows: ShadowGenerator;
 let railView: RailView;
 let coastalLine: CoastalLine;
 let shipping: number[] = [];
+let tankerReport = new Float32Array(0);
 const desk = new FreightDesk(
   (command) => worker.postMessage(command),
   (x, z) => camera.target.set(x, 0, z),
@@ -687,6 +691,8 @@ const debug = {
   training: [] as number[],
   inspectRail: () => Array.from(railReport),
   inspectShipping: () => shipping.slice(),
+  inspectGrid: () => grid.slice(),
+  inspectTankers: () => Array.from(tankerReport),
   inspectWorkplaces: () => Array.from(workplaces),
   trainingIds: [] as number[],
   rallies: [] as number[],
@@ -1175,7 +1181,8 @@ function startSimulation() {
         stock.some((n, i) => n !== m.stock[i]);
       stock = m.stock;
       grid = m.energy ?? [];
-      showEnergy(m.age, grid, m.research[0] || 0);
+      tankerReport = m.tankers;
+      showEnergy(m.age, grid, m.research[0] || 0, m.buildings, m.health);
       debug.stock = [...stock];
       const ageChanged = settlementAge !== m.age;
       settlementAge = m.age;
@@ -1235,7 +1242,7 @@ function startSimulation() {
       buildingState = m.buildings;
       buildingRotations = m.rotations;
       indexCrossings();
-      railView.update(m.rail, unitSurface, settlementAge);
+      railView.update(m.rail, unitSurface, settlementAge, tankerReport);
       desk.update(
         shipping,
         settlementAge,
@@ -1243,6 +1250,7 @@ function startSimulation() {
         railReport,
         m.stock,
         m.energy,
+        tankerReport,
         paused,
         m.research[0] ?? 0,
       );
@@ -1884,7 +1892,7 @@ function updateBuildingStats() {
   if (b.kind === 28)
     gridStatus.textContent =
       settlementAge < 6
-        ? "Local trains · 1 coal per trip"
+        ? "Local trains · 6 oil or 1 coal per trip"
         : "Electric depot · 2 MW · " +
           (grid[1] >= grid[2] ? "Full power" : "Reduced speed");
   if (b.kind === 29)
@@ -1913,9 +1921,11 @@ function updateBuildingStats() {
         ? "Finish drilling to start production."
         : hp < maxHp * 0.5
           ? "Oil spill · −1/s · Repair to 50%"
-          : oilPlatform(b.x, b.z, buildingRotations[b.id], research[0])
-            ? "Offshore rig · +2.4 oil/s"
-            : "Land well · +1.2 oil/s";
+          : drillStatus(
+              oilPlatform(b.x, b.z, buildingRotations[b.id], research[0]),
+              railReport,
+              b.id,
+            );
   const railService = railReport[b.id * 4] === 14;
   const freightGuide =
     settlementAge >= 5 && !railService && (b.kind === 6 || freightSite(b.kind));
@@ -3120,8 +3130,8 @@ function refreshPlacement() {
             ? "Checking site / blocked"
             : placementKind === 37
               ? oilPlatform(x, z, placementRotation, research[0])
-                ? "Offshore rig · +2.4 oil/s"
-                : "Land well · +1.2 oil/s" +
+                ? "Offshore rig · +1.2 oil/s · +2.4 with rail"
+                : "Land drill · +0.6 oil/s · +1.2 with rail" +
                   (knows(research[0], 46)
                     ? " · Rotate rear toward water for a rig"
                     : "")

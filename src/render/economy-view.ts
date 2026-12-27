@@ -602,7 +602,7 @@ export class EconomyView {
         nearView(this.scene, b.root.position, Math.max(18, b.span / 2 + 8));
       b.shell.setEnabled(visible);
       if (visible && b.progress === 1) {
-        b.workplace?.animate?.(time);
+        if (!b.oil?.leak.isEnabled(false)) b.workplace?.animate?.(time);
         if (b.workplace?.track?.(time, b.root, aircraft))
           this.onWatchFire?.(b.root.position.x, b.root.position.z);
         b.workplace?.open?.(opening);

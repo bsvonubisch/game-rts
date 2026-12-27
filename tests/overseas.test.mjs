@@ -153,6 +153,22 @@ test("Research gates links and moving the contract cannot double the departure r
   run(s, 30);
   assert.equal(s.stock(3), 120);
 });
+test("Oil-fired steam reaches the pier without coal, paying exactly once at departure", () => {
+  const s = town(5, 2 ** 45 + 2 ** 26);
+  s.add_starting_building(37, 36, 0, 0);
+  fund(s, 1000, 0);
+  assert.equal(s.freight_order(0, 0, 3, 300, 0), 1);
+  run(s, 10);
+  assert.equal(s.freight_info(5), 4);
+  run(s, 5);
+  assert.equal(s.freight_info(5), 7);
+  assert.equal(s.grid_info(11), 8);
+  assert.equal(s.freight_info(9), 20);
+  run(s, 20);
+  assert.equal(s.stock(3), 60);
+  assert.equal(s.stock(7), 0);
+  assert.equal(s.grid_info(11), 8);
+});
 test("Modern traction keeps running on backup and speeds up with city power", () => {
   for (const powered of [false, true]) {
     const s = town(6);

@@ -8,6 +8,7 @@ pub struct Railway {
     transfers: Vec<(Train, f32)>,
     pub output: Vec<f32>,
     report: Vec<f32>,
+    tankers: Vec<f32>,
 }
 struct Train {
     source: usize,
@@ -20,6 +21,9 @@ struct Train {
     sidings: Vec<usize>,
     staged: Vec<usize>,
     next_yard: usize,
+    oil: f32,
+    oil_fired: bool,
+    wells: Vec<usize>,
 }
 fn ready(b: &Building) -> bool {
     b.active && b.progress >= 1. && b.hp > 0.
@@ -99,6 +103,9 @@ fn network(s: &Simulation, source: usize) -> Option<Train> {
         sidings: leaves,
         staged: Default::default(),
         next_yard: 0,
+        oil: 0.,
+        oil_fired: false,
+        wells: vec![],
         returning: false,
         distance: 0.,
         wait: 0.,
@@ -106,11 +113,20 @@ fn network(s: &Simulation, source: usize) -> Option<Train> {
     })
 }
 
+fn steam_fueled(s: &Simulation) -> bool {
+    s.age >= 6 || s.stock[COAL] >= 1. || s.energy.oil >= energy::ENGINE_FUEL
+}
+impl Train {
+    fn loaded(&self) -> bool {
+        self.oil > 0. || !self.loads.is_empty()
+    }
+}
+
 // A cart keeps ownership until it reaches the handoff point. If the branch
 // closes or the platform fills up while driving, continue to normal storage.
 pub(super) fn handoff(s: &mut Simulation, id: usize) -> bool {
     let u = &s.units[id];
-    if s.rail.trains.is_empty() || u.assignment.is_none() || (s.age == 5 && s.stock[COAL] < 1.) {
+    if s.rail.trains.is_empty() || u.assignment.is_none() || !steam_fueled(s) {
         return false;
     }
     let count = (u.carry / 10.).round() as usize;
@@ -188,7 +204,13 @@ pub(super) fn handoff(s: &mut Simulation, id: usize) -> bool {
     true
 }
 
-fn deliver(stock: &mut [f32; STOCK_COUNT], buildings: &mut [Building], train: &mut Train) {
+fn deliver(
+    stock: &mut [f32; STOCK_COUNT],
+    buildings: &mut [Building],
+    train: &mut Train,
+    grid: &mut energy::Grid,
+) {
+    grid.unload(std::mem::take(&mut train.oil));
     for (cargo, lots) in train.loads.drain(..) {
         for i in [train.source, train.sink] {
             if buildings[i].kind == DEPOT && ready(&buildings[i]) {
@@ -208,7 +230,7 @@ fn deliver(stock: &mut [f32; STOCK_COUNT], buildings: &mut [Building], train: &m
     }
 }
 pub(super) fn refresh(s: &mut Simulation) {
-    let fueled = s.age >= 6 || s.stock[COAL] >= 1.;
+    let fueled = steam_fueled(s);
     let mut previous = std::mem::take(&mut s.rail.trains);
     for b in &mut s.buildings {
         b.production.station = None;
@@ -258,12 +280,16 @@ pub(super) fn refresh(s: &mut Simulation) {
         for &id in &line.sidings {
             s.buildings[id].production.signal = 18;
         }
+        line.wells.clear();
         let mut jobs = false;
         let mut tractors = false;
         for j in 0..s.buildings.len() {
             let yard = &s.buildings[j];
             if ready(yard)
-                && matches!(yard.kind, workplaces::LODGE | workplaces::MINE | COAL_MINE)
+                && matches!(
+                    yard.kind,
+                    workplaces::LODGE | workplaces::MINE | COAL_MINE | WELL
+                )
                 && yard.production.station.is_none()
             {
                 let d = distance(&s.buildings[i], yard);
@@ -272,6 +298,17 @@ pub(super) fn refresh(s: &mut Simulation) {
                     .iter()
                     .map(|&id| distance(&s.buildings[id], yard))
                     .fold(f32::INFINITY, f32::min);
+                if yard.kind == WELL {
+                    if (d <= 28. || spur <= 14.)
+                        && fueled
+                        && yard.hp >= building_health(WELL) * energy::LEAK_THRESHOLD
+                    {
+                        line.wells.push(j);
+                        s.buildings[j].production.station = Some(i);
+                        jobs = true;
+                    }
+                    continue;
+                }
                 if specialists::cart_at(s, j) {
                     tractors |= d.min(spur) <= 48.;
                     continue;
@@ -285,7 +322,7 @@ pub(super) fn refresh(s: &mut Simulation) {
         }
         if jobs
             || (fueled && (tractors || !line.staged.is_empty()))
-            || !line.loads.is_empty()
+            || line.loaded()
             || line.returning
         {
             if s.buildings[line.sink].production.signal != 2 {
@@ -300,7 +337,7 @@ pub(super) fn refresh(s: &mut Simulation) {
     // The crew completes a paid trip on foot if track or staffing is lost.
     for mut t in previous {
         t.loads.extend(t.staged.drain(..).map(|cargo| (cargo, 1)));
-        if t.loads.is_empty() {
+        if !t.loaded() {
             continue;
         }
         let remaining = ((t.path.len() - 1) as f32 * 4. - t.distance).max(0.);
@@ -335,10 +372,13 @@ fn dispatch(
     t: &mut Train,
     buildings: &mut [Building],
     coal: &mut f32,
-    fuel: f32,
+    grid: &mut energy::Grid,
+    steam: bool,
     capacity: u8,
     dt: f32,
 ) -> u8 {
+    let oil_fired = steam && grid.oil >= energy::ENGINE_FUEL;
+    let fuel = if steam && !oil_fired { 1. } else { 0. };
     if *coal < fuel {
         t.wait = 0.;
         return 0;
@@ -348,7 +388,14 @@ fn dispatch(
         .filter(|b| ready(b) && b.production.station == Some(t.source))
         .map(|b| b.production.stored)
         .fold(t.staged.len() as u8, u8::saturating_add);
-    if waiting == 0 {
+    let available: f32 = t
+        .wells
+        .iter()
+        .map(|&id| buildings[id].production.oil_tank)
+        .sum();
+    let space = (energy::STORAGE_LIMIT - grid.oil - grid.in_transit).clamp(0., 48.);
+    let oil = available.min(space);
+    if waiting == 0 && oil < 3. {
         t.wait = 0.;
         return 0;
     }
@@ -357,6 +404,26 @@ fn dispatch(
         return waiting;
     }
     let mut room = capacity;
+    for &id in &t.wells {
+        let well = &mut buildings[id];
+        if !ready(well)
+            || well.kind != WELL
+            || well.hp < building_health(WELL) * energy::LEAK_THRESHOLD
+        {
+            continue;
+        }
+        let load = well.production.oil_tank.min((oil - t.oil).max(0.));
+        t.oil += load;
+        well.production.oil_tank -= load;
+    }
+    if waiting == 0 && t.oil == 0. {
+        return 0;
+    }
+    grid.in_transit += t.oil;
+    t.oil_fired = oil_fired;
+    if oil_fired {
+        grid.fuel(energy::ENGINE_FUEL);
+    }
     // Leave space for the yards when trucks are busy. Empty each producer
     // in rotating order, so a full train never favors the oldest mine.
     room -= t.staged.len() as u8;
@@ -385,6 +452,7 @@ fn dispatch(
 
 pub fn advance(s: &mut Simulation, dt: f32) {
     s.rail.output.clear();
+    s.rail.tankers.clear();
     if s.age < 5 {
         return;
     }
@@ -400,7 +468,7 @@ pub fn advance(s: &mut Simulation, dt: f32) {
             if *delay > 0. {
                 return true;
             }
-            deliver(&mut s.stock, &mut s.buildings, t);
+            deliver(&mut s.stock, &mut s.buildings, t, &mut s.energy);
             false
         });
     }
@@ -414,13 +482,19 @@ pub fn advance(s: &mut Simulation, dt: f32) {
     for b in &s.buildings {
         let p = &b.production;
         s.rail.report.extend_from_slice(&[
-            if p.station.is_some() {
+            if b.kind == WELL && p.station.is_some() {
+                19.
+            } else if p.station.is_some() {
                 14.
             } else {
                 p.signal as f32
             },
-            0.,
-            0.,
+            if b.kind == WELL { p.oil_tank } else { 0. },
+            if b.kind == WELL {
+                p.station.map_or(-1., |i| i as f32)
+            } else {
+                0.
+            },
             p.delivered as f32,
         ]);
     }
@@ -431,6 +505,13 @@ pub fn advance(s: &mut Simulation, dt: f32) {
             s.rail.report[at..at + 3].copy_from_slice(&[17., count as f32, remaining.ceil()]);
         }
     }
+    s.energy.in_transit = s
+        .rail
+        .transfers
+        .iter()
+        .map(|(t, _)| t.oil)
+        .chain(s.rail.trains.iter().map(|t| t.oil))
+        .fold(0., |total, oil| total + oil);
     let capacity = train_capacity(s);
     let speed_per_crew = if s.age >= 6 {
         7. + 2. * s.energy.coverage()
@@ -443,37 +524,44 @@ pub fn advance(s: &mut Simulation, dt: f32) {
             .staff
             .min(s.buildings[t.sink].production.staff);
         let end = (t.path.len() - 1) as f32 * 4.;
-        let waiting = if !t.returning && t.loads.is_empty() && staff > 0 {
+        let waiting = if !t.returning && !t.loaded() && staff > 0 {
             dispatch(
                 t,
                 &mut s.buildings,
                 &mut s.stock[COAL],
-                if s.age < 6 { 1. } else { 0. },
+                &mut s.energy,
+                s.age < 6,
                 capacity,
                 dt,
             )
         } else {
             0
         };
-        let speed = staff as f32 * speed_per_crew;
+        let speed = staff as f32
+            * if s.age == 5 && t.oil_fired {
+                9.5
+            } else {
+                speed_per_crew
+            };
         if t.returning {
             t.distance = (t.distance - dt * speed).max(0.);
             if t.distance == 0. {
                 t.returning = false;
             }
-        } else if !t.loads.is_empty() {
+        } else if t.loaded() {
             t.distance = (t.distance + dt * speed).min(end);
             if t.distance >= end {
-                deliver(&mut s.stock, &mut s.buildings, t);
+                s.energy.in_transit = (s.energy.in_transit - t.oil).max(0.);
+                deliver(&mut s.stock, &mut s.buildings, t, &mut s.energy);
                 t.returning = true;
             }
         }
         let count: u8 = t.loads.iter().map(|l| l.1).sum();
         let state = if t.returning {
             12.
-        } else if count > 0 {
+        } else if t.loaded() {
             11.
-        } else if waiting > 0 {
+        } else if waiting > 0 || t.wait > 0. {
             10.
         } else {
             9.
@@ -489,14 +577,26 @@ pub fn advance(s: &mut Simulation, dt: f32) {
             s.rail.report[j] = 13.;
             s.rail.report[j + 1] += count as f32;
         }
-        // Keep both vehicles inside even a two-tile line.
-        let back = t.distance / end * (end - 3.5);
-        // Switch ends at each depot so the locomotive always pulls the wagon.
+        // A connected well adds a third car. Short tracks share a
+        // wagon with the standard freight instead of clipping the depot.
+        let tanker = (!t.wells.is_empty() || t.oil > 0.) && end >= 8.;
+        let length = if tanker { 7. } else { 3.5 };
+        let back = t.distance / end * (end - length);
         let (front, rear) = if t.returning {
             (back, back + 3.5)
         } else {
-            (back + 3.5, back)
+            (back + length, back + length - 3.5)
         };
+        let tank = pose(&t.path, if t.returning { back + length } else { back });
+        s.rail.tankers.extend_from_slice(&[
+            t.source as f32,
+            t.oil,
+            t.oil_fired as u8 as f32,
+            tanker as u8 as f32,
+            tank[0],
+            tank[1],
+            tank[2],
+        ]);
         let mut engine = pose(&t.path, front);
         if t.returning {
             engine[2] += std::f32::consts::PI;
@@ -505,6 +605,10 @@ pub fn advance(s: &mut Simulation, dt: f32) {
         s.rail.output.push(count as f32);
         s.rail.output.extend_from_slice(&pose(&t.path, rear));
     }
+}
+#[no_mangle]
+pub extern "C" fn rail_tankers_ptr() -> *const f32 {
+    SIM.with(|s| s.borrow().as_ref().unwrap().rail.tankers.as_ptr())
 }
 #[no_mangle]
 pub extern "C" fn rail_report_len() -> usize {

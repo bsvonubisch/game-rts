@@ -3,6 +3,9 @@
 use super::*;
 
 pub const STORAGE_LIMIT: f32 = 240.;
+pub const ENGINE_FUEL: f32 = 6.;
+const BUFFER: f32 = 36.;
+pub const LEAK_THRESHOLD: f32 = 0.5;
 #[derive(Default)]
 pub struct Grid {
     pub(super) oil: f32,
@@ -12,6 +15,11 @@ pub struct Grid {
     burn: f32,
     leaks: f32,
     stations: u32,
+    pub(super) rail_rate: f32,
+    pub(super) in_transit: f32,
+    pub(super) delivered: f32,
+    steam_used: f32,
+    pub(super) connected: u32,
 }
 
 fn demand(kind: u32) -> f32 {
@@ -39,7 +47,25 @@ pub fn offshore(water: &[bool], x: f32, z: f32, a: f32) -> bool {
     })
 }
 
+// The site can send half the oil straight to town. A staffed line collects
+// the second half in batches. A full holding tank stops only that pump.
+pub fn output(water: &[bool], tech: &academy::Academy, x: f32, z: f32, angle: f32) -> f32 {
+    if tech.knows(academy::OFFSHORE) && offshore(water, x, z, angle) {
+        1.2
+    } else {
+        0.6
+    }
+}
+
 impl Grid {
+    pub fn unload(&mut self, amount: f32) {
+        self.delivered += amount;
+        self.oil = (self.oil + amount).min(STORAGE_LIMIT);
+    }
+    pub fn fuel(&mut self, amount: f32) {
+        self.oil -= amount;
+        self.steam_used += amount;
+    }
     pub fn coverage(&self) -> f32 {
         if self.load > 0. {
             (self.supply / self.load).min(1.)
@@ -52,9 +78,7 @@ impl Grid {
     pub fn update(
         &mut self,
         age: u32,
-        tech: &academy::Academy,
-        water: &[bool],
-        sites: impl Iterator<Item = (u32, f32, f32, f32, f32)>,
+        sites: impl Iterator<Item = (u32, f32, f32, Option<f32>)>,
         dt: f32,
     ) {
         if age < 5 {
@@ -64,14 +88,18 @@ impl Grid {
         self.load = 0.;
         self.extraction = 0.;
         self.leaks = 0.;
-        for (k, x, z, rotation, hp) in sites {
+        self.rail_rate = 0.;
+        self.connected = 0;
+        for (k, hp, rate, pump) in sites {
             if k == WELL {
-                if hp < building_health(k) * 0.5 {
+                if hp < building_health(k) * LEAK_THRESHOLD {
                     self.leaks += 1.;
-                } else if tech.knows(academy::OFFSHORE) && offshore(water, x, z, rotation) {
-                    self.extraction += 2.4;
                 } else {
-                    self.extraction += 1.2;
+                    self.extraction += rate;
+                    if let Some(extra) = pump {
+                        self.connected += 1;
+                        self.rail_rate += extra;
+                    }
                 }
             }
             if age >= 6 {
@@ -111,12 +139,21 @@ pub fn advance(s: &mut Simulation, dt: f32) {
     }
     s.energy.update(
         s.age,
-        &s.academy,
-        &s.water,
         s.buildings
-            .iter()
+            .iter_mut()
             .filter(|b| b.active && b.hp > 0. && b.progress >= 1.)
-            .map(|b| (b.kind, b.x, b.z, b.rotation, b.hp)),
+            .map(|b| {
+                if b.kind != WELL || b.hp < building_health(WELL) * LEAK_THRESHOLD {
+                    return (b.kind, b.hp, 0., None);
+                }
+                let rate = output(&s.water, &s.academy, b.x, b.z, b.rotation);
+                let extra = b.production.station.map(|_| {
+                    let pump = rate.min((BUFFER - b.production.oil_tank).max(0.) / dt);
+                    b.production.oil_tank += pump * dt;
+                    pump
+                });
+                (b.kind, b.hp, rate, extra)
+            }),
         dt,
     );
 }
@@ -136,6 +173,11 @@ pub extern "C" fn grid_info(field: u32) -> f32 {
             6 => g.stations as f32,
             7 => g.factor(FACTORY, &s.academy),
             8 => g.factor(SMELTER, &s.academy),
+            9 => g.rail_rate,
+            10 => g.delivered,
+            11 => g.steam_used,
+            12 => g.in_transit,
+            13 => g.connected as f32,
             _ => 0.,
         }
     })
