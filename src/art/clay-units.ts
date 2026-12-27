@@ -548,7 +548,7 @@ export class ClayUnits {
       if (!source) {
         source = buildingShell(
           this.scene,
-          10,
+          rivalRole(kind),
           this.age,
           wall.mask,
           factionColors[this.team],

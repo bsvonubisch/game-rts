@@ -108,6 +108,43 @@ for (const kind of ["plains", "coast", "river", "triad", "crossroads"]) {
     },
   );
 }
+test("Every matched rival hauls real goods and oil with its own local trains", async () => {
+  const world = await generate(3279527557, "crossroads");
+  for (const preset of ["industrial", "rail"]) {
+    const town = world.demoTown(preset),
+      s = matched(world, town);
+    const logs = world.field.rivals.map(() => ({
+      oil: false,
+      loads: false,
+      moved: false,
+    }));
+    let first = [];
+    for (let second = 0; second < 30; second++) {
+      for (let j = 0; j < 30; j++) s.step(1 / 30);
+      for (const [team, stats] of logs.entries()) {
+        const n = s.rival_rail_len(team);
+        const rows = new Float32Array(
+          s.memory.buffer,
+          s.rival_rail_ptr(team, 0),
+          n,
+        );
+        const tankers = new Float32Array(
+          s.memory.buffer,
+          s.rival_rail_ptr(team, 1),
+          n,
+        );
+        if (!n) continue;
+        first[team] ??= rows[0];
+        stats.moved ||= Math.abs(rows[0] - first[team]) > 3;
+        stats.oil ||= tankers.some((v, i) => i % 7 === 1 && v > 0);
+        stats.loads ||= rows.some((v, i) => i % 7 === 3 && v > 0);
+      }
+    }
+    for (const stats of logs)
+      assert.deepEqual(stats, { oil: true, loads: true, moved: true }, preset);
+  }
+});
+
 test("The strike warning identifies the defending seat on duel and free-for-all maps", async () => {
   for (const map of ["plains", "triad", "crossroads"]) {
     const world = await generate(3279527557, map),

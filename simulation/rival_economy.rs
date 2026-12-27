@@ -429,6 +429,7 @@ pub(super) fn jobs(t: &Town, kind: u32) -> usize {
         COLLIERY => 3,
         TIMBER_MILL => 2,
         EXCHANGE => 1,
+        TERMINAL if t.local.active => 2,
         SHAFT => {
             let short = t.stock[1] < goal[1] || t.stock[3] < goal[3];
             (t.mine_level + 1).min(if short || t.age >= 5 { 4 } else { 2 })

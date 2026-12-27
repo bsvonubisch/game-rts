@@ -8,7 +8,7 @@ pub struct Railway {
     transfers: Vec<(Train, f32)>,
     pub output: Vec<f32>,
     report: Vec<f32>,
-    tankers: Vec<f32>,
+    pub(crate) tankers: Vec<f32>,
 }
 struct Train {
     source: usize,
@@ -25,13 +25,36 @@ struct Train {
     oil_fired: bool,
     wells: Vec<usize>,
 }
+// Keep a single set of routes, dispatch rules and delivery timings for human
+// towns and rival crews. A town lends only the state used by its railway.
+pub(crate) struct Network<'a> {
+    pub rail: &'a mut Railway,
+    pub stock: &'a mut [f32; STOCK_COUNT],
+    pub buildings: &'a mut [Building],
+    pub units: &'a [Unit],
+    pub energy: &'a mut energy::Grid,
+    pub academy: &'a academy::Academy,
+    pub age: u32,
+}
+fn local(s: &mut Simulation) -> Network<'_> {
+    Network {
+        rail: &mut s.rail,
+        stock: &mut s.stock,
+        buildings: &mut s.buildings,
+        units: &s.units,
+        energy: &mut s.energy,
+        academy: &s.academy,
+        age: s.age,
+    }
+}
+
 fn ready(b: &Building) -> bool {
     b.active && b.progress >= 1. && b.hp > 0.
 }
 fn distance(a: &Building, b: &Building) -> f32 {
     (a.x - b.x).hypot(a.z - b.z)
 }
-fn track_at(s: &Simulation, b: &Building) -> Option<usize> {
+fn track_at(s: &Network, b: &Building) -> Option<usize> {
     s.buildings
         .iter()
         .enumerate()
@@ -39,7 +62,7 @@ fn track_at(s: &Simulation, b: &Building) -> Option<usize> {
         .min_by(|(_, a), (_, c)| distance(b, a).total_cmp(&distance(b, c)))
         .map(|(i, _)| i)
 }
-fn network(s: &Simulation, source: usize) -> Option<Train> {
+fn network(s: &Network, source: usize) -> Option<Train> {
     let first = track_at(s, &s.buildings[source])?;
     let mut queue = std::collections::VecDeque::from([first]);
     let mut parent = vec![usize::MAX; s.buildings.len()];
@@ -113,8 +136,8 @@ fn network(s: &Simulation, source: usize) -> Option<Train> {
     })
 }
 
-fn steam_fueled(s: &Simulation) -> bool {
-    s.age >= 6 || s.stock[COAL] >= 1. || s.energy.oil >= energy::ENGINE_FUEL
+fn steam_fueled(age: u32, coal: f32, oil: f32) -> bool {
+    age >= 6 || coal >= 1. || oil >= energy::ENGINE_FUEL
 }
 impl Train {
     fn loaded(&self) -> bool {
@@ -126,7 +149,10 @@ impl Train {
 // closes or the platform fills up while driving, continue to normal storage.
 pub(super) fn handoff(s: &mut Simulation, id: usize) -> bool {
     let u = &s.units[id];
-    if s.rail.trains.is_empty() || u.assignment.is_none() || !steam_fueled(s) {
+    if s.rail.trains.is_empty()
+        || u.assignment.is_none()
+        || !steam_fueled(s.age, s.stock[COAL], s.energy.oil)
+    {
         return false;
     }
     let count = (u.carry / 10.).round() as usize;
@@ -230,9 +256,12 @@ fn deliver(
     }
 }
 pub(super) fn refresh(s: &mut Simulation) {
-    let fueled = steam_fueled(s);
+    find_lines(&mut local(s));
+}
+fn find_lines(s: &mut Network) {
+    let fueled = steam_fueled(s.age, s.stock[COAL], s.energy.oil);
     let mut previous = std::mem::take(&mut s.rail.trains);
-    for b in &mut s.buildings {
+    for b in s.buildings.iter_mut() {
         b.production.station = None;
         b.production.signal = 0;
     }
@@ -309,7 +338,7 @@ pub(super) fn refresh(s: &mut Simulation) {
                     }
                     continue;
                 }
-                if specialists::cart_at(s, j) {
+                if specialists::assigned_cart(s.units, j) {
                     tractors |= d.min(spur) <= 48.;
                     continue;
                 }
@@ -346,7 +375,7 @@ pub(super) fn refresh(s: &mut Simulation) {
 }
 // Size a full train for several busy yards. Small shippers still depart
 // on the six-second timer. Long electric routes benefit from grid power.
-fn train_capacity(s: &Simulation) -> u8 {
+fn train_capacity(s: &Network) -> u8 {
     if s.age < 6 {
         32
     } else if s.academy.knows(academy::CONTAINERS) {
@@ -451,6 +480,9 @@ fn dispatch(
 }
 
 pub fn advance(s: &mut Simulation, dt: f32) {
+    operate(&mut local(s), dt);
+}
+pub(crate) fn operate(s: &mut Network, dt: f32) {
     s.rail.output.clear();
     s.rail.tankers.clear();
     if s.age < 5 {
@@ -468,18 +500,18 @@ pub fn advance(s: &mut Simulation, dt: f32) {
             if *delay > 0. {
                 return true;
             }
-            deliver(&mut s.stock, &mut s.buildings, t, &mut s.energy);
+            deliver(s.stock, s.buildings, t, s.energy);
             false
         });
     }
     s.rail.scan -= dt;
     if s.rail.scan <= 0. {
-        refresh(s);
+        find_lines(s);
         s.rail.scan = 0.5;
     }
     // Per site: status, load count, seconds to dispatch, total delivered.
     s.rail.report.clear();
-    for b in &s.buildings {
+    for b in s.buildings.iter() {
         let p = &b.production;
         s.rail.report.extend_from_slice(&[
             if b.kind == WELL && p.station.is_some() {
@@ -527,9 +559,9 @@ pub fn advance(s: &mut Simulation, dt: f32) {
         let waiting = if !t.returning && !t.loaded() && staff > 0 {
             dispatch(
                 t,
-                &mut s.buildings,
+                s.buildings,
                 &mut s.stock[COAL],
-                &mut s.energy,
+                s.energy,
                 s.age < 6,
                 capacity,
                 dt,
@@ -552,7 +584,7 @@ pub fn advance(s: &mut Simulation, dt: f32) {
             t.distance = (t.distance + dt * speed).min(end);
             if t.distance >= end {
                 s.energy.in_transit = (s.energy.in_transit - t.oil).max(0.);
-                deliver(&mut s.stock, &mut s.buildings, t, &mut s.energy);
+                deliver(s.stock, s.buildings, t, s.energy);
                 t.returning = true;
             }
         }

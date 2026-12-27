@@ -1,6 +1,7 @@
 import type { Scene } from "@babylonjs/core/scene";
 import type { ShadowGenerator } from "@babylonjs/core/Lights/Shadows/shadowGenerator";
 import type { Mesh } from "@babylonjs/core/Meshes/mesh";
+import { factionColors } from "../game/colors";
 import { Sculpt } from "./clay";
 
 const iron = "#394650",
@@ -38,15 +39,15 @@ export function trackModel(scene: Scene, mask: number, age: number) {
   return s.finish(age >= 6 ? "Concrete sleeper track" : "freight track");
 }
 
-function locomotive(scene: Scene) {
+function locomotive(scene: Scene, paint: string) {
   const s = new Sculpt(scene);
   s.box(iron, 0, 0.57, 0, 1.85, 0.32, 3.54);
-  s.log("#2b7774", [0, 1.24, -0.35], [0, 1.24, 1.52], 0.69);
+  s.log(paint, [0, 1.24, -0.35], [0, 1.24, 1.52], 0.69);
   for (const z of [0.1, 0.91, 1.5])
     s.ring(copper, 0, 1.24, z, 1.39, 0.12).rotation.x = Math.PI / 2;
   s.log(iron, [0, 1.55, 1.08], [0, 2.68, 1.08], 0.2);
   s.box(copper, 0, 2.67, 1.08, 0.67, 0.22, 0.67);
-  s.box("#347367", 0, 1.56, -1, 1.79, 1.85, 1.29);
+  s.box(paint, 0, 1.56, -1, 1.79, 1.85, 1.29);
   s.box("#fbd481", 0, 1.91, -1, 1.83, 0.64, 1.09);
   s.box(iron, 0, 2.54, -1, 2.04, 0.18, 1.61);
   for (const side of [-1, 1]) {
@@ -65,10 +66,10 @@ function locomotive(scene: Scene) {
   return mesh;
 }
 
-function modernFreight(scene: Scene) {
+function modernFreight(scene: Scene, paint: string) {
   const s = new Sculpt(scene);
   s.box(iron, 0, 0.65, 0, 1.9, 0.37, 3.54);
-  s.box("#277b7a", 0, 1.22, 0, 1.81, 0.92, 3.43);
+  s.box(paint, 0, 1.22, 0, 1.81, 0.92, 3.43);
   s.box("#e2ae44", 0, 1.37, 0, 1.85, 0.17, 3.49);
   s.box("#528393", 0, 1.96, 0.79, 1.83, 0.64, 1.61);
   s.box("#f1e7cd", 0, 2.34, 0.77, 1.98, 0.17, 1.83);
@@ -109,7 +110,7 @@ function modernFreight(scene: Scene) {
   return { engine, wagon, cargo };
 }
 
-function rollingStock(scene: Scene) {
+function rollingStock(scene: Scene, paint: string) {
   const base = new Sculpt(scene),
     load = new Sculpt(scene);
   base.box(iron, 0, 0.68, 0, 1.81, 0.25, 3.2);
@@ -131,7 +132,7 @@ function rollingStock(scene: Scene) {
     cargo = load.finish("Crated shipment");
   wagon.isPickable = cargo.isPickable = false;
   cargo.parent = wagon;
-  return { engine: locomotive(scene), wagon, cargo };
+  return { engine: locomotive(scene, paint), wagon, cargo };
 }
 function oilTanker(scene: Scene, modern: boolean) {
   const s = new Sculpt(scene);
@@ -159,6 +160,7 @@ export class RailView {
   constructor(
     private scene: Scene,
     private shadows: ShadowGenerator,
+    private paint = factionColors[0],
   ) {}
   update(
     rows: Float32Array,
@@ -176,8 +178,8 @@ export class RailView {
       const id = i / 7;
       if (!this.trains[id]) {
         const stock = this.modern
-          ? modernFreight(this.scene)
-          : rollingStock(this.scene);
+          ? modernFreight(this.scene, this.paint)
+          : rollingStock(this.scene, this.paint);
         this.trains.push(stock);
         this.shadows.addShadowCaster(stock.engine);
         this.shadows.addShadowCaster(stock.wagon);
@@ -206,6 +208,14 @@ export class RailView {
       } else car.tank?.setEnabled(false);
     }
     this.trim(rows.length / 7);
+  }
+  inspect() {
+    return this.trains.map(({ engine, tank }) => ({
+      x: engine.position.x,
+      z: engine.position.z,
+      paint: this.paint,
+      tank: !!tank?.isEnabled(),
+    }));
   }
   focus(index: number) {
     const train = this.trains[index];

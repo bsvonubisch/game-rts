@@ -15,6 +15,8 @@ mod growth;
 #[path = "rival_match.rs"]
 pub(super) mod layout;
 pub(super) use layout::release_passengers;
+#[path = "rival_rail.rs"]
+mod local_rail;
 #[path = "rival_economy.rs"]
 mod production;
 #[path = "rival_routes.rs"]
@@ -91,6 +93,7 @@ pub(super) struct Town {
     pub(super) academy: academy::Academy,
     energy: energy::Grid,
     freight: freight::Service,
+    pub(super) local: local_rail::LocalLines,
     pub(super) age: u32,
     research: Option<f32>,
     hiring: Option<f32>,
@@ -278,6 +281,7 @@ pub(super) fn lost(s: &mut Simulation, id: usize) {
     let plot = (e.x, e.z, e.angle);
     let town = &mut s.battle.town;
     town.freight.remove(id, &mut town.stock);
+    town.local.remove(id);
     if kind == AIRFIELD {
         s.battle.town.flight_order = None;
     }
@@ -443,6 +447,7 @@ fn choose_job(s: &mut Simulation, grid: &Navigation, id: usize, home: usize) -> 
         SHAFT,
         TIMBER_MILL,
         COLLIERY,
+        TERMINAL,
         EXCHANGE,
     ] {
         if recovering {
@@ -602,19 +607,16 @@ fn labor(s: &mut Simulation, grid: &Navigation, id: usize, home: usize, mut w: L
                                     0
                                 },
                             );
-                        if w.progress >= 1. {
-                            // Preserve the grade even if the mine is upgraded in transit.
-                            w.cargo = if kind == COLLIERY {
-                                5
-                            } else if kind == FORESTER {
-                                0
-                            } else {
-                                RAW + town.mine_level
-                            };
-                            w.progress = 0.;
-                            w.amount = WORKER_LOAD;
-                            w.goal = None;
-                        }
+                        // Preserve the grade even if the mine is upgraded in transit.
+                        let cargo = if kind == COLLIERY {
+                            5
+                        } else if kind == FORESTER {
+                            0
+                        } else {
+                            RAW + town.mine_level
+                        };
+                        let age = town.age;
+                        s.battle.town.local.produce(i, &mut w, age, cargo);
                     }
                 }
                 JobSite::Construction(i) => {
@@ -823,6 +825,7 @@ pub(super) fn advance(
     let Some(home) = s.battle.town.home else {
         return;
     };
+    local_rail::prepare(s);
     let clinic = site(s, INFIRMARY)
         .filter(|_| completed(s, INFIRMARY) && s.battle.town.academy.knows(academy::MEDICINE))
         .map(|id| {
@@ -873,30 +876,7 @@ pub(super) fn advance(
     }
     layout::passengers(s, grid);
     if s.battle.town.age >= 5 {
-        let t = &mut s.battle.town;
-        t.energy.update(
-            t.age,
-            t.academy.knows(academy::GRID_CONTROL),
-            s.battle
-                .enemies
-                .iter()
-                .filter(|e| {
-                    e.owner == s.battle.active
-                        && e.hp > 0.
-                        && e.task == Task::Site(1.)
-                        && enemy_structure(e.kind)
-                })
-                .map(|e| {
-                    let kind = building_kind(e.kind);
-                    let rate = if kind == WELL {
-                        energy::output(&s.water, &t.academy, e.x, e.z, e.angle)
-                    } else {
-                        0.
-                    };
-                    (kind, e.hp, rate, None)
-                }),
-            dt,
-        );
+        local_rail::advance(s, dt);
     }
     production::overseas(s, dt);
     grow(s, grid, dt);

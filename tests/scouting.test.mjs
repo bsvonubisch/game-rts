@@ -36,20 +36,52 @@ test("rival walls fit seen corners, avoid another faction and remember a hidden 
     rival: new Float32Array(28),
   };
   scouting.observe(view);
-  const shape = scouting.wallAt(20, 0);
+  const shape = scouting.lineAt(20, 0);
   assert.equal(shape.mask, 11);
   assert.deepEqual(shape.arms, [2, 1.5, 2, 4 - 2.05]);
   vision[cellIndex(20, 3)] = 1;
   view.enemies[19] = 0;
   scouting.observe(view);
-  assert.equal(scouting.wallAt(20, 0).key, shape.key);
+  assert.equal(scouting.lineAt(20, 0).key, shape.key);
   vision[cellIndex(20, 3)] = 2;
   scouting.observe(view);
-  assert.equal(scouting.wallAt(20, 0).mask, 9);
-  assert.equal(scouting.wallAt(20, 3), undefined);
+  assert.equal(scouting.lineAt(20, 0).mask, 9);
+  assert.equal(scouting.lineAt(20, 3), undefined);
   scouting.clear();
-  assert.equal(scouting.wallAt(20, 0), undefined);
+  assert.equal(scouting.lineAt(20, 0), undefined);
 });
+test("Only discovered tracks join the rival siding, even if a hidden branch is demolished", () => {
+  const scouting = new Scouting();
+  const vision = new Uint8Array(GRID_SIZE ** 2).fill(2);
+  const view = {
+    vision,
+    fog: true,
+    enemies: Float32Array.from(
+      [
+        [20, 0],
+        [24, 0],
+        [20, 4],
+        [16, 0],
+        [20, -4],
+      ].flatMap(([x, z]) => [x, z, 0, 100, 100, 0, 0, 0]),
+    ),
+    enemyInfo: Float32Array.from(
+      [44, 44, 44, 44, 44].flatMap((k) => [k, -1, -1]),
+    ),
+    sides: Uint8Array.of(25, 25, 25, 25, 26),
+    rival: new Float32Array(28),
+  };
+  scouting.observe(view);
+  assert.equal(scouting.lineAt(20, 0).mask, 7);
+  vision[cellIndex(20, 4)] = 1;
+  view.enemies[19] = 0;
+  scouting.observe(view);
+  assert.equal(scouting.lineAt(20, 0).mask, 7);
+  vision[cellIndex(20, 4)] = 2;
+  scouting.observe(view);
+  assert.equal(scouting.lineAt(20, 0).mask, 5);
+});
+
 test("Last sighting survives relocation and age changes until scouting the original plot", () => {
   const scouting = new Scouting();
   const vision = new Uint8Array(GRID_SIZE ** 2);

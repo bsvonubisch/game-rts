@@ -1,6 +1,6 @@
 import { enemySite, rivalRole, taskAt } from "./rival";
 import { cellIndex } from "../world/map-size";
-import { wallShape, type Piece, type WallShape } from "./walls";
+import { neighbors, wallShape, type Piece, type WallShape } from "./walls";
 
 // Observations belong to places. A rival that moves a building or reuses
 // its ID must not erase the old location until a scout checks that ground.
@@ -28,21 +28,27 @@ export class Scouting {
   readonly sites: Observation[] = [];
   readonly remembered = new Set<Observation>();
 
-  private defenses: (Piece & { sideAge: number; cell: number })[] = [];
-  private wallShapes = new Map<number, WallShape>();
-  wallAt(x: number, z: number) {
-    return this.wallShapes.get(cellIndex(x, z));
+  private lines: (Piece & { sideAge: number; cell: number })[] = [];
+  private lineShapes = new Map<number, WallShape>();
+  lineAt(x: number, z: number) {
+    return this.lineShapes.get(cellIndex(x, z));
   }
 
-  // Use only the defenses we have actually seen. A hidden demolition must
+  // Use only the walls and tracks we have seen. A hidden demolition must
   // not change a visible wall end until its neighbor is scouted again.
-  private joinDefenses() {
+  private joinLines() {
     let count = 0,
       changed = false;
     for (const s of this.sites) {
-      if (s.role !== 10 && s.role !== 11 && s.role !== 5 && s.role !== 13)
+      if (
+        s.role !== 10 &&
+        s.role !== 11 &&
+        s.role !== 5 &&
+        s.role !== 13 &&
+        s.role !== 29
+      )
         continue;
-      const p = this.defenses[count];
+      const p = this.lines[count];
       if (
         !p ||
         p.kind !== s.role ||
@@ -51,7 +57,7 @@ export class Scouting {
         p.rotation !== s.rotation ||
         p.sideAge !== s.sideAge
       ) {
-        this.defenses[count] = {
+        this.lines[count] = {
           kind: s.role,
           x: s.x,
           z: s.z,
@@ -63,21 +69,32 @@ export class Scouting {
       }
       count++;
     }
-    if (!changed && count === this.defenses.length) return;
-    this.defenses.length = count;
-    this.wallShapes.clear();
+    if (!changed && count === this.lines.length) return;
+    this.lines.length = count;
+    this.lineShapes.clear();
     const towns: Piece[][] = [[], [], [], []];
-    for (const p of this.defenses) towns[p.sideAge & 3].push(p);
-    for (const p of this.defenses)
+    for (const p of this.lines) towns[p.sideAge & 3].push(p);
+    for (const p of this.lines) {
+      const town = towns[p.sideAge & 3];
       if (p.kind === 10)
-        this.wallShapes.set(
-          p.cell,
-          wallShape(p, towns[p.sideAge & 3], p.sideAge >> 2),
-        );
+        this.lineShapes.set(p.cell, wallShape(p, town, p.sideAge >> 2));
+      if (p.kind === 29) {
+        const mask = neighbors(p, town),
+          key = "track/" + mask;
+        this.lineShapes.set(p.cell, {
+          mask,
+          key,
+          model: key,
+          width: 4,
+          offset: 0,
+          arms: undefined,
+        });
+      }
+    }
   }
   clear() {
-    this.defenses.length = 0;
-    this.wallShapes.clear();
+    this.lines.length = 0;
+    this.lineShapes.clear();
     this.known.clear();
     this.remembered.clear();
     this.sites.length = 0;
@@ -131,6 +148,6 @@ export class Scouting {
       this.sites.push(site);
       if (!site.current) this.remembered.add(site);
     }
-    this.joinDefenses();
+    this.joinLines();
   }
 }

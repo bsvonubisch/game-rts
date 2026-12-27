@@ -8,7 +8,10 @@ fn workplace(s: &Simulation, site: usize) -> bool {
     })
 }
 pub fn cart_at(s: &Simulation, site: usize) -> bool {
-    s.units
+    assigned_cart(&s.units, site)
+}
+pub(super) fn assigned_cart(units: &[Unit], site: usize) -> bool {
+    units
         .iter()
         .any(|u| u.hp > 0. && hauler(u.kind) && u.assignment == Some(site))
 }

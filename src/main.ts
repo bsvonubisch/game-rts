@@ -92,7 +92,7 @@ import { AGES, ageCostLabel } from "./game/ages";
 import { aircraftHeight } from "./render/altitude";
 import { droneHeight } from "./render/casualties";
 import { Scouting } from "./game/scouting";
-import { mapColors } from "./game/colors";
+import { factionColors, mapColors } from "./game/colors";
 import { CombatView } from "./render/combat-view";
 import {
   TransportPanel,
@@ -263,6 +263,8 @@ const edgePan = trackEdgePan(() => canvas);
 let ground: Mesh;
 let shadows: ShadowGenerator;
 let railView: RailView;
+let rivalLines: RailView[] = [];
+const noTrains = new Float32Array(0);
 let coastalLine: CoastalLine;
 let shipping: number[] = [];
 let tankerReport = new Float32Array(0);
@@ -717,6 +719,7 @@ const debug = {
   },
   training: [] as number[],
   inspectRail: () => Array.from(railReport),
+  inspectRivalRail: () => rivalLines.map((line) => line.inspect()),
   inspectShipping: () => shipping.slice(),
   inspectGrid: () => grid.slice(),
   inspectTankers: () => Array.from(tankerReport),
@@ -923,6 +926,9 @@ function createScene() {
   sun.diffuse = new Color3(1, 0.93, 0.8);
   shadows = new ShadowGenerator(2048, sun);
   railView = new RailView(scene, shadows);
+  rivalLines = field.rivals.map(
+    (_, i) => new RailView(scene, shadows, factionColors[i + 1]),
+  );
   coastalLine = new CoastalLine(scene, shadows, peer?.seat === 1);
   shadows.usePercentageCloserFiltering = true;
   shadows.filteringQuality = ShadowGenerator.QUALITY_MEDIUM;
@@ -1281,6 +1287,15 @@ function startSimulation() {
       buildingRotations = m.rotations;
       indexCrossings();
       railView.update(m.rail, unitSurface, settlementAge, tankerReport);
+      for (const [team, line] of rivalLines.entries()) {
+        const trains = m.rivalTrains[team];
+        line.update(
+          trains?.rows ?? noTrains,
+          unitSurface,
+          m.rivalAges[team],
+          trains?.tankers,
+        );
+      }
       desk.update(
         shipping,
         settlementAge,

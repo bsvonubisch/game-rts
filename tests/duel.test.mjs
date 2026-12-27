@@ -25,6 +25,47 @@ function game(init) {
   s.duel_start();
   return s;
 }
+test("Only complete visible trains cross to the other seat's renderer, without stock or depot IDs", async () => {
+  const code = await build({
+    entryPoints: ["src/simulation/rival-trains.ts"],
+    bundle: true,
+    format: "esm",
+    write: false,
+  });
+  const { rivalTrains } = await import(
+    "data:text/javascript;base64," +
+      Buffer.from(code.outputFiles[0].text).toString("base64")
+  );
+  const s = game((s, side) => {
+    for (let i = 0; i < 6; i++) s.dev_advance();
+    s.restore_technologies(2 ** 26 + 2 ** 45);
+    const x = side ? 80 : -80;
+    const source = s.add_starting_building(28, x - 14, -8, 0),
+      sink = s.add_starting_building(28, x + 14, -8, 0);
+    s.add_starting_building(1, x + 25, -8, 0);
+    s.add_starting_building(37, x - 25, -8, 0);
+    for (let i = -14; i <= 14; i += 4) s.add_starting_building(29, x + i, 0, 0);
+    s.assign_workplace(s.spawn_worker(x - 14, -3), source);
+    s.assign_workplace(s.spawn_worker(x + 14, -3), sink);
+  });
+  for (let i = 1; i <= 450; i++) s.duel_step(i);
+  const sight = new Uint8Array(176 * 176);
+  for (let seat = 0; seat < 2; seat++) {
+    assert.equal(s.rival_rail_len(0), 7);
+    sight.fill(0);
+    assert.equal(rivalTrains(s, 0, true, sight), null);
+    const clear = rivalTrains(s, 0, false, sight);
+    assert.ok(seat === 0 ? clear.rows[0] > 0 : clear.rows[0] < 0);
+    assert.deepEqual(Array.from(clear.tankers.slice(0, 4)), [0, 0, 0, 1]);
+    sight.fill(2);
+    assert.deepEqual(rivalTrains(s, 0, true, sight), clear);
+    const [x, z] = clear.tankers.slice(4, 6);
+    sight[Math.floor((z + 176) / 2) * 176 + Math.floor((x + 176) / 2)] = 1;
+    assert.equal(rivalTrains(s, 0, true, sight), null);
+    s.duel_switch();
+  }
+});
+
 test("Both seats pay for independent, synchronized coastal shipments", () => {
   function pair() {
     return game((s, side) => {

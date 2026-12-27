@@ -1,3 +1,4 @@
+import { rivalTrains } from "./rival-trains";
 import { projects } from "../game/technologies";
 import { BUILDINGS, WORKPLACE_SIZE } from "../game/buildings";
 import { TOWN_HEADER, TASK_STRIDE } from "../game/rival";
@@ -219,6 +220,9 @@ export function sendSnapshot(
       towers,
       garrison,
       transport,
+      rivalTrains: field.rivals.map((_, team) =>
+        rivalTrains(api, team, fog, vision),
+      ),
       rivalAges: field.rivals.map((_, i) => api.rival_status(i)),
       sides,
       enemyInfo,

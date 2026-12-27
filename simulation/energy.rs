@@ -197,6 +197,16 @@ impl Grid {
     }
 }
 
+pub fn pump(b: &mut Building, rate: f32, dt: f32) -> Option<f32> {
+    if b.hp < building_health(WELL) * LEAK_THRESHOLD {
+        return None;
+    }
+    b.production.station.map(|_| {
+        let amount = rate.min((BUFFER - b.production.oil_tank).max(0.) / dt.max(0.001));
+        b.production.oil_tank += amount * dt;
+        amount
+    })
+}
 pub fn advance(s: &mut Simulation, dt: f32) {
     if s.age < 5 {
         return;
@@ -212,11 +222,7 @@ pub fn advance(s: &mut Simulation, dt: f32) {
                     return (b.kind, b.hp, 0., None);
                 }
                 let rate = output(&s.water, &s.academy, b.x, b.z, b.rotation);
-                let extra = b.production.station.map(|_| {
-                    let pump = rate.min((BUFFER - b.production.oil_tank).max(0.) / dt);
-                    b.production.oil_tank += pump * dt;
-                    pump
-                });
+                let extra = pump(b, rate, dt);
                 (b.kind, b.hp, rate, extra)
             }),
         dt,

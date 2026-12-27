@@ -90,6 +90,14 @@ pub struct Production {
 }
 
 impl Production {
+    pub fn store(&mut self, cargo: usize, age: u32) -> bool {
+        if self.stored >= yard_capacity(age) {
+            return false;
+        }
+        self.loads[self.stored as usize] = cargo as u8;
+        self.stored += 1;
+        true
+    }
     pub fn pickup(&mut self, capacity: u8) -> (usize, u8) {
         let cargo = self.loads[0];
         let count = self.loads[..self.stored.min(capacity) as usize]
@@ -569,9 +577,7 @@ pub fn advance(s: &mut Simulation, id: usize, site: usize, slot: usize, dt: f32)
         *progress = 1.;
         if s.buildings[site].production.station.is_some() || specialists::cart_at(s, site) {
             let yard = &mut s.buildings[site].production;
-            if yard.stored < yard_capacity(s.age) {
-                yard.loads[yard.stored as usize] = s.units[id].cargo as u8;
-                yard.stored += 1;
+            if yard.store(s.units[id].cargo, s.age) {
                 yard.progress[slot] = 0.;
             }
             return;

@@ -51,6 +51,9 @@ pub extern "C" fn duel_switch() {
 // Even = unit, odd = structure. Empty slots are dead, never selectable.
 fn project(view: &mut Simulation, own: &Simulation) {
     view.battle.town.age = own.age;
+    let r = &mut view.battle.town.local.trains;
+    r.output.clone_from(&own.rail.output);
+    r.tankers.clone_from(&own.rail.tankers);
     view.battle.town.home = own
         .buildings
         .iter()

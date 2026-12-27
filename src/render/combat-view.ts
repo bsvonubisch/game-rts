@@ -171,7 +171,9 @@ export class CombatView {
         continue;
       }
       const wall =
-        site.role === 10 ? scouting.wallAt(site.x, site.z) : undefined;
+        site.role === 10 || site.role === 29
+          ? scouting.lineAt(site.x, site.z)
+          : undefined;
       if (!rig || rig.wallKey !== wall?.key) {
         rig?.root.dispose();
         rig = this.models(site.sideAge).create(-1, site.kind, wall);
@@ -248,7 +250,11 @@ export class CombatView {
         continue;
       }
       const template = this.models(key);
-      const wall = rivalRole(kind) === 10 ? scouting.wallAt(x, z) : undefined;
+      const structure = rivalRole(kind);
+      const wall =
+        structure === 10 || structure === 29
+          ? scouting.lineAt(x, z)
+          : undefined;
       if (
         this.enemies[i]?.kind !== kind ||
         this.rigTeams[i] !== key ||

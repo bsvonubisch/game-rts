@@ -126,6 +126,7 @@ pub struct Resource {
     pub remaining: f32,
     pub cleared: bool,
 }
+#[derive(Default)]
 pub struct Building {
     pub span: u32,
     pub production: workplaces::Production,
