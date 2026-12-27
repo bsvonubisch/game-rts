@@ -46,7 +46,11 @@ try {
     await p.mouse.move(716, 460);
     await p.mouse.wheel(0, -920);
     await p.waitForFunction(
-      () => window.__rts.inspectShipping()[7] > 0.31,
+      () =>
+        document
+          .querySelector("#dispatch-badge")
+          ?.textContent.includes("Exchanging cargo") &&
+        window.__rts.inspectShipping()[7] >= 0.45,
       null,
       { timeout: 42000 },
     );

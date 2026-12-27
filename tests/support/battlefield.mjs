@@ -9,6 +9,7 @@ const result = await build({
   export * from "./src/world/river";
   export * from "./src/game/layout";
   export * from "./src/game/formations";
+  export * from "./src/game/coastal";
 `,
     resolveDir: process.cwd(),
   },

@@ -1,6 +1,31 @@
 import { field } from "../world/river";
 import { BUILDINGS, halfWidth } from "./buildings";
 
+// Preserve the simulation's trip time. Spend the middle 30% exchanging goods
+// while the harbor turntable puts the locomotive at the front for its return.
+const ramp = (t: number, start: number, end: number) => {
+  const x = Math.max(0, Math.min(1, (t - start) / (end - start)));
+  return x * x * (3 - 2 * x);
+};
+export const atPier = (p: number) => p >= 0.35 && p <= 0.65;
+export const coastProgress = (p: number) => ramp(p, 0, 0.35) - ramp(p, 0.65, 1);
+
+export function harborMotion(p: number) {
+  const t = (p - 0.35) / 0.3;
+  const angle = Math.PI * ramp(t, 0.29, 0.71);
+  const hoist =
+    ramp(t, 0.025, 0.17) -
+    ramp(t, 0.36, 0.48) +
+    ramp(t, 0.52, 0.64) -
+    ramp(t, 0.83, 0.975);
+  const ship = ramp(t, 0.17, 0.36) - ramp(t, 0.64, 0.83);
+  // Coordinates relative to the center of the turntable.
+  const x = (t < 0.5 ? -1.75 : 1.75) * (1 - ship);
+  const z = 10.25 * ship;
+  const lift = 2.35 * hoist + 0.76 * ship;
+  return { angle, x, z, lift };
+}
+
 export function freightPier(east: boolean) {
   return { x: east ? 171 : -171, z: (east ? field.rivalZ : field.homeZ) - 18 };
 }

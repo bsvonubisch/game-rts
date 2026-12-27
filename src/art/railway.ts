@@ -160,6 +160,21 @@ export class RailView {
     }
     this.trim(rows.length / 7);
   }
+  handleCargo(motion?: { x: number; z: number; lift: number; angle: number }) {
+    const { cargo } = this.trains[0];
+    if (!motion) {
+      cargo.position.set(0, 0, 0);
+      cargo.rotation.y = 0;
+      return;
+    }
+    // Cargo stays attached to its wagon mesh for disposal, but the
+    // spreader holds its world orientation while the turntable rotates.
+    const { x, z, lift, angle } = motion;
+    const sn = Math.sin(angle),
+      cs = Math.cos(angle);
+    cargo.position.set(-(x * sn + z * cs), lift, 1.75 + x * cs - z * sn);
+    cargo.rotation.y = -angle;
+  }
   portal(hideEngine: boolean, hideWagon: boolean) {
     const train = this.trains[0];
     if (train) {

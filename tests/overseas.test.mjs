@@ -22,6 +22,41 @@ function fund(s, wood = 480, coal = 8) {
   s.dev_grant(7, coal);
 }
 
+test("The timetable holds both trains at the pier for a complete turn and hoist cycle", async () => {
+  const { coastalRoute, freightPier, coastProgress, harborMotion } =
+    await generate(17, "river");
+  for (const east of [false, true]) {
+    const sign = east ? 1 : -1;
+    const buildings = new Float32Array([
+      28,
+      sign * 120,
+      0,
+      1,
+      0,
+      sign * 138,
+      0,
+      1,
+    ]);
+    const route = coastalRoute(buildings, 0, east);
+    const end = route.points.at(-1);
+    assert.equal(end.x, freightPier(east).x);
+    assert.equal(end.z, freightPier(east).z);
+    assert.equal(route.tunnels, 1);
+    assert.ok(Math.abs(Math.sin(end.yaw) - sign) < 0.001);
+  }
+  assert.equal(coastProgress(0), 0);
+  assert.equal(coastProgress(1), 0);
+  for (const p of [0.35, 0.4, 0.5, 0.6, 0.65])
+    assert.equal(coastProgress(p), 1);
+  assert.equal(harborMotion(0.35).angle, 0);
+  assert.equal(harborMotion(0.65).angle, Math.PI);
+  assert.equal(harborMotion(0.5).z, 10.25);
+  for (const p of [0.35, 0.65]) {
+    assert.equal(harborMotion(p).lift, 0);
+    assert.equal(harborMotion(p).z, 0);
+  }
+});
+
 test("Pier contract protects reserve, charges at departure and settles partial lots once", () => {
   const s = town();
   assert.equal(s.freight_order(0, 0, 3, 300, 0), -1);

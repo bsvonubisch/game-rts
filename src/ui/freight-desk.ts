@@ -1,6 +1,11 @@
 import { GOODS, TRADE_LOTS, IMPORT_LOTS } from "../game/buildings";
 import { knows } from "../game/technologies";
-import { coastalRoute, freightPier } from "../game/coastal";
+import {
+  coastalRoute,
+  freightPier,
+  atPier,
+  coastProgress,
+} from "../game/coastal";
 import { hudIcon } from "./hud-icons";
 import { trainStatus } from "./workplace-panel";
 
@@ -28,7 +33,11 @@ function status(r: number[]) {
       return "Restore track within 10";
     case 7:
       return (
-        (r[7] < 0.5 ? "Outbound" : "Inbound") +
+        (atPier(r[7])
+          ? "Exchanging cargo"
+          : r[7] < 0.5
+            ? "Outbound"
+            : "Inbound") +
         " · " +
         wait((1 - r[7]) * r[9]) +
         " to arrival"
@@ -328,7 +337,7 @@ export class FreightDesk {
     const engine = el("engine");
     if (!engine.classList.contains("dragging")) {
       engine.style.left =
-        (active && loaded ? 100 * (1 - Math.abs(r[7] * 2 - 1)) : 0) + "%";
+        (active && loaded ? 100 * coastProgress(r[7]) : 0) + "%";
       engine.classList.toggle("back", active && r[7] >= 0.5);
     }
     text(

@@ -3,7 +3,13 @@ import type { ShadowGenerator } from "@babylonjs/core/Lights/Shadows/shadowGener
 import type { Mesh } from "@babylonjs/core/Meshes/mesh";
 import { Sculpt } from "./clay";
 import { RailView } from "./railway";
-import { coastalRoute, freightPier } from "../game/coastal";
+import {
+  coastalRoute,
+  freightPier,
+  atPier,
+  coastProgress,
+  harborMotion,
+} from "../game/coastal";
 import { height } from "../world/world";
 
 const graphite = "#384752",
@@ -16,24 +22,24 @@ const trackHeight = (x: number, z: number) =>
 function pier(scene: Scene, east: boolean) {
   const s = new Sculpt(scene);
   const dock = freightPier(east);
-  s.box("#7f7970", 0, 0.05, 0, 9, 0.78, 15);
+  s.box("#7f7970", -0.8, 0.05, 0, 11.6, 0.78, 15);
   for (let i = 0; i < 11; i++)
     s.box(
       i % 2 ? "#9c8565" : "#a58c6d",
-      0,
+      -0.8,
       0.48,
       i * 1.35 - 6.75,
-      9,
+      11.6,
       0.16,
       1.31,
     );
-  for (const z of [-6.6, -2.1, 2.1, 6.6]) {
-    s.box(graphite, -4.23, 0.04, z, 0.53, 2.3, 0.51);
-    s.box(brass, -4.23, 1.17, z, 0.58, 0.2, 0.57);
+  for (const z of [-6.6, -3.1, 3.1, 6.6]) {
+    s.box(graphite, -6.3, 0.04, z, 0.53, 2.3, 0.51);
+    s.box(brass, -6.3, 1.17, z, 0.58, 0.2, 0.57);
   }
-  for (const z of [-4.6, -2.9])
+  for (const z of [-6.3, -4.7])
     for (const x of [-1.9, 1.6]) {
-      s.box(z < -3 ? "#26736a" : "#bd583a", x, 1.27, z, 3.22, 1.42, 1.48);
+      s.box(z < -5 ? "#26736a" : "#bd583a", x, 1.27, z, 3.22, 1.42, 1.48);
       for (let i = -1.3; i < 1.6; i += 0.64)
         s.box("#d1b378", x + i, 1.28, z, 0.07, 1.46, 1.52);
     }
@@ -59,28 +65,70 @@ function pier(scene: Scene, east: boolean) {
     s.box("#c49869", x, 1.58, 10.25, 0.09, 1.39, 3.15);
   s.log(brass, [2.12, 2.9, 9.78], [2.12, 4.35, 9.78], 0.046);
   s.box("#e4a344", 2.4, 4.05, 9.78, 0.65, 0.38, 0.07);
-  // Counterweighted loading crane.
-  for (const x of [-1, 1])
-    for (const z of [3.4, 5.4])
-      s.log(bronze, [x, 0.6, z], [x * 0.45, 5.3, 4.4 + (z - 4.4) * 0.45], 0.17);
-  s.box(graphite, 0, 5.34, 4.4, 1.9, 0.45, 1.9);
-  s.box(brass, 0, 5.9, 7, 0.6, 0.54, 8.4);
-  s.box(brick, 0, 5.86, 3.36, 1.8, 1.15, 1.85);
-  s.box("#f5d477", 0, 6.92, 4.4, 0.46, 1.9, 0.5);
-  s.log(graphite, [0, 7.86, 4.4], [0, 6.1, 10.9], 0.055);
-  s.log(graphite, [0, 6, 10.7], [0, 3.95, 10.7], 0.05);
-  s.box(brass, 0, 3.89, 10.7, 0.39, 0.45, 0.43);
+  // Clearance for the entire train as the deck swings through a half turn.
+  s.ring(graphite, -1, 0.6, 0, 8.35, 0.2, 48);
+  for (const x of [-4.6, 2.6]) {
+    for (const z of [4.6, 6.6]) {
+      s.box(bronze, x, 3.8, z, 0.42, 6.6, 0.47);
+      s.box(graphite, x, 0.96, z, 0.68, 0.85, 0.82);
+      s.log(brass, [x, 5.5, z], [x, 6.97, z + (z < 5 ? -1.65 : 1.65)], 0.15);
+    }
+    s.box(brass, x, 7.17, 5.3, 0.52, 0.53, 12.12);
+    s.box(graphite, x, 7.51, 5.3, 0.21, 0.17, 12.12);
+    for (const z of [-0.5, 11]) s.box(brick, x, 7.54, z, 0.64, 0.42, 0.49);
+    for (let i = 0; i < 5; i++)
+      s.box(brass, x, 1.53 + i * 0.44, 4.35, 0.53, 0.105, 0.15);
+  }
+  // A short apron joins the fixed rails to the rotating deck.
+  for (const z of [-0.8, 0.8]) {
+    s.box(graphite, -5.27, 0.73, z, 0.68, 0.14, 0.17);
+    s.box("#c6c7b5", -5.27, 0.81, z, 0.68, 0.05, 0.13);
+  }
+  s.box(brick, 2.85, 6.41, 8.06, 1.56, 1.14, 1.52);
+  s.box("#486776", 2.85, 6.45, 8.06, 1.6, 0.64, 1.57);
+  s.box("#fbd481", 2.85, 7.04, 8.06, 1.73, 0.14, 1.65);
   const mesh = s.finish("Island freight pier");
   mesh.position.set(dock.x, 0, dock.z);
   if (!east) mesh.rotation.y = Math.PI;
-  return mesh;
+  const child = (name: string) => {
+    const part = s.finish(name);
+    part.parent = mesh;
+    return part;
+  };
+  for (let i = -9; i <= 9; i++) {
+    const x = i * 0.42;
+    const length = 2 * Math.sqrt(4.05 ** 2 - x * x);
+    s.box(i % 2 ? "#86654c" : "#94775b", x, 0.625, 0, 0.407, 0.115, length);
+  }
+  for (const side of [-0.8, 0.8]) {
+    s.box(graphite, 0, 0.73, side, 7.9, 0.14, 0.17);
+    s.box("#c6c7b5", 0, 0.81, side, 7.9, 0.05, 0.13);
+  }
+  for (const x of [-3.6, 3.6])
+    for (const z of [-1.4, 1.4]) s.box(brass, x, 0.725, z, 0.36, 0.09, 0.43);
+  const table = child("Locomotive turntable");
+  table.position.x = -1;
+  s.box("#eab34a", 0, 7.88, 0, 7.86, 0.42, 0.6);
+  for (const x of [-3.6, 3.6]) s.box(graphite, x, 7.68, 0, 0.63, 0.36, 1.28);
+  const gantry = child("Traveling bridge");
+  gantry.position.x = -1;
+  s.box(brick, 0, 8.23, 0, 1.65, 0.42, 0.93);
+  s.box(bronze, 0, 7.6, 0, 1.34, 0.3, 0.76);
+  const winch = child("Crane trolley");
+  for (const x of [-0.52, 0.52]) s.box(graphite, x, 0.5, 0, 0.065, 1, 0.065);
+  const cable = child("Crane hoist");
+  s.box(brass, 0, 0.12, 0, 2.42, 0.19, 0.38);
+  for (const x of [-1, 1]) s.box(graphite, x, 0, 0, 0.22, 0.21, 0.94);
+  const latch = child("Container spreader");
+  return { mesh, table, gantry, winch, cable, latch };
 }
 const brick = "#a34932";
 type Route = ReturnType<typeof coastalRoute>;
 function trestle(scene: Scene, route: Route) {
   const s = new Sculpt(scene);
   for (const [i, p] of route.points.entries()) {
-    if (p.distance < 4 || p.under) continue;
+    if (p.distance < 4 || p.distance > route.distance - 5.2 || p.under)
+      continue;
     const { x, z, yaw } = p;
     const h = trackHeight(x, z);
     const piece = (
@@ -122,7 +170,7 @@ function trestle(scene: Scene, route: Route) {
 }
 
 export class CoastalLine {
-  private port?: Mesh;
+  private port?: ReturnType<typeof pier>;
   private track?: Mesh;
   private line?: Route;
   private site = -1;
@@ -138,8 +186,9 @@ export class CoastalLine {
     this.train = new RailView(scene, shadows);
   }
   update(r: number[], age: number, data: Float32Array) {
+    if (age < 5 && !this.port) return;
     if (age >= 5 && !this.port) this.port = pier(this.scene, this.east);
-    this.port?.setEnabled(age >= 5);
+    this.port?.mesh.setEnabled(age >= 5);
     const id = r[0] ?? -1;
     const previous = this.buildings;
     let changed = this.site !== id || data.length !== previous.length;
@@ -166,28 +215,58 @@ export class CoastalLine {
       this.track = this.line ? trestle(this.scene, this.line) : undefined;
     }
     const line = this.line;
-    if (!line || !r[6] || line.distance < 8) {
+    const port = this.port;
+    const moving = !!line && !!r[6] && line.distance >= 8;
+    const p = moving ? r[7] : 0;
+    const pose = harborMotion(p);
+    if (port && age >= 5) {
+      // Away from the loading window, raise the latch clear of the tracks.
+      const clearance =
+        1 - Math.max(0, Math.min(1, (Math.min(p, 1 - p) - 0.3) / 0.05));
+      const y = (age >= 6 ? 2.84 : 2.63) + pose.lift + 1.8 * clearance;
+      port.gantry.position.z = pose.z;
+      port.winch.position.set(pose.x - 1, 0, pose.z);
+      port.cable.position.set(pose.x - 1, y, pose.z);
+      port.cable.scaling.y = 7.6 - y;
+      port.latch.position.set(pose.x - 1, y, pose.z);
+      port.table.rotation.y = pose.angle;
+    }
+    if (!line || !moving) {
       if (this.rows[3]) this.train.update(this.empty, trackHeight, age);
       this.rows[3] = 0;
       return;
     }
-    const back = r[7] >= 0.5;
-    const d = 4 + (1 - Math.abs(r[7] * 2 - 1)) * (line.distance - 8);
+    const back = p >= 0.5;
+    const d = 5.75 + coastProgress(p) * (line.distance - 6.75);
     const place = (offset: number, at: number) => {
       let i = 0;
       while (i + 1 < line.points.length && line.points[i + 1].distance <= at)
         i++;
-      const p = line.points[i];
-      const delta = at - p.distance;
-      this.rows[offset] = p.x + delta * Math.sin(p.yaw);
-      this.rows[offset + 1] = p.z + delta * Math.cos(p.yaw);
-      this.rows[offset + 2] = p.yaw + (back ? Math.PI : 0);
-      return p.under;
+      const point = line.points[i];
+      const delta = at - point.distance;
+      this.rows[offset] = point.x + delta * Math.sin(point.yaw);
+      this.rows[offset + 1] = point.z + delta * Math.cos(point.yaw);
+      this.rows[offset + 2] = point.yaw + (back && !offset ? Math.PI : 0);
+      return point.under;
     };
-    const hideEngine = place(0, d + (back ? 0 : 3.5));
-    const hideWagon = place(4, d + (back ? 3.5 : 0));
+    let hideEngine = false,
+      hideWagon = false;
+    const turning = atPier(p);
+    if (turning) {
+      const sign = this.east ? 1 : -1;
+      for (const offset of [0, 4]) {
+        const end = (offset === 0 ? 1.75 : -1.75) * sign;
+        this.rows[offset] = line.pier.x - sign + end * Math.cos(pose.angle);
+        this.rows[offset + 1] = line.pier.z - end * Math.sin(pose.angle);
+        this.rows[offset + 2] = (sign * Math.PI) / 2 + pose.angle;
+      }
+    } else {
+      hideEngine = place(0, d + (back ? -1.75 : 1.75));
+      hideWagon = place(4, d + (back ? 1.75 : -1.75));
+    }
     this.rows[3] = r[6];
     this.train.update(this.rows, trackHeight, age);
     this.train.portal(hideEngine, hideWagon);
+    this.train.handleCargo(turning ? pose : undefined);
   }
 }
