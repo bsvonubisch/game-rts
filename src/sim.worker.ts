@@ -166,6 +166,17 @@ function reset(
   if (!duel && count === STARTING_WARRIORS)
     api.enable_raids(Number(raidsEnabled));
   api.set_fog(Number(fog));
+  const len = api.shore_count();
+  if (!duel || seat === localSeat) {
+    const coast = new Float32Array(
+      api.memory.buffer,
+      api.shore_ptr(),
+      len,
+    ).slice();
+    postMessage({ type: "shore", coast }, [coast.buffer]);
+  }
+  if (!duel && layout?.preset && bootParams.get("navy") === "1")
+    api.navy_order(0, 0, 0, 0);
   const summary = vacant
     ? " · " + vacant + (vacant === 1 ? " unfilled post" : " unfilled posts")
     : staffed
@@ -235,6 +246,47 @@ function command(m: any) {
     );
     api.step(0);
     snapshot();
+  }
+  if (m.type === "navy") {
+    let result = 0,
+      accepted = 0;
+    for (const id of m.action === 2 ? m.ids : [0]) {
+      result = api.navy_order(m.action, id, m.x, m.z);
+      if (result > 0) accepted++;
+    }
+    const fail = [
+      "Select troops to board",
+      "A Bronze Age harbor is needed",
+      "Only one home dock per town",
+      "Choose a clear beach within reach of your town",
+      "Need 100 wood and 40 stone",
+      "Bring the boat to shore first",
+      "Choose infantry or workers without other seats",
+      "Transport full",
+      "No land route to the boarding point",
+      "No clear route through this water",
+      "Wait until boarding finishes",
+      "Unload passengers before dismantling",
+    ];
+    const messages = [
+      "Harbor founded",
+      "Harbor founded",
+      accepted + " boarding",
+      "Landing ordered",
+      "Returning to harbor",
+      "Unloading on shore",
+      "Under way",
+      "Orders cancelled",
+      "Dock dismantled",
+      "Return setting changed",
+    ];
+    api.step(0);
+    snapshot(true);
+    reply({
+      type: "devResult",
+      message: accepted ? messages[m.action] : fail[-result],
+    });
+    return;
   }
   if (m.type === "board" || m.type === "unload" || m.type === "dropoff") {
     let message: string;

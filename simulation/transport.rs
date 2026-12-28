@@ -5,7 +5,10 @@ use super::*;
 const SEATS: usize = 4;
 impl Unit {
     pub fn aboard(&self) -> bool {
-        self.carrier.is_some() && self.garrisoned
+        self.garrisoned && self.garrison.is_none()
+    }
+    pub(crate) fn at_sea(&self)->bool{
+        self.aboard() && self.carrier.is_none()
     }
     pub fn on_tower(&self) -> bool {
         self.garrisoned && self.garrison.is_some()
@@ -17,7 +20,7 @@ fn vehicle(s: &Simulation, id: usize) -> bool {
             .get(id)
             .is_some_and(|u| transport_vehicle(u.kind) && u.hp > 0.)
 }
-fn reset(u: &mut Unit) {
+pub(crate) fn reset(u: &mut Unit) {
     u.carrier = None;
     u.garrison = None;
     u.garrisoned = false;

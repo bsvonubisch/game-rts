@@ -1,0 +1,99 @@
+#sea-toggle[hidden],
+#harbor[hidden] {
+  display: none;
+}
+#sea-toggle,
+#harbor button {
+  background: #324341;
+  color: var(--text);
+  border: 1px solid #b8a47566;
+  border-radius: 2px;
+  box-shadow: none;
+  padding: 6px;
+  cursor: pointer;
+  font: 600 12px system-ui;
+}
+#sea-toggle {
+  height: 28px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  justify-content: center;
+  letter-spacing: 0.6px;
+}
+#sea-toggle svg {
+  width: 17px;
+  color: var(--gold);
+}
+#sea-toggle b {
+  margin-left: auto;
+  color: var(--gold);
+}
+#sea-toggle[aria-expanded="true"],
+#sea-toggle:hover,
+#harbor button:hover {
+  border-color: var(--gold);
+  background: #514633;
+}
+#harbor {
+  position: fixed;
+  top: var(--plate-top);
+  left: calc(var(--inset) + clamp(168px, 14vw, 224px) + 10px);
+  width: min(244px, 92vw);
+  box-sizing: border-box;
+  z-index: 16;
+  max-height: calc(100dvh - var(--plate-top) - 65px);
+  overflow-y: auto;
+  scrollbar-width: thin;
+  padding: 12px;
+  background: linear-gradient(145deg, #283737, #122321);
+  border: 1px solid #c8ab68;
+  outline: 2px solid #152021;
+  border-radius: 3px;
+  color: var(--text);
+  box-shadow: 0 6px 18px #131c1b65;
+}
+#harbor header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  color: var(--gold);
+  font: 700 11px system-ui;
+  text-transform: uppercase;
+  letter-spacing: 1.2px;
+}
+#harbor h3 {
+  margin: 6px 0;
+  font:
+    600 21px Georgia,
+    serif;
+}
+#sea-stats,
+#sea-help {
+  color: #d0dfd6;
+  font: 13px/1.45 system-ui;
+  margin: 0;
+}
+#sea-actions {
+  margin: 12px 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px;
+}
+#sea-actions .wide {
+  grid-column: span 2;
+  color: var(--gold);
+}
+#harbor #sea-close {
+  padding: 0 6px;
+  font-size: 16px;
+}
+.naval-aim canvas {
+  cursor: crosshair !important;
+}
+@media (max-width: 500px) {
+  #harbor {
+    left: auto;
+    right: var(--inset);
+  }
+}

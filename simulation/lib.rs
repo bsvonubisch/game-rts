@@ -90,6 +90,7 @@ struct Simulation {
     hits: Vec<(usize, f32)>,
     rival_start: (f32, f32),
     fronts: Vec<Approach>,
+    navy: naval::Navy,
     rail: rail::Railway,
     freight: freight::Service,
     energy: energy::Grid,
@@ -140,6 +141,7 @@ pub extern "C" fn init() {
             // Legacy seed-zero valley. New island matches set both start positions.
             rival_start: (116., 12.),
             fronts: Vec::new(),
+            navy:Default::default(),
             rail: Default::default(),
             freight: Default::default(),
             energy: Default::default(),
@@ -485,6 +487,7 @@ pub extern "C" fn step(dt: f32) {
             academy::update(s, dt);
             towers::advance_garrisons(s);
             transport::advance(s);
+            naval::advance(s, dt);
             advance_combat(s, dt);
             airfield::advance(s, dt);
             specialists::advance(s, dt);
@@ -497,6 +500,7 @@ pub extern "C" fn step(dt: f32) {
 }
 fn refresh(s: &mut Simulation, dt: f32) {
     s.vision.update(&s.units, &s.buildings, s.age);
+    naval::snapshot(s);
     s.output.clear();
     for u in &mut s.units {
         if u.hp <= 0.0 || !matches!(u.job, Job::None) {

@@ -87,7 +87,7 @@ pub(super) struct Town {
     dev_limit: Option<u32>,
     opening_crew: Option<(u32, f32)>,
     blocked_deposits: Vec<usize>,
-    stock: [f32; STOCK_COUNT],
+    pub(super) stock: [f32; STOCK_COUNT],
     processing: [[f32; 3]; 2],
     mine_level: usize,
     pub(super) academy: academy::Academy,

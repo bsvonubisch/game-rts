@@ -50,6 +50,7 @@ pub extern "C" fn duel_switch() {
 // Interleaving stable IDs keeps targets valid as either roster grows.
 // Even = unit, odd = structure. Empty slots are dead, never selectable.
 fn project(view: &mut Simulation, own: &Simulation) {
+    naval::project(view,own);
     view.battle.town.age = own.age;
     let r = &mut view.battle.town.local.trains;
     r.output.clone_from(&own.rail.output);
@@ -78,7 +79,7 @@ fn project(view: &mut Simulation, own: &Simulation) {
         e.angle = u.angle;
         e.hp = u.hp;
         e.task = if u.aboard() {
-            Task::Passenger(u.carrier.unwrap() * 2)
+            Task::Passenger(u.carrier.map_or(8192, |car| car * 2))
         } else if let Some((id, k)) = u.garrison.filter(|_| u.garrisoned) {
             Task::Tower(id * 2 + 1, k)
         } else if u.kind == 1 {
@@ -314,6 +315,7 @@ pub extern "C" fn duel_hash() -> u32 {
                     s.energy.boosting as u8 as f32,
                 ],
                 &s.rail.output,
+                &s.navy.report,
                 &s.output,
                 &s.details,
                 &s.building_output,

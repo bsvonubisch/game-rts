@@ -18,7 +18,8 @@ impl Vision {
     }
 
     // Fill each scanline of a circle instead of testing every cell per unit.
-    fn reveal(&mut self, x: f32, z: f32, radius: f32) {
+    pub(crate) fn reveal(&mut self, x: f32, z: f32, radius: f32) {
+        if self.cells.is_empty() {return}
         let start = cell(x, z - radius) / GRID;
         let end = cell(x, z + radius) / GRID;
         for row in start..=end {

@@ -7,6 +7,7 @@ import { riverX, riverHalfWidth, resources } from "../world/world";
 import { BUILDINGS, halfWidth } from "../game/buildings";
 import type { Observation } from "../game/scouting";
 type MinimapState = {
+  navy?: Float32Array;
   remembered: ReadonlySet<Observation>;
   fog: HTMLCanvasElement | null;
   growth: Float32Array;
@@ -189,6 +190,20 @@ function drawMinimap(
     ctx.drawImage(state.fog, 0, 0, w, h);
     ctx.restore();
   }
+  if (state.navy)
+    for (let k = 0; k < state.navy.length; k += 20) {
+      const n = state.navy;
+      ctx.fillStyle = mapColors[n[k]];
+      if (n[k + 19]) ctx.fillRect(px(n[k + 2]) - 3, pz(n[k + 3]) - 3, 6, 6);
+      if (n[k + 9] > 0) {
+        ctx.strokeStyle = "#173238";
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.arc(px(n[k + 6]), pz(n[k + 7]), 3.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+    }
   for (let i = 0; i < current.length / 4; i++) {
     if (combatState[i * 4] <= 0) continue;
     ctx.fillStyle = selected.has(i) ? "#ffe1a0" : mapColors[0];

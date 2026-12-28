@@ -1,6 +1,11 @@
 /** Exported Rust/WASM interface. Keep signatures aligned with simulation/*.rs. */
 export type API = {
   memory: WebAssembly.Memory;
+  shore_count(): number;
+  shore_ptr(): number;
+  navy_count(): number;
+  navy_ptr(): number;
+  navy_order(action: number, id: number, x: number, z: number): number;
   duel_switch(): void;
   duel_start(): void;
   duel_sites(): void;

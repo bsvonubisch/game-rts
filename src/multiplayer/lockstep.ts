@@ -6,7 +6,7 @@ const MAX_LEAD = 8;
 const HASH_INTERVAL = 90;
 const LIMIT = 56_000;
 const verbs = new Set(
-  "board unload dropoff garrison ungarrison attack nearestTask repair launch setRally clearRally train cancelTraining advanceAge demolish relocate move support selectResearch mineUpgrade trade shipping gridPolicy assignWorkplace returnAircraft stop gather build assignBuild".split(
+  "navy board unload dropoff garrison ungarrison attack nearestTask repair launch setRally clearRally train cancelTraining advanceAge demolish relocate move support selectResearch mineUpgrade trade shipping gridPolicy assignWorkplace returnAircraft stop gather build assignBuild".split(
     " ",
   ),
 );
@@ -25,6 +25,11 @@ const point = (p: Order) =>
 function valid(m: Order) {
   if (!m || !verbs.has(m.type)) return false;
   if (needsIds.has(m.type) && !Array.isArray(m.ids)) return false;
+  if (
+    m.type === "navy" &&
+    (!id(m.action) || m.action > 9 || !point(m) || !Array.isArray(m.ids))
+  )
+    return false;
   if (m.type === "move" && !Array.isArray(m.orders)) return false;
   // Validate required arguments before WebAssembly can coerce missing
   // numbers to zero and accidentally issue an order to unit or site zero.

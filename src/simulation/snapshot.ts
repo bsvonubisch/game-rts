@@ -22,6 +22,12 @@ export function sendSnapshot(
   forceRoutes = false,
 ) {
   const n = api.unit_count();
+  const length = api.navy_count();
+  const navy = new Float32Array(
+    api.memory.buffer,
+    api.navy_ptr(),
+    length,
+  ).slice();
   // Host ID and transport state per unit, separate from tower slots.
   const transport = new Int32Array(
     api.memory.buffer,
@@ -205,6 +211,7 @@ export function sendSnapshot(
   postMessage(
     {
       powerTable,
+      navy,
       fog,
       vision,
       type: "state",
@@ -304,6 +311,7 @@ export function sendSnapshot(
       towers.buffer,
       garrison.buffer,
       transport.buffer,
+      navy.buffer,
       sides.buffer,
       enemyInfo.buffer,
       rival.buffer,

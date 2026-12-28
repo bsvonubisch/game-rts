@@ -18,6 +18,7 @@
     <link rel="stylesheet" href="./age-guide.css" />
     <link rel="stylesheet" href="./freight.css" />
     <link rel="stylesheet" href="./energy.css" />
+    <link rel="stylesheet" href="./harbor.css" />
     <link rel="stylesheet" href="./duel.css" />
     <link rel="stylesheet" href="./menu.css" />
   </head>
@@ -264,7 +265,17 @@
     <div id="paused-banner" hidden>
       SIMULATION PAUSED <span>Press P to resume</span>
     </div>
+    <aside id="harbor" aria-label="Harbor orders" hidden>
+      <header><span id="sea-era"></span><button aria-label="Close harbor" id="sea-close">×</button></header>
+      <h3 id="sea-name"></h3><div id="sea-stats"></div>
+      <div id="sea-actions"></div>
+      <p id="sea-help"></p>
+    </aside>
     <section class="glass minimap-panel">
+      <button id="sea-toggle" hidden aria-controls="harbor" aria-expanded="false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="5" r="3"/><path d="M12 8v14M6 11h12M2 14l3 2-3 1q10 10 20 0l-3-1 3-2"/></svg>
+        <span>Harbor</span><b id="sea-count">+</b>
+      </button>
       <button type="button" class="panel-title" id="minimap-handle"
         title="Drag to move the minimap · Double-click to reset"
         aria-label="Move minimap with the arrow keys. Press Home to reset.">
@@ -852,7 +863,7 @@
       </section>
       <button id="dev-raids" title="Turn raids off to recall attackers. The rival keeps gathering, building, training and researching.">Raids on</button
       >
-      <span class="prototype">PROTOTYPE 0.82.5</span>
+      <span class="prototype">PROTOTYPE 0.83.0</span>
     </div>
     <dialog id="layout-confirm" aria-labelledby="layout-heading">
       <form method="dialog">

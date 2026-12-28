@@ -188,6 +188,17 @@ const countFormat = new Intl.NumberFormat("en-US", {
 const formatCount = (value: number) =>
   countFormat.format(Math.floor(value + 0.001));
 
+import { Harbor } from "./ui/harbor";
+const harbor = new Harbor(
+  (command) => worker.postMessage(command),
+  () => [...selected],
+  (x, z) => {
+    stopTracking();
+    camera.target.set(x, 0, z);
+    camera.radius = Math.min(camera.radius, 44);
+  },
+  toast,
+);
 const showEnergy = energyDisplay(
   (id) => {
     selectBuilding("built:" + id);
@@ -722,6 +733,8 @@ const debug = {
   inspectRivalRail: () => rivalLines.map((line) => line.inspect()),
   inspectShipping: () => shipping.slice(),
   inspectGrid: () => grid.slice(),
+  inspectFleet: () => Array.from(harbor.state),
+  inspectBeaches: () => Array.from(harbor.coast),
   inspectTankers: () => Array.from(tankerReport),
   inspectWorkplaces: () => Array.from(workplaces),
   trainingIds: [] as number[],
@@ -941,6 +954,7 @@ function createScene() {
     clayWorld.groundAt,
     sounds.watchFire,
   );
+  harbor.attach(scene, shadows);
   railView = new RailView(scene, shadows, economy.attachEngine);
   rivalLines = field.rivals.map(
     (_, i) =>
@@ -1208,6 +1222,7 @@ function startSimulation() {
       training = m.training;
       workplaces = m.workplaces;
       railReport = m.railReport;
+      harbor.update(m.navy, m.age);
       shipping = m.shipping;
       sawyers = m.sawyers;
       trainingIds = m.trainingIds;
@@ -1503,6 +1518,7 @@ function startSimulation() {
           m.summary,
       );
     }
+    if (m.type === "shore") harbor.reset(m.coast);
     if (m.type === "devResult") toast(m.message);
     if (m.type === "demolished") {
       toast(
@@ -3670,6 +3686,10 @@ function setupCanvas() {
     if (e.button === 1) e.preventDefault();
   });
   canvas.addEventListener("pointermove", (e) => {
+    if (harbor.aiming && !down) {
+      harbor.preview(viewGround(e.clientX, e.clientY));
+      return;
+    }
     placementCursor.x = e.clientX;
     placementCursor.y = e.clientY;
     placementCursor.active = true;
@@ -3744,6 +3764,15 @@ function setupCanvas() {
     if (canvas.hasPointerCapture(e.pointerId))
       canvas.releasePointerCapture(e.pointerId);
     if (start.button === 1) return;
+    if (
+      !dragged &&
+      !paused &&
+      placementKind === null &&
+      !airOrders.aiming &&
+      dropoff < 0 &&
+      harbor.click(viewGround(e.clientX, e.clientY), start.button)
+    )
+      return;
     if (dropoff >= 0) {
       const car = dropoff,
         point = cursorGround(e.clientX, e.clientY);
@@ -4540,6 +4569,7 @@ function render() {
     shadowMap.refreshRate = cadence;
   const dt = Math.min(frameSeconds, 0.06);
   elapsed += dt;
+  harbor.frame(dt, elapsed);
   if (!paused) artTime += dt;
   animateWorld(artTime);
   if (!peer && ready && frames % 20 === 0) {
@@ -5111,6 +5141,7 @@ function render() {
   ) {
     miniAngle = camera.alpha;
     minimap.draw(camera.alpha, {
+      navy: harbor.state,
       fog: fog.mask,
       remembered: scouting.remembered,
       sides,

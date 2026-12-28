@@ -52,6 +52,8 @@ You can also open **Single player → Match settings** to choose a starting town
 3. **Explore close to home.** Send your rider to lift the fog. Explored ground stays dimly visible. Enemy buildings stay where you last saw them until you scout there again. Moving troops disappear from view. Keep your two warriors and two archers close enough to protect the workers. Idle troops send a detachment when the town takes a hit. Click **Under attack** or the red ring on the minimap to jump to the fight.
 4. **Build a government hall.** Save 300 wood and 200 stone to enter the Bronze Age. Click the age name to see what unlocks, where to train each unit and what you still need to advance.
 
+**Cross the lagoon.** Open [Twin Harbors in Bronze](https://vu-rts.web.app/?map=coast&seed=17&demo=bronze&navy=1&raids=off). Select infantry, open **Harbor** below the minimap and choose **Board selected**. Use **Find boat**, then **Land troops** to choose a beach. Turn on raids to face rival landings.
+
 **Follow the oil train.** In [Rail City](https://vu-rts.web.app/?map=river&seed=17&raids=off&demo=rail), select **Raw → Oil** in the top bar and choose **Drill** to visit the pumpjacks. The tanker line keeps the grid running at full power. If the track is cut, direct deliveries and backup power keep your town going.
 
 **Try the coastal railway.** Load Steam Junction or Rail City and select **Freight** in the top bar. Choose **Freight pier** to follow the shipment to the docks. Back at the freight desk, set aside the wood you need for construction and choose what the next train brings home.

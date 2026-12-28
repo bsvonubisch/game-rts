@@ -320,6 +320,7 @@ pub(super) fn advance(
             Task::Forming if modern && e.kind == 0 => specialists += 1,
             Task::Forming => ready += 1,
             Task::Raid | Task::Returning => active += 1,
+            Task::Boarding(host) | Task::Passenger(host) if host >= super::super::naval::HOST => active += 1,
             Task::Guard(_) | Task::Sentry(_) | Task::Relief => guards += 1,
             _ => {}
         }

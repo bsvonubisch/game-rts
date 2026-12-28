@@ -232,6 +232,7 @@ pub(super) fn passengers(s: &mut Simulation, grid: &Navigation) {
         if army[i].hp <= 0. {
             continue;
         }
+        if host >= army.len() {continue} // Reserved naval passenger.
         let car = &army[host];
         let (x, z) = (car.x, car.z);
         let action = car.task;

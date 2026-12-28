@@ -5,6 +5,8 @@ mod air;
 mod defense;
 #[path = "duel.rs"]
 mod duel;
+#[path = "naval.rs"]
+pub(crate) mod naval;
 #[path = "factions.rs"]
 mod factions;
 #[path = "targeting.rs"]
@@ -1155,7 +1157,7 @@ pub fn advance_combat(s: &mut Simulation, dt: f32) {
         s.units[id].recover_in = (s.units[id].recover_in - dt).max(0.0);
         s.units[id].grace = (s.units[id].grace - dt).max(0.0);
         s.units[id].repath = (s.units[id].repath - dt).max(0.0);
-        if s.units[id].grace > 0.0 || (s.units[id].carrier.is_some() && !s.units[id].garrisoned) {
+        if s.units[id].at_sea() || s.units[id].grace > 0.0 || (s.units[id].carrier.is_some() && !s.units[id].garrisoned) {
             continue;
         }
         let u = &s.units[id];
@@ -1322,6 +1324,7 @@ fn advance_rival(s: &mut Simulation, dt: f32) {
     settlement::plan(s, dt);
     let hostile = hostile_grid(s);
     settlement::advance(s, &hostile, dt, &contacts);
+    naval::rival(s,&hostile,dt);
     s.battle.own_roster(false);
     let mut destroyed = settlement::aviation::advance(s, &hostile, dt);
     let mut reserved = std::mem::take(&mut s.battle.reserved);
