@@ -45,9 +45,11 @@ function shippingStatus(s: Float32Array) {
     "Out of supplies",
     "Oil reserve full",
     "Passage blocked",
+    "Sailing manually",
+    "Holding position",
   ][s[12]];
   return (
-    (s[15] && s[12] !== 0 ? "Pausing · " : "") +
+    (s[15] && s[12] > 0 && s[12] < 7 ? "Pausing · " : "") +
     name +
     (s[10]
       ? " · " +
@@ -86,6 +88,8 @@ export class Harbor {
     private selection: () => number[],
     private focus: (x: number, z: number) => void,
     private toast: (msg: string) => void,
+    private hasLandSelection: () => boolean,
+    private takeControl: () => void,
   ) {
     el("toggle").onclick = () => this.show(this.panel.hidden);
     el("close").onclick = () => this.show(false);
@@ -130,7 +134,7 @@ export class Harbor {
         this.setAim(-1);
         return;
       }
-      if ([1, 3, 6, 13, 16, 17].includes(action)) {
+      if ([1, 3, 6, 13, 16, 17, 22].includes(action)) {
         this.setAim(action);
         return;
       }
@@ -161,6 +165,39 @@ export class Harbor {
   attach(scene: Scene, shadows: ShadowGenerator) {
     this.view = new FleetView(scene, shadows);
     this.view.update(this.state);
+  }
+  private get sailing() {
+    return [6, 16, 17, 22].includes(this.aim);
+  }
+  private get selected() {
+    if (!this.ready || this.panel.hidden || this.hasLandSelection())
+      return null;
+    if (this.combat) return this.escort[9] > 0 ? 8 : null;
+    if (this.cargo) return this.shipment[9] > 0 ? 4 : null;
+    return this.state[9] > 0 ? 0 : null;
+  }
+  steer(p: Point) {
+    const key = this.selected;
+    if (key === null) return false;
+    this.order(key === 8 ? 16 : key === 4 ? 22 : 6, p);
+    return true;
+  }
+  hint(key: number) {
+    const row = navalRow(this.state, key);
+    if (!row.length) return "";
+    const name =
+      key === 8 ? escorts[row[1]] : key === 4 ? "Cargo ship" : boats[row[1]];
+    if (!row[9]) return "Harbor · Replace transport";
+    return (
+      name +
+      " · " +
+      health(row) +
+      (key === 0 && this.selection().length
+        ? " · Right-click to board"
+        : this.selected === key
+          ? " · Right-click water to sail"
+          : " · Click to select")
+    );
   }
   get aiming() {
     return this.aim >= 0;
@@ -213,62 +250,51 @@ export class Harbor {
     return best;
   }
   preview(p: Point) {
-    const q = [6, 16, 17].includes(this.aim) ? p : this.near(p);
+    const q = this.sailing ? p : this.near(p);
     this.view?.mark(q?.x, q?.z);
   }
-  click(p: Point, button: number) {
+  click(p: Point, button: number, x: number, y: number) {
     if (this.age < 1) return false;
     if (this.aiming) {
-      if (button === 2) this.setAim(-1);
-      else
-        this.order(
-          this.aim,
-          [6, 16, 17].includes(this.aim) ? p : (this.near(p) ?? p),
-        );
+      if (this.sailing) {
+        this.takeControl();
+        this.order(this.aim, p);
+      } else if (button === 2) this.setAim(-1);
+      else this.order(this.aim, this.near(p) ?? p);
       return true;
     }
     if (!this.ready) return false;
-    if (
-      this.escort.length &&
-      Math.hypot(this.escort[6] - p.x, this.escort[7] - p.z) < 2.8
-    ) {
-      this.combat = true;
-      this.cargo = false;
-      this.show(true);
-      return true;
+    if (button === 2 && this.steer(p)) return true;
+    // Hit the rendered sail, gun, deck or pier first. Use a small fallback
+    // around the hull for distant views or movement between snapshots.
+    let key = this.view?.pick(x, y);
+    if (key === undefined) {
+      let nearest = 2.7;
+      for (const k of [0, 4, 8]) {
+        const row = navalRow(this.state, k);
+        if (!row.length) continue;
+        for (const i of [6, 2]) {
+          if (i === 2 ? !row[19] : row[9] <= 0) continue;
+          const d = Math.hypot(row[i] - p.x, row[i + 1] - p.z);
+          if (d < nearest) {
+            key = k;
+            nearest = d;
+          }
+        }
+      }
     }
-    if (
-      this.combat &&
-      !this.panel.hidden &&
-      button === 2 &&
-      this.escort.length &&
-      !this.selection().length
-    ) {
-      this.order(16, p);
-      return true;
+    if (key === undefined) {
+      if (button === 0 && this.selected !== null) this.show(false);
+      return false;
     }
-    const close = (i: number) =>
-      Math.hypot(this.state[i] - p.x, this.state[i + 1] - p.z) < 3.3;
-    if (
-      this.shipment.length &&
-      [2, 6].some(
-        (i) =>
-          Math.hypot(this.shipment[i] - p.x, this.shipment[i + 1] - p.z) < 3,
-      )
-    ) {
-      this.cargo = true;
-      this.combat = false;
-      this.show(true);
-      return true;
-    }
-    if (close(6) || close(2)) {
-      this.cargo = false;
-      this.combat = false;
-      this.show(true);
-      if (button === 2 && this.selection().length) this.order(2);
-      return true;
-    }
-    return false;
+    if (button === 2) {
+      if (key !== 0 || !this.selection().length) return false;
+      this.order(2);
+    } else this.takeControl();
+    this.combat = key === 8;
+    this.cargo = key === 4;
+    this.show(true);
+    return true;
   }
   update(navy: Float32Array, age: number, tech: number) {
     this.tech = tech;
@@ -309,6 +335,7 @@ export class Harbor {
     if (!this.panel.hidden) this.draw();
   }
   frame(dt: number, t: number) {
+    if (this.view) this.view.selected = this.selected;
     this.view?.frame(this.state, dt, t);
   }
   private draw() {
@@ -413,7 +440,7 @@ export class Harbor {
                 : tier >= 4
                   ? "Patrol or hold to shell the coast."
                   : "Scouts the coast and attacks ships and nearby troops.") +
-            " Return to port for repairs.";
+            " Right-click water to sail.";
       return;
     }
     if (active && this.cargo) {
@@ -433,6 +460,8 @@ export class Harbor {
         : (sh.length
             ? button(31, "Find ship") +
               button(32, "Find landing") +
+              button(22, "Sail") +
+              button(23, "Return home") +
               button(
                 14,
                 sh[15] ? "Resume service" : "Pause after delivery",
@@ -449,7 +478,9 @@ export class Harbor {
           button(33, "Fleet →", true) +
           button(30, "← Troops", true);
       el("help").textContent = this.aiming
-        ? "Click a separate beach near timber, ore or a working drill."
+        ? this.aim === 22
+          ? "Click open water. Cargo stays aboard until you resume service or return home."
+          : "Click a separate beach near timber, ore or a working drill."
         : sh.length
           ? sh[16] +
             (sh[16] === 1 ? " delivery · " : " deliveries · ") +
@@ -457,11 +488,13 @@ export class Harbor {
             " landed · " +
             sh[17] +
             " sent by rail. " +
-            (sh[12] === 5
-              ? "Pause to bring the boat home and move the landing."
-              : this.age === 6
-                ? "Cranes use 4 MW. Rail priority also powers the port."
-                : "The crew collects within 32 of the landing.")
+            (sh[12] >= 8
+              ? "Resume service to continue this route with the same cargo."
+              : sh[12] === 5
+                ? "Pause to bring the boat home and move the landing."
+                : this.age === 6
+                  ? "Cranes use 4 MW. Rail priority also powers the port."
+                  : "The crew collects within 32 of the landing.")
           : "A second landing collects nearby resources. Oil takes priority, then timber. One working boat and crew included.";
       return;
     }
@@ -485,15 +518,15 @@ export class Harbor {
         : button(0, "Build near town", true) + button(1, "Choose beach", true);
     el("help").textContent =
       this.aim === 6
-        ? "Click open water. Right-click to cancel."
+        ? "Click open water to sail. Escape cancels."
         : this.aiming
           ? "Click a clear beach. The gold ring snaps to shore. Right-click cancels."
           : active
             ? n[9] === 0
               ? "Your dock is still standing. A new transport launches at its berth."
               : this.age >= 2
-                ? "Board selected moves troops to the boat. Up to two ranged infantry fire from the deck. Land troops unloads on arrival."
-                : "Select troops and right-click the boat or use Board selected. Land troops unloads on arrival."
+                ? "Right-click water to sail. Land troops unloads on a beach. Two ranged passengers can fire from the deck."
+                : "Right-click water to sail. Select troops and right-click the boat to board. Land troops unloads on arrival."
             : "Includes a " +
               boats[this.age].toLowerCase() +
               ". Choose the lagoon or the open sea. Boats stay in connected water.";

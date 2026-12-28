@@ -273,7 +273,7 @@ function command(m: any) {
       "Choose infantry or workers without other seats",
       "Transport full",
       "No land route to the boarding point",
-      "No clear route through this water",
+      "Choose connected open water. Ships cannot cross land or bridges.",
       "Wait until boarding finishes",
       "Unload passengers before dismantling",
       "Cargo boats need an Iron Age harbor",
@@ -311,6 +311,8 @@ function command(m: any) {
       "Guarding the cargo route",
       "Returning for repairs",
       "Replacement transport launched",
+      "Sailing · Freight paused",
+      "Returning cargo to port",
     ];
     api.step(0);
     snapshot(true);

@@ -118,6 +118,48 @@ impl Chart {
         }
         best
     }
+    // The outermost water cells and shallows are visible but too narrow
+    // for a hull. Snap those clicks a short distance into the same channel.
+    fn sail_target(
+        &self,
+        water: &[bool],
+        grid: &Navigation,
+        region: usize,
+        p: Point,
+    ) -> Option<Point> {
+        let i = cell(p.0, p.1);
+        if !water[i] || !clear_water(grid, p) {
+            return None;
+        }
+        if self.cells[i] == region {
+            return Some(p);
+        }
+        if self.cells[i] != 0 {
+            return None;
+        }
+        let mut closest = None;
+        let mut limit = 4.5;
+        let c = center(i);
+        for dz in -2..=2 {
+            for dx in -2..=2 {
+                let next = cell(c.0 + 2. * dx as f32, c.1 + 2. * dz as f32);
+                let q = center(next);
+                let d = dist(q, p);
+                if d < limit
+                    && self.cells[next] == region
+                    && clear_water(grid, q)
+                    && (1..=4).all(|n| {
+                        let t = n as f32 / 5.;
+                        water[cell(p.0 + (q.0 - p.0) * t, p.1 + (q.1 - p.1) * t)]
+                    })
+                {
+                    limit = d;
+                    closest = Some(q)
+                }
+            }
+        }
+        closest
+    }
     fn course(&self, grid: &Navigation, a: Point, b: Point) -> Option<Vec<Point>> {
         let start = cell(a.0, a.1);
         let end = cell(b.0, b.1);
@@ -513,16 +555,34 @@ pub extern "C" fn navy_order(action: u32, id: usize, x: f32, z: f32) -> i32 {
     SIM.with(|store| {
         let mut b = store.borrow_mut();
         let Some(s) = b.as_mut() else { return -1 };
-        if s.age < 1 || !x.is_finite() || !z.is_finite() || x.abs() > HALF_MAP || z.abs() > HALF_MAP
-        {
+        if s.age < 1 {
             return -1;
         }
-        chart(s);
-        if action >= 15 {
-            return engagement::order(s, action, (x, z));
+        let sailing = matches!(action, 6 | 16 | 17 | 22);
+        if !x.is_finite() || !z.is_finite() || x.abs() > HALF_MAP || z.abs() > HALF_MAP {
+            return if sailing { -9 } else { -1 };
         }
-        if matches!(action, 10 | 13 | 14) {
-            return cargo::order(s, action, (x, z));
+        chart(s);
+        let goal = if sailing {
+            let Some(base) = s.navy.fleets[0].home else {
+                return -1;
+            };
+            let Some(p) = s
+                .navy
+                .chart
+                .sail_target(&s.water, &s.blocked, base.region, (x, z))
+            else {
+                return -9;
+            };
+            p
+        } else {
+            (x, z)
+        };
+        if matches!(action, 10 | 13 | 14 | 22 | 23) {
+            return cargo::order(s, action, goal);
+        }
+        if action >= 15 {
+            return engagement::order(s, action, goal);
         }
         if action == 2 {
             return embark(s, id);
@@ -595,10 +655,7 @@ pub extern "C" fn navy_order(action: u32, id: usize, x: f32, z: f32) -> i32 {
                 if !f.boarding.is_empty() {
                     return -10;
                 }
-                let Some(goal) = c.cells.get(cell(x, z)) else {
-                    return -9;
-                };
-                if *goal != base.region || !f.boat.sail(c, g, (x, z)) {
+                if !f.boat.sail(c, g, goal) {
                     return -9;
                 }
                 f.target = None;

@@ -54,6 +54,8 @@ You can also open **Single player → Match settings** to choose a starting town
 
 **Cross the lagoon.** Open [Twin Harbors in Bronze](https://vu-rts.web.app/?map=coast&seed=17&demo=bronze&navy=1&raids=off). Select infantry, open **Harbor** below the minimap and choose **Board selected**. Use **Find boat**, then **Land troops** to choose a beach. Turn on raids to face rival landings.
 
+**Take the helm.** Click a ship to select it, then right-click connected water on the battlefield or minimap. A gold ring marks the selected vessel. Cargo ships hold their load during a detour. Choose **Resume service** to continue deliveries. [Try the fleet in Rail City](https://vu-rts.web.app/?map=coast&seed=17&demo=rail&fleet=1&raids=off).
+
 **Run a cargo route.** From the Iron Age, open **Harbor → Cargo routes** and choose a second beach. The crew brings oil, timber or ore back to town. In [Steam Junction](https://vu-rts.web.app/?map=river&seed=17&demo=industrial&raids=off), try **Freight → Harbor** to follow a barge and see how much timber goes by rail. Pause after delivery to move a landing when its forest runs out.
 
 **Protect the convoy.** Open [Rail City with a patrol frigate](https://vu-rts.web.app/?map=coast&seed=17&demo=rail&fleet=1&raids=on). Choose **Harbor → Fleet → Find escort**, then **Guard cargo** to follow the ship. Gold diamonds mark warships on the minimap. Choose **Patrol** and click open water to cover the crossing instead.

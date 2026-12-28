@@ -11,6 +11,7 @@ pub(super) struct Convoy {
     pub(super) stop: Beach,
     pub(super) terminal: Point,
     paused: bool,
+    manual: bool,
     returning: bool,
     handling: f32,
     wait: f32,
@@ -110,10 +111,37 @@ pub(super) fn order(s: &mut Simulation, action: u32, p: Point) -> i32 {
     let origin = home(s);
     let f = &mut s.navy.fleets[0];
     let Some(base) = f.home else { return -1 };
+    if matches!(action, 22 | 23) {
+        let Some(c) = f.cargo.as_mut() else {
+            return -19;
+        };
+        let destination = if action == 23 { c.terminal } else { p };
+        if !c.boat.sail(&s.navy.chart, &s.blocked, destination) {
+            return -9;
+        }
+        c.manual = action == 22;
+        c.paused = true;
+        c.returning = !c.manual;
+        c.handling = 0.;
+        c.wait = 0.;
+        c.status = if c.manual { 8 } else { 3 };
+        return 1;
+    }
     if action == 14 {
         let Some(c) = f.cargo.as_mut() else {
             return -12;
         };
+        if c.manual {
+            // Keep the paid route and any goods taken aboard. A loaded
+            // ship must unload at the home terminal before collecting more.
+            let destination = if c.load > 0. { c.terminal } else { c.stop.sea };
+            if !c.boat.sail(&s.navy.chart, &s.blocked, destination) {
+                return -9;
+            }
+            c.manual = false;
+            c.returning = c.load > 0.;
+            c.status = if c.returning { 3 } else { 1 };
+        }
         c.paused = !c.paused;
         return 1;
     }
@@ -236,6 +264,16 @@ impl Convoy {
         if self.boat.hp <= 0. {
             return false;
         }
+        let speed = 5.5 + p.age as f32;
+        if self.manual {
+            if !self.boat.path.is_empty() {
+                let arrived = self.boat.advance(p.grid, speed, dt);
+                if self.boat.path.is_empty() {
+                    self.status = if arrived { 9 } else { 7 };
+                }
+            }
+            return false;
+        }
         let at_home = dist(self.terminal, self.boat.pos) < 0.2;
         if self.paused && at_home && self.load == 0. {
             self.status = 0;
@@ -244,7 +282,7 @@ impl Convoy {
         }
         if !self.boat.path.is_empty() {
             self.status = if self.returning { 3 } else { 1 };
-            if self.boat.advance(p.grid, 5.5 + p.age as f32, dt) {
+            if self.boat.advance(p.grid, speed, dt) {
                 self.handling = 6.;
             }
             return false;

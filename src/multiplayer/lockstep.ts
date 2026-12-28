@@ -28,7 +28,7 @@ function valid(m: Order) {
   if (
     m.type === "navy" &&
     (!id(m.action) ||
-      m.action > 21 ||
+      m.action > 23 ||
       m.action === 11 ||
       m.action === 12 ||
       !point(m) ||

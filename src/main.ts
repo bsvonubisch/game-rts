@@ -198,6 +198,14 @@ const harbor = new Harbor(
     camera.radius = Math.min(camera.radius, 44);
   },
   toast,
+  () => selected.size > 0 || selectedBuilding !== null,
+  () => {
+    selected.clear();
+    selectedBuilding = null;
+    setMoveMode(false);
+    updateSelection();
+    $("resource-hint").hidden = true;
+  },
 );
 const showEnergy = energyDisplay(
   (id) => {
@@ -3371,6 +3379,7 @@ function showResourceHint(x: number, y: number) {
         commandable(m.metadata.unitId) &&
         (isCarrier(m.metadata.unitId) ||
           unitHasZone(details[m.metadata.unitId * 5], settlementAge))) ||
+        m.metadata?.navalKey !== undefined ||
         m.metadata?.resourceId !== undefined ||
         m.metadata?.buildingId !== undefined ||
         m.metadata?.enemyId !== undefined),
@@ -3381,7 +3390,10 @@ function showResourceHint(x: number, y: number) {
   }
   const data = hit.pickedMesh!.metadata;
   if (data.unitId !== undefined) hoveredUnits.add(data.unitId);
-  if (data.unitId !== undefined && isCarrier(data.unitId)) {
+  if (data.navalKey !== undefined) {
+    hint.textContent = harbor.hint(data.navalKey);
+    canvas.style.cursor = "pointer";
+  } else if (data.unitId !== undefined && isCarrier(data.unitId)) {
     const boarding = canLoad();
     const open = showCarrierHint(
       hint,
@@ -3770,7 +3782,12 @@ function setupCanvas() {
       placementKind === null &&
       !airOrders.aiming &&
       dropoff < 0 &&
-      harbor.click(viewGround(e.clientX, e.clientY), start.button)
+      harbor.click(
+        viewGround(e.clientX, e.clientY),
+        start.button,
+        e.clientX,
+        e.clientY,
+      )
     )
       return;
     if (dropoff >= 0) {
@@ -4482,8 +4499,16 @@ function setupControls() {
     });
   };
   setupMinimapDrag();
+  mini.addEventListener("contextmenu", (e) => e.preventDefault());
   mini.addEventListener("pointerdown", (e) => {
-    if (e.button !== 0 || !e.isPrimary) return;
+    if (!e.isPrimary) return;
+    if (e.button === 2) {
+      const target = minimap.target(e.clientX, e.clientY);
+      if (!paused && target && !airOrders.aiming && placementKind === null)
+        harbor.steer(target);
+      return;
+    }
+    if (e.button !== 0) return;
     const p = minimap.target(e.clientX, e.clientY);
     if (p) {
       stopTracking();

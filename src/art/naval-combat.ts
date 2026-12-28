@@ -132,7 +132,7 @@ export class Volley {
     this.splash.setEnabled(false);
   }
   launch(row: Float32Array, i: number) {
-    this.from = [row[i + 6], 1.28, row[i + 7]];
+    this.from = [row[i + 6], 1.76, row[i + 7]];
     this.to = [row[i + 2], row[i + 5], row[i + 3]];
     this.t = 0;
     this.bolt.rotation.y = Math.atan2(

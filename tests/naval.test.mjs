@@ -81,6 +81,52 @@ test("Only Iron and up can trade. Cargo stays aboard until docking and a paused 
   assert.equal(paused[16], 1);
   assert.equal(paused[12], 0);
 });
+test("Manual cargo detours preserve the manifest until delivery and credit it once", async () => {
+  const { s, nav, advance } = await coastal(2);
+  assert.equal(s.navy_order(0, 0, 0, 0), 1);
+  assert.equal(s.navy_order(10, 0, 0, 0), 1);
+  advance(1);
+  for (let i = 0; i < 60 && !vessel(nav, 4)[10]; i++) advance(1);
+  const loaded = vessel(nav, 4);
+  assert.ok(loaded[10] > 0);
+  assert.equal(s.navy_order(22, 0, 0, 1), 1);
+  assert.equal(s.navy_order(22, 0, -169, -169), -9);
+  advance(15);
+  const held = vessel(nav, 4);
+  assert.equal(held[12], 9);
+  assert.ok(Math.hypot(held[6], held[7] - 1) < 0.2);
+  assert.equal(held[10], loaded[10]);
+  assert.equal(held[14], 0);
+  assert.equal(s.navy_order(14, 0, 0, 0), 1);
+  for (let i = 0; i < 25 && !vessel(nav, 4)[16]; i++) advance(1);
+  assert.equal(vessel(nav, 4)[14], loaded[10]);
+  assert.equal(s.navy_order(23, 0, 0, 0), 1);
+  advance(20);
+  assert.equal(vessel(nav, 4)[12], 0);
+  assert.equal(vessel(nav, 4)[16], 1);
+});
+test("All three ships steer to navigable water along the outer map edge", async () => {
+  const { s, nav, advance } = await coastal(6);
+  for (const action of [0, 10, 15])
+    assert.equal(s.navy_order(action, 0, 0, 0), 1);
+  const orders = [
+    [6, 0, 19],
+    [16, 8, 29],
+    [22, 4, 9],
+  ];
+  for (const [action, , z] of orders) {
+    assert.equal(s.navy_order(action, 0, -175, z), 1);
+    assert.equal(s.navy_order(action, 0, -50, -15), -9);
+  }
+  advance(10);
+  for (const [, key, z] of orders) {
+    const row = vessel(nav, key);
+    assert.ok(
+      Math.hypot(row[6] + 175, row[7] - z) < 4.5,
+      "Ship " + key + " should reach the coast",
+    );
+  }
+});
 test("Steam Junction stages timber for rail while peaceful rivals run their own cargo routes", async () => {
   const { s, nav, advance } = await coastal(5, "river");
   assert.equal(s.navy_order(0, 0, 0, 0), 1);

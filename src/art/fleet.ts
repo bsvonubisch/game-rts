@@ -45,7 +45,28 @@ function pier(s: Sculpt, age: number, team: string) {
     s.log(iron, [0.7, 3.98, 3.42], [0.7, 2.6, 3.42], 0.04);
     s.box(brass, 0.7, 2.54, 3.42, 0.19, 0.3, 0.2);
   }
-  return s.finish("Harbor · jetty");
+  // A pair of mooring fingers flank the bow. Leave the middle clear for
+  // a transport at the fixed six-unit berth, even when it turns to leave.
+  for (const sign of [-1, 1]) {
+    const x = sign * 1.72;
+    s.box(paint, x, 0.39, 4.14, 0.44, 0.26, 1.3);
+    for (const z of [3.8, 4.16, 4.52])
+      s.box(age >= 5 ? "#b6b9ad" : light, x, 0.54, z, 0.48, 0.08, 0.33);
+    s.log(paint, [x, -0.6, 4.7], [x, 1.02, 4.7], 0.14);
+    s.ring(brass, x, 0.9, 4.7, 0.31, 0.065);
+  }
+  for (const [x, z] of [
+    [-1.11, 0.52],
+    [-0.48, 0.56],
+    [-1.11, 1.12],
+  ]) {
+    s.box(oak, x, 0.84, z, 0.56, 0.56, 0.52);
+    for (const offset of [-0.18, 0.18])
+      s.box(light, x + offset, 0.84, z, 0.056, 0.59, 0.56);
+  }
+  const dock = s.finish("Harbor · jetty");
+  dock.scaling.set(1.59, 1.39, 1.5);
+  return dock;
 }
 function hull(
   s: Sculpt,
@@ -181,6 +202,16 @@ export class FleetView {
     }
   >();
   private marker: Mesh;
+  private ring: Mesh;
+  selected: number | null = null;
+  pick(x: number, y: number): number | undefined {
+    const hit = this.scene.pick(
+      x,
+      y,
+      (m) => m.isEnabled() && m.isVisible && m.metadata?.navalKey !== undefined,
+    );
+    return hit?.pickedMesh?.metadata?.navalKey;
+  }
   constructor(
     private scene: Scene,
     private shadows: ShadowGenerator,
@@ -190,6 +221,10 @@ export class FleetView {
     s.ring(cream, 0, 0.67, 0, 4.52, 0.08, 36);
     this.marker = s.finish("Shore preview");
     this.marker.setEnabled(false);
+    s.ring("#594229", 0, 0, 0, 6, 0.16, 52);
+    s.ring("#ffdf85", 0, 0.07, 0, 6, 0.11, 52);
+    this.ring = s.finish("Selected ship");
+    this.ring.setEnabled(false);
   }
   mark(x?: number, z = 0) {
     this.marker.setEnabled(x !== undefined);
@@ -204,6 +239,7 @@ export class FleetView {
       if (!ship?.boat.isEnabled() || this.wrecks.has(key)) continue;
       ship.wake.setEnabled(false);
       const mesh = ship.boat.clone("Sinking vessel", null, false);
+      for (const m of [mesh, ...mesh.getChildMeshes()]) m.metadata = null;
       this.wrecks.set(key, { mesh, time: 0 });
     }
     for (let i = 0; i < data.length; i += 20) {
@@ -231,6 +267,12 @@ export class FleetView {
         };
         for (const m of [model.dock, model.ship.boat])
           if (m) this.shadows?.addShadowCaster(m, false);
+        const { boat, gun, passengers } = model.ship;
+        boat.scaling.set(1.48, 1.39, team >= 8 ? 1.7 : 1.55);
+        if (team % 4 === 0) {
+          for (const mesh of [model.dock, boat, gun, passengers])
+            if (mesh) mesh.metadata = { navalKey: team };
+        }
         model.ship.boat.position.set(data[i + 6], 0, data[i + 7]);
         model.ship.boat.rotation.y = data[i + 8];
         this.models.set(team, model);
@@ -252,7 +294,13 @@ export class FleetView {
       }
       if (dock) {
         dock.setEnabled(!!data[i + 19]);
-        dock.position.set(data[i + 2], 0, data[i + 3]);
+        // Extend the larger dock inland. The last two fingers project
+        // over water either side of the hull.
+        dock.position.set(
+          data[i + 2] + (data[i + 2] - data[i + 4]) * 0.53,
+          0,
+          data[i + 3] + (data[i + 3] - data[i + 5]) * 0.53,
+        );
         dock.rotation.y = Math.atan2(
           data[i + 4] - data[i + 2],
           data[i + 5] - data[i + 3],
@@ -280,6 +328,16 @@ export class FleetView {
     this.models.delete(id);
   }
   frame(data: Float32Array, dt: number, t: number) {
+    const selected =
+      this.selected === null
+        ? undefined
+        : this.models.get(this.selected)?.ship.boat;
+    this.ring.setEnabled(!!selected?.isEnabled());
+    if (selected) {
+      this.ring.position.set(selected.position.x, 0.24, selected.position.z);
+      this.ring.rotation.y = selected.rotation.y;
+      this.ring.scaling.z = this.selected === 8 ? 1.58 : 1.39;
+    }
     for (const [key, wreck] of this.wrecks) {
       wreck.time += dt;
       wreck.mesh.rotation.z += dt * 1.13;
@@ -311,7 +369,7 @@ export class FleetView {
       if (model?.meter.bar.isEnabled())
         model.meter.bar.position.set(
           b.position.x,
-          data[i + 1] >= 2 ? 4.1 : 2.6,
+          data[i + 1] >= 2 ? 5.7 : 3.5,
           b.position.z,
         );
       b.position.y = -0.13 + Math.sin(2.4 * t + i) * 0.045;
