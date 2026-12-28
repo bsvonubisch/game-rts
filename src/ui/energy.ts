@@ -95,10 +95,16 @@ export function energyDisplay(
   focus: (site: number) => void,
   setPolicy: (mode: number) => void,
 ) {
-  const hud = document.querySelector<HTMLDetailsElement>("#energy")!,
-    summary = hud.querySelector("summary")!,
-    info = hud.querySelector("div")!;
-  summary.innerHTML = `<span data-grid="power">${hudIcon("power")}<b id="grid-mw"></b><i id="grid-mode" hidden></i></span><span>${hudIcon("well")}<b id="grid-stock"></b></span>`;
+  const hud = document.getElementById("energy")!,
+    oilButton = document.getElementById("info-oil")!,
+    summary = document.getElementById("grid-toggle")!,
+    info = document.getElementById("grid-panel")!;
+  oilButton.insertAdjacentHTML("afterbegin", hudIcon("well"));
+  summary.innerHTML = `
+    <span class="supply-stat" id="grid-power" data-grid="power">
+      <span class="supply-heading"><span id="grid-power-label">Power</span><i id="grid-mode" hidden></i></span>
+      <span class="supply-value">${hudIcon("power")}<b id="grid-mw"></b><span class="mw-unit">MW</span></span>
+    </span>`;
   info.innerHTML = `<section data-grid="power">
     <div class="grid-row"><h3>City grid</h3><b id="grid-balance"></b></div>
     <div class="grid-bar"><i id="grid-supply"></i></div>
@@ -161,32 +167,19 @@ export function energyDisplay(
   );
   for (const button of switches)
     button.onclick = () => setPolicy(Number(button.dataset.policy));
-  document.addEventListener("pointerdown", (e) => {
-    if (hud.open && !hud.contains(e.target as Node)) hud.open = false;
-  });
-  document.addEventListener(
-    "keydown",
-    (e) => {
-      if (hud.open && e.key === "Escape") {
-        hud.open = false;
-        e.stopImmediatePropagation();
-      }
-    },
-    true,
-  );
   let wells: number[] = [],
     plants: number[] = [],
     last = -1;
   function jump(list: number[]) {
     if (!list.length) return;
     last = list[(list.indexOf(last) + 1) % list.length];
-    hud.open = false;
+    if (info.matches(":popover-open")) info.hidePopover();
     focus(last);
   }
   el("drill").onclick = () => jump(wells);
   el("plant").onclick = () => jump(plants);
   el("desk").onclick = () => {
-    hud.open = false;
+    if (info.matches(":popover-open")) info.hidePopover();
     document.getElementById("dispatch-badge")!.click();
   };
   const history = new OilHistory();
@@ -202,8 +195,9 @@ export function energyDisplay(
   ) => {
     if (!tick) history.clear();
     hud.hidden = age < 5;
+    oilButton.classList.toggle("hidden", age < 5);
     if (age < 5) {
-      hud.open = false;
+      if (info.matches(":popover-open")) info.hidePopover();
       return;
     }
     const [
@@ -237,20 +231,38 @@ export function energyDisplay(
       hud.classList.toggle("industrial", !modern);
     }
     const short = modern && supply + 0.01 < load;
-    hud.classList.toggle("short", short || leaks > 0);
-    text(
-      "mw",
-      (short ? "Low power · " : "") + whole(supply) + " / " + load + " MW",
-    );
-    text("stock", (leaks ? "Spill · " : "Oil ") + whole(oil));
+    hud.classList.toggle("short", short);
+    oilButton.classList.toggle("leaking", leaks > 0);
+    text("power-label", short ? "Low power" : "Power");
+    text("mw", whole(supply) + "/" + load);
+    text("stock", String(whole(oil)));
+    const priority =
+      ["", "Vehicles", "Research", "Rail", "Coal first"][policy] ?? "";
+    hud.classList.toggle("boosting", !!boosting);
+    const oilTip =
+      (leaks ? "Oil spill" : "Oil") +
+      " · " +
+      whole(oil) +
+      " / 240 · " +
+      (modern ? "Fuel and deliveries" : "Locomotive fuel");
+    if (oilButton.title !== oilTip) {
+      oilButton.title = oilTip;
+      oilButton.setAttribute("aria-label", oilTip);
+    }
+    const tip =
+      whole(supply) +
+      " MW available / " +
+      load +
+      " MW needed" +
+      (priority ? " · " + priority + (boosting ? " +20%" : "") : "");
+    if (summary.title !== tip) {
+      summary.title = tip;
+      summary.setAttribute("aria-label", "Energy details · " + tip);
+    }
     el("mode").hidden = !policy || !modern;
-    text(
-      "mode",
-      (["", "Vehicles", "Research", "Rail", ""][policy] ?? "") +
-        (boosting ? " +" : ""),
-    );
+    text("mode", priority + (boosting ? " +" : ""));
     history.record(tick, oil, delivered);
-    if (!hud.open) return;
+    if (!info.matches(":popover-open")) return;
     const chart = history.chart();
     if (chart !== undefined) {
       el("history").hidden = !chart;

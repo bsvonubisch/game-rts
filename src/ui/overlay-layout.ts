@@ -33,6 +33,7 @@ export class OverlayLayout {
     }
     for (const selector of [
       ".topbar",
+      "#grid-panel:popover-open",
       ".order-book:popover-open",
       ".dev-bar",
       "#group-dock:not([hidden])",

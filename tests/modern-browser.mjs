@@ -101,7 +101,7 @@ try {
       await p.keyboard.press("Escape");
       await select(airport);
       assert.match(await p.innerText("#building-name"), /Airport/);
-      assert.match(await p.innerText("#energy summary"), /Low power/);
+      assert.match(await p.innerText("#grid-toggle"), /Low power/i);
       assert.match(await p.innerText("#train-drone"), /Strike drone/);
       await p.click("#train-drone");
       await shot("airport");

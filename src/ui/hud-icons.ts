@@ -60,6 +60,8 @@ const shapes: Record<string, string> = {
     '<circle cx="11" cy="7" r="3" fill="#eadabc"/><path fill="#d6c6ab" d="M6 19l2-9h6l6-6v4l-5 5 1 6zM4 20h15v3H4z"/><path fill="#ffb745" d="M17 5l2-5 2 5z"/>',
   track:
     '<path stroke="#b48b69" stroke-width="3" d="M3 4h18M3 12h18M3 20h18"/><path stroke="#d7dbcd" stroke-width="3" d="M7 1v22M17 1v22"/>',
+  freight:
+    '<path fill="#ecc072" d="M4 3h16v13H4z"/><path fill="#fbe1a6" d="M6 1h12v3H6zM2 17h20v2H2zM5 19h3l-2 4H2zm11 0h3l3 4h-4z"/><path fill="#324549" d="M6 5h12v6H6z"/><path stroke="#ecc072" stroke-width="1.5" d="M12 4v7"/><g fill="#4a3729"><circle cx="7" cy="14" r="1.5"/><circle cx="17" cy="14" r="1.5"/></g>',
   depot:
     '<path fill="#648a62" d="M3 20V4h12v5h5v11z"/><path fill="#f3b659" d="M5 6h7v4H5z"/><g fill="#9b6b46"><circle cx="7" cy="19" r="4"/><circle cx="17" cy="19" r="4"/></g>',
   telegraph:

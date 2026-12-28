@@ -13,69 +13,203 @@
   font-size: 14px;
   font-weight: bold;
 }
+/* Oil, electricity and freight share the top resource plate. Fixed column
+   widths keep countdown changes from shifting neighboring controls. */
 #energy {
-  position: fixed;
-  top: var(--plate-top);
-  right: var(--inset);
-  z-index: 16;
-  color: var(--text);
-  background: var(--plate);
-  box-shadow: var(--rim);
-  border: 1px solid #977641;
-  font-size: 13px;
+  flex: none;
   font-variant-numeric: tabular-nums;
 }
 #energy .grid-row[hidden],
 #energy [hidden],
 #energy[hidden],
-#energy.industrial [data-grid="power"] {
+#energy.industrial #grid-toggle,
+#energy.industrial [data-grid="power"],
+#dispatch-badge[hidden],
+#dispatch-watch[hidden] {
   display: none;
 }
-#energy summary {
+#grid-toggle,
+#dispatch-badge,
+#dispatch-watch {
+  padding: 0;
+  background: none;
+  color: var(--text);
+  border: 0;
+  box-shadow: none;
+  border-radius: 2px;
+}
+#grid-toggle {
   display: flex;
   align-items: center;
-  justify-content: end;
-  gap: 12px;
-  padding: 5px 10px;
-  min-height: 31px;
-  color: #ffe1a3;
-  cursor: pointer;
 }
-#energy summary::after {
-  content: "";
-  width: 6px;
-  height: 6px;
-  border: solid var(--gold);
-  border-width: 0 2px 2px 0;
-  transform: translateY(-2px) rotate(45deg);
-  margin-right: 3px;
+#grid-toggle::after,
+#info-oil::after {
+  content: none;
 }
-#energy[open] summary::after {
-  transform: translateY(2px) rotate(225deg);
+.top-actions .supply-stat {
+  display: grid;
+  grid-template-rows: 20px 30px;
+  justify-items: center;
+  align-items: center;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  flex: none;
 }
-#energy summary span {
-  display: inline-flex;
+.top-actions #grid-power,
+.top-actions #dispatch-badge,
+.top-actions #dispatch-watch {
+  border-left: 1px solid #f3e7ca44;
+}
+#grid-power {
+  width: clamp(124px, 14cqw, 184px);
+}
+#dispatch-badge,
+#dispatch-watch {
+  width: clamp(94px, 10cqw, 128px);
+}
+.top-actions .supply-heading {
+  display: flex;
   align-items: center;
   gap: 6px;
+  color: var(--gold);
+  font:
+    700 10px/1.2 system-ui,
+    sans-serif;
+  letter-spacing: 1px;
+  text-transform: uppercase;
 }
-#energy summary svg {
-  width: 19px;
-  height: 19px;
+#grid-toggle .supply-heading::after {
+  content: "";
+  width: 5px;
+  height: 5px;
+  border: solid currentColor;
+  border-width: 0 1.5px 1.5px 0;
+  transform: translateY(-1px) rotate(45deg);
 }
-#energy.short summary {
-  background: #713e27;
-  color: #ffe8b6;
+#grid-toggle[aria-expanded="true"] .supply-heading::after {
+  transform: translateY(2px) rotate(225deg);
 }
-#energy > div {
-  width: min(330px, 80vw);
-  max-height: calc(100dvh - var(--plate-top) - 78px);
+.top-actions .supply-value {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--text);
+  font-size: clamp(13px, 1.63cqw, 17px);
+  line-height: 1;
+}
+.top-actions .supply-value svg {
+  width: clamp(16px, 2.4cqw, 23px);
+  height: 21px;
+}
+.mw-unit {
+  font-size: 11px;
+  color: var(--muted);
+}
+.top-actions #grid-toggle:is(:hover, [aria-expanded="true"]),
+.top-actions :is(#dispatch-watch, #dispatch-badge):hover {
+  background: #ffd16e14;
+}
+#energy.short #grid-power,
+.top-actions #info-oil.leaking,
+#raw-group:has(#info-oil.leaking:not(.hidden)) .stock-heading,
+#dispatch-badge.held {
+  background: #773b28;
+}
+#energy.boosting #grid-mw {
+  color: #b5edbf;
+}
+@container (max-width: 1060px) {
+  #grid-mode {
+    display: none;
+  }
+  #energy.boosting #grid-power {
+    background: #9ee3a614;
+  }
+}
+#energy.short #grid-mode {
+  display: none;
+}
+#dispatch-watch .supply-value {
+  color: var(--gold);
+}
+@container (max-width: 765px) {
+  #grid-power {
+    width: 100px;
+  }
+  #grid-toggle .supply-heading {
+    font-size: 9px;
+    letter-spacing: 0.4px;
+  }
+  #grid-toggle .supply-heading::after,
+  .mw-unit {
+    display: none;
+  }
+  #grid-toggle .supply-value svg {
+    height: 16px;
+  }
+  #grid-toggle .supply-value {
+    font-size: 12px;
+    gap: 2px;
+  }
+
+  #dispatch-badge,
+  #dispatch-watch {
+    width: 82px;
+  }
+}
+@container (max-width: 400px) {
+  #grid-power {
+    width: 84px;
+  }
+  #dispatch-badge,
+  #dispatch-watch {
+    width: 72px;
+  }
+  .top-actions .supply-heading {
+    letter-spacing: 0.25px;
+  }
+  #dispatch-watch .supply-heading {
+    font-size: 9px;
+  }
+}
+@container (max-width: 345px) {
+  #grid-power {
+    width: 78px;
+  }
+  #dispatch-badge,
+  #dispatch-watch {
+    width: 58px;
+  }
+  #dispatch-badge svg {
+    display: none;
+  }
+  .top-actions .supply-heading,
+  #dispatch-watch .supply-heading {
+    font-size: 8px;
+    letter-spacing: 0;
+  }
+  .top-actions .supply-value {
+    font-size: 11px;
+  }
+}
+#grid-panel {
+  width: min(330px, 90vw);
+  max-height: calc(100dvh - var(--plate-top) - 66px);
+  padding: 3px 15px 13px;
   overflow-y: auto;
   scrollbar-width: thin;
-  padding: 0 15px 13px;
+  font-size: 13px;
 }
+#grid-panel:popover-open {
+  display: block;
+}
+
 #energy section {
   padding: 10px 0;
   border-top: 1px solid #ae996759;
+}
+#energy [data-grid] {
+  border-top: 0;
 }
 #energy .grid-row {
   display: flex;
@@ -85,6 +219,8 @@
   gap: 10px;
 }
 #energy h3 {
+  border: 0;
+  padding: 0;
   margin: 0;
   color: var(--gold);
   font: 700 11px/1.5 system-ui;
@@ -197,31 +333,6 @@
   background: #cf9d4933;
   border-color: var(--gold);
 }
-/* The right dock lives at the foot of the screen for units, but occupies
-   this same corner for buildings. Keep both rail controls beside it. */
-#dispatch-badge,
-#dispatch-watch {
-  z-index: 15;
-}
-body:has(.hud:not(.unit-deck) #selection-panel:not(.hidden))
-  :is(#energy, #dispatch-badge, #dispatch-watch) {
-  right: calc(var(--inset) + 352px);
-}
-@media (max-width: 930px) {
-  body:has(.hud:not(.unit-deck) #selection-panel:not(.hidden))
-    :is(#energy, #dispatch-badge, #dispatch-watch) {
-    right: var(--inset);
-  }
-  body:has(#energy:not([hidden]))
-    .hud:not(.unit-deck):has(#selection-panel:not(.hidden)) {
-    top: calc(var(--plate-top) + 80px);
-    max-height: calc(100dvh - var(--plate-top) - 146px);
-  }
-  body:has(#energy[open])
-    .hud:not(.unit-deck):has(#selection-panel:not(.hidden)) {
-    visibility: hidden;
-  }
-}
 #energy:not(.industrial) [data-grid="steam"] {
   display: none;
 }
@@ -284,7 +395,7 @@ body:has(.hud:not(.unit-deck) #selection-panel:not(.hidden))
   color: #c0eacc;
 }
 @media (max-height: 770px) {
-  #energy {
+  #grid-panel {
     font-size: 12px;
   }
   #energy .grid-legend {
@@ -300,7 +411,7 @@ body:has(.hud:not(.unit-deck) #selection-panel:not(.hidden))
   #energy .grid-switch button {
     padding-block: 5px;
   }
-  #energy > div {
+  #grid-panel {
     padding-inline: 11px;
     padding-bottom: 7px;
   }

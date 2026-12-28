@@ -12,7 +12,10 @@ export class TrainCamera {
   }
   start(site: number | "pier", title: string, camera: ArcRotateCamera) {
     this.site = site;
-    this.button.textContent = title + " · Stop following ×";
+    this.button.title = "Stop following " + title + " (Esc)";
+    this.button.setAttribute("aria-label", this.button.title);
+    this.button.querySelector("#dispatch-watching")!.textContent =
+      site === "pier" ? "Pier" : title;
     this.button.hidden = false;
     this.first = true;
     camera.radius = Math.min(camera.radius, 29);

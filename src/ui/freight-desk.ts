@@ -17,21 +17,28 @@ const good = (id: number, n: number) =>
   " " +
   GOODS[id].toLowerCase();
 const wait = (v: number) => Math.ceil(v) + "s";
-function status(r: number[]) {
+function status(r: number[], compact = false) {
   switch (r[5]) {
     case 1:
-      return "Departure in " + wait(r[8]);
+      return (compact ? "In " : "Departure in ") + wait(r[8]);
     case 2:
-      return "Departures paused";
+      return compact ? "Paused" : "Departures paused";
     case 3:
-      return "Waiting for surplus " + GOODS[r[1]].toLowerCase();
+      return compact
+        ? "Stock"
+        : "Waiting for surplus " + GOODS[r[1]].toLowerCase();
     case 4:
-      return "Waiting for 2 coal or 8 oil";
+      return compact ? "Fuel" : "Waiting for 2 coal or 8 oil";
     case 5:
-      return "Repair terminal to 50%";
+      return compact ? "Repair" : "Repair terminal to 50%";
     case 6:
-      return "Restore track within 10";
+      return compact ? "Track" : "Restore track within 10";
     case 7:
+      if (compact)
+        return (
+          (atPier(r[7]) ? "Pier " : r[7] < 0.5 ? "↗ " : "↙ ") +
+          wait((1 - r[7]) * r[9])
+        );
       return (
         (atPier(r[7])
           ? "Exchanging cargo"
@@ -43,7 +50,7 @@ function status(r: number[]) {
         " to arrival"
       );
     default:
-      return "Connect to the freight pier";
+      return compact ? "Link" : "Connect to the freight pier";
   }
 }
 function suggestion(stock: number[], age: number) {
@@ -133,6 +140,8 @@ export class FreightDesk {
     };
     el("close").onclick = () => this.dialog.close();
     el("open").onclick = () => this.open(this.selected);
+    el("badge").innerHTML = `<span class="supply-heading">Freight</span>
+      <span class="supply-value">${hudIcon("freight")}<b id="dispatch-clock"></b></span>`;
     el("badge").onclick = () =>
       this.open(this.report[0] >= 0 ? this.report[0] : this.first());
     el("home").onclick = () => {
@@ -273,7 +282,9 @@ export class FreightDesk {
     const label = r[0] >= 0 ? status(r) : "Open freight desk";
     if (label !== this.signature) {
       this.signature = label;
-      badge.innerHTML = hudIcon("depot") + label;
+      badge.title = "Freight desk · " + label;
+      badge.setAttribute("aria-label", badge.title);
+      el("clock").textContent = r[0] >= 0 ? status(r, true) : "Link";
       badge.classList.toggle("held", [3, 4, 5, 6].includes(r[5]));
     }
     if (this.dialog.open) this.draw();

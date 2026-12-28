@@ -50,7 +50,7 @@ try {
       () =>
         document
           .querySelector("#dispatch-badge")
-          ?.textContent.includes("Exchanging cargo") &&
+          ?.title.includes("Exchanging cargo") &&
         window.__rts.inspectShipping()[7] >= 0.45,
       null,
       { timeout: 42000 },

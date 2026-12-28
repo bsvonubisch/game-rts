@@ -150,7 +150,7 @@ try {
     }
     await page.locator("#raw-group .stock-heading").hover();
     await page.waitForSelector("#raw-list:popover-open");
-    assert.equal(await page.locator("#raw-list button:visible").count(), 6);
+    assert.equal(await page.locator("#raw-list button:visible").count(), 7);
     await page.click("#refined-group .stock-heading");
     await page.waitForSelector("#refined-list:popover-open");
     assert.equal(await page.locator("#refined-list button:visible").count(), 2);

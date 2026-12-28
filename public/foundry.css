@@ -46,7 +46,9 @@ body :is(.toolbar-menu,.order-book,#group-picker,#sound-panel, #layout-confirm),
   flex:1 1 0; min-width:0; max-width:650px; gap:0; padding:0 6px;
   container-type:inline-size; overflow:visible;
 }
-.topbar .top-actions:has(#info-metal:not(.hidden)) {max-width:1070px;}
+.topbar .top-actions:has(#info-metal:not(.hidden)) {max-width:1330px;}
+/* Measure the resource counters in the space left by housing and logistics. */
+.stock-groups {display:flex; flex-wrap:wrap; align-items:center; flex:1; min-width:0; container:stocks / inline-size;}
 .stock-group {display:grid; grid-template-rows:20px auto; padding:0 5px; flex:1; min-width:0;}
 .stock-group:has(#info-metal.hidden) {display:none;}
 .stock-group:has(#info-wood) {flex:3;}
@@ -89,20 +91,35 @@ body :is(.toolbar-menu,.order-book,#group-picker,#sound-panel, #layout-confirm),
 .stock-list button:hover {background:#f3cb8117;}
 .stock-list button .hud-icon {width:22px; height:22px;}
 .stock-list button strong {margin-left:auto; color:var(--gold); font-variant-numeric:tabular-nums;}
-@container (435px < width <= 830px) {
+@container stocks (300px < width <= 720px) {
   .stock-group:has(#info-metal:not(.hidden)) .stock-strip,
   .stock-group:has(#info-sulfur:not(.hidden)) .stock-strip {display:grid; grid-template-columns:1fr;}
   .stock-group:has(#info-sulfur:not(.hidden)) .stock-strip {grid-template-columns:repeat(3,1fr);}
+  #raw-group:has(#info-oil:not(.hidden)) {flex-grow:3.4;}
+  #raw-group:has(#info-oil:not(.hidden)) .stock-strip {grid-template-columns:repeat(3,minmax(0,1fr)) 46px;}
+  #info-oil {grid-area:1 / 4 / 3; align-self:center;}
   .topbar .stock-group:has(#info-sulfur:not(.hidden),#info-metal:not(.hidden)) .stat-button:not(.hidden) {height:20px;}
   .topbar .stock-strip .stat-button .hud-icon {height:17px;}
 }
-@container (max-width: 435px) {
+@container stocks (300px < width <= 360px) {
+  .topbar .stock-strip .stat-button:not(.hidden) {font-size:12px;gap:2px;}
+  .topbar .top-actions .stock-strip .stat-button .hud-icon {width:15px;}
+}
+@container stocks (max-width: 300px) {
   .stock-group:has(#info-wood),.stock-group {display:flex; align-items:center; justify-content:center; flex:1; height:44px;}
   #raw-group .stock-strip,#refined-group .stock-strip {display:none;}
   .topbar .stock-heading {height:40px; font-size:11px; gap:5px; letter-spacing:.6px;}
+}
+@container stocks (max-width: 159px) {
+  .stock-group:has(#info-wood),.stock-group {height:28px; padding:0;}
+  .topbar .stock-heading {height:28px; font-size:10px; padding:0 2px; letter-spacing:0;}
+  #refined-group {border-left:0;}
+  .stock-groups .stock-group:has(#info-wood),.stock-groups .stock-group {flex-basis:100%;}
+}
+@container (max-width: 540px) {
   .topbar #housing-summary {padding-inline:6px; column-gap:3px;}
 }
-@container (max-width: 280px) {
+@container (max-width: 650px) {
   .topbar #housing-summary .hud-icon {display:none;}
   .topbar #housing-summary {grid-template-columns:auto; padding-inline:4px; gap:0;}
   .topbar #housing-summary div {grid-column:1; font-size:12px;}
@@ -284,6 +301,10 @@ body #group-dock:not([hidden]) ~ #loss-feed:not([hidden]) {bottom:calc(var(--foo
   .hud.unit-deck :is(#worker-panel,#orders-panel) {padding-left:12px;}
   body .hud.unit-deck:not(:has(> :is(#guide,#activity-log,#economy-info):not(.hidden))) {gap:10px; padding:12px;}
   .unit-deck #orders-panel .command-buttons kbd {display:none;}
+}
+@media(max-width:360px) {
+  .topbar .game-tools #worker-summary #cycle-idle span {display:none;}
+  .topbar .game-tools #worker-summary .hud-icon {width:15px;}
 }
 @media(max-width:934px) {
   :root {--deck:calc(100vw - 40px); --foot:68px;}

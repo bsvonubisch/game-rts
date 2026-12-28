@@ -1,39 +1,8 @@
-/* Rail operations use the same brass trim and dark enamel as the age plate. */
-#dispatch-badge, #dispatch-watch {
-  position: fixed;
-  top: calc(var(--plate-top) + 40px);
-  right: var(--inset);
-  z-index: 5;
-  display: flex;
-  gap: 7px;
-  align-items: center;
-  font-size: 13px;
-  padding: 6px 12px;
-  min-height: 31px;
-  background: var(--plate);
-  border: 1px solid #977641;
-  box-shadow: var(--rim);
-  color: #fee3ae;
-  font-variant-numeric: tabular-nums;
-}
-#dispatch-badge.held {
-  background: #683723;
-}
-#dispatch-badge[hidden], #dispatch-watch[hidden],
 #dispatch-badge:has(+ #dispatch-watch:not([hidden])),
 #dispatch-open[hidden],
-#dispatch-pause[hidden],
-body:has(
-    #energy[open],
-    #economy-info:not(.hidden),
-    #sound-panel:not([hidden]),
-    #activity-log:not(.hidden),
-    #age-book[open]
-  )
-  :is(#dispatch-badge,#dispatch-watch) {
+#dispatch-pause[hidden] {
   display: none;
 }
-#dispatch-badge .hud-icon,
 #dispatch .hud-icon {
   width: 19px;
   height: 19px;

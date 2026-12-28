@@ -36,8 +36,15 @@ try {
     await p.waitForFunction(
       () => window.__rts?.ready && window.__rts.inspectGrid?.()[13] === 2,
     );
+    const openGrid = async () => {
+      if (await p.isVisible("#grid-toggle")) return p.click("#grid-toggle");
+      if (await p.isVisible("#info-oil")) return p.click("#info-oil");
+      await p.click("#raw-group .stock-heading");
+      return p.locator("#raw-list button").filter({ hasText: "Oil" }).click();
+    };
+    assert.equal(await p.isVisible("#grid-toggle"), demo === "rail");
     const energy = () => p.evaluate(() => window.__rts.inspectGrid());
-    await p.click("#energy summary");
+    await openGrid();
     await p.waitForSelector("#grid-drill:visible");
     await p.waitForFunction(() =>
       document.querySelector("#grid-pickups").innerText.includes("2 / 2"),
@@ -48,6 +55,9 @@ try {
       (mode) => window.__rts.inspectGrid()[14] === mode,
       modeId,
     );
+    // A train can leave while the browser is still starting. Only measure
+    // consumption from the tick the new fuel policy takes effect.
+    const fuelAtSwitch = (await energy())[11];
     await shot("panel");
     assert.equal(await p.locator("#grid-spill").isVisible(), false);
     await p.click("#grid-drill");
@@ -64,7 +74,7 @@ try {
         const box = document
           .querySelector("#selection-panel")
           .getBoundingClientRect();
-        return ["energy", "dispatch-badge"].every((id) => {
+        return ["info-oil", "grid-toggle", "dispatch-badge"].every((id) => {
           const r = document.getElementById(id).getBoundingClientRect();
           return r.right <= box.left || r.bottom <= box.top;
         });
@@ -80,7 +90,7 @@ try {
     );
     assert.equal(current[13], 2);
     if (demo === "rail") assert.equal(current[1], 120);
-    await p.click("#energy summary");
+    await openGrid();
     await p.click("#grid-desk");
     await p.waitForSelector("#dispatch[open]");
     await shot("freight");
@@ -116,7 +126,7 @@ try {
     await p.keyboard.press("Escape");
     assert.ok(await p.isVisible("#dispatch-badge"));
     if (demo === "rail") {
-      await p.click("#energy summary");
+      await openGrid();
       await p.click("#grid-plant");
       await p.waitForFunction(
         () =>
@@ -130,10 +140,10 @@ try {
       await shot("station");
     }
     await p.setViewportSize({ width: 980, height: 645 });
-    await p.click("#energy summary");
+    await openGrid();
     assert.ok(
       await p
-        .locator("#energy")
+        .locator("#grid-panel")
         .evaluate(
           (e) =>
             e.getBoundingClientRect().bottom <= innerHeight + 1 &&
@@ -150,16 +160,20 @@ try {
         .evaluate(
           (btn) =>
             btn.getBoundingClientRect().bottom <=
-            document.querySelector("#energy").getBoundingClientRect().bottom,
+            document.querySelector("#grid-panel").getBoundingClientRect()
+              .bottom,
         ),
       "Freight button stays in view on a short screen",
     );
     await shot("compact");
     await p.waitForFunction(() => window.__rts.inspectShipping()[10] === 10);
     if (demo === "industrial") {
-      assert.equal((await energy())[11], 0);
+      assert.equal((await energy())[11], fuelAtSwitch);
       await p.click("#energy [data-policy='0']:visible");
-      await p.waitForFunction(() => window.__rts.inspectGrid()[11] >= 6);
+      await p.waitForFunction(
+        (before) => window.__rts.inspectGrid()[11] >= before + 6,
+        fuelAtSwitch,
+      );
     } else {
       await p.waitForFunction(
         () => window.__rts.inspectGrid()[20] === 1,
@@ -180,7 +194,7 @@ try {
       );
       await shot("express-freight");
       await p.click("#dispatch-close");
-      await p.click("#energy summary");
+      await openGrid();
       await p.click("#energy [data-policy='0']:visible");
       await p.waitForFunction(
         () =>

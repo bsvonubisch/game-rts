@@ -13,6 +13,8 @@ export function setupToolbars(closeEconomyInfo: () => void) {
       .getElementById(id)!
       .insertAdjacentHTML("afterbegin", hudIcon(icon));
   }
+  // Oil and power share a dashboard. Anchor it to the control that opened it.
+  const anchors = new Map<HTMLElement, HTMLButtonElement>();
   for (const trigger of Array.from(
     document.querySelectorAll<HTMLButtonElement>("[popovertarget]"),
   )) {
@@ -20,20 +22,30 @@ export function setupToolbars(closeEconomyInfo: () => void) {
     const menu = document.getElementById(
       trigger.getAttribute("popovertarget")!,
     )!;
+    trigger.addEventListener("click", () => anchors.set(menu, trigger));
+    menu.addEventListener("beforetoggle", (e) => {
+      trigger.setAttribute(
+        "aria-expanded",
+        String((e as ToggleEvent).newState === "open"),
+      );
+    });
+    if (anchors.has(menu)) continue;
+    anchors.set(menu, trigger);
     const stock = menu.classList.contains("stock-list");
-    const top = stock || menu.id === "workers-menu";
+    const top = !!trigger.closest(".topbar");
     if (stock) setupStockList(trigger, menu);
     const position = () => {
       if (!menu.matches(":popover-open")) return;
-      const anchor = trigger.getBoundingClientRect();
+      const anchor = visibleAnchor(anchors.get(menu)!).getBoundingClientRect();
       const edge = trigger
         .closest(".topbar, .dev-bar, #group-dock")!
         .getBoundingClientRect();
-      const left = stock
-        ? anchor.left + (anchor.width - menu.offsetWidth) / 2
-        : top
-          ? anchor.right - menu.offsetWidth
-          : anchor.left;
+      const left =
+        stock || menu.id === "grid-panel"
+          ? anchor.left + (anchor.width - menu.offsetWidth) / 2
+          : top
+            ? anchor.right - menu.offsetWidth
+            : anchor.left;
       menu.style.left =
         Math.max(8, Math.min(innerWidth - menu.offsetWidth - 8, left)) + "px";
       menu.style.top =
@@ -41,7 +53,6 @@ export function setupToolbars(closeEconomyInfo: () => void) {
     };
     menu.addEventListener("beforetoggle", (e) => {
       const opening = (e as ToggleEvent).newState === "open";
-      trigger.setAttribute("aria-expanded", String(opening));
       if (opening && top && !stock) closeEconomyInfo();
     });
     menu.addEventListener("toggle", position);
@@ -51,7 +62,9 @@ export function setupToolbars(closeEconomyInfo: () => void) {
       if (
         e.target instanceof Element &&
         e.target.closest("button:enabled") &&
-        menu.id !== "stock-menu"
+        menu.matches(":popover-open") &&
+        menu.id !== "stock-menu" &&
+        menu.id !== "grid-panel"
       )
         menu.hidePopover();
     });
@@ -67,9 +80,12 @@ export function setupToolbars(closeEconomyInfo: () => void) {
         event.preventDefault();
         event.stopImmediatePropagation();
         open.hidePopover();
-        document
-          .querySelector<HTMLButtonElement>('[popovertarget="' + open.id + '"]')
-          ?.focus({ preventScroll: true });
+        const button =
+          anchors.get(open) ??
+          document.querySelector<HTMLButtonElement>(
+            '[popovertarget="' + open.id + '"]',
+          );
+        if (button) visibleAnchor(button).focus({ preventScroll: true });
       }
       if (
         (event.key === " " || event.key === "Enter") &&
@@ -80,6 +96,14 @@ export function setupToolbars(closeEconomyInfo: () => void) {
     },
     true,
   );
+}
+
+function visibleAnchor(button: HTMLButtonElement) {
+  return button.offsetWidth
+    ? button
+    : (button
+        .closest(".stock-group")
+        ?.querySelector<HTMLButtonElement>(".stock-heading") ?? button);
 }
 
 // Mirror the visible counters only while open. Both views use the original

@@ -14,6 +14,8 @@ These are alternatives for future updates. They leave the starting party, the fi
 
 ## A · River trade
 
+See the [seven-age naval options](naval-options.md) for a newer proposal covering landings, trade and fleets.
+
 | Unlock | Building or unit | How it fits |
 | --- | --- | --- |
 | Stone, after the hall | Landing | A worker builds on a valid bank. A preview snaps to the waterline and leaves bridge entrances open. It buffers six loads from assigned workers. |

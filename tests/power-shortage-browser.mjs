@@ -32,7 +32,7 @@ try {
       (n) => window.__rts.inspectGrid()[6] === n,
       remaining,
     );
-    await page.click("#energy summary");
+    await page.click("#grid-toggle");
     await page.waitForFunction(
       () => document.querySelector("#grid-backup").textContent === "Backup",
     );
@@ -53,7 +53,7 @@ try {
     });
     console.log(label, await energy());
   }
-  await page.click("#energy summary");
+  await page.click("#grid-toggle");
   await removeStation(1);
   assert.match(await page.innerText("#grid-balance"), /55 MW short/);
   const slowed = (await energy())[19];
