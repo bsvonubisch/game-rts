@@ -57,6 +57,7 @@ Your only Stone Age rider starts on the map. The first trainable mounted unit is
 | Coppicing | Foresters produce timber 25% faster | 90 s |
 | Trail craft | Workers move 10% faster | 105 s |
 | Braced spears | Spears and pikes hit mounted troops 25% harder | 120 s |
+| Boatbuilding | Commission an armed scout at the Harbor and escort troop or cargo boats | 120 s |
 
 ## III · Iron Age
 
@@ -120,6 +121,7 @@ Your only Stone Age rider starts on the map. The first trainable mounted unit is
 | Water wheels | Each sawyer boosts timber by 30% | 135 s |
 | Relay stables | Mounted troops and scout cars move 15% faster | 150 s |
 | Bodkin points | Crossbows deal 50% more damage to mounted units | 165 s |
+| Shipwrights | Fit patrol ships with ballistas, then unlock guns and Modern air defense as you advance | 180 s |
 
 ## V · Gunpowder Age
 

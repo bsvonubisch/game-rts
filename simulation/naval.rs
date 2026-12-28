@@ -3,6 +3,11 @@
 use super::*;
 #[path = "convoy.rs"]
 mod cargo;
+#[path = "fleet_combat.rs"]
+mod engagement;
+pub(super) fn resolve(source: &mut Simulation, other: &mut Simulation) {
+    engagement::resolve(source, other)
+}
 type Point = (f32, f32);
 fn dist(a: Point, b: Point) -> f32 {
     (a.0 - b.0).hypot(a.1 - b.1)
@@ -239,6 +244,11 @@ impl Boat {
 #[derive(Clone, Default)]
 struct Fleet {
     cargo: Option<cargo::Convoy>,
+    escort: Option<engagement::Escort>,
+    replacements: f32,
+    aggro: f32,
+    deck_reload: f32,
+    wrecks: [(f32, Point); 3],
     trade_timer: f32,
     home: Option<Beach>,
     boat: Boat,
@@ -257,7 +267,12 @@ struct Fleet {
 pub(crate) struct Navy {
     chart: Chart,
     fleets: [Fleet; 4],
+    volley: f32,
+    pending: Vec<(usize, f32)>,
     pub(super) report: Vec<f32>,
+}
+pub(super) fn has_port(s: &Simulation, index: usize) -> bool {
+    s.navy.fleets[index + 1].home.is_some()
 }
 fn capacity(age: u32) -> usize {
     [0, 4, 6, 8, 8, 10, 12][age.min(6) as usize]
@@ -406,6 +421,7 @@ pub(crate) fn snapshot(s: &mut Simulation) {
             s.vision.reveal(c.boat.pos.0, c.boat.pos.1, 16.)
         }
     }
+    engagement::reveal(s);
     for (i, f) in s.navy.fleets.iter().enumerate() {
         f.row(i, &mut report, s)
     }
@@ -414,6 +430,7 @@ pub(crate) fn snapshot(s: &mut Simulation) {
             c.row(i, f.age, &mut report, s)
         }
     }
+    engagement::snapshot(s, &mut report);
     s.navy.report = report;
 }
 pub(super) fn project(view: &mut Simulation, own: &Simulation) {
@@ -455,7 +472,7 @@ fn default_dock(
                 .iter()
                 .map(|&site| dist(site, b.land))
                 .fold(50., f32::min);
-            ((dist(b.land, origin) + dist(b.land, (0., 0.)) * 0.22 + terminal * 18.) * 10.) as i32
+            ((dist(b.land, origin) + dist(b.land, (0., 0.)) * 0.38 + terminal * 18.) * 10.) as i32
         })
         .copied()
 }
@@ -501,6 +518,9 @@ pub extern "C" fn navy_order(action: u32, id: usize, x: f32, z: f32) -> i32 {
             return -1;
         }
         chart(s);
+        if action >= 15 {
+            return engagement::order(s, action, (x, z));
+        }
         if matches!(action, 10 | 13 | 14) {
             return cargo::order(s, action, (x, z));
         }
@@ -713,6 +733,7 @@ pub(crate) fn advance(s: &mut Simulation, dt: f32) {
     }
     s.navy.fleets[0] = f;
     cargo::update(s, 0, dt);
+    engagement::advance(s, dt);
 }
 pub(super) fn rival(s: &mut Simulation, g: &Navigation, dt: f32) {
     let side = s.battle.active + 1;
@@ -743,6 +764,12 @@ pub(super) fn rival(s: &mut Simulation, g: &Navigation, dt: f32) {
     let mut f = std::mem::take(&mut s.navy.fleets[side]);
     f.age = age;
     let base = f.home.unwrap();
+    engagement::equip(s, &mut f, dt);
+    if f.boat.hp <= 0. {
+        s.navy.fleets[side] = f;
+        cargo::update(s, side, dt);
+        return;
+    }
     let host = HOST + side;
     f.delay -= dt;
     if !s.battle.enabled {

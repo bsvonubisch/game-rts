@@ -178,10 +178,13 @@ function reset(
   if (
     !duel &&
     layout?.preset &&
-    (bootParams.get("navy") === "1" || layout.age >= 5)
+    (bootParams.get("navy") === "1" ||
+      bootParams.get("fleet") === "1" ||
+      layout.age >= 5)
   ) {
     if (api.navy_order(0, 0, 0, 0) > 0 && layout.age >= 2)
       api.navy_order(10, 0, 0, 0);
+    if (bootParams.get("fleet") === "1") api.navy_order(15, 0, 0, 0);
   }
   const summary = vacant
     ? " · " + vacant + (vacant === 1 ? " unfilled post" : " unfilled posts")
@@ -277,6 +280,13 @@ function command(m: any) {
       "Choose another reachable beach near supplies, 20–148 away",
       "Pause freight and wait for the boat to return first",
       "Need 120 wood and 60 stone for a cargo route",
+      "Research Boatbuilding at the Academy first",
+      "Need more resources to commission this ship",
+      "Commission an escort first",
+      "No ship available to escort",
+      "Your harbor already has this vessel",
+      "No free berth nearby",
+      "Need 65 wood and 20 stone to replace the transport",
     ];
     const messages = [
       "Harbor founded",
@@ -294,6 +304,13 @@ function command(m: any) {
       "",
       "Collection point set",
       "Cargo orders updated",
+      "Escort commissioned",
+      "Sailing to station",
+      "Patrolling from home port",
+      "Guarding the transport",
+      "Guarding the cargo route",
+      "Returning for repairs",
+      "Replacement transport launched",
     ];
     api.step(0);
     snapshot(true);

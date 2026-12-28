@@ -52,7 +52,9 @@ pub const SHELLS: u64 = 1 << 43;
 pub const FLAK: u64 = 1 << 44;
 pub const DRILLING: u64 = 1 << 45;
 pub const OFFSHORE: u64 = 1 << 46;
-const PROJECTS: [(u32, f32); 47] = [
+pub const BOATBUILDING: u64 = 1 << 47;
+pub const SHIPWRIGHTS: u64 = 1 << 48;
+const PROJECTS: [(u32, f32); 49] = [
     (4, 150.), // Trade charter
     (4, 180.), // Civil engineering
     (4, 210.), // Artillery
@@ -100,6 +102,8 @@ const PROJECTS: [(u32, f32); 47] = [
     (6, 240.), // FLAK
     (5, 210.), // DRILLING
     (6, 240.), // OFFSHORE
+    (1, 120.), // BOATBUILDING
+    (3, 180.), // SHIPWRIGHTS
 ];
 pub fn project_seconds(discovery: u64) -> f32 {
     PROJECTS[discovery.trailing_zeros() as usize].1

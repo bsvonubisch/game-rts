@@ -1,6 +1,21 @@
 # A navy for First Dawn
 
-Beach landings and cargo routes are playable. Each town can own a dock with a transport from Bronze and add a cargo vessel with a second landing from Iron. The remaining details below are design goals and playtest ideas.
+All three stages are playable. Each town can own a dock with one transport from Bronze, one escort after Boatbuilding and one cargo vessel with a second landing from Iron.
+
+| Age | Transport seats | Escort | How to use it |
+| --- | ---: | --- | --- |
+| Bronze | 4 | Scout skiff | Reveal a beach before committing troops. |
+| Iron | 6 | Patrol galley | Protect a cargo run. Two ranged passengers can also shoot from the troop boat. |
+| Medieval | 8 | Ballista cog | Research Shipwrights to upgrade the galley. A mounted unit uses four transport seats. |
+| Gunpowder | 8 | Gun sloop | Patrol or hold near shore to shell buildings within 15. |
+| Industrial | 10 | Steam gunboat | Guard a barge delivering timber to a railway. |
+| Modern | 12 | Patrol frigate | Screen a vehicle landing against aircraft. Each vehicle uses six seats. |
+
+Use **Harbor → Fleet** to commission or command the escort. Return to port to repair after 12 seconds without incoming fire. Sinking destroys passengers or undelivered cargo. The home dock can replace its transport for 65 wood and 20 stone. A replacement escort or cargo route costs the normal price.
+
+## Original design notes
+
+The following options include playtest ideas beyond the live controls.
 
 ## Three ways to start
 

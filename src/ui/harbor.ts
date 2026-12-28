@@ -2,6 +2,25 @@ import type { Scene } from "@babylonjs/core/scene";
 import type { ShadowGenerator } from "@babylonjs/core/Lights/Shadows/shadowGenerator";
 import { FleetView } from "../art/fleet";
 const el = (id: string) => document.getElementById("sea-" + id)!;
+import { knows } from "../game/technologies";
+const escorts = [
+  "",
+  "Scout skiff",
+  "Patrol galley",
+  "Ballista cog",
+  "Gun sloop",
+  "Steam gunboat",
+  "Patrol frigate",
+];
+const mission = [
+  "Guarding port",
+  "On station",
+  "Patrolling",
+  "Guarding transport",
+  "Guarding cargo",
+  "Returning for repair",
+];
+const health = (row: Float32Array) => Math.ceil(100 * row[9]) + "% hull";
 const boats = [
   "",
   "Rowboat",
@@ -54,6 +73,9 @@ export class Harbor {
   private view?: FleetView;
   private age = 0;
   private cargo = false;
+  private combat = false;
+  private tech = 0;
+  private escort: Float32Array = new Float32Array();
   private shipment: Float32Array = new Float32Array();
   private panel = document.getElementById("harbor")!;
   private aim = -1;
@@ -71,13 +93,25 @@ export class Harbor {
       if ((e.target as Element).id !== "dispatch-sea") return;
       document.querySelector<HTMLDialogElement>("#dispatch")?.close();
       this.cargo = this.ready;
+      this.combat = false;
       this.show(true);
     });
     el("actions").onclick = (e) => {
       const key = (e.target as Element).closest("button")?.dataset.action;
       if (!key) return;
       const action = Number(key);
+      if (action === 33) {
+        this.combat = !this.combat;
+        this.cargo = false;
+        this.setAim(-1);
+        return;
+      }
+      if (action === 34) {
+        this.focus(this.escort[6], this.escort[7]);
+        return;
+      }
       if (action === 30) {
+        this.combat = false;
         this.cargo = !this.cargo;
         this.setAim(-1);
         return;
@@ -96,7 +130,7 @@ export class Harbor {
         this.setAim(-1);
         return;
       }
-      if ([1, 3, 6, 13].includes(action)) {
+      if ([1, 3, 6, 13, 16, 17].includes(action)) {
         this.setAim(action);
         return;
       }
@@ -133,6 +167,8 @@ export class Harbor {
   }
   reset(coast: Float32Array) {
     this.coast = coast;
+    this.combat = this.cargo = false;
+    this.shipment = this.escort = this.state = new Float32Array();
     this.show(false);
     this.last = "";
     this.ready = false;
@@ -177,17 +213,40 @@ export class Harbor {
     return best;
   }
   preview(p: Point) {
-    const q = this.aim === 6 ? p : this.near(p);
+    const q = [6, 16, 17].includes(this.aim) ? p : this.near(p);
     this.view?.mark(q?.x, q?.z);
   }
   click(p: Point, button: number) {
     if (this.age < 1) return false;
     if (this.aiming) {
       if (button === 2) this.setAim(-1);
-      else this.order(this.aim, this.aim === 6 ? p : (this.near(p) ?? p));
+      else
+        this.order(
+          this.aim,
+          [6, 16, 17].includes(this.aim) ? p : (this.near(p) ?? p),
+        );
       return true;
     }
     if (!this.ready) return false;
+    if (
+      this.escort.length &&
+      Math.hypot(this.escort[6] - p.x, this.escort[7] - p.z) < 2.8
+    ) {
+      this.combat = true;
+      this.cargo = false;
+      this.show(true);
+      return true;
+    }
+    if (
+      this.combat &&
+      !this.panel.hidden &&
+      button === 2 &&
+      this.escort.length &&
+      !this.selection().length
+    ) {
+      this.order(16, p);
+      return true;
+    }
     const close = (i: number) =>
       Math.hypot(this.state[i] - p.x, this.state[i + 1] - p.z) < 3.3;
     if (
@@ -198,24 +257,37 @@ export class Harbor {
       )
     ) {
       this.cargo = true;
+      this.combat = false;
       this.show(true);
       return true;
     }
     if (close(6) || close(2)) {
       this.cargo = false;
+      this.combat = false;
       this.show(true);
       if (button === 2 && this.selection().length) this.order(2);
       return true;
     }
     return false;
   }
-  update(navy: Float32Array, age: number) {
+  update(navy: Float32Array, age: number, tech: number) {
+    this.tech = tech;
+    const escort = navalRow(navy, 8);
+    if (this.ready && navy[0] === 0) {
+      if (this.state[9] > 0 && navy[9] === 0)
+        this.toast("Transport sunk · Replace it at the Harbor");
+      if (this.shipment.length && !navalRow(navy, 4).length)
+        this.toast("Cargo ship lost · Restart the route at the Harbor");
+      if (this.escort.length && !escort.length)
+        this.toast("Escort sunk · Commission a replacement at the Harbor");
+    }
+    this.escort = escort;
     this.state = navy;
     this.age = age;
     this.view?.update(navy);
     const active = navy[0] === 0;
     this.shipment = navalRow(navy, 4);
-    if (!active) this.cargo = false;
+    if (!active) this.combat = this.cargo = false;
     const link = document.getElementById("dispatch-sea");
     if (link) {
       const value = this.shipment.length
@@ -225,7 +297,11 @@ export class Harbor {
     }
     el("toggle").hidden = age < 1;
     if (age < 1 && !this.panel.hidden) this.show(false);
-    const count = active ? navy[10] + " / " + navy[11] : "+";
+    const count = active
+      ? navy[9] === 0
+        ? "Sunk"
+        : navy[10] + " / " + navy[11]
+      : "+";
     if (el("count").textContent !== count) el("count").textContent = count;
     if (active && !this.ready && !this.panel.hidden)
       this.focus(navy[2], navy[3]);
@@ -245,7 +321,15 @@ export class Harbor {
       this.age,
       active,
       this.cargo,
-      ...n.slice(9, 17),
+      this.combat,
+      this.tech,
+      this.escort[1],
+      this.escort[11],
+      this.escort[13],
+      Math.ceil(this.escort[9] * 100),
+      Math.ceil(n[9] * 100),
+      Math.ceil(sh[9] * 100),
+      ...n.slice(10, 17),
       ...sh.slice(10, 18),
     ].join();
     if (signature === this.last) return;
@@ -260,7 +344,9 @@ export class Harbor {
           ? "At shore"
           : "At sea";
     el("stats").textContent = active
-      ? status + " · " + n[10] + "/" + n[11] + " seats"
+      ? n[9] === 0
+        ? "Transport sunk"
+        : status + " · " + health(n) + " · " + n[10] + "/" + n[11] + " seats"
       : "100 wood · 40 stone";
     const button = (id: number, name: string, full = false) =>
       '<button data-action="' +
@@ -270,6 +356,66 @@ export class Harbor {
       ">" +
       name +
       "</button>";
+    if (active && this.combat) {
+      const e = this.escort,
+        built = !!e.length,
+        research = knows(this.tech, 47),
+        advanced = knows(this.tech, 48);
+      const tier = built ? e[1] : advanced ? this.age : Math.min(2, this.age);
+      el("name").textContent = escorts[tier];
+      el("stats").textContent = built
+        ? health(e) +
+          " · " +
+          (e[13] && e[11] === 1 ? "Sailing" : mission[e[11]])
+        : research
+          ? 90 +
+            tier * 10 +
+            " wood · " +
+            (tier === 1
+              ? "20 bronze"
+              : tier <= 3
+                ? "30 iron"
+                : tier === 4
+                  ? "35 gunpowder"
+                  : "45 metal")
+          : "Requires Boatbuilding";
+      el("actions").innerHTML = this.aiming
+        ? button(-1, "Cancel order", true)
+        : (built
+            ? button(34, "Find escort") +
+              button(20, "Return home") +
+              button(16, "Sail & hold") +
+              button(17, "Patrol") +
+              (n[9] > 0 ? button(18, "Guard transport", true) : "") +
+              (sh.length ? button(19, "Guard cargo", true) : "")
+            : research
+              ? button(15, "Commission escort", true)
+              : "") + button(33, "← Troops", true);
+      el("help").textContent = this.aiming
+        ? this.aim === 17
+          ? "Choose open water. The ship patrols between this point and its berth."
+          : "Choose a position on open water. The escort holds it and fires in range."
+        : !research
+          ? "Research Boatbuilding at the Academy. You can still ferry troops and supplies."
+          : (built
+              ? "Range " +
+                e[10] +
+                " · " +
+                e[16] +
+                " damage every " +
+                Number(e[14].toFixed(2)) +
+                "s. "
+              : "") +
+            (this.age >= 3 && !advanced
+              ? "Research Shipwrights for heavier weapons."
+              : tier === 6
+                ? "Intercepts aircraft. Patrol or hold to shell the coast."
+                : tier >= 4
+                  ? "Patrol or hold to shell the coast."
+                  : "Scouts the coast and attacks ships and nearby troops.") +
+            " Return to port for repairs.";
+      return;
+    }
     if (active && this.cargo) {
       el("name").textContent =
         this.age === 6
@@ -280,7 +426,7 @@ export class Harbor {
             ? "Steam barge"
             : "Trading barge";
       el("stats").textContent = sh.length
-        ? shippingStatus(sh)
+        ? shippingStatus(sh) + " · " + health(sh)
         : "120 wood · 60 stone";
       el("actions").innerHTML = this.aiming
         ? button(-1, "Cancel order", true)
@@ -300,12 +446,13 @@ export class Harbor {
                 true,
               ) + button(13, "Choose landing", true)
             : "") +
+          button(33, "Fleet →", true) +
           button(30, "← Troops", true);
       el("help").textContent = this.aiming
         ? "Click a separate beach near timber, ore or a working drill."
         : sh.length
           ? sh[16] +
-            " deliveries · " +
+            (sh[16] === 1 ? " delivery · " : " deliveries · ") +
             Math.floor(sh[14]) +
             " landed · " +
             sh[17] +
@@ -321,17 +468,20 @@ export class Harbor {
     el("actions").innerHTML = this.aiming
       ? button(-1, "Cancel order", true)
       : active
-        ? button(11, "Find boat") +
-          button(12, "Find dock") +
-          button(2, "Board selected", true) +
-          button(3, "Land troops") +
-          button(6, "Sail") +
-          button(4, "Return home") +
-          button(5, "Unload here") +
-          button(9, (n[15] ? "✓ " : "") + "Return after landing", true) +
+        ? (n[9] === 0
+            ? button(21, "Replace · 65 wood, 20 stone", true)
+            : button(11, "Find boat") +
+              button(12, "Find dock") +
+              button(2, "Board selected", true) +
+              button(3, "Land troops") +
+              button(6, "Sail") +
+              button(4, "Return home") +
+              button(5, "Unload here") +
+              button(9, (n[15] ? "✓ " : "") + "Return after landing", true)) +
+          button(33, "Fleet →", true) +
           (this.age >= 2 ? button(30, "Cargo routes →", true) : "") +
-          button(7, "Stop") +
-          button(8, "Dismantle")
+          (n[9] > 0 ? button(7, "Stop") : "") +
+          button(8, "Dismantle", n[9] === 0)
         : button(0, "Build near town", true) + button(1, "Choose beach", true);
     el("help").textContent =
       this.aim === 6
@@ -339,7 +489,11 @@ export class Harbor {
         : this.aiming
           ? "Click a clear beach. The gold ring snaps to shore. Right-click cancels."
           : active
-            ? "Select troops and right-click the boat or use Board selected. Land troops unloads on arrival."
+            ? n[9] === 0
+              ? "Your dock is still standing. A new transport launches at its berth."
+              : this.age >= 2
+                ? "Board selected moves troops to the boat. Up to two ranged infantry fire from the deck. Land troops unloads on arrival."
+                : "Select troops and right-click the boat or use Board selected. Land troops unloads on arrival."
             : "Includes a " +
               boats[this.age].toLowerCase() +
               ". Choose the lagoon or the open sea. Boats stay in connected water.";

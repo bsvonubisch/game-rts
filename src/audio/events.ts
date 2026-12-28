@@ -7,6 +7,7 @@ import { field } from "../world/river";
 import { resources } from "../world/world";
 
 type Snapshot = {
+  navy?: Float32Array;
   tick: number;
   age: number;
   state: Float32Array;
@@ -441,6 +442,26 @@ export class GameSounds {
     else if (s.research[0] > (prev.research[0] ?? 0))
       this.command("glass", 0.86, 1.08);
     this.railway(s, prev);
+    const fleet = s.navy,
+      before = prev.navy;
+    if (fleet && before)
+      for (let k = 0; k < fleet.length; k += 20) {
+        if (fleet[k] < 8 || !fleet[k + 4]) continue;
+        for (let j = 0; j < before.length; j += 20)
+          if (before[j] === fleet[k] && fleet[k + 4] > before[j + 4]) {
+            const gun = fleet[k + 1] >= 4;
+            this.local(
+              gun ? "cannon" : "bow",
+              fleet[k + 6],
+              fleet[k + 7],
+              "naval",
+              160,
+              gun ? 0.86 : 0.76,
+              "combat",
+            );
+            break;
+          }
+      }
     if (s.battle[0] > 0 && prev.battle[0] <= 0)
       this.emit(
         { clip: "horn", channel: "combat", volume: 0.92 },

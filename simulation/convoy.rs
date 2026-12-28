@@ -9,7 +9,7 @@ const RANGE: f32 = 148.;
 pub(super) struct Convoy {
     pub(super) boat: Boat,
     pub(super) stop: Beach,
-    terminal: Point,
+    pub(super) terminal: Point,
     paused: bool,
     returning: bool,
     handling: f32,
@@ -55,13 +55,19 @@ fn landing(
     resources: &[Resource],
     sites: &[Building],
     age: u32,
+    occupied: Option<Point>,
 ) -> Option<(Beach, Point)> {
     let mut options = vec![];
     // Leave the transport a separate berth.
     let pier = c
         .beaches
         .iter()
-        .filter(|b| b.region == base.region && dist(base.sea, b.sea) >= 5. && usable(g, **b))
+        .filter(|b| {
+            occupied.is_none_or(|p| dist(p, b.sea) > 4.)
+                && b.region == base.region
+                && dist(base.sea, b.sea) >= 5.
+                && usable(g, **b)
+        })
         .min_by_key(|b| (dist(base.sea, b.sea) * 10.) as i32)?
         .sea;
     for &b in &c.beaches {
@@ -125,6 +131,7 @@ pub(super) fn order(s: &mut Simulation, action: u32, p: Point) -> i32 {
         &s.resources,
         &s.buildings,
         s.age,
+        f.escort.as_ref().map(|e| e.berth),
     ) else {
         return -13;
     };
@@ -134,6 +141,9 @@ pub(super) fn order(s: &mut Simulation, action: u32, p: Point) -> i32 {
     let prev = f.cargo.take().unwrap_or_default();
     let mut boat = Boat::launch(base);
     boat.pos = terminal;
+    if prev.boat.hp > 0. {
+        boat.hp = prev.boat.hp
+    }
     f.cargo = Some(Convoy {
         stop,
         terminal,
@@ -342,6 +352,7 @@ pub(super) fn update(s: &mut Simulation, side: usize, dt: f32) {
                     &s.resources,
                     sites,
                     f.age,
+                    f.escort.as_ref().map(|e| e.berth),
                 ) {
                     if charge(stock, PRICE) {
                         let mut boat = Boat::launch(base);
@@ -369,6 +380,7 @@ pub(super) fn update(s: &mut Simulation, side: usize, dt: f32) {
                         &s.resources,
                         sites,
                         f.age,
+                        f.escort.as_ref().map(|e| e.berth),
                     ) {
                         c.stop = stop;
                         c.paused = false;

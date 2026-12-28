@@ -54,7 +54,7 @@ pub(super) const OBSERVATORY: u32 = 37;
 // Roles present in saved towns but absent from the AI construction plan.
 // Keep the snapshot IDs in sync with src/game/rival.ts.
 const TERMINAL: u32 = 43;
-const RAIL_TILE: u32 = 44;
+pub(super) const RAIL_TILE: u32 = 44;
 pub(super) const OIL_SITE: u32 = 47;
 const EXTRA_SITES: [u32; 10] = [
     KEEP,
@@ -914,7 +914,7 @@ pub(super) fn snapshot(b: &mut Battle) {
         .map(|i| {
             let t = b.realm(i);
             (
-                project(t).filter(|_| {
+                project(t, false).filter(|_| {
                     b.enemies
                         .iter()
                         .any(|e| e.owner == i && e.hp > 0. && e.task == Task::Study)

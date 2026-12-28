@@ -186,6 +186,20 @@ export const projects = [
     "well",
     6,
   ],
+  [
+    "Boatbuilding",
+    "Commission an armed scout at the Harbor and escort troop or cargo boats",
+    120,
+    "academy",
+    1,
+  ],
+  [
+    "Shipwrights",
+    "Fit patrol ships with ballistas, then unlock guns and Modern air defense as you advance",
+    180,
+    "academy",
+    3,
+  ],
 ] as const;
 export const knows = (mask: number, id: number) =>
   Math.floor(mask / 2 ** id) % 2 === 1;

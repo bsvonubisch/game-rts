@@ -193,13 +193,23 @@ function drawMinimap(
   if (state.navy)
     for (let k = 0; k < state.navy.length; k += 20) {
       const n = state.navy;
+      if (n[k] >= 12) continue;
       ctx.fillStyle = mapColors[n[k] % 4];
       if (n[k + 19]) ctx.fillRect(px(n[k + 2]) - 3, pz(n[k + 3]) - 3, 6, 6);
       if (n[k + 9] > 0) {
         ctx.strokeStyle = "#173238";
         ctx.lineWidth = 1;
         ctx.beginPath();
-        ctx.arc(px(n[k + 6]), pz(n[k + 7]), 3.2, 0, Math.PI * 2);
+        const x = px(n[k + 6]),
+          y = pz(n[k + 7]);
+        if (n[k] >= 8) {
+          ctx.moveTo(x, y - 5);
+          ctx.lineTo(x + 4, y);
+          ctx.lineTo(x, y + 5);
+          ctx.lineTo(x - 4, y);
+          ctx.closePath();
+          ctx.strokeStyle = "#ffe19c";
+        } else ctx.arc(x, y, 3.2, 0, Math.PI * 2);
         ctx.fill();
         ctx.stroke();
       }

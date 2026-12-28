@@ -50,7 +50,7 @@ pub extern "C" fn duel_switch() {
 // Interleaving stable IDs keeps targets valid as either roster grows.
 // Even = unit, odd = structure. Empty slots are dead, never selectable.
 fn project(view: &mut Simulation, own: &Simulation) {
-    naval::project(view,own);
+    naval::project(view, own);
     view.battle.town.age = own.age;
     let r = &mut view.battle.town.local.trains;
     r.output.clone_from(&own.rail.output);
@@ -133,6 +133,7 @@ fn project(view: &mut Simulation, own: &Simulation) {
 }
 
 fn resolve(source: &mut Simulation, other: &mut Simulation) {
+    naval::resolve(source, other);
     let mut lost = false;
     for (id, amount) in source.hits.drain(..) {
         let i = id / 2;

@@ -1222,7 +1222,7 @@ function startSimulation() {
       training = m.training;
       workplaces = m.workplaces;
       railReport = m.railReport;
-      harbor.update(m.navy, m.age);
+      harbor.update(m.navy, m.age, m.research[0]);
       shipping = m.shipping;
       sawyers = m.sawyers;
       trainingIds = m.trainingIds;

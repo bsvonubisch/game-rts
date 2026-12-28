@@ -35,7 +35,12 @@ impl LocalLines {
             }
         }
         self.active = terminals >= 2 && track >= 2;
-        if !self.active && self.buildings.is_empty() {
+        if !self.active
+            && self.buildings.is_empty()
+            && !enemies
+                .iter()
+                .any(|e| e.owner == owner && e.hp > 0. && e.kind == OIL_SITE)
+        {
             return;
         }
         self.by_id.resize(enemies.len(), usize::MAX);

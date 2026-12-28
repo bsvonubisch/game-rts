@@ -44,7 +44,7 @@ fn established(s: &Simulation) -> bool {
         || t.recruit.is_some()
         || t.hiring.is_some()
         || t.teaching.is_some()
-        || project(t).is_some()
+        || project(t, false).is_some()
         || !production::built_up(s)
         || !growth::established(s)
         || missing_role(s).is_some()

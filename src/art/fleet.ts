@@ -1,6 +1,7 @@
 import type { Scene } from "@babylonjs/core/scene";
 import type { ShadowGenerator } from "@babylonjs/core/Lights/Shadows/shadowGenerator";
 import type { Mesh } from "@babylonjs/core/Meshes/mesh";
+import { armor, armament, Volley } from "./naval-combat";
 import { Sculpt } from "./clay";
 import { factionColors } from "../game/colors";
 
@@ -46,7 +47,13 @@ function pier(s: Sculpt, age: number, team: string) {
   }
   return s.finish("Harbor · jetty");
 }
-function hull(s: Sculpt, age: number, team: string, cargo = false) {
+function hull(
+  s: Sculpt,
+  age: number,
+  team: string,
+  cargo: boolean,
+  escort: boolean,
+) {
   const powered = age >= 5,
     paint = powered ? iron : oak;
   for (let i = 0; i < 9; i++) {
@@ -74,14 +81,15 @@ function hull(s: Sculpt, age: number, team: string, cargo = false) {
         s.box(oak, side * 1.65, 0.14, z - 0.35, 0.15, 0.25, 0.36);
       }
     if (age >= 2) {
-      s.log(oak, [0, 0.35, 0], [0, 3.75, 0], 0.082);
-      s.log(oak, [-1.54, 3.3, 0], [1.54, 3.3, 0], 0.074);
+      const fore = escort ? -0.59 : 0;
+      s.log(oak, [0, 0.35, fore], [0, 3.75, fore], 0.082);
+      s.log(oak, [-1.54, 3.3, fore], [1.54, 3.3, fore], 0.074);
       for (let i = -3; i <= 3; i++) {
         const strip = s.box(
           i === 0 || (age >= 4 && Math.abs(i) === 3) ? team : cream,
           i * 0.38,
           2.31,
-          0.25 - i * i * 0.021,
+          fore + 0.25 - i * i * 0.021,
           0.39,
           1.84,
           0.12,
@@ -114,7 +122,10 @@ function hull(s: Sculpt, age: number, team: string, cargo = false) {
     }
     s.box(brass, 0, 0.78, 1.71, 1.42, 0.09, 0.16);
   }
-  const boat = s.finish(cargo ? "Fleet · cargo" : "Fleet · transport");
+  if (escort) armor(s, age, team);
+  const boat = s.finish(
+    escort ? "Fleet · warship" : cargo ? "Fleet · cargo" : "Fleet · transport",
+  );
   for (const sign of [-1, 1])
     s.log(
       "#b9e5e0",
@@ -124,6 +135,11 @@ function hull(s: Sculpt, age: number, team: string, cargo = false) {
     );
   const wake = s.finish("Foam");
   wake.parent = boat;
+  if (escort) {
+    const gun = armament(s, age, team);
+    gun.parent = boat;
+    return { boat, wake, gun };
+  }
   if (cargo) {
     for (const z of [0.35, 1.07]) {
       s.box("#b95832", 0, 1, z, 1.43, 0.68, 0.64);
@@ -141,10 +157,28 @@ function hull(s: Sculpt, age: number, team: string, cargo = false) {
   passengers.parent = boat;
   return { boat, wake, passengers };
 }
+function hullMeter(s: Sculpt) {
+  s.box("#272a29", 0, 0, 0, 2.95, 0.22, 0.035);
+  const bar = s.finish("Fleet · hull");
+  bar.billboardMode = 7;
+  s.box("#83d8aa", 0, 0, 0, 2.81, 0.12, 0.06);
+  const fill = s.finish("Fleet · remaining");
+  fill.parent = bar;
+  bar.setEnabled(false);
+  return { bar, fill };
+}
 export class FleetView {
+  private wrecks = new Map<number, { mesh: Mesh; time: number }>();
   private models = new Map<
     number,
-    { age: number; dock: Mesh; ship: ReturnType<typeof hull> }
+    {
+      age: number;
+      dock?: Mesh;
+      ship: ReturnType<typeof hull>;
+      volley?: Volley;
+      shots: number;
+      meter: ReturnType<typeof hullMeter>;
+    }
   >();
   private marker: Mesh;
   constructor(
@@ -164,8 +198,18 @@ export class FleetView {
   update(data: Float32Array) {
     const seen = new Set<number>();
     for (let i = 0; i < data.length; i += 20) {
+      if (data[i] < 12) continue;
+      const key = data[i] - 12,
+        ship = this.models.get(key)?.ship;
+      if (!ship?.boat.isEnabled() || this.wrecks.has(key)) continue;
+      ship.wake.setEnabled(false);
+      const mesh = ship.boat.clone("Sinking vessel", null, false);
+      this.wrecks.set(key, { mesh, time: 0 });
+    }
+    for (let i = 0; i < data.length; i += 20) {
       const team = data[i],
         age = data[i + 1];
+      if (team >= 12) continue;
       seen.add(team);
       let model = this.models.get(team);
       if (!model || model.age !== age) {
@@ -173,43 +217,103 @@ export class FleetView {
         const s = new Sculpt(this.scene);
         model = {
           age,
-          dock: pier(s, age, factionColors[team % 4]),
-          ship: hull(s, age, factionColors[team % 4], team >= 4),
+          dock: team >= 8 ? undefined : pier(s, age, factionColors[team % 4]),
+          shots: data[i + 4],
+          meter: hullMeter(s),
+          volley: team >= 8 ? new Volley(this.scene, age) : undefined,
+          ship: hull(
+            s,
+            age,
+            factionColors[team % 4],
+            team >= 4 && team < 8,
+            team >= 8,
+          ),
         };
         for (const m of [model.dock, model.ship.boat])
-          this.shadows?.addShadowCaster(m, false);
+          if (m) this.shadows?.addShadowCaster(m, false);
+        model.ship.boat.position.set(data[i + 6], 0, data[i + 7]);
+        model.ship.boat.rotation.y = data[i + 8];
         this.models.set(team, model);
       }
-      const { dock, ship } = model;
-      dock.setEnabled(!!data[i + 19]);
-      dock.position.set(data[i + 2], 0, data[i + 3]);
-      dock.rotation.y = Math.atan2(
-        data[i + 4] - data[i + 2],
-        data[i + 5] - data[i + 3],
-      );
+      const {
+        dock,
+        ship,
+        meter: { bar, fill },
+      } = model;
+      const hp = data[i + 9];
+      bar.setEnabled(hp > 0 && hp < 0.999);
+      if (hp > 0) {
+        fill.scaling.x = hp;
+        fill.position.x = (hp - 1) * 1.405;
+      }
+      if (model.volley && data[i + 4] !== model.shots) {
+        if (data[i + 4] > 0 && model.shots >= 0) model.volley.launch(data, i);
+        model.shots = data[i + 4];
+      }
+      if (dock) {
+        dock.setEnabled(!!data[i + 19]);
+        dock.position.set(data[i + 2], 0, data[i + 3]);
+        dock.rotation.y = Math.atan2(
+          data[i + 4] - data[i + 2],
+          data[i + 5] - data[i + 3],
+        );
+      }
       if (!ship.boat.isEnabled() || !data[i + 13])
         ship.boat.position.set(data[i + 6], 0, data[i + 7]);
       ship.boat.setEnabled(data[i + 9] > 0);
       ship.wake.setEnabled(!!data[i + 13] && (team >= 4 || !data[i + 12]));
-      ship.passengers.setEnabled(data[i + 10] > (team >= 4 ? 0 : data[i + 12]));
+      ship.passengers?.setEnabled(
+        data[i + 10] > (team >= 4 ? 0 : data[i + 12]),
+      );
     }
     for (const id of this.models.keys()) if (!seen.has(id)) this.remove(id);
   }
   private remove(id: number) {
     const m = this.models.get(id)!;
+    m.volley?.dispose();
+    m.meter.bar.dispose();
     for (const mesh of [m.dock, m.ship.boat]) {
+      if (!mesh) continue;
       this.shadows?.removeShadowCaster(mesh, false);
       mesh.dispose();
     }
     this.models.delete(id);
   }
   frame(data: Float32Array, dt: number, t: number) {
+    for (const [key, wreck] of this.wrecks) {
+      wreck.time += dt;
+      wreck.mesh.rotation.z += dt * 1.13;
+      wreck.mesh.rotation.x += dt * 0.39;
+      wreck.mesh.position.y -= dt * (0.6 + wreck.time * 2.7);
+      if (wreck.time > 1.8) {
+        wreck.mesh.dispose();
+        this.wrecks.delete(key);
+      }
+    }
     for (let i = 0; i < data.length; i += 20) {
-      const b = this.models.get(data[i])?.ship.boat;
+      const model = this.models.get(data[i]);
+      const b = model?.ship.boat;
+      model?.volley?.frame(dt);
+      if (b && model?.ship.gun && data[i + 4]) {
+        const gun = model.ship.gun;
+        const heading =
+          Math.atan2(data[i + 2] - b.position.x, data[i + 3] - b.position.z) -
+          b.rotation.y -
+          gun.rotation.y;
+        gun.rotation.y +=
+          Math.atan2(Math.sin(heading), Math.cos(heading)) *
+          Math.min(1, dt * 19);
+      }
       if (!b || data[i + 9] <= 0) continue;
       const f = Math.min(1, dt * 22);
       b.position.x += (data[i + 6] - b.position.x) * f;
       b.position.z += (data[i + 7] - b.position.z) * f;
+      if (model?.meter.bar.isEnabled())
+        model.meter.bar.position.set(
+          b.position.x,
+          data[i + 1] >= 2 ? 4.1 : 2.6,
+          b.position.z,
+        );
       b.position.y = -0.13 + Math.sin(2.4 * t + i) * 0.045;
       const a = data[i + 8] - b.rotation.y;
       b.rotation.y += Math.atan2(Math.sin(a), Math.cos(a)) * f;

@@ -279,7 +279,7 @@ pub(super) fn overseas(s: &mut Simulation, dt: f32) {
         .advance(&mut t.stock, t.age, &mut t.energy, obstruction, dt);
 }
 
-pub(super) fn project(t: &Town) -> Option<u64> {
+pub(super) fn project(t: &Town, harbor: bool) -> Option<u64> {
     if let Some(i) = t.academy.active() {
         return Some(1u64 << i);
     }
@@ -307,6 +307,11 @@ pub(super) fn project(t: &Town) -> Option<u64> {
         academy::OFFSHORE,
     ]
     .into_iter()
+    .chain(
+        [academy::BOATBUILDING, academy::SHIPWRIGHTS]
+            .into_iter()
+            .filter(|_| harbor),
+    )
     .chain(
         [
             academy::RAIL,
@@ -478,8 +483,9 @@ fn industry(s: &mut Simulation, dt: f32) {
             .iter()
             .filter(|e| e.hp > 0. && e.task == Task::Study && (e.x - a.x).hypot(e.z - a.z) <= 12.)
             .count();
+        let port = naval::has_port(s, s.battle.active);
         let town = &mut s.battle.town;
-        if let Some(tech) = project(town) {
+        if let Some(tech) = project(town, port) {
             academy::pursue(&mut town.academy, town.age, tech);
         }
         let rate = town.energy.factor(ACADEMY, &town.academy);

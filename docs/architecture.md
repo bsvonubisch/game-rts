@@ -22,6 +22,13 @@ Player commands travel in the opposite direction: controls → worker message �
 - `src/ui/training-panel.ts` handles queue presentation. `src/ui/recruitment.ts` computes prices and time estimates. Check both against the simulation when changing production.
 - `simulation/traffic.rs` handles clearing exits and separating nearby units. Crowds use six-unit buckets with ascending ID resolution for reproducibility. Run `npm run test:valley-performance` on a quiet machine to compare both rendering modes.
 
+## Harbors
+
+- `simulation/naval.rs` builds the water chart once per town, pairs safe landing points with hull centers and tracks troop orders. `simulation/convoy.rs` owns the cargo manifest. Deduct at pickup, credit on delivery and give rail lots to the platform exactly once.
+- `simulation/fleet_combat.rs` handles commission costs, patrols, escorts, shore fire and sinking. Each rival plans with its own economy. Resolve combat outside the per-rival loop so all factions are present. In a duel, resolve hits against the other seat after both have fired.
+- `src/ui/harbor.ts` controls orders. `src/art/fleet.ts` and `src/art/naval-combat.ts` draw hulls and volleys. Each visible object occupies 20 floats. Field 0 is the object key, 1 the age and 6–9 the X, Z, heading and remaining hull fraction. Keys 0–3 are troop boats, 4–7 cargo boats and 8–11 escorts. Key modulo four identifies the owner. A short-lived event with key 12 plus vessel key signals a sinking in sight, so disappearing into fog does not trigger a loss animation.
+- `tests/naval.test.mjs` and `tests/fleet.test.mjs` exercise live maps, rival behavior and duels. Run `tests/naval-browser.mjs`, `tests/convoy-browser.mjs` and `tests/fleet-browser.mjs` against a running build for the controls and ship artwork.
+
 ## Sound
 
 `src/audio/events.ts` compares consecutive worker snapshots, groups repeated actions and places local sounds relative to the camera. `src/audio/mixer.ts` loads the bundled MP3s on first interaction, keeps two ambient loops and limits concurrent effects. `src/audio/aircraft.ts` maps runway activities and helicopter lift to spatial engine loops and takeoff or landing cues. `src/ui/sound-controls.ts` saves the mix locally. Add credits to [sounds.md](sounds.md) for new recordings.

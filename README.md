@@ -56,6 +56,10 @@ You can also open **Single player → Match settings** to choose a starting town
 
 **Run a cargo route.** From the Iron Age, open **Harbor → Cargo routes** and choose a second beach. The crew brings oil, timber or ore back to town. In [Steam Junction](https://vu-rts.web.app/?map=river&seed=17&demo=industrial&raids=off), try **Freight → Harbor** to follow a barge and see how much timber goes by rail. Pause after delivery to move a landing when its forest runs out.
 
+**Protect the convoy.** Open [Rail City with a patrol frigate](https://vu-rts.web.app/?map=coast&seed=17&demo=rail&fleet=1&raids=on). Choose **Harbor → Fleet → Find escort**, then **Guard cargo** to follow the ship. Gold diamonds mark warships on the minimap. Choose **Patrol** and click open water to cover the crossing instead.
+
+In a fresh match, research **Boatbuilding** at the Bronze Academy to commission an escort. Research **Shipwrights** from Medieval onward for a ballista, then heavier guns and air defense as you advance. A damaged ship repairs at its berth after combat. Keep a safe distance from archers, towers and aircraft.
+
 **Follow the oil train.** In [Rail City](https://vu-rts.web.app/?map=river&seed=17&raids=off&demo=rail), select **Raw → Oil** in the top bar and choose **Drill** to visit the pumpjacks. The tanker line keeps the grid running at full power. If the track is cut, direct deliveries and backup power keep your town going.
 
 **Try the coastal railway.** Load Steam Junction or Rail City and select **Freight** in the top bar. Choose **Freight pier** to follow the shipment to the docks. Back at the freight desk, set aside the wood you need for construction and choose what the next train brings home.
