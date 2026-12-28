@@ -193,7 +193,7 @@ function drawMinimap(
   if (state.navy)
     for (let k = 0; k < state.navy.length; k += 20) {
       const n = state.navy;
-      ctx.fillStyle = mapColors[n[k]];
+      ctx.fillStyle = mapColors[n[k] % 4];
       if (n[k + 19]) ctx.fillRect(px(n[k + 2]) - 3, pz(n[k + 3]) - 3, 6, 6);
       if (n[k + 9] > 0) {
         ctx.strokeStyle = "#173238";

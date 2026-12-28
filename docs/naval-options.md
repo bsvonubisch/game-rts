@@ -1,6 +1,6 @@
 # A navy for First Dawn
 
-Design options for the seven ages. The coastal freight train already meets a ship at the pier. Commanding boats, landing troops and fighting at sea are proposals.
+Beach landings and cargo routes are playable. Each town can own a dock with a transport from Bronze and add a cargo vessel with a second landing from Iron. The remaining details below are design goals and playtest ideas.
 
 ## Three ways to start
 

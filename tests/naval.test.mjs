@@ -56,3 +56,52 @@ test("Rivals commission a transport while peaceful and only land a paid raid whe
   assert.ok(underway);
   assert.ok(nav()[36] > 0);
 });
+function vessel(nav, key) {
+  const n = nav(),
+    i = n.findIndex((v, i) => i % 20 === 0 && v === key);
+  assert.ok(i >= 0, "Expected vessel " + key);
+  return n.slice(i, i + 20);
+}
+test("Only Iron and up can trade. Cargo stays aboard until docking and a paused service cannot credit it twice", async () => {
+  const { s, nav, advance } = await coastal(1);
+  s.navy_order(0, 0, 0, 0);
+  assert.ok(s.navy_order(10, 0, 0, 0) < 0);
+  s.dev_advance();
+  assert.equal(s.navy_order(10, 0, 0, 0), 1);
+  advance(1);
+  for (let i = 0; i < 60 && !vessel(nav, 4)[10]; i++) advance(1);
+  const manifest = vessel(nav, 4);
+  assert.ok(manifest[10] > 0);
+  assert.equal(manifest[14], 0);
+  assert.ok(s.navy_order(10, 0, 0, 0) < 0);
+  assert.equal(s.navy_order(14, 0, 0, 0), 1);
+  advance(60);
+  const paused = vessel(nav, 4);
+  assert.equal(paused[14], manifest[10]);
+  assert.equal(paused[16], 1);
+  assert.equal(paused[12], 0);
+});
+test("Steam Junction stages timber for rail while peaceful rivals run their own cargo routes", async () => {
+  const { s, nav, advance } = await coastal(5, "river");
+  assert.equal(s.navy_order(0, 0, 0, 0), 1);
+  assert.equal(s.navy_order(10, 0, 0, 0), 1);
+  advance(75);
+  const boat = vessel(nav, 4);
+  assert.ok(boat[17] > 0 && boat[17] <= boat[14]);
+  assert.ok(vessel(nav, 5)[16] > 0);
+});
+test("Rail City can collect oil from a working drill near the remote landing", async () => {
+  const { s, nav, advance } = await coastal(6, "coast");
+  s.navy_order(0, 0, 0, 0);
+  s.navy_order(10, 0, 0, 0);
+  advance(1);
+  const [x, z] = vessel(nav, 4).slice(2, 4);
+  s.restore_building(37, x + 9, z, 0, 1, 1, 0);
+  s.dev_staff_layout(1);
+  for (let i = 0; i < 65 && vessel(nav, 4)[11] !== 6; i++) advance(1);
+  const oil = vessel(nav, 4);
+  assert.equal(oil[11], 6);
+  assert.ok(oil[10] > 0);
+  advance(12);
+  assert.ok(vessel(nav, 4)[14] >= oil[14] + oil[10] - 0.01);
+});

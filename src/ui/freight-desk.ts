@@ -118,6 +118,7 @@ export class FreightDesk {
       <div id="dispatch-ledger"></div>
       <h3>Local freight</h3><div id="dispatch-local"></div>
     </section></div>
+    <button id="dispatch-sea">Harbor freight ↗</button>
     <footer id="dispatch-foot"></footer>
     </div>`;
     this.from = el("from") as HTMLSelectElement;

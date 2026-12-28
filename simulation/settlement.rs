@@ -91,7 +91,7 @@ pub(super) struct Town {
     processing: [[f32; 3]; 2],
     mine_level: usize,
     pub(super) academy: academy::Academy,
-    energy: energy::Grid,
+    pub(super) energy: energy::Grid,
     freight: freight::Service,
     pub(super) local: local_rail::LocalLines,
     pub(super) age: u32,

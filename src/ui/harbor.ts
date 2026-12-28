@@ -11,6 +11,33 @@ const boats = [
   "Steam launch",
   "Landing craft",
 ];
+export function navalRow(data: Float32Array, key: number): Float32Array {
+  for (let i = 0; i < data.length; i += 20)
+    if (data[i] === key) return data.subarray(i, i + 20);
+  return data.subarray(0, 0);
+}
+function shippingStatus(s: Float32Array) {
+  const name = [
+    "In port",
+    "Outbound",
+    "Loading",
+    "Homebound",
+    "Unloading",
+    "Out of supplies",
+    "Oil reserve full",
+    "Passage blocked",
+  ][s[12]];
+  return (
+    (s[15] && s[12] !== 0 ? "Pausing · " : "") +
+    name +
+    (s[10]
+      ? " · " +
+        Math.floor(s[10]) +
+        " " +
+        ["wood", "stone", "bronze", "iron", "sulfur", "coal", "oil"][s[11]]
+      : "")
+  );
+}
 const times = [
   "Stone",
   "Bronze",
@@ -26,6 +53,8 @@ export class Harbor {
   coast: Float32Array = new Float32Array();
   private view?: FleetView;
   private age = 0;
+  private cargo = false;
+  private shipment: Float32Array = new Float32Array();
   private panel = document.getElementById("harbor")!;
   private aim = -1;
   private ready = false;
@@ -38,10 +67,26 @@ export class Harbor {
   ) {
     el("toggle").onclick = () => this.show(this.panel.hidden);
     el("close").onclick = () => this.show(false);
+    document.addEventListener("click", (e) => {
+      if ((e.target as Element).id !== "dispatch-sea") return;
+      document.querySelector<HTMLDialogElement>("#dispatch")?.close();
+      this.cargo = this.ready;
+      this.show(true);
+    });
     el("actions").onclick = (e) => {
       const key = (e.target as Element).closest("button")?.dataset.action;
       if (!key) return;
       const action = Number(key);
+      if (action === 30) {
+        this.cargo = !this.cargo;
+        this.setAim(-1);
+        return;
+      }
+      if (action === 31 || action === 32) {
+        const i = action === 31 ? 6 : 2;
+        this.focus(this.shipment[i], this.shipment[i + 1]);
+        return;
+      }
       if (action === 11 || action === 12) {
         const i = action === 11 ? 6 : 2;
         this.focus(this.state[i], this.state[i + 1]);
@@ -51,7 +96,7 @@ export class Harbor {
         this.setAim(-1);
         return;
       }
-      if ([1, 3, 6].includes(action)) {
+      if ([1, 3, 6, 13].includes(action)) {
         this.setAim(action);
         return;
       }
@@ -116,7 +161,11 @@ export class Harbor {
     let best: Point | undefined;
     let d = 12;
     for (let i = 0; i < this.coast.length; i += 5) {
-      if (this.aim === 3 && this.coast[i + 4] !== this.state[19]) continue;
+      if (
+        (this.aim === 3 || this.aim === 13) &&
+        this.coast[i + 4] !== this.state[19]
+      )
+        continue;
       const x = this.coast[i],
         z = this.coast[i + 1],
         m = Math.hypot(p.x - x, p.z - z);
@@ -141,7 +190,19 @@ export class Harbor {
     if (!this.ready) return false;
     const close = (i: number) =>
       Math.hypot(this.state[i] - p.x, this.state[i + 1] - p.z) < 3.3;
+    if (
+      this.shipment.length &&
+      [2, 6].some(
+        (i) =>
+          Math.hypot(this.shipment[i] - p.x, this.shipment[i + 1] - p.z) < 3,
+      )
+    ) {
+      this.cargo = true;
+      this.show(true);
+      return true;
+    }
     if (close(6) || close(2)) {
+      this.cargo = false;
       this.show(true);
       if (button === 2 && this.selection().length) this.order(2);
       return true;
@@ -153,6 +214,15 @@ export class Harbor {
     this.age = age;
     this.view?.update(navy);
     const active = navy[0] === 0;
+    this.shipment = navalRow(navy, 4);
+    if (!active) this.cargo = false;
+    const link = document.getElementById("dispatch-sea");
+    if (link) {
+      const value = this.shipment.length
+        ? "Harbor · " + shippingStatus(this.shipment) + " ↗"
+        : "Harbor freight ↗";
+      if (link.textContent !== value) link.textContent = value;
+    }
     el("toggle").hidden = age < 1;
     if (age < 1 && !this.panel.hidden) this.show(false);
     const count = active ? navy[10] + " / " + navy[11] : "+";
@@ -169,7 +239,15 @@ export class Harbor {
     if (this.panel.hidden) return;
     const n = this.state,
       active = this.ready;
-    const signature = [this.aim, this.age, active, ...n.slice(9, 17)].join();
+    const sh = this.shipment;
+    const signature = [
+      this.aim,
+      this.age,
+      active,
+      this.cargo,
+      ...n.slice(9, 17),
+      ...sh.slice(10, 18),
+    ].join();
     if (signature === this.last) return;
     this.last = signature;
     el("era").textContent = times[this.age] + " · Harbor";
@@ -192,6 +270,54 @@ export class Harbor {
       ">" +
       name +
       "</button>";
+    if (active && this.cargo) {
+      el("name").textContent =
+        this.age === 6
+          ? sh[11] === 6
+            ? "Oil tanker"
+            : "Container ship"
+          : this.age === 5
+            ? "Steam barge"
+            : "Trading barge";
+      el("stats").textContent = sh.length
+        ? shippingStatus(sh)
+        : "120 wood · 60 stone";
+      el("actions").innerHTML = this.aiming
+        ? button(-1, "Cancel order", true)
+        : (sh.length
+            ? button(31, "Find ship") +
+              button(32, "Find landing") +
+              button(
+                14,
+                sh[15] ? "Resume service" : "Pause after delivery",
+                true,
+              )
+            : "") +
+          (!sh.length || (sh[15] && sh[12] === 0)
+            ? button(
+                10,
+                sh.length ? "Find new route" : "Start best route",
+                true,
+              ) + button(13, "Choose landing", true)
+            : "") +
+          button(30, "← Troops", true);
+      el("help").textContent = this.aiming
+        ? "Click a separate beach near timber, ore or a working drill."
+        : sh.length
+          ? sh[16] +
+            " deliveries · " +
+            Math.floor(sh[14]) +
+            " landed · " +
+            sh[17] +
+            " sent by rail. " +
+            (sh[12] === 5
+              ? "Pause to bring the boat home and move the landing."
+              : this.age === 6
+                ? "Cranes use 4 MW. Rail priority also powers the port."
+                : "The crew collects within 32 of the landing.")
+          : "A second landing collects nearby resources. Oil takes priority, then timber. One working boat and crew included.";
+      return;
+    }
     el("actions").innerHTML = this.aiming
       ? button(-1, "Cancel order", true)
       : active
@@ -203,6 +329,7 @@ export class Harbor {
           button(4, "Return home") +
           button(5, "Unload here") +
           button(9, (n[15] ? "✓ " : "") + "Return after landing", true) +
+          (this.age >= 2 ? button(30, "Cargo routes →", true) : "") +
           button(7, "Stop") +
           button(8, "Dismantle")
         : button(0, "Build near town", true) + button(1, "Choose beach", true);

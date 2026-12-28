@@ -46,7 +46,7 @@ function pier(s: Sculpt, age: number, team: string) {
   }
   return s.finish("Harbor · jetty");
 }
-function hull(s: Sculpt, age: number, team: string) {
+function hull(s: Sculpt, age: number, team: string, cargo = false) {
   const powered = age >= 5,
     paint = powered ? iron : oak;
   for (let i = 0; i < 9; i++) {
@@ -105,7 +105,16 @@ function hull(s: Sculpt, age: number, team: string) {
     }
   }
   s.box(brass, 0, 0.69, 2.07, 0.72, 0.24, 0.14);
-  const boat = s.finish("Fleet · transport");
+  if (cargo) {
+    for (const side of [-1, 1]) {
+      s.box(iron, side * 1.07, 0.27, -0.1, 0.35, 0.7, 3.54);
+      for (const z of [-1, 0, 1])
+        s.ring("#28323b", side * 1.27, 0.41, z, 0.45, 0.11, 12).rotation.z =
+          Math.PI / 2;
+    }
+    s.box(brass, 0, 0.78, 1.71, 1.42, 0.09, 0.16);
+  }
+  const boat = s.finish(cargo ? "Fleet · cargo" : "Fleet · transport");
   for (const sign of [-1, 1])
     s.log(
       "#b9e5e0",
@@ -115,12 +124,19 @@ function hull(s: Sculpt, age: number, team: string) {
     );
   const wake = s.finish("Foam");
   wake.parent = boat;
-  for (const x of [-0.42, 0.42])
-    for (const z of [0.3, 1.1]) {
-      s.box(team, x, 0.84, z, 0.47, 0.67, 0.43);
-      s.log("#c68555", [x, 1.17, z], [x, 1.36, z], 0.21);
-      s.box(paint, x, 1.47, z, 0.46, 0.17, 0.48);
+  if (cargo) {
+    for (const z of [0.35, 1.07]) {
+      s.box("#b95832", 0, 1, z, 1.43, 0.68, 0.64);
+      for (const x of [-0.54, -0.27, 0, 0.27, 0.54])
+        s.box("#ebad72", x, 1.03, z, 0.06, 0.7, 0.67);
     }
+  } else
+    for (const x of [-0.42, 0.42])
+      for (const z of [0.3, 1.1]) {
+        s.box(team, x, 0.84, z, 0.47, 0.67, 0.43);
+        s.log("#c68555", [x, 1.17, z], [x, 1.36, z], 0.21);
+        s.box(paint, x, 1.47, z, 0.46, 0.17, 0.48);
+      }
   const passengers = s.finish("Embarked");
   passengers.parent = boat;
   return { boat, wake, passengers };
@@ -157,8 +173,8 @@ export class FleetView {
         const s = new Sculpt(this.scene);
         model = {
           age,
-          dock: pier(s, age, factionColors[team]),
-          ship: hull(s, age, factionColors[team]),
+          dock: pier(s, age, factionColors[team % 4]),
+          ship: hull(s, age, factionColors[team % 4], team >= 4),
         };
         for (const m of [model.dock, model.ship.boat])
           this.shadows?.addShadowCaster(m, false);
@@ -174,8 +190,8 @@ export class FleetView {
       if (!ship.boat.isEnabled() || !data[i + 13])
         ship.boat.position.set(data[i + 6], 0, data[i + 7]);
       ship.boat.setEnabled(data[i + 9] > 0);
-      ship.wake.setEnabled(!!data[i + 13] && !data[i + 12]);
-      ship.passengers.setEnabled(data[i + 10] > data[i + 12]);
+      ship.wake.setEnabled(!!data[i + 13] && (team >= 4 || !data[i + 12]));
+      ship.passengers.setEnabled(data[i + 10] > (team >= 4 ? 0 : data[i + 12]));
     }
     for (const id of this.models.keys()) if (!seen.has(id)) this.remove(id);
   }

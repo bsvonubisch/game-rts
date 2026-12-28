@@ -40,7 +40,8 @@ try {
       p.click('#sea-actions button[data-action="' + id + '"]');
     const state = () => p.evaluate(() => window.__rts.inspectFleet());
     await p.click("#sea-toggle");
-    await press(0);
+    if (!(await state()).some((n, i) => i % 20 === 0 && n === 0))
+      await press(0);
     await p.waitForFunction(() => window.__rts.inspectFleet()[0] === 0);
     console.log(
       demo,

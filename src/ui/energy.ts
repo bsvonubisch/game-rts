@@ -111,7 +111,7 @@ export function energyDisplay(
     <div class="grid-sectors">
       <span>Vehicles & aircraft</span><span id="grid-mw1"></span><strong id="grid-vehicles"></strong>
       <span>Research & refining</span><span id="grid-mw2"></span><strong id="grid-works"></strong>
-      <span>Rail traction</span><span id="grid-mw3"></span><strong id="grid-rail"></strong>
+      <span>Rail & port</span><span id="grid-mw3"></span><strong id="grid-rail"></strong>
       <span>Defense & radar</span><span id="grid-mw0"></span><strong id="grid-backup"></strong>
     </div>
     <h3 class="grid-legend">Power priority</h3>

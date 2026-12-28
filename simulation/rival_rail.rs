@@ -6,7 +6,7 @@ use super::*;
 pub(in crate::combat) struct LocalLines {
     pub active: bool,
     pub trains: rail::Railway,
-    buildings: Vec<Building>,
+    pub(in crate::combat) buildings: Vec<Building>,
     by_id: Vec<usize>,
 }
 impl LocalLines {

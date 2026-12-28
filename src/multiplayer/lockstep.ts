@@ -27,7 +27,12 @@ function valid(m: Order) {
   if (needsIds.has(m.type) && !Array.isArray(m.ids)) return false;
   if (
     m.type === "navy" &&
-    (!id(m.action) || m.action > 9 || !point(m) || !Array.isArray(m.ids))
+    (!id(m.action) ||
+      m.action > 14 ||
+      m.action === 11 ||
+      m.action === 12 ||
+      !point(m) ||
+      !Array.isArray(m.ids))
   )
     return false;
   if (m.type === "move" && !Array.isArray(m.orders)) return false;

@@ -54,6 +54,8 @@ You can also open **Single player → Match settings** to choose a starting town
 
 **Cross the lagoon.** Open [Twin Harbors in Bronze](https://vu-rts.web.app/?map=coast&seed=17&demo=bronze&navy=1&raids=off). Select infantry, open **Harbor** below the minimap and choose **Board selected**. Use **Find boat**, then **Land troops** to choose a beach. Turn on raids to face rival landings.
 
+**Run a cargo route.** From the Iron Age, open **Harbor → Cargo routes** and choose a second beach. The crew brings oil, timber or ore back to town. In [Steam Junction](https://vu-rts.web.app/?map=river&seed=17&demo=industrial&raids=off), try **Freight → Harbor** to follow a barge and see how much timber goes by rail. Pause after delivery to move a landing when its forest runs out.
+
 **Follow the oil train.** In [Rail City](https://vu-rts.web.app/?map=river&seed=17&raids=off&demo=rail), select **Raw → Oil** in the top bar and choose **Drill** to visit the pumpjacks. The tanker line keeps the grid running at full power. If the track is cut, direct deliveries and backup power keep your town going.
 
 **Try the coastal railway.** Load Steam Junction or Rail City and select **Freight** in the top bar. Choose **Freight pier** to follow the shipment to the docks. Back at the freight desk, set aside the wood you need for construction and choose what the next train brings home.

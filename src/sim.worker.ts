@@ -175,8 +175,14 @@ function reset(
     ).slice();
     postMessage({ type: "shore", coast }, [coast.buffer]);
   }
-  if (!duel && layout?.preset && bootParams.get("navy") === "1")
-    api.navy_order(0, 0, 0, 0);
+  if (
+    !duel &&
+    layout?.preset &&
+    (bootParams.get("navy") === "1" || layout.age >= 5)
+  ) {
+    if (api.navy_order(0, 0, 0, 0) > 0 && layout.age >= 2)
+      api.navy_order(10, 0, 0, 0);
+  }
   const summary = vacant
     ? " · " + vacant + (vacant === 1 ? " unfilled post" : " unfilled posts")
     : staffed
@@ -267,6 +273,10 @@ function command(m: any) {
       "No clear route through this water",
       "Wait until boarding finishes",
       "Unload passengers before dismantling",
+      "Cargo boats need an Iron Age harbor",
+      "Choose another reachable beach near supplies, 20–148 away",
+      "Pause freight and wait for the boat to return first",
+      "Need 120 wood and 60 stone for a cargo route",
     ];
     const messages = [
       "Harbor founded",
@@ -279,6 +289,11 @@ function command(m: any) {
       "Orders cancelled",
       "Dock dismantled",
       "Return setting changed",
+      "Cargo service started",
+      "",
+      "",
+      "Collection point set",
+      "Cargo orders updated",
     ];
     api.step(0);
     snapshot(true);

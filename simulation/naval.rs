@@ -1,6 +1,8 @@
 //! Water has its own connected grid. A beach pairs a safe hull center with a
 //! walkable landing. Never send a land navigation request to a water tile.
 use super::*;
+#[path = "convoy.rs"]
+mod cargo;
 type Point = (f32, f32);
 fn dist(a: Point, b: Point) -> f32 {
     (a.0 - b.0).hypot(a.1 - b.1)
@@ -236,6 +238,8 @@ impl Boat {
 }
 #[derive(Clone, Default)]
 struct Fleet {
+    cargo: Option<cargo::Convoy>,
+    trade_timer: f32,
     home: Option<Beach>,
     boat: Boat,
     beach: Option<Beach>,
@@ -396,8 +400,19 @@ pub(crate) fn snapshot(s: &mut Simulation) {
             s.vision.reveal(p.0, p.1, 22.);
         }
     }
+    if let Some(c) = &s.navy.fleets[0].cargo {
+        s.vision.reveal(c.stop.land.0, c.stop.land.1, 18.);
+        if c.boat.hp > 0. {
+            s.vision.reveal(c.boat.pos.0, c.boat.pos.1, 16.)
+        }
+    }
     for (i, f) in s.navy.fleets.iter().enumerate() {
         f.row(i, &mut report, s)
+    }
+    for (i, f) in s.navy.fleets.iter().enumerate() {
+        if let Some(c) = &f.cargo {
+            c.row(i, f.age, &mut report, s)
+        }
     }
     s.navy.report = report;
 }
@@ -411,12 +426,37 @@ fn home(s: &Simulation) -> Point {
         .map(|b| (b.x, b.z))
         .unwrap_or_default()
 }
-fn default_dock(chart: &Chart, grid: &Navigation, origin: Point) -> Option<Beach> {
+fn default_dock(
+    chart: &Chart,
+    grid: &Navigation,
+    origin: Point,
+    sites: &[Building],
+) -> Option<Beach> {
+    let sources: Vec<_> = sites
+        .iter()
+        .filter(|b| {
+            b.active
+                && b.kind == DEPOT
+                && b.progress >= 1.
+                && !sites.iter().any(|a| {
+                    a.active
+                        && matches!(a.kind, 1 | WAREHOUSE)
+                        && dist((a.x, a.z), (b.x, b.z)) <= 18.
+                })
+        })
+        .map(|b| (b.x, b.z))
+        .collect();
     chart
         .beaches
         .iter()
         .filter(|b| territory(b.land, origin) && usable(grid, **b))
-        .min_by_key(|b| ((dist(b.land, origin) + dist(b.land, (0., 0.)) * 0.22) * 10.) as i32)
+        .min_by_key(|b| {
+            let terminal = sources
+                .iter()
+                .map(|&site| dist(site, b.land))
+                .fold(50., f32::min);
+            ((dist(b.land, origin) + dist(b.land, (0., 0.)) * 0.22 + terminal * 18.) * 10.) as i32
+        })
         .copied()
 }
 fn embark(s: &mut Simulation, id: usize) -> i32 {
@@ -461,6 +501,9 @@ pub extern "C" fn navy_order(action: u32, id: usize, x: f32, z: f32) -> i32 {
             return -1;
         }
         chart(s);
+        if matches!(action, 10 | 13 | 14) {
+            return cargo::order(s, action, (x, z));
+        }
         if action == 2 {
             return embark(s, id);
         }
@@ -473,7 +516,7 @@ pub extern "C" fn navy_order(action: u32, id: usize, x: f32, z: f32) -> i32 {
                 return -2;
             }
             let Some(dock) = (if action == 0 {
-                default_dock(c, g, origin)
+                default_dock(c, g, origin, &s.buildings)
             } else {
                 c.landing(g, (x, z), 0, 9.)
             }) else {
@@ -500,7 +543,14 @@ pub extern "C" fn navy_order(action: u32, id: usize, x: f32, z: f32) -> i32 {
             if !f.seats.is_empty() || !f.boarding.is_empty() {
                 return -11;
             }
+            if f.cargo.as_ref().is_some_and(|c| !c.idle()) {
+                return -14;
+            }
             *f = Fleet::default();
+            s.energy.crane = false;
+            for b in s.buildings.iter_mut().filter(|b| b.kind == WELL) {
+                b.production.harbor = false;
+            }
             return 1;
         }
         if f.boat.hp <= 0. {
@@ -662,6 +712,7 @@ pub(crate) fn advance(s: &mut Simulation, dt: f32) {
         }
     }
     s.navy.fleets[0] = f;
+    cargo::update(s, 0, dt);
 }
 pub(super) fn rival(s: &mut Simulation, g: &Navigation, dt: f32) {
     let side = s.battle.active + 1;
@@ -682,7 +733,7 @@ pub(super) fn rival(s: &mut Simulation, g: &Navigation, dt: f32) {
         if town.stock[0] < DOCK[0] + 210. || town.stock[1] < DOCK[1] + 125. {
             return;
         }
-        if let Some(b) = default_dock(&s.navy.chart, g, origin) {
+        if let Some(b) = default_dock(&s.navy.chart, g, origin, &s.battle.town.local.buildings) {
             if charge(&mut s.battle.town.stock, DOCK) {
                 s.navy.fleets[side].found(b, age);
             }
@@ -819,4 +870,5 @@ pub(super) fn rival(s: &mut Simulation, g: &Navigation, dt: f32) {
         }
     }
     s.navy.fleets[side] = f;
+    cargo::update(s, side, dt);
 }

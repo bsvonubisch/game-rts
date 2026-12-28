@@ -22,6 +22,7 @@ pub const LEAK_THRESHOLD: f32 = 0.5;
 #[derive(Default)]
 pub struct Grid {
     pub(super) oil: f32,
+    pub(crate) crane: bool,
     supply: f32,
     load: f32,
     extraction: f32,
@@ -163,6 +164,10 @@ impl Grid {
                 }
             }
         }
+        if age >= 6 && self.crane {
+            self.load += 4.;
+            self.loads[RAIL] += 4.;
+        }
         let stations = self.stations as f32;
         // The small steam turbine gives useful base output even without oil.
         // Consume only what is needed to cover the deficit.
@@ -201,7 +206,7 @@ pub fn pump(b: &mut Building, rate: f32, dt: f32) -> Option<f32> {
     if b.hp < building_health(WELL) * LEAK_THRESHOLD {
         return None;
     }
-    b.production.station.map(|_| {
+    (b.production.station.is_some() || b.production.harbor).then(|| {
         let amount = rate.min((BUFFER - b.production.oil_tank).max(0.) / dt.max(0.001));
         b.production.oil_tank += amount * dt;
         amount

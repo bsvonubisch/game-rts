@@ -387,6 +387,38 @@ fn train_capacity(s: &Network) -> u8 {
 const WAIT: f32 = 6.;
 // At most half a steam train. Direct producers always have space too.
 const PLATFORM: usize = 16;
+impl Railway {
+    // Use real platform slots. Once staged, the train owns these ten-unit
+    // loads, including the existing rail disruption and recovery behavior.
+    pub(crate) fn stage_timber(
+        &mut self,
+        sites: &[Building],
+        port: (f32, f32),
+        amount: f32,
+    ) -> f32 {
+        let mut remaining = (amount / 10.).floor() as usize;
+        let mut staged = 0;
+        for train in &mut self.trains {
+            let Some(b) = sites
+                .get(train.source)
+                .filter(|b| ready(b) && b.production.staff > 0)
+            else {
+                continue;
+            };
+            if (b.x - port.0).hypot(b.z - port.1) > 52. {
+                continue;
+            }
+            let count = remaining.min(PLATFORM.saturating_sub(train.staged.len()).min(4));
+            train.staged.extend(std::iter::repeat_n(0, count));
+            remaining -= count;
+            staged += count;
+            if remaining == 0 {
+                break;
+            }
+        }
+        staged as f32 * 10.
+    }
+}
 
 // Both vehicles sample the same line, including through bends.
 fn pose(path: &[(f32, f32)], distance: f32) -> [f32; 3] {
